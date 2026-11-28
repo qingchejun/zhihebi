@@ -2650,3 +2650,20 @@ select.input {
 .pf-line { display: flex; align-items: baseline; gap: 10px; min-height: 36px; padding-top: 6px; }
 .pf-line b { font-weight: 600; }
 .pf-note { display: block; margin-top: 6px; color: var(--ink-soft); font-size: 12.5px; }
+/* 档案按学科分块（2026-11-29） */
+.profile-body .pf-block { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 1px solid var(--card-edge); border-radius: 12px; }
+.profile-body .pf-block h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.profile-body .pf-common { border: 0; padding: 0; }
+.profile-body .pf-later { color: var(--ink-soft); }
+.profile-body .pf-fixed { margin: 2px 0 0; font-weight: 600; }
+.profile-body .pf-later .pf-fixed { font-weight: 400; }
+.profile-body .pf-sec-hint { margin: 0; color: var(--ink-soft); font-size: 12.5px; }
+.profile-body .pf-one { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0; }
+.profile-body .pf-one > span { width: 36px; color: var(--ink-soft); font-size: 13px; }
+.profile-body .pf-one small { color: var(--ink-soft); font-size: 12.5px; }
+.profile-body .pf-later b { font-weight: 400; }
+.profile-body .pf-block { gap: 10px; padding: 12px 16px; }
+.profile-body { gap: 12px; }
+.profile-body .pf-common { padding: 0; border: 0; }
+/* 弹框比屏幕高时，保存按钮钉在底下，不用滚到底才找得到 */
+.profile-body .pf-act { position: sticky; bottom: -22px; margin: 0 -24px -22px; padding: 12px 24px 18px; background: var(--card); border-top: 1px solid var(--card-edge); }

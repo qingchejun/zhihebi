@@ -188,11 +188,33 @@
     }).join('') + '</select>'
   }
 
+  function loadScript(src) {
+    return new Promise(function (resolve) {
+      var s = doc.createElement('script')
+      s.src = src
+      s.onload = resolve
+      s.onerror = resolve
+      doc.head.appendChild(s)
+    })
+  }
+  function needData() {
+    var S = root.SumSum || {}
+    var list = []
+    if (!S.kousuanTags) list.push('/js/kousuan-tags.js')
+    if (!S.shizi) {
+      if (!S.shiziData) list.push('/js/shizi-data.js')
+      if (!S.shiziRjData) list.push('/js/shizi-rj-data.js')
+      list.push('/js/shizi-core.js')
+    }
+    return list.reduce(function (p, src) { return p.then(function () { return loadScript(src) }) }, Promise.resolve())
+  }
+
   var openDlg = null
 
   /*
    * 打开档案弹框。返回 Promise：保存了 → 档案；关掉 / 以后再说 → null。
-   * opts.first：第一次弹（文案不同，「以后再说」这次浏览器会话不再弹）；opts.ask：'math' / 'yuwen' 显示对应的「学到哪」。
+   * opts.first：第一次弹（文案不同，「以后再说」这次浏览器会话不再弹）。
+   * 数学、语文的「学到哪」都在各自那一块里（2026-11-29 起不再按页面只问一科；opts.ask 留着不用）。
    */
   function open(opts) {
     opts = opts || {}
@@ -219,33 +241,51 @@
         resolve(v)
       }
 
+      /* 按学科分块（2026-11-29 站长定）：年级、学期所有学科共用放最上面；数学、语文、英语各一块，块里是课本 + 学到哪 */
       function body() {
         var ready = clean(state)
-        var ask = ''
-        if (ready && opts.ask === 'math') {
-          var us = mathUnits(ready)
-          var mu = isObj(mode) && mode.book === mathBook(ready) ? mode.unit : null
-          if (us) ask = '<label class="auth-field"><span>数学学到</span>' + progressSelect('pf-unit', us, mu) +
-            '<small>学校现在讲到哪个单元。纸上只出教过的，不超纲；以后在页面上随时改。</small></label>'
+        function fixed(label, text, hint) {
+          return '<p class="pf-one"><span>' + label + '</span><b>' + text + '</b>' + (hint ? '<small>' + hint + '</small>' : '') + '</p>'
         }
-        if (ready && opts.ask === 'yuwen') {
-          var ls = yuwenLessons(ready)
-          var yl = isObj(sz) && sz.book === yuwenBook(ready) ? sz.lesson : null
-          if (ls) ask = '<label class="auth-field"><span>语文学到</span>' + progressSelect('pf-lesson', ls, yl) +
-            '<small>学校现在讲到哪一课。识字只考教过的字，写字从这一课练起；以后在页面上随时改。</small></label>'
+        function row(label, inner, hint) {
+          return '<div class="auth-field"><span>' + label + '</span>' + inner + (hint ? '<small>' + hint + '</small>' : '') + '</div>'
         }
+        var mathAt = ''
+        var us = ready && mathUnits(ready)
+        if (us) {
+          var mu = isObj(mode) && mode.book === mathBook(ready) && mode.unit != null ? mode.unit : null
+          mathAt = row('学到', progressSelect('pf-unit', us, mu), '学校现在讲到哪个单元。口算按教材、数学知识点只出教过的，不超纲。')
+        }
+        var yuwenAt = ''
+        var ls = ready && yuwenLessons(ready)
+        if (ls) {
+          var textbook = !isObj(sz) || !sz.book || /^rj\d[ab]$/.test(String(sz.book))
+          var yl = isObj(sz) && sz.book === yuwenBook(ready) && sz.lesson ? sz.lesson : null
+          /* 识字用某恩：进度跟课本无关，不在这儿问（写字练哪一课在写字页选） */
+          yuwenAt = textbook
+            ? row('学到', progressSelect('pf-lesson', ls, yl), '学校现在讲到哪一课。识字只考教过的字，写字从这一课练起。')
+            : fixed('学到', '识字用的是某恩字表', '写字练哪一课在写字页上选')
+        }
+        var tip = ready ? '' : '<p class="pf-sec-hint">先选好学期和数学课本，下面才能选学到哪。</p>'
         return '<div class="help-head"><h2 id="profile-title">' + (opts.first ? '先说说孩子用的课本' : '孩子档案') + '</h2>' +
             '<button type="button" class="help-close" aria-label="关闭">×</button></div>' +
           '<div class="account-body profile-body">' +
             '<p class="pf-intro">' + (opts.first
-              ? '设一次就行：口算、数学知识点、识字、写字都照这个出题，不用每个页面各选一遍。'
+              ? '设一次就行，口算、数学知识点、识字、写字都照这个出题。「学到哪」可以先不选。'
               : '口算、数学知识点、识字、写字都照这个出题。升年级、换学期回这里改。') + '</p>' +
-            '<div class="auth-field"><span>年级</span>' + seg('grade', GRADES, state.grade) +
-              '<small>现在先有一年级，二年级明年秋季开学前做齐。</small></div>' +
-            '<div class="auth-field"><span>学期</span>' + seg('term', TERMS, state.term) + '</div>' +
-            '<div class="auth-field"><span>数学课本</span>' + seg('math', MATH, state.math) +
-              '<small>看孩子数学书封面上的出版社。语文全国都是统编版，不用选。</small></div>' +
-            ask +
+            '<section class="pf-block pf-common">' +
+              row('年级', seg('grade', GRADES, state.grade), '现在先有一年级，二年级明年秋季开学前做齐。') +
+              row('学期', seg('term', TERMS, state.term)) +
+            '</section>' +
+            '<section class="pf-block"><h3>数学</h3>' +
+              row('课本', seg('math', MATH, state.math), '看孩子数学书封面上的出版社。') + mathAt + tip +
+            '</section>' +
+            '<section class="pf-block"><h3>语文</h3>' +
+              fixed('课本', ready ? yuwenName(ready) : '统编版', '全国统一，不用选') + yuwenAt +
+            '</section>' +
+            '<section class="pf-block pf-later"><h3>英语</h3>' +
+              fixed('课本', '做英语板块时加上') +
+            '</section>' +
             '<div class="pf-act"><button type="button" class="btn btn-primary" data-pf-save' + (ready ? '' : ' disabled') + '>保存</button>' +
               (opts.first ? '<button type="button" class="btn" data-pf-later>以后再说</button>' : '') + '</div>' +
           '</div>'
@@ -290,9 +330,12 @@
         }
       })
       dlg.addEventListener('cancel', function () { finish(null) })
-      dlg.innerHTML = body()
-      doc.body.appendChild(dlg)
-      dlg.showModal()
+      /* 「学到哪」要单元表、课表：页面上没加载的（游戏页从账号菜单打开）现取，取不到就不显示这两项 */
+      needData().then(function () {
+        dlg.innerHTML = body()
+        doc.body.appendChild(dlg)
+        dlg.showModal()
+      })
     })
   }
 
