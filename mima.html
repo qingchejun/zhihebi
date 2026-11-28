@@ -15,7 +15,7 @@
   <meta property="og:title" content="密码推理题：看线索推出密码，儿童逻辑题打印 · 纸和笔" />
   <meta property="og:description" content="不用登录，直接打印儿童密码推理题：读几行线索，把不可能的数字划掉，剩下的就是密码。四档难度由易到难，每道题保证不用猜，答案页附分步推理。" />
   <meta property="og:url" content="https://zhihebi.com/mima" />
-  <link rel="stylesheet" href="css/app.css?v=0c2a9acd96" />
+  <link rel="stylesheet" href="css/app.css?v=473a23e93a" />
   <link rel="stylesheet" href="css/sheet.css?v=239fc79b03" />
   <link rel="stylesheet" href="css/mima.css?v=3af9b2851c" />
   <!-- 密码页固定 A4 纵向 -->
@@ -89,6 +89,17 @@
           <h2>保证不用猜，答案页附分步推理</h2>
           <p>每道题出好以后都会只用排除的方法从头推一遍，能一步步推到唯一的密码才留下，孩子卡住了说明有一条线索还没用上，而不是要碰运气。打印时可以附答案页，写着密码和每一步划掉了哪个数字、依据是哪行线索，家长照着讲就行。打印份数选 2 份，亲子比谁先破译。</p>
 
+          <!-- guide -->
+<section class="guide" data-guide data-guide-for="f-level" aria-labelledby="guide-h">
+  <h2 id="guide-h">密码推理技巧：先划掉，再定位</h2>
+  <p>每一行是一次猜测，后面的点子（或一句话）告诉你猜对了几个。只用划掉、定位、数名额三招，就能推出密码，不用猜。</p>
+  <div class="guide-tabs" role="tablist" aria-label="按难度看"><button type="button" role="tab" data-guide-tab="L1">入门 · 单色点</button><button type="button" role="tab" data-guide-tab="L2">简单 · 双色点</button><button type="button" role="tab" data-guide-tab="L3">中等 · 读题破译</button><button type="button" role="tab" data-guide-tab="L4">挑战 · 大侦探</button></div>
+  <div class="guide-panel" role="tabpanel" data-guide-panel="L1"><h3>先看哪里</h3><p>要找的是一个 3 位密码，每一位的数字都不一样。先找后面没有点、印着「—」的行：这一行的数字都不在密码里，在数字条上全部划掉。</p><h3>小窍门</h3><ol><li>一个 ● 表示：这一行有一个数字猜对了，位置也对。</li><li>一行有 1 个 ●，就是这行 3 个数字里只有 1 个对。把划掉的去掉，剩下的那个就是它，而且就站在这一位。</li><li>每定下一位，就写进最上面的密码格，再回去看别的行。</li></ol><h3>卡住了怎么办</h3><p>先只管划数字，不急着填。划掉的越多，剩下的越好找。</p></div>
+  <div class="guide-panel" role="tabpanel" data-guide-panel="L2"><h3>先看哪里</h3><p>还是先找没有点的行，把这一行的数字全部划掉。</p><h3>小窍门</h3><ol><li>● 黑点：数字对，位置也对。○ 白点：数字对，但不在这一位。</li><li>看到 ○，就在这个数字下面打个小叉，提醒自己：它在密码里，但不站这儿。</li><li>一行有几个点，就有几个数字是对的，这叫「名额」。名额用完了，这行别的数字就全划掉。</li></ol><h3>卡住了怎么办</h3><p>把确定在密码里的数字圈起来，再想它们各自能站哪一位。</p></div>
+  <div class="guide-panel" role="tabpanel" data-guide-panel="L3"><h3>先看哪里</h3><p>线索变成了一句话，意思和点子一样。这一档没有数字条，先在纸边写上 0 到 9，划掉的就在这里划。</p><h3>小窍门</h3><ol><li>「这些号码都不在密码里」：这一行全划掉。</li><li>「只有 1 个号码正确，位置也对」就是一个 ●；「有 2 个号码正确，位置都不对」就是两个 ○。</li><li>读得慢，就在句子旁边画上点子，再用入门、简单里的办法推。</li></ol><h3>卡住了怎么办</h3><p>先找「都不在密码里」的那一行，从它开始。</p></div>
+  <div class="guide-panel" role="tabpanel" data-guide-panel="L4"><h3>先看哪里</h3><p>密码变成 4 位，0 到 9 都可能用到，数字都不一样。先找全错的行，划掉。</p><h3>小窍门</h3><ol><li>数名额：一行说有几个号码正确，就有几个名额。名额满了，这行别的数字全划掉。</li><li>同一个数字出现在好几行时，把这几行放在一起比，常常能看出它站哪一位。</li><li>答案页有一步一步的推理，做完可以对一对，看看自己想得一样不一样。</li></ol><h3>卡住了怎么办</h3><p>在纸边写上 0 到 9，划掉的、确定的都标出来，一眼就知道还剩哪些。</p></div>
+</section>
+<!-- /guide -->
           <h2>常见问题</h2>
           <div class="bi-faq">
             <div><h3>要登录吗？</h3><p>出题、打印都不用登录。登录后，这里的设置会跟着账号走，换台电脑也还在。</p></div>
@@ -202,5 +213,6 @@
   check()
 })()
 </script>
+<script src="js/guide.js?v=1239ea55ac"></script>
 </body>
 </html>

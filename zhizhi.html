@@ -15,7 +15,7 @@
   <meta property="og:title" content="数织游戏：按数字涂格子，涂完是一幅画 · 纸和笔" />
   <meta property="og:description" content="不用登录，直接打印儿童数织（Nonogram）：看行、列边上的数字推理哪几格涂黑，涂完显出一幅画。5×5 到 12×12 四档难度，每道题不用猜，答案页附起步提示。" />
   <meta property="og:url" content="https://zhihebi.com/zhizhi" />
-  <link rel="stylesheet" href="css/app.css?v=0c2a9acd96" />
+  <link rel="stylesheet" href="css/app.css?v=473a23e93a" />
   <link rel="stylesheet" href="css/sheet.css?v=239fc79b03" />
   <link rel="stylesheet" href="css/zhizhi.css?v=e29a1cedef" />
   <!-- 数织页固定 A4 纵向 -->
@@ -89,6 +89,17 @@
           <h2>不用猜，答案页附起步提示</h2>
           <p>每道题都只用数数和推理就能做出来，不需要试着涂。打印时可以附答案页：有完成图，还有头几步的起步提示，比如「第 5 行印着 5，正好排满」，孩子看一条就能接着往下推。打印份数选 2 份，同一幅图亲子各涂一张，比谁先涂出来。</p>
 
+          <!-- guide -->
+<section class="guide" data-guide data-guide-for="f-level" aria-labelledby="guide-h">
+  <h2 id="guide-h">数织技巧：先涂一定对的格子</h2>
+  <p>每一行、每一列前面的数字，告诉你这一行有几块黑格。只涂一定对的格子，一定不涂的打个小叉，图就会慢慢出来。</p>
+  <div class="guide-tabs" role="tablist" aria-label="按难度看"><button type="button" role="tab" data-guide-tab="L1">入门 · 5×5</button><button type="button" role="tab" data-guide-tab="L2">简单 · 8×8</button><button type="button" role="tab" data-guide-tab="L3">中等 · 10×10</button><button type="button" role="tab" data-guide-tab="L4">挑战 · 12×12</button></div>
+  <div class="guide-panel" role="tabpanel" data-guide-panel="L1"><h3>先看哪里</h3><p>先看数字 5 和 0。写着 5，这一行 5 格全涂黑；写着 0，一格都不涂，全打叉。</p><h3>小窍门</h3><ol><li>数字是「几个黑格连在一起」。「2 1」就是先 2 个连着的黑格，隔开至少 1 格空，再 1 个黑格。</li><li>加起来正好排满一行，也能直接涂：5 格的行写着「3 1」，3 个黑格、1 个空、1 个黑格，正好 5 格。</li><li>确定不涂的格子打个小叉，别和还没想好的格子弄混。</li></ol><figure class="gd-fig"><div class="gd-row"><em>3 1</em><div class="gd-strip"><span class="b"></span><span class="b"></span><span class="b"></span><span class="x">×</span><span class="b"></span></div></div><figcaption>5 格写着「3 1」：正好排满</figcaption></figure><h3>卡住了怎么办</h3><p>换着看横的和竖的。竖着的那一列，可能已经告诉你答案了。</p></div>
+  <div class="guide-panel" role="tabpanel" data-guide-panel="L2"><h3>先看哪里</h3><p>先把能排满的行和列涂好：数字加上中间的空，正好等于 8 的。</p><h3>小窍门</h3><ol><li>挤一挤：8 格的行写着 6。把 6 个黑格靠最左放一次，再靠最右放一次，两次都涂到的中间 4 格，一定是黑的。</li><li>横竖交叉：涂好一格，它也在一列里。看看那一列的数字，常常又能多涂几格。</li><li>一行的黑格都够数了，剩下的格子全打叉。</li></ol><figure class="gd-fig"><div class="gd-row"><em>靠左</em><div class="gd-strip"><span class="b"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="e"></span><span class="e"></span></div></div><div class="gd-row"><em>靠右</em><div class="gd-strip"><span class="e"></span><span class="e"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="b"></span></div></div><div class="gd-row"><em>一定涂</em><div class="gd-strip"><span class="e"></span><span class="e"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="e"></span><span class="e"></span></div></div><figcaption>8 格写着「6」：挤一挤，中间 4 格一定涂</figcaption></figure><h3>卡住了怎么办</h3><p>找数字最大的那一行，先挤一挤。</p></div>
+  <div class="guide-panel" role="tabpanel" data-guide-panel="L3"><h3>先看哪里</h3><p>还是从大数字开始挤一挤。比如 10 格的行写着 7，第 4 到第 7 格一定涂。</p><h3>小窍门</h3><ol><li>好几个数字也能挤。10 格的行写着「4 3」：靠左放、靠右放各摆一遍，同一块黑格两次都盖住的格子才涂。这里是第 3、4 格和第 8 格。</li><li>打了叉的格子也是线索：竖着那一列少了一格能放的地方，可能就能多涂几格。</li><li>画面快出来时，可以猜猜像什么，但还是要按数字检查，别凭感觉涂。</li></ol><figure class="gd-fig"><div class="gd-row"><em>靠左</em><div class="gd-strip"><span class="b"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="e"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="e"></span><span class="e"></span></div></div><div class="gd-row"><em>靠右</em><div class="gd-strip"><span class="e"></span><span class="e"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="b"></span><span class="e"></span><span class="b"></span><span class="b"></span><span class="b"></span></div></div><div class="gd-row"><em>一定涂</em><div class="gd-strip"><span class="e"></span><span class="e"></span><span class="b"></span><span class="b"></span><span class="e"></span><span class="e"></span><span class="e"></span><span class="b"></span><span class="e"></span><span class="e"></span></div></div><figcaption>10 格写着「4 3」：同一块两次都盖住的才涂</figcaption></figure><h3>卡住了怎么办</h3><p>答案页有起步提示，只看第一条，看完自己接着推。</p></div>
+  <div class="guide-panel" role="tabpanel" data-guide-panel="L4"><h3>先看哪里</h3><p>格子多了，办法不变：先挤大数字，再横竖交叉。</p><h3>小窍门</h3><ol><li>一行一行轮着看：横着推完一遍，再竖着推一遍，来回几轮，空格越来越少。</li><li>边上的格子是好线索：一行最左边那格已经是黑的，第一个数字是 3，就从这格往右连涂 3 格，后面打一个叉。</li><li>推不动的行先放一放，去推别的行，回来时常常就能推了。</li></ol><figure class="gd-fig"><div class="gd-row"><em>原来</em><div class="gd-strip"><span class="b"></span><span class="u"></span><span class="u"></span><span class="u"></span><span class="u"></span><span class="u"></span><span class="u"></span><span class="u"></span><span class="u"></span><span class="u"></span><span class="u"></span><span class="u"></span></div></div><div class="gd-row"><em>推出</em><div class="gd-strip"><span class="b"></span><span class="b"></span><span class="b"></span><span class="x">×</span><span class="u"></span><span class="u"></span><span class="u"></span><span class="u"></span><span class="u"></span><span class="u"></span><span class="u"></span><span class="u"></span></div></div><figcaption>第一个数字是 3，最左边已经是黑的</figcaption></figure><h3>卡住了怎么办</h3><p>答案页有起步提示，只看第一条，看完自己接着推。</p></div>
+</section>
+<!-- /guide -->
           <h2>常见问题</h2>
           <div class="bi-faq">
             <div><h3>要登录吗？</h3><p>出题、打印都不用登录。登录后，这里的设置会跟着账号走，换台电脑也还在。</p></div>
@@ -204,5 +215,6 @@
   check()
 })()
 </script>
+<script src="js/guide.js?v=1239ea55ac"></script>
 </body>
 </html>

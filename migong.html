@@ -15,7 +15,7 @@
   <meta property="og:title" content="儿童迷宫打印：迷宫生成器，四档大小，附答案 · 纸和笔" />
   <meta property="og:description" content="不用登录，直接打印儿童迷宫：8×8 到 20×20 四档大小，每张只有一条通路，同一张卷子不重复。孩子拿笔从起点画到出口，可附红线答案页。" />
   <meta property="og:url" content="https://zhihebi.com/migong" />
-  <link rel="stylesheet" href="css/app.css?v=0c2a9acd96" />
+  <link rel="stylesheet" href="css/app.css?v=473a23e93a" />
   <link rel="stylesheet" href="css/sheet.css?v=239fc79b03" />
   <link rel="stylesheet" href="css/migong.css?v=0f3d3a8253" />
   <!-- 迷宫页固定 A4 纵向 -->
@@ -89,6 +89,17 @@
           <h2>只有一条通路，附红线答案</h2>
           <p>每一张都是随机生成的，从入口到出口只有一条路，也不会出那种贴着边一下就到的简单迷宫；同一张卷子里不会有两张一样的。打印时可以附答案页，用红线画出那条通路，家长一眼就能对。打印份数选 2 份，同一套迷宫印两张，亲子比谁先走出来。</p>
 
+          <!-- guide -->
+<section class="guide" data-guide data-guide-for="f-level" aria-labelledby="guide-h">
+  <h2 id="guide-h">走迷宫技巧：走错了也不怕</h2>
+  <p>这里的每个迷宫，从「起」到「终」都只有一条路。走错了不要紧，退回来换一条就行。</p>
+  <div class="guide-tabs" role="tablist" aria-label="按难度看"><button type="button" role="tab" data-guide-tab="L1">入门 · 8×8</button><button type="button" role="tab" data-guide-tab="L2">简单 · 12×12</button><button type="button" role="tab" data-guide-tab="L3">中等 · 16×16</button><button type="button" role="tab" data-guide-tab="L4">挑战 · 20×20</button></div>
+  <div class="guide-panel" role="tabpanel" data-guide-panel="L1"><h3>先看哪里</h3><p>先找到「起」和「终」。用手指从起点出发，沿着空白的路走，黑线是墙，不能穿过去。</p><h3>小窍门</h3><ol><li>走进死路（前面和两边都是墙），就退回上一个路口，换一条走。</li><li>手指先把路找好，再用笔画，纸就不会擦得乱七八糟。</li></ol><h3>卡住了怎么办</h3><p>从「终」倒着往回走，有时候更快。</p></div>
+  <div class="guide-panel" role="tabpanel" data-guide-panel="L2"><h3>先看哪里</h3><p>路口变多了。每走到一个路口，记住自己是从哪条路来的。</p><h3>小窍门</h3><ol><li>在路口用铅笔点一个小点。走不通了，就回到最近的小点，换一条没走过的路。</li><li>死路用铅笔轻轻涂掉，下次就不会再走进去。</li><li>从终点倒着走一段，再从起点走一段，找它们能接上的地方。</li></ol><h3>卡住了怎么办</h3><p>先别急着画，用手指多探几条路。</p></div>
+  <div class="guide-panel" role="tabpanel" data-guide-panel="L3"><h3>先看哪里</h3><p>迷宫变大了。路会绕来绕去，不一定一直朝着终点走，绕远一点很正常。</p><h3>小窍门</h3><ol><li>两头一起找：起点走一段，终点倒着走一段，看哪里能碰上。</li><li>走过的路用铅笔轻轻画，走错了擦掉也容易。</li><li>路口点小点、死路涂掉，这两个办法还是最好用。</li></ol><h3>卡住了怎么办</h3><p>休息一下再看。换个方向走，往往就通了。</p></div>
+  <div class="guide-panel" role="tabpanel" data-guide-panel="L4"><h3>先看哪里</h3><p>最大的迷宫，路很长。别急，一段一段走。</p><h3>小窍门</h3><ol><li>分两段找：先找从起点走到迷宫中间的路，再找从中间走到终点的路。</li><li>两头一起找，碰头了就连起来。</li><li>每过一个路口就点个小点，走错了只要退回最近的小点。</li></ol><h3>卡住了怎么办</h3><p>答案页有红线答案，只看一小段，接着自己走。</p></div>
+</section>
+<!-- /guide -->
           <h2>常见问题</h2>
           <div class="bi-faq">
             <div><h3>要登录吗？</h3><p>出题、打印都不用登录。登录后，这里的设置会跟着账号走，换台电脑也还在。</p></div>
@@ -202,5 +213,6 @@
   check()
 })()
 </script>
+<script src="js/guide.js?v=1239ea55ac"></script>
 </body>
 </html>

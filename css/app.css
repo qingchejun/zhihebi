@@ -2667,3 +2667,33 @@ select.input {
 .profile-body .pf-common { padding: 0; border: 0; }
 /* 弹框比屏幕高时，保存按钮钉在底下，不用滚到底才找得到 */
 .profile-body .pf-act { position: sticky; bottom: -22px; margin: 0 -24px -22px; padding: 12px 24px 18px; background: var(--card); border-top: 1px solid var(--card-edge); }
+
+/* ---------- 游戏页「玩法攻略」（tools/guides.py + js/guide.js，2026-11-29） ---------- */
+.guide { margin: 8px 0 4px; padding: 20px 22px 6px; border: 1px solid var(--card-edge); border-radius: 12px; }
+.board-intro .guide h2 { margin-top: 0; }
+.guide-tabs { display: none; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.guide-js .guide-tabs { display: flex; }
+.guide-tabs button { padding: 6px 12px; font: inherit; font-size: 13.5px; color: var(--ink-soft); background: var(--card); border: 1px solid var(--card-edge); border-radius: 999px; cursor: pointer; }
+.guide-tabs button:hover { color: var(--ink); }
+.guide-tabs button.on { color: #fff; background: var(--blue); border-color: var(--blue); }
+.guide-panel h3 { margin: 16px 0 6px; font-size: 15px; font-weight: 600; }
+.guide-panel p, .guide-panel li { font-size: 15.5px; line-height: 1.85; }
+.guide-panel ol { margin: 0; padding-left: 1.4em; }
+.guide-panel li + li { margin-top: 4px; }
+/* 没脚本时每一档都显示：用标签字当小标题分开 */
+.guide:not(.guide-js) .guide-panel { padding-top: 6px; border-top: 1px dashed var(--card-edge); }
+.gd-fig { margin: 12px 0 4px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.gd-fig figcaption { font-size: 13px; color: var(--ink-soft); }
+.gd-sudoku { display: grid; grid-template-columns: repeat(var(--n), 28px); border: 2px solid var(--ink); }
+.gd-sudoku span { display: flex; align-items: center; justify-content: center; height: 28px; font-size: 15px; border-left: 1px solid #c9ced6; border-top: 1px solid #c9ced6; }
+.gd-sudoku span.bl { border-left: 2px solid var(--ink); }
+.gd-sudoku span.bt { border-top: 2px solid var(--ink); }
+.gd-sudoku span.hl { background: #eef3fb; }
+.gd-sudoku span.q { background: #fff4d6; font-weight: 700; color: var(--blue); }
+.gd-row { display: flex; align-items: center; gap: 10px; }
+.gd-row em { width: 48px; font-style: normal; font-size: 13px; color: var(--ink-soft); text-align: right; }
+.gd-strip { display: flex; border: 1px solid var(--ink); }
+.gd-strip span { width: 24px; height: 24px; border-left: 1px solid #c9ced6; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--ink-soft); }
+.gd-strip span:first-child { border-left: 0; }
+.gd-strip span.b { background: var(--ink); }
+.gd-strip span.u { background: #eef0f3; }

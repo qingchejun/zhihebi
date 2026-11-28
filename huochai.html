@@ -15,7 +15,7 @@
   <meta property="og:title" content="火柴棒等式题：移动一根火柴使等式成立，附答案 · 纸和笔" />
   <meta property="og:description" content="不用登录，直接打印火柴棒等式题：拿走、添上或移动一根火柴，让错的算式变对。四档难度由易到难，每道题只有一个答案，答案页标出动的是哪一根。" />
   <meta property="og:url" content="https://zhihebi.com/huochai" />
-  <link rel="stylesheet" href="css/app.css?v=0c2a9acd96" />
+  <link rel="stylesheet" href="css/app.css?v=473a23e93a" />
   <link rel="stylesheet" href="css/sheet.css?v=239fc79b03" />
   <link rel="stylesheet" href="css/huochai.css?v=5459137526" />
   <!-- 火柴页固定 A4 纵向 -->
@@ -89,6 +89,17 @@
           <h2>每道题只有一个答案，附答案页</h2>
           <p>每道题出好以后都会把所有动法试一遍，只有一种动法能让等式成立才留下，孩子不会找到第二个答案跟答案页对不上。打印时可以附答案页：印着正确的算式，并在原图上标出动的是哪一根，家长对着改很快。打印份数选 2 份，同一套题印两张，亲子比谁先改对。</p>
 
+          <!-- guide -->
+<section class="guide" data-guide data-guide-for="f-level" aria-labelledby="guide-h">
+  <h2 id="guide-h">火柴棒等式技巧：先看哪根火柴能动</h2>
+  <p>火柴拼的算式是错的，按题目说的动一根火柴，让它变对。关键是知道哪些数字动一根能变成别的数。</p>
+  <div class="guide-tabs" role="tablist" aria-label="按难度看"><button type="button" role="tab" data-guide-tab="L1">入门 · 拿走一根</button><button type="button" role="tab" data-guide-tab="L2">简单 · 添上一根</button><button type="button" role="tab" data-guide-tab="L3">中等 · 挪一挪</button><button type="button" role="tab" data-guide-tab="L4">挑战 · 两位数</button></div>
+  <div class="guide-panel" role="tabpanel" data-guide-panel="L1"><h3>先看哪里</h3><p>先把算式算一算，看哪边不对。题目要你拿走一根火柴。</p><h3>小窍门</h3><ol><li>拿走一根还能变成数字的，只有这几个：8 能变成 0、6、9；9 能变成 3、5；7 变成 1；6 变成 5。</li><li>加号拿走竖着的那根，就变成减号。</li><li>每改一个，就把新的算式算一遍，对了才算。</li></ol><h3>卡住了怎么办</h3><p>先找题里有没有 8、9、7、6 或加号。要拿走的那根，一定在它们身上。</p></div>
+  <div class="guide-panel" role="tabpanel" data-guide-panel="L2"><h3>先看哪里</h3><p>先把算式算一算，看哪边不对。题目要你添上一根火柴。</p><h3>小窍门</h3><ol><li>添上一根能变成数字的：0 变 8；1 变 7；3 变 9；5 变 6 或 9；6 变 8；9 变 8。</li><li>减号添上一根竖的，就变成加号。</li><li>添好以后算一遍：左边算出来，要等于右边。</li></ol><h3>卡住了怎么办</h3><p>把题里的 0、1、3、5、6、9 和减号都圈出来，一个一个试。</p></div>
+  <div class="guide-panel" role="tabpanel" data-guide-panel="L3"><h3>先看哪里</h3><p>挪一根：从一个地方拿走一根，放到另一个地方，火柴的总数不变。</p><h3>小窍门</h3><ol><li>一个数字自己挪一根也能变：0、6、9 能互相变；2 变 3；3 变 2 或 5；5 变 3。</li><li>也可以从一个数拿走一根，添到另一个数上。比如 8 拿走一根变 9，这根放到 5 上，5 就变成 6。</li><li>加号拿走竖的那根变成减号，这根还能放到别的数字上。</li></ol><h3>卡住了怎么办</h3><p>先想「哪个数变一变，算式就对了」，再找那根火柴能从哪儿来。</p></div>
+  <div class="guide-panel" role="tabpanel" data-guide-panel="L4"><h3>先看哪里</h3><p>数到了 20 以内，还是挪一根火柴。两位数有十位和个位，两个数字都可能动。</p><h3>小窍门</h3><ol><li>先算一算，左边和右边差多少。十位的 1 添一根就变成 7，数一下子大很多；差得少，先看个位。</li><li>和「挪一挪」一样：可以在一个数字里挪，也可以从一个数字拿走、添到另一个上，加号、减号也能互相变。</li><li>改完一定把整道算式算一遍。</li></ol><h3>卡住了怎么办</h3><p>能自己变的是 0、2、3、5、6、9；能拿走一根的是 8、9、7、6；能添一根的是 0、1、3、5、6、9。把题里这些数字圈出来，一个一个试。</p></div>
+</section>
+<!-- /guide -->
           <h2>常见问题</h2>
           <div class="bi-faq">
             <div><h3>要登录吗？</h3><p>出题、打印都不用登录。登录后，这里的设置会跟着账号走，换台电脑也还在。</p></div>
@@ -199,5 +210,6 @@
   check()
 })()
 </script>
+<script src="js/guide.js?v=1239ea55ac"></script>
 </body>
 </html>
