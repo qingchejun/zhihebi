@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="css/app.css?v=cb34658287" />
   <link rel="stylesheet" href="css/sheet.css?v=239fc79b03" />
   <link rel="stylesheet" href="css/rate.css?v=a9ad659326" />
-  <link rel="stylesheet" href="css/fuxi.css?v=fcf25a3b42" />
+  <link rel="stylesheet" href="css/fuxi.css?v=2dee009862" />
   <style id="page-style">@page { size: A4 portrait; margin: 15mm; }</style>
 </head>
 <body>
@@ -85,10 +85,15 @@
         </div>
         <div class="stage-tabs fx-kinds" aria-label="卷子">
           <button type="button" class="stage-tab" disabled title="还在做">单元卷</button>
-          <button type="button" class="stage-tab active" aria-pressed="true">期中复习卷</button>
-          <button type="button" class="stage-tab" disabled title="还在做">期末复习卷</button>
+          <button type="button" class="stage-tab active" data-fx-kind="mid" aria-pressed="true">期中复习卷</button>
+          <button type="button" class="stage-tab" data-fx-kind="final" aria-pressed="false">期末复习卷</button>
         </div>
-        <p class="hint">语文复习卷、单元卷、期末复习卷还在做，做好了就放在这里。</p>
+        <div class="stage-tabs fx-kinds" aria-label="哪一套">
+          <button type="button" class="stage-tab active" data-fx-level="base" aria-pressed="true">卷一 · 基础</button>
+          <button type="button" class="stage-tab" data-fx-level="up" aria-pressed="false">卷二 · 提高</button>
+          <button type="button" class="stage-tab" data-fx-level="both" aria-pressed="false">两套一起</button>
+        </div>
+        <p class="hint">卷一照学校真卷的难度，看会不会；卷二题型一样，要多想一步（倒着想、用符号代替数、两步才算完），看掌握得牢不牢。语文复习卷、单元卷还在做。</p>
       </section>
       <section class="group">
         <h2 class="group-title">课本</h2>
@@ -114,16 +119,16 @@
 <script src="js/rate-drawer.js?v=5671b7c0c9"></script>
 <script src="js/shell.js?v=6972c54f86"></script>
 <script src="js/profile.js?v=abfbdcde7d"></script>
-<script src="js/fuxi-core.js?v=be28f5b521"></script>
+<script src="js/fuxi-core.js?v=f7dedb9354"></script>
 <script src="js/backup.js?v=5af8e1e7ac"></script>
-<script src="js/help.js?v=2cc7a4c7a6"></script>
+<script src="js/help.js?v=0847cab6da"></script>
 <script src="js/account.js?v=5793d08e3d"></script>
 <script src="js/pay.js?v=e58de24667"></script>
 <script src="js/account-ui.js?v=0f65cc933d"></script>
 <script src="js/sync-core.js?v=5f4122b899"></script>
 <script src="js/sync.js?v=84553532ab"></script>
 <script src="js/full-lock.js?v=d86d46dd94"></script>
-<script src="js/fuxi-main.js?v=f986c75bcb"></script>
+<script src="js/fuxi-main.js?v=84fe79c66c"></script>
 <script>
 /* 防护：主脚本没跑完（加载失败或新旧文件混跑）时自动刷新一次，仍不行就在顶部提示，避免页面静默空白 */
 (function () {

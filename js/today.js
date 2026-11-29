@@ -231,7 +231,7 @@
   var LOCKED_LIST = [
     ['/huiyuan', '打分和错题复习', '点出孩子做错的题，后面的纸把错题再出几遍，做对了才算会'],
     ['/cuoti', '错题本', '数学、语文各一本，看每道错题过关没有，能印错题卷'],
-    ['/fuxi', '复习卷', '快考试时照学校真卷的题型出一张，北师大版、人教版按考到的单元出'],
+    ['/fuxi', '复习卷', '期中、期末复习卷，照学校真卷的题型出，基础、提高两套'],
     ['/aoshu', '奥数', '前三课免费，全部 54 课和讲解视频开通会员'],
     ['/xiezi', '写字', '按课本写字表一课一张田字格练字纸，范字带笔顺'],
     ['/shizi', '识字 · 单元检查与错字集', '单元检查卷、错字集整页打印'],
@@ -296,7 +296,7 @@
     if (root.__SUMSUM_PLAN === 'full' && S.today.examNote && PF && S.sheetsCore) {
       var ex = S.today.examNote(PF.get(S.store), todayKey(), S.sheetsCore.records(S.store))
       if (ex) {
-        rows.push('<p><span>' + ex.name + '快到了，打一张复习卷看看孩子掌握得怎么样：照学校真卷的题型出，满分 100 分，做完扫码打分，错的题记进错题本。</span>' +
+        rows.push('<p><span>' + ex.name + '快到了，打一张复习卷看看孩子掌握得怎么样：照学校真卷的题型出，满分 100 分，有基础、提高两套，做完扫码打分，错的题记进错题本。</span>' +
           '<a class="btn btn-sm" href="' + ex.href + '">去出复习卷</a></p>')
       }
     }

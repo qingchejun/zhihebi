@@ -388,8 +388,10 @@ Object.keys(V.list).forEach(function (id) {
   require('../js/fuxi-core.js')
   var T = globalThis.SumSum.today
   var kid = { grade: 1, term: 'a', math: 'bsd' }
-  check(T.examNote(kid, '2026-11-10', []) && T.examNote(kid, '2026-11-10', []).href === '/fuxi', '11 月提醒期中复习卷')
-  check(T.examNote(kid, '2026-12-05', []) === null, '期中过了不提')
+  check(T.examNote(kid, '2026-11-10', []) && T.examNote(kid, '2026-11-10', []).href === '/fuxi?kind=mid', '11 月提醒期中复习卷')
+  check(T.examNote(kid, '2026-12-05', []) === null, '期中过了、期末还早，不提')
+  check(T.examNote(kid, '2026-12-28', []).name === '期末' && T.examNote(kid, '2027-01-10', []).name === '期末', '期末跨年那几周提醒')
+  check(T.examNote(kid, '2027-01-25', []) === null, '期末考完不提')
   check(T.examNote({ grade: 1, term: 'b', math: 'bsd' }, '2026-11-10', []) === null, '下册没有卷、季节也对不上')
   check(T.examNote(null, '2026-11-10', []) === null, '没档案不提')
   check(T.examNote(kid, '2026-11-20', [{ module: 'fuxi', date: '2026-11-12' }]) === null, '最近印过复习卷不提')

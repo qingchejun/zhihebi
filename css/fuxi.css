@@ -164,3 +164,18 @@
 .fx-fig-seq { gap: 3mm; }
 .fx-fig-box { justify-content: flex-start; padding: 9mm 0 9mm 40mm; }
 .fx-shape.big { width: 30px; height: 30px; }
+
+/* 设置栏：学科 / 卷子 / 哪一套三排按钮 */
+#fx-pick .stage-tabs + .stage-tabs { margin-top: 8px; }
+#fx-pick .stage-tab:disabled { color: var(--ink-faint); cursor: default; }
+#fx-pick .stage-tab:disabled:hover { color: var(--ink-faint); }
+
+/* 认钟表：钟面 + 下面写时间 */
+.fx-clock-cell { text-align: center; white-space: normal; }
+.fx-clock { display: block; width: 30mm; height: 30mm; margin: 1mm auto 1.5mm; }
+.fx-clock .rim { fill: none; stroke: #000; stroke-width: 2; }
+.fx-clock text { font-size: 9px; text-anchor: middle; fill: #000; }
+.fx-clock .tick { stroke: #000; stroke-width: 1.2; }
+.fx-clock .hh { stroke: #000; stroke-width: 3.4; stroke-linecap: round; }
+.fx-clock .mh { stroke: #000; stroke-width: 1.8; stroke-linecap: round; }
+.fx-clock .pin { fill: #000; }
