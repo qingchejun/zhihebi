@@ -31,7 +31,11 @@
     else t += p.name + (p.until ? '到 ' + p.until + '。' : '限时。')
     return t
   }
+  function methods() { return info().methods || '支付宝、微信、银行卡都能付' }
   function fill() {
+    var p = info()
+    if (p.on && p.ladder) doc.querySelectorAll('[data-pay-ladder]').forEach(function (el) { el.textContent = p.ladder })
+    if (p.on) doc.querySelectorAll('[data-pay-methods]').forEach(function (el) { el.textContent = methods() })
     doc.querySelectorAll('[data-pay-price]').forEach(function (el) { el.textContent = label() })
     var o = offer()
     doc.querySelectorAll('[data-pay-offer]').forEach(function (el) { el.textContent = o; el.hidden = !o })
@@ -164,7 +168,7 @@
   }
 
   root.SumSum = root.SumSum || {}
-  root.SumSum.pay = { on: on, label: label, short: short, offer: offer, fill: fill, button: button, bind: bind, start: start }
+  root.SumSum.pay = { on: on, label: label, short: short, offer: offer, methods: methods, fill: fill, button: button, bind: bind, start: start }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot)
   else boot()
 })(typeof window !== 'undefined' ? window : globalThis)

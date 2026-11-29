@@ -191,14 +191,14 @@ def full_until(email):
 
 
 try:
-    d1("DELETE FROM orders WHERE amount IN (990, 1990, 2990, 4990)")  # 本机库：限时价名额从头算
+    d1("DELETE FROM orders WHERE amount IN (990, 1990, 2990, 4990, 1499, 1999, 2999)")  # 本机库：限时价名额从头算
     info = json.loads(urllib.request.urlopen(BASE + '/api/pay/info').read())
     check('带收款配置的预览：收款开着、原价 99.9 元/年', info.get('on') is True and info.get('price') == 9990, info)
 
     with sync_playwright() as p:
         br = p.chromium.launch()
         errs = []
-        ctx = br.new_context(viewport={'width': 1440, 'height': 900})
+        ctx = br.new_context(viewport={'width': 1440, 'height': 900}, timezone_id='Asia/Shanghai')
         pg = ctx.new_page()
         pg.on('pageerror', lambda e: errs.append(str(e)))
         email = 'pay%d@local.test' % STAMP
@@ -267,7 +267,7 @@ try:
         ctx.close()
 
         # 管理页退款
-        ctx = br.new_context(viewport={'width': 1440, 'height': 900})
+        ctx = br.new_context(viewport={'width': 1440, 'height': 900}, timezone_id='Asia/Shanghai')
         pg = ctx.new_page()
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(BASE + '/')
@@ -289,7 +289,7 @@ try:
         ctx.close()
 
         # 页面上的入口：上锁页、拼音闪卡锁（免费账号）
-        ctx = br.new_context(viewport={'width': 1440, 'height': 900})
+        ctx = br.new_context(viewport={'width': 1440, 'height': 900}, timezone_id='Asia/Shanghai')
         pg = ctx.new_page()
         pg.on('pageerror', lambda e: errs.append(str(e)))
         email2 = 'payfree%d@local.test' % STAMP
@@ -306,7 +306,7 @@ try:
         pg.select_option('#mfc-unit', 'all')
         pg.wait_for_selector('#preview .full-lock [data-pay-buy]', timeout=10000)
         check('会员锁上：「开通会员」在前、邀请码在后，没有「通知我」', pg.locator('#preview [data-fl-want]').count() == 0 and pg.locator('#preview [data-fl-redeem]').count() == 1)
-        gctx = br.new_context(viewport={'width': 1440, 'height': 900})
+        gctx = br.new_context(viewport={'width': 1440, 'height': 900}, timezone_id='Asia/Shanghai')
         gp = gctx.new_page()
         gp.on('pageerror', lambda e: errs.append(str(e)))
         gp.goto(BASE + '/pinyin')
@@ -316,6 +316,34 @@ try:
         gp.wait_for_selector('dialog.account-dialog form[data-view="register"]', timeout=5000)
         check('没登录点开通：先弹注册', '先注册' in gp.inner_text('dialog.account-dialog'))
         gctx.close()
+        # 美元价（11-29）：海外时区第一次来 → 页面记下时区、刷新一次 → 美元价；下单收银台是美元
+        uctx = br.new_context(viewport={'width': 1440, 'height': 900}, timezone_id='America/New_York')
+        up = uctx.new_page()
+        up.on('pageerror', lambda e: errs.append(str(e)))
+        up.goto(BASE + '/')
+        up.wait_for_function("() => window.__SUMSUM_PAY && window.__SUMSUM_PAY.cur === 'USD'", timeout=15000)
+        check('海外时区第一次来：自动刷新一次，换成美元', any(c['name'] == 'zh_tz' and 'New_York' in c['value'] for c in uctx.cookies()))
+        up.wait_for_selector('[data-pay-ladder]')
+        check('首页问答：美元价格说明、不出现人民币', up.inner_text('[data-pay-ladder]').startswith('原价 $49.99 一年；现在是限时优惠，最早的 10 位 $14.99') and '元' not in up.inner_text('[data-pay-ladder]').replace('一年', ''), up.inner_text('[data-pay-ladder]'))
+        register(up, 'payusd%d@local.test' % STAMP)
+        d1("UPDATE users SET full_until=0 WHERE email='payusd%d@local.test'" % STAMP)
+        up.goto(BASE + '/huiyuan')
+        up.wait_for_selector('[data-hy-pay]:not([hidden])', timeout=15000)
+        check('会员页（美元）：「开通会员 · 首发价 $14.99/年」、原价 $49.99、剩 10 个', up.inner_text('[data-hy-pay] [data-pay-buy]') == '开通会员 · 首发价 $14.99/年' and up.inner_text('[data-pay-offer]') == '原价 $49.99。首发价还剩 10 个名额，之后 $19.99。', up.inner_text('[data-hy-pay]'))
+        check('会员页（美元）：付款方式写银行卡和 Apple Pay，不写支付宝', 'Apple Pay' in up.inner_text('[data-pay-methods]') and '支付宝' not in up.inner_text('[data-hy-pay]'))
+        check('侧栏（美元）：标 $14.99/年', up.inner_text('[data-vip-tag]') == '$14.99/年')
+        if os.environ.get('PAY_SHOTS'):
+            up.screenshot(path='/tmp/wprod/hy-usd.png', full_page=False)
+        up.click('[data-hy-pay] [data-pay-buy]')
+        up.wait_for_url(MOCK + '/c/**', timeout=20000)
+        check('美元收银台：14.99 USD', up.inner_text('#amt').strip() == '14.99 USD', up.inner_text('#amt'))
+        uorder = up.url.split('/c/')[1].split('#')[0]
+        up.click('#pay')
+        up.wait_for_url(BASE + '/?paid=' + uorder, timeout=20000)
+        up.wait_for_function("() => document.querySelector('.pay-wait [data-pw-title]') && document.querySelector('.pay-wait [data-pw-title]').textContent === '会员已开通'", timeout=30000)
+        urows = d1("SELECT status, amount, currency FROM orders WHERE id='%s'" % uorder)
+        check('美元订单：已付、1499、USD', urows and urows[0]['status'] == 'paid' and urows[0]['amount'] == 1499 and urows[0]['currency'] == 'USD', urows)
+        uctx.close()
         pg.goto(BASE + '/terms')
         check('用户协议和退款说明能打开、不收录', '7 天内' in pg.inner_text('main') and pg.locator('meta[name="robots"][content="noindex"]').count() == 1)
         check('全程没有脚本报错', not errs, errs)

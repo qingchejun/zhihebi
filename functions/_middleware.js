@@ -4,7 +4,7 @@ import { readCookie, verify, COOKIE } from '../server/session.js'
 import { meBySession } from '../server/auth-core.js'
 import { repo } from '../server/repo-d1.js'
 import { moveDecision } from '../server/move.js'
-import { payInfo, quote } from '../server/pay-core.js'
+import { payInfo, quote, requestCurrency, requestTz } from '../server/pay-core.js'
 
 /* 全站登录门槛。规则见 server/gate.js；验登录沿用 /api/auth/me 的 meBySession（验签 + 改密/停用即失效）。
    验完顺手把登录态写进网页（window.__SUMSUM_ME），页面不用再单独请求一次 /api/auth/me——
@@ -37,7 +37,7 @@ export async function onRequest(context) {
     me = { ok: false } /* 数据库出错：宁可拦下，也不放没验过的人进来 */
   }
   const session = !!(me && me.ok)
-  const pay = await payPublic(context.env, me, uid)
+  const pay = await payPublic(context.env, me, uid, context.request)
   /* 旧地址打开网页：没登录直接搬，登录了先在旧页面把数据传完再跳（见 server/move.js） */
   const move = moveDecision(url.hostname, url.pathname, url.search, context.request.method === 'GET', session)
   if (move && move.action === 'redirect') return movedTo(move.location)
@@ -93,22 +93,34 @@ function meScript(me, env, pay) {
     ';window.__SUMSUM_PLAN=' + JSON.stringify(safe.ok ? safe.plan : '') +
     ';window.__SUMSUM_TS=' + JSON.stringify(ts).replace(/</g, '\\u003c') +
     /* __SUMSUM_PAY：付费开通开没开（Waffo 密钥配齐才算，2026-11-28 js/pay.js） */
-    ';window.__SUMSUM_PAY=' + JSON.stringify(pay || { on: false }).replace(/</g, '\\u003c') + '</script>'
+    ';window.__SUMSUM_PAY=' + JSON.stringify(pay || { on: false }).replace(/</g, '\\u003c') + TZ_SCRIPT + '</script>'
 }
 
 /* 测试环境（WAFFO_ENV=test）只给管理员看到购买按钮：家长点进去是测试收银台，付不了真钱。
    开着时顺带写这个账号现在的价（限时价第几档、剩几个名额，server/pay-core.js quote）；查不到价就按原价写 */
-async function payPublic(env, me, uid) {
+async function payPublic(env, me, uid, request) {
   const p = payInfo(env)
   const on = p.on && (env.WAFFO_ENV === 'prod' || !!(me && me.ok && me.admin))
   if (!on) return { on: false, label: p.label }
+  /* 人民币还是美元（server/pay-core.js currencyFor）；tz：请求带没带时区 cookie，cn：IP 在不在中国大陆——页面头上的小脚本据此判断要不要刷新一次 */
+  const cur = requestCurrency(request)
+  const hint = { tz: !!requestTz(request), cn: String((request.cf && request.cf.country) || '').toUpperCase() === 'CN' }
   try {
-    const q = await quote(repo(env.DB), uid, Date.now())
-    return { on: true, label: q.label, short: q.short, name: q.name, left: q.left, next: q.next, until: q.until, list: q.list, price: q.price }
+    const q = await quote(repo(env.DB), uid, Date.now(), cur)
+    return Object.assign({ on: true, cur: q.currency, label: q.label, short: q.short, name: q.name, left: q.left, next: q.next, until: q.until,
+      list: q.list, price: q.price, methods: q.methods, ladder: q.ladder }, hint)
   } catch (e) {
-    return { on: true, label: p.label, short: p.label }
+    return Object.assign({ on: true, cur: 'CNY', label: p.label, short: p.label }, hint)
   }
 }
+
+/* 第一次来没带时区 cookie：记下浏览器时区；按时区该显示的货币和这次不一样就刷新一次（国内开翻墙工具的家长第一次进来也看到人民币）。
+   cookie 写不进去（浏览器禁了）就不刷新，免得来回刷 */
+const TZ_SCRIPT = ";(function(){try{var P=window.__SUMSUM_PAY||{},tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';" +
+  "document.cookie='zh_tz='+encodeURIComponent(tz)+';path=/;max-age=31536000;samesite=lax';" +
+  "if(!P.on||P.tz||document.cookie.indexOf('zh_tz=')<0)return;" +
+  "var cn=/^(Asia\\/(Shanghai|Chongqing|Chungking|Harbin|Urumqi|Kashgar)|PRC)$/.test(tz);" +
+  "if(((cn||P.cn)?'CNY':(tz?'USD':'CNY'))!==P.cur)location.reload()}catch(e){}})()"
 
 function withMe(res, me, env, url, pay) {
   const type = res.headers.get('Content-Type') || ''

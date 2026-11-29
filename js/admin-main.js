@@ -76,10 +76,13 @@
   function ordersHTML() {
     if (!orders) return ''
     var paid = orders.filter(function (o) { return o.status === 'paid' })
-    var sum = paid.reduce(function (n, o) { return n + o.amount }, 0)
+    /* 人民币、美元分开合计（2026-11-29 加美元价） */
+    var sums = {}
+    paid.forEach(function (o) { sums[o.currency] = (sums[o.currency] || 0) + o.amount })
+    var sumText = Object.keys(sums).sort().map(function (c) { return c === 'USD' ? '$' + (sums[c] / 100).toFixed(2) : (sums[c] / 100).toFixed(2) + ' ' + (c === 'CNY' ? '元' : esc(c)) }).join(' + ') || '0.00 元'
     var shown = orders.filter(function (o) { return o.status !== 'pending' }).concat(orders.filter(function (o) { return o.status === 'pending' }).slice(0, 10))
     return '<h2 class="admin-h2">订单</h2>' +
-      '<p class="admin-stats">已付 <b>' + paid.length + '</b> 单，共 <b>' + (sum / 100).toFixed(2) + '</b> 元（不含已退款）。付款 7 天内可以退款。</p>' +
+      '<p class="admin-stats">已付 <b>' + paid.length + '</b> 单，共 <b>' + sumText + '</b>（不含已退款）。付款 7 天内可以退款。</p>' +
       (shown.length ? '<table class="admin-table"><thead><tr><th>订单号</th><th>邮箱</th><th>金额</th><th>状态</th><th>下单</th><th>付款</th><th></th></tr></thead><tbody>' +
         shown.map(function (o) {
           var canRefund = o.status === 'paid'

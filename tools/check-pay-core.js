@@ -16,11 +16,11 @@ function memRepo() {
     async userById(id) { return users[id] || null },
     async setFullUntil(id, t) { users[id].full_until = t },
     async orderInsert(o) { orders[o.id] = Object.assign({}, { waffo_session: null, waffo_payment_id: null, refund_ticket: null, paid_at: null, refunded_at: null }, o) },
-    async tierTaken(amount, since, except) {
-      return new Set(Object.values(orders).filter(o => o.amount === amount && o.uid !== except && (o.status === 'paid' || (o.status === 'pending' && o.created_at >= since))).map(o => o.uid)).size
+    async tierTaken(amount, since, except, currency) {
+      return new Set(Object.values(orders).filter(o => o.amount === amount && (o.currency || 'CNY') === (currency || 'CNY') && o.uid !== except && (o.status === 'paid' || (o.status === 'pending' && o.created_at >= since))).map(o => o.uid)).size
     },
     async orderInsertCapped(o, cap, since) {
-      if ((await this.tierTaken(o.amount, since, o.uid)) >= cap) return false
+      if ((await this.tierTaken(o.amount, since, o.uid, o.currency)) >= cap) return false
       await this.orderInsert(Object.assign({}, o)); return true
     },
     async userHasPaid(uid) { return Object.values(orders).some(o => o.uid === uid && o.status === 'paid') },
@@ -205,6 +205,50 @@ import('../server/pay-core.js').then(async P => {
     check('12 月 31 日最后一刻：还是早鸟价', (await P.quote(R, 'p24', jan - 1)).price === 4990)
     check('早鸟价结束后下单：99.9', R.orders[(await buy('p24', jan + 1000)).order].amount === 9990)
     check('元的写法：9.9、19.9、49.9、99.9、100', P.yuan(990) === '9.9' && P.yuan(1990) === '19.9' && P.yuan(2990) === '29.9' && P.yuan(4990) === '49.9' && P.yuan(9990) === '99.9' && P.yuan(10000) === '100')
+  }
+
+  // 美元价（11-29）：首发 $14.99、抢先 $19.99、早鸟 $29.99、原价 $49.99；名额和人民币各算各的
+  {
+    const R = memRepo()
+    const S3 = { checkouts: [], paid: {}, refunds: [] }
+    const W3 = fakeW(S3)
+    for (let i = 0; i < 14; i++) R.users['d' + i] = { id: 'd' + i, email: 'd' + i + '@x.com', pwver: 1, verified: 1, plan: 'free', full_until: 0 }
+    const qu = await P.quote(R, '', now, 'USD')
+    check('美元报价：首发价 $14.99、剩 10 个、之后 $19.99、原价 $49.99、付款方式写银行卡', qu.currency === 'USD' && qu.price === 1499 && qu.left === 10 && qu.next === '$19.99' && qu.list === '$49.99' && qu.label === '首发价 $14.99/年' && qu.short === '$14.99/年' && /Apple Pay/.test(qu.methods), qu)
+    check('美元价格说明：原价 $49.99、10 位 $14.99、10 位 $19.99、早鸟 $29.99', qu.ladder === '原价 $49.99 一年；现在是限时优惠，最早的 10 位 $14.99、接下来 10 位 $19.99，之后早鸟价 $29.99（到 2026 年 12 月 31 日），以会员页显示的为准。', qu.ladder)
+    check('人民币价格说明不变', (await P.quote(R, '', now, 'CNY')).ladder === '原价 99.9 元一年；现在是限时优惠，最早的 10 位 19.9 元、接下来 10 位 29.9 元，之后早鸟价 49.9 元（到 2026 年 12 月 31 日），以会员页显示的为准。')
+    const c = await P.createOrder(R, W3, env, { uid: 'd0', pwver: 1 }, now, 'x', 'USD')
+    check('美元下单：订单 1499 USD、收银台也是 USD', R.orders[c.body.order].amount === 1499 && R.orders[c.body.order].currency === 'USD' && S3.checkouts[0].currency === 'USD' && S3.checkouts[0].amount === 1499)
+    S3.paid[c.body.order] = { paid: true, paymentId: 'PU_0', amount: 1499, currency: 'USD' }
+    await P.webhook(R, W3, env, ev(c.body.order, '14.99', 'PU_0'), 'good', now)
+    check('美元付款：开通一年', R.orders[c.body.order].status === 'paid' && R.users.d0.full_until > now + 364 * DAY)
+    for (let i = 1; i < 10; i++) { const o = await P.createOrder(R, W3, env, { uid: 'd' + i, pwver: 1 }, now, 'x', 'USD'); S3.paid[o.body.order] = { paid: true, paymentId: 'PU_' + i, amount: 1499, currency: 'USD' }; await P.webhook(R, W3, env, ev(o.body.order, '14.99', 'PU_' + i), 'good', now) }
+    check('美元首发 10 个卖完：美元报抢先价 $19.99', (await P.quote(R, 'd12', now, 'USD')).price === 1999)
+    check('美元卖完不影响人民币：人民币首发价还剩 10 个', (q => q.price === 1990 && q.left === 10)(await P.quote(R, 'd12', now, 'CNY')))
+    const cn = await P.createOrder(R, W3, env, { uid: 'd11', pwver: 1 }, now, 'x', 'CNY')
+    check('同一时间人民币下单：19.9 元 CNY', R.orders[cn.body.order].amount === 1990 && R.orders[cn.body.order].currency === 'CNY')
+    S3.paid[cn.body.order] = { paid: true, paymentId: 'PC_1', amount: 1990, currency: 'USD' }
+    await P.webhook(R, W3, env, ev(cn.body.order, '19.90', 'PC_1'), 'good', now)
+    check('人民币单子付成美元：币种对不上，不开通', R.orders[cn.body.order].status === 'mismatch')
+    check('美元续买：早鸟价 $29.99', (await P.quote(R, 'd0', now, 'USD')).price === 2999)
+    check('没写货币：按人民币', (await P.quote(R, '', now)).currency === 'CNY' && (await P.quote(R, '', now, 'EUR')).currency === 'CNY')
+    check('早鸟价结束后美元按原价 $49.99', (q => q.price === 4999 && q.label === '$49.99/年')(await P.quote(R, 'd0', Date.UTC(2026, 11, 31, 16, 0, 0), 'USD')))
+  }
+
+  // 用哪种货币：时区或 IP 在中国大陆 → 人民币；都在海外 → 美元；不知道 → 人民币；爬虫 → 人民币
+  {
+    const f = P.currencyFor
+    check('货币：IP 在美国、时区北京（国内开翻墙工具）→ 人民币', f('US', 'Asia/Shanghai', '') === 'CNY')
+    check('货币：IP 在中国、时区纽约 → 人民币', f('CN', 'America/New_York', '') === 'CNY')
+    check('货币：IP 在美国、时区纽约 → 美元', f('US', 'America/New_York', '') === 'USD')
+    check('货币：IP 在美国、还没记时区（第一次来）→ 美元', f('US', '', '') === 'USD')
+    check('货币：香港 → 美元', f('HK', 'Asia/Hong_Kong', '') === 'USD')
+    check('货币：什么都不知道（本机）→ 人民币', f('', '', '') === 'CNY' && f('XX', '', '') === 'CNY')
+    check('货币：本机带了海外时区 → 美元', f('', 'America/Los_Angeles', '') === 'USD')
+    check('货币：谷歌爬虫 → 人民币', f('US', '', 'Mozilla/5.0 (compatible; Googlebot/2.1)') === 'CNY')
+    const req = (country, cookie, ua) => ({ cf: country ? { country } : undefined, headers: { get: k => ({ Cookie: cookie || '', 'User-Agent': ua || '' })[k] || null } })
+    check('请求：读 cookie 里的时区', P.requestTz(req('US', 'a=1; zh_tz=Asia%2FShanghai; b=2')) === 'Asia/Shanghai' && P.requestCurrency(req('US', 'zh_tz=Asia%2FShanghai')) === 'CNY')
+    check('请求：海外 IP 海外时区 → 美元', P.requestCurrency(req('US', 'zh_tz=America%2FChicago')) === 'USD')
   }
 
   console.log('\n' + ok + ' 通过，' + bad + ' 失败')

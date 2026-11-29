@@ -14,20 +14,39 @@
 import { basePlan, planOf } from './auth-core.js'
 
 const DAY = 86400 * 1000
-export const PRICE = { amount: 9990, currency: 'CNY', days: 365, label: '99.9 元/年' } /* 原价 */
+export const PRICE = { amount: 9990, currency: 'CNY', days: 365, label: '99.9 元/年' } /* 人民币原价（老接口、管理页沿用） */
 /*
- * 限时价（站长 11-29 定）：按顺序卖，前一档名额用完才到下一档；cap 0 = 不限名额（一直卖到站长改价）。
- *   名额 = 这个价付了款、没退款的账号数 + 30 分钟内点了开通还没付的账号数（先占住，免得最后一个名额两个人同时付）。
+ * 价格表（站长 11-29 定）：人民币和美元各一套，名额各算各的（各 10 个）。
+ *   按顺序卖，前一档名额用完才到下一档；cap 0 = 不限名额。
+ *   名额 = 这个货币、这个价付了款没退款的账号数 + 30 分钟内点了开通还没付的账号数（先占住，免得最后一个名额两个人同时付）。
  *   退款让出名额。同一个账号自己的待付单不占自己的名额。
  *   有名额的档只给第一次买的账号（付过款、没退的账号续买直接到不限名额的那档）。
- *   档按金额认：改了某档金额，那档名额重新算。
- *   until：这档卖到什么时候（过了就跳过这档，站长 11-29 定早鸟价到 2026 年底，北京时间）；全部档都过了按原价。
+ *   档按「货币 + 金额」认：改了某档金额，那档名额重新算。
+ *   until：这档卖到什么时候（过了跳过；早鸟价到 2026 年底，北京时间）；全部档都过了按原价。
+ *   人民币 11-29 上线时首发 9.9 / 抢先 19.9，同日改 19.9 / 29.9（手续费 3.9% + 0.5 美元，9.9 太亏）。
  */
-export const TIERS = [
-  { name: '首发价', amount: 1990, cap: 10 }, /* 11-29 上线时 9.9，同日站长改 19.9（手续费 3.9% + 0.5 美元，9.9 太亏） */
-  { name: '抢先价', amount: 2990, cap: 10 },
-  { name: '早鸟价', amount: 4990, cap: 0, until: Date.UTC(2026, 11, 31, 16, 0, 0), untilText: '2026 年 12 月 31 日' }
-]
+const BIRD_UNTIL = Date.UTC(2026, 11, 31, 16, 0, 0)
+export const PRICES = {
+  CNY: {
+    list: 9990,
+    methods: '支付宝、微信、银行卡都能付',
+    tiers: [
+      { name: '首发价', amount: 1990, cap: 10 },
+      { name: '抢先价', amount: 2990, cap: 10 },
+      { name: '早鸟价', amount: 4990, cap: 0, until: BIRD_UNTIL, untilText: '2026 年 12 月 31 日' }
+    ]
+  },
+  USD: {
+    list: 4999,
+    methods: 'Visa、Mastercard 银行卡和 Apple Pay、Google Pay 都能付',
+    tiers: [
+      { name: '首发价', amount: 1499, cap: 10 },
+      { name: '抢先价', amount: 1999, cap: 10 },
+      { name: '早鸟价', amount: 2999, cap: 0, until: BIRD_UNTIL, untilText: '2026 年 12 月 31 日' }
+    ]
+  }
+}
+export const TIERS = PRICES.CNY.tiers
 export const HOLD_MS = 30 * 60 * 1000
 export const REFUND_DAYS = 7
 const ORDER_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'
@@ -61,31 +80,79 @@ export function yuan(minor) {
   return (Number(minor) / 100).toFixed(2).replace(/\.?0+$/, '')
 }
 
-function tierView(t, left) {
-  const i = TIERS.indexOf(t)
-  const next = i >= 0 && TIERS[i + 1] ? yuan(TIERS[i + 1].amount) + ' 元' : null
+/* 金额写法：人民币「19.9 元」，美元「$14.99」 */
+export function priceText(currency, minor) {
+  return currency === 'USD' ? '$' + (Number(minor) / 100).toFixed(2) : yuan(minor) + ' 元'
+}
+
+/*
+ * 用哪种货币（站长 11-29 定：不放切换按钮，自动判断）：
+ *   浏览器时区是中国大陆的，或 IP 在中国大陆 → 人民币（国内开着翻墙工具的家长也对）；
+ *   时区在海外、或 IP 在海外（且时区不是中国）→ 美元；什么都不知道（本机、没带时区）→ 人民币。
+ *   搜索引擎爬虫一律人民币（收录的页面写人民币价）。
+ */
+const CN_TZ = ['Asia/Shanghai', 'Asia/Chongqing', 'Asia/Chungking', 'Asia/Harbin', 'Asia/Urumqi', 'Asia/Kashgar', 'PRC']
+export function currencyFor(country, tz, ua) {
+  if (ua && /bot|spider|crawl|slurp|bingpreview|mediapartners/i.test(ua)) return 'CNY'
+  const t = String(tz || '')
+  const c = String(country || '').toUpperCase()
+  if (CN_TZ.includes(t) || c === 'CN') return 'CNY'
+  if (t || (c && c !== 'XX' && c !== 'T1')) return 'USD'
+  return 'CNY'
+}
+
+/* 从请求里取：Cloudflare 给的国家、页面写的时区 cookie（zh_tz，见 functions/_middleware.js）、浏览器标识 */
+export const TZ_COOKIE = 'zh_tz'
+export function requestTz(request) {
+  const m = /(?:^|;\s*)zh_tz=([^;]*)/.exec(request.headers.get('Cookie') || '')
+  if (!m) return ''
+  try { return decodeURIComponent(m[1]).slice(0, 64) } catch (e) { return '' }
+}
+export function requestCurrency(request) {
+  return currencyFor(request.cf && request.cf.country, requestTz(request), request.headers.get('User-Agent') || '')
+}
+
+function table(currency) { return PRICES[currency] || PRICES.CNY }
+
+function tierView(currency, t, left) {
+  const P = table(currency)
+  const i = P.tiers.indexOf(t)
+  const next = i >= 0 && P.tiers[i + 1] ? priceText(currency, P.tiers[i + 1].amount) : null
   return {
-    name: t.name, price: t.amount, left: left, next: left == null ? null : next, until: t.untilText || null,
-    label: t.name + ' ' + yuan(t.amount) + ' 元/年', short: yuan(t.amount) + ' 元/年',
-    list: yuan(PRICE.amount) + ' 元'
+    currency, name: t.name, price: t.amount, left: left, next: left == null ? null : next, until: t.untilText || null,
+    label: t.name + ' ' + priceText(currency, t.amount) + '/年', short: priceText(currency, t.amount) + '/年',
+    list: priceText(currency, P.list), methods: P.methods, ladder: ladder(currency)
   }
 }
 
-/* 这个账号现在点开通付多少（uid 空 = 没登录，按第一次买算）：→ { name, price（分）, left（剩几个名额，不限为 null）, label, short, list } */
-export async function quote(repo, uid, now) {
+/* 首页问答那句价格说明（按货币） */
+export function ladder(currency) {
+  const P = table(currency)
+  const [a, b, c] = P.tiers
+  return '原价 ' + priceText(currency, P.list) + (currency === 'USD' ? ' ' : '') + '一年；现在是限时优惠，最早的 ' + a.cap + ' 位 ' + priceText(currency, a.amount) +
+    '、接下来 ' + b.cap + ' 位 ' + priceText(currency, b.amount) + '，之后早鸟价 ' + priceText(currency, c.amount) +
+    '（到 ' + c.untilText + '），以会员页显示的为准。'
+}
+
+/* 这个账号现在点开通付多少（uid 空 = 没登录，按第一次买算）：→ { currency, name, price（分）, left（剩几个名额，不限为 null）, label, short, list, methods } */
+export async function quote(repo, uid, now, currency) {
+  const cur = PRICES[currency] ? currency : 'CNY'
+  const P = table(cur)
   const first = !(uid && await repo.userHasPaid(uid))
-  for (const t of TIERS) {
+  for (const t of P.tiers) {
     if (t.until && now >= t.until) continue
-    if (!t.cap) return tierView(t, null)
+    if (!t.cap) return tierView(cur, t, null)
     if (!first) continue
-    const taken = await repo.tierTaken(t.amount, now - HOLD_MS, uid || '')
-    if (taken < t.cap) return tierView(t, t.cap - taken)
+    const taken = await repo.tierTaken(t.amount, now - HOLD_MS, uid || '', cur)
+    if (taken < t.cap) return tierView(cur, t, t.cap - taken)
   }
-  return Object.assign(tierView({ name: '原价', amount: PRICE.amount }, null), { label: yuan(PRICE.amount) + ' 元/年' })
+  return Object.assign(tierView(cur, { name: '原价', amount: P.list }, null), { label: priceText(cur, P.list) + '/年' })
 }
 
 /* 下单：W = server/waffo.js（测试时换成假的）；origin = 网站地址，拼付款完成后回来的地址 */
-export async function createOrder(repo, W, env, session, now, origin) {
+export async function createOrder(repo, W, env, session, now, origin, currency) {
+  const cur = PRICES[currency] ? currency : 'CNY'
+  const P = table(cur)
   if (!payInfo(env).on) return { status: 503, body: { ok: false, error: '付费开通还没开放。' } }
   const user = await currentUser(repo, session)
   if (!user) return { status: 401, body: { ok: false, error: '先登录。' } }
@@ -97,21 +164,21 @@ export async function createOrder(repo, W, env, session, now, origin) {
   }
   const id = newOrderId(now)
   /* 按档下单：有名额的档用「名额没满才插入」一条语句占位（并发也不会超卖），满了试下一档 */
-  const order = { id, uid: user.id, email: user.email, amount: PRICE.amount, currency: PRICE.currency, days: PRICE.days, status: 'pending', created_at: now }
+  const order = { id, uid: user.id, email: user.email, amount: P.list, currency: cur, days: PRICE.days, status: 'pending', created_at: now }
   const first = !(await repo.userHasPaid(user.id))
   let placed = false
-  for (const t of TIERS) {
+  for (const t of P.tiers) {
     if (t.until && now >= t.until) continue
     if (t.cap && !first) continue
     order.amount = t.amount
     if (!t.cap) { await repo.orderInsert(order); placed = true; break }
     if (await repo.orderInsertCapped(order, t.cap, now - HOLD_MS)) { placed = true; break }
   }
-  if (!placed) { order.amount = PRICE.amount; await repo.orderInsert(order) }
+  if (!placed) { order.amount = P.list; await repo.orderInsert(order) }
   let session2
   try {
     session2 = await W.createCheckout(env, {
-      orderNo: id, amount: order.amount, currency: PRICE.currency, uid: user.id, email: user.email,
+      orderNo: id, amount: order.amount, currency: cur, uid: user.id, email: user.email,
       successUrl: String(origin).replace(/\/+$/, '') + '/?paid=' + id
     })
   } catch (e) {
@@ -148,7 +215,7 @@ export async function settle(repo, orderNo, paid, now) {
       to: user.email,
       subject: '纸和笔会员已开通',
       text: '你好：\n\n纸和笔会员已经开通，到期日是 ' + fmtDate(until) + '。\n\n' +
-        '订单号：' + orderNo + '\n金额：' + (order.amount / 100).toFixed(2) + ' 元\n\n' +
+        '订单号：' + orderNo + '\n金额：' + priceText(order.currency, order.amount) + '\n\n' +
         '付款 ' + REFUND_DAYS + ' 天内不满意，发邮件到 hi@zhihebi.com（写上订单号）就给你全额退款。\n\n' +
         '打开 https://zhihebi.com 就能用。\n\n纸和笔'
     }
