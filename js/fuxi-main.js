@@ -11,7 +11,9 @@
   var doc = root.document
   var S = root.SumSum
   var F = S.fuxi
+  var Y = S.fuxiYw /* 语文复习卷（js/fuxi-yw.js，2026-11-29 起期中） */
   var KEY = 'sumsum:fuxi:v1'
+  function tagName(t) { return F.TAGS[t] || (Y && Y.TAGS[t]) || t }
   function $(id) { return doc.getElementById(id) }
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
@@ -31,7 +33,8 @@
     var kind = s.kind === 'final' ? 'final' : 'mid'
     var upTo = typeof s.upTo === 'number' && s.book === book && (s.kind || 'mid') === kind ? s.upTo : defUpTo(book, kind)
     var level = s.level === 'up' || s.level === 'both' ? s.level : 'base'
-    return { book: book, kind: kind, level: level, upTo: upTo, seed: s.seed || (Date.now() % 100000) + 1, ans: s.ans !== false }
+    var subj = s.subj === 'yw' && Y ? 'yw' : 'math'
+    return { subj: subj, mathKind: s.mathKind === 'final' ? 'final' : 'mid', book: book, kind: kind, level: level, upTo: upTo, seed: s.seed || (Date.now() % 100000) + 1, ans: s.ans !== false }
   }
   var st = load()
   function save() { if (S.store) S.store.set(KEY, st) }
@@ -41,18 +44,43 @@
   var CUOTI = QS.get('cuoti') === '1'
   /* 今天页的考前提醒带 ?kind=final / mid：直接打开那种卷 */
   var wantKind = QS.get('kind')
+  /* 切学科：语文只有期中第四单元；切回数学按课本重算考到第几单元（不然会带着语文的 4） */
+  function setSubj(subj) {
+    if (subj === st.subj) return
+    st.subj = subj
+    if (subj === 'yw') { st.mathKind = st.kind; ywFix() }
+    else {
+      if (st.mathKind === 'final' && wantKind !== 'mid') st.kind = 'final' /* 切回数学：还原原来选的期中 / 期末 */
+      st.upTo = defUpTo(st.book, st.kind)
+    }
+  }
+  if (QS.get('subj') === 'yw' && Y) setSubj('yw')
+  else if (QS.get('subj') === 'math') setSubj('math')
+  if (wantKind === 'final' && st.subj === 'yw') setSubj('math') /* 期末提醒：语文期末卷还没有，先出数学 */
   if ((wantKind === 'final' || wantKind === 'mid') && wantKind !== st.kind) {
     st.kind = wantKind
     st.upTo = defUpTo(st.book, st.kind)
   }
-  var ONLY = CUOTI ? String(QS.get('tags') || '').split(',').filter(function (t) { return F.TAGS[t] }) : []
+  var ONLY = CUOTI ? String(QS.get('tags') || '').split(',').filter(function (t) { return F.TAGS[t] || (Y && Y.TAGS[t]) }) : []
+  /* 语文、数学的题型不混在一张错题卷上：带 yw- 的是语文 */
+  if (CUOTI && ONLY.length) {
+    setSubj(/^yw-/.test(ONLY[0]) ? 'yw' : 'math')
+    ONLY = ONLY.filter(function (t) { return /^yw-/.test(t) === (st.subj === 'yw') })
+  }
   if (CUOTI && !ONLY.length) CUOTI = false
+  /* 语文现在只有期中、考到第四单元 */
+  function ywFix() {
+    if (st.subj !== 'yw') return
+    st.kind = 'mid'
+    st.upTo = Y.BOOK.choices.mid[0]
+  }
+  ywFix()
   /* 错题练习卷用自己的种子（不存）：和刚做错的那张复习卷同种子会出一模一样的题，纸号也会撞上那张 */
   var cuotiSeed = (Date.now() % 99991) + 1
 
   function openWrong() {
     var SC = S.sheetsCore
-    if (!SC || !S.store || root.__SUMSUM_PLAN === 'free') return []
+    if (!SC || !S.store || root.__SUMSUM_PLAN === 'free' || st.subj === 'yw') return []
     return SC.reviewBook(SC.records(S.store), 'kousuan').filter(function (e) { return e.stage === 1 || e.stage === 2 })
       .map(function (e) { return e.key })
   }
@@ -61,8 +89,38 @@
 
   var PAREN = '<span class="fx-paren">（　　　）</span>'
   var BOX = '<span class="fx-box"></span>'
+  var PAREN1 = '<span class="fx-paren">（　）</span>'
+  var SXG = '<span class="fx-sxg" aria-label="四线格"><i></i><i></i></span>'
   function stemHTML(s) {
-    return esc(s).replace(/\{\}/g, PAREN).replace(/\[\]/g, BOX).replace(/○/g, '<span class="fx-ring">○</span>')
+    return esc(s).replace(/\{4\}/g, SXG).replace(/\{_\}/g, '<span class="fx-uline"></span>').replace(/\{1\}/g, PAREN1).replace(/\{\}/g, PAREN).replace(/\[\]/g, BOX)
+      .replace(/【(.)】/g, '<em class="fx-dot">$1</em>').replace(/○/g, '<span class="fx-ring">○</span>')
+  }
+  /* 语文：拼音 + 田字格 */
+  function tzgHTML(q, n) {
+    var cells = q.py.map(function (p) { return '<span class="fx-tzg-c"><span class="fx-tzg-py">' + esc(p) + '</span><span class="fx-tzg"></span></span>' }).join('')
+    return '<div class="fx-cell fx-tzg-w"><span class="fx-n">' + n + '.</span>' + cells + '</div>'
+  }
+  /* 注音短文：一个字一个 ruby */
+  function passageHTML(pre) {
+    var paras = pre.paras.map(function (p) {
+      var k = 0
+      var out = ''
+      for (var i = 0; i < p.text.length; i++) {
+        var c = p.text[i]
+        /* 一个字一格：拼音在上、字在下，格宽跟着拼音走（课本的排法），标点跟在前一格后面 */
+        if (/[一-鿿]/.test(c)) out += '<span class="fx-zy"><i>' + esc(p.py[k++] || '') + '</i><b>' + esc(c) + '</b></span>'
+        else out += '<span class="fx-zy fx-punct"><i></i><b>' + esc(c) + '</b></span>'
+      }
+      return '<p>' + out + '</p>'
+    }).join('')
+    return '<div class="fx-passage"><div class="fx-passage-t">' + esc(pre.title) + '</div>' + paras + '</div>'
+  }
+  function preHTML(pre) {
+    if (!pre) return ''
+    if (pre.type === 'bank') return '<div class="fx-bank">' + pre.words.map(esc).join('　　') + '</div>'
+    if (pre.type === 'text') return '<div class="fx-bank fx-bank-py">' + esc(pre.text) + '</div>'
+    if (pre.type === 'passage') return passageHTML(pre)
+    return ''
   }
 
   /* 图形用 SVG 画，○ △ □ 一样大（字体里的三个符号大小不一） */
@@ -98,6 +156,10 @@
   function figHTML(fig) {
     if (!fig) return ''
     if (fig.type === 'clock') return clockSVG(fig.h, fig.m)
+    if (fig.type === 'lian') {
+      var row = function (arr, cls) { return '<div class="fx-lian-row ' + cls + '">' + arr.map(function (x) { return '<span><b>' + esc(x) + '</b><i></i></span>' }).join('') + '</div>' }
+      return '<div class="fx-lian">' + row(fig.top, 'top') + row(fig.bottom, 'bot') + '</div>'
+    }
     if (fig.type === 'box') return '<div class="fx-fig fx-fig-box">' + shape('□', 'big') + '</div>'
     if (fig.type === 'seq') {
       return '<div class="fx-fig fx-fig-seq">' + fig.items.map(function (x) { return shape(x) }).join('') + '</div>'
@@ -115,6 +177,9 @@
 
   function itemHTML(q, n) {
     var num = '<span class="fx-n">' + n + '.</span>'
+    if (q.kind === 'tzg') return tzgHTML(q, n)
+    if (q.kind === 'lian') return '<div class="fx-item fx-lian-item">' + figHTML(q.fig) + '</div>'
+    if (q.tag && YW_GRID[q.tag]) return '<div class="fx-cell fx-yw-cell"><span class="fx-n">' + n + '.</span>' + stemHTML(q.stem) + '</div>'
     if (q.kind === 'calc') return '<div class="fx-cell">' + esc(q.stem) + '<span class="fx-line"></span></div>'
     if (q.kind === 'cmp' || q.kind === 'sign') return '<div class="fx-cell">' + stemHTML(q.stem) + '</div>'
     if (q.kind === 'clock') return '<div class="fx-cell fx-clock-cell">' + figHTML(q.fig) + '<div>' + stemHTML(q.stem) + '</div></div>'
@@ -127,19 +192,28 @@
     return '<div class="fx-item fx-' + q.kind + '">' + body + '</div>'
   }
 
+  /* 语文里排成格子的大题：一行几道（格子里也带题号，打分时好数） */
+  var YW_GRID = { 'yw-sm': 2, 'yw-pin': 3, 'yw-tone': 3, 'yw-pick': 4, 'yw-xie': 4, 'yw-zi': 2, 'yw-bi': 2, 'yw-liang': 4, 'yw-cy': 3 }
+
   /* 一个大题拆成可以分页的小块：标题块 + 题目块（表格类的题一行一块） */
   function blocksOf(sec, isBonus) {
+    var note = sec.note || ''
     var head = '<h3 class="fx-sec">' + esc(sec.no ? sec.no + '、' : '') + esc(sec.title) +
-      '<small>（' + esc(sec.note || '') + (isBonus ? '' : '，共 ' + sec.score + ' 分') + '）</small></h3>'
-    var grid = { calc: 4, cmp: 4, sign: 3, clock: 3 }[sec.items[0] && sec.items[0].kind]
+      '<small>（' + esc(note) + (isBonus ? '' : (note ? '，' : '') + '共 ' + sec.score + ' 分') + '）</small></h3>'
+    var grid = { calc: 4, cmp: 4, sign: 3, clock: 3 }[sec.items[0] && sec.items[0].kind] || YW_GRID[sec.id]
+    /* 提高卷选读音是「【数】学（shù　shǔ）」这样的词，一行放三个 */
+    if (sec.id === 'yw-pick' && sec.items[0] && sec.items[0].stem.indexOf('【') >= 0) grid = 3
     var blocks = []
     if (grid) {
+      var cls = YW_GRID[sec.id] ? ' fx-yw-grid' : ''
       for (var i = 0; i < sec.items.length; i += grid) {
-        blocks.push('<div class="fx-grid" style="--c:' + grid + '">' + sec.items.slice(i, i + grid).map(function (q) { return itemHTML(q) }).join('') + '</div>')
+        blocks.push('<div class="fx-grid' + cls + '" style="--c:' + grid + '">' + sec.items.slice(i, i + grid).map(function (q, j) { return itemHTML(q, i + j + 1) }).join('') + '</div>')
       }
     } else {
       sec.items.forEach(function (q, i) { blocks.push(itemHTML(q, i + 1)) })
     }
+    if (sec.pre && sec.pre.type === 'passage') blocks.unshift(preHTML(sec.pre)) /* 短文自己一块，太长时题目可以接到下一页 */
+    else if (sec.pre) blocks[0] = preHTML(sec.pre) + blocks[0]
     blocks[0] = head + blocks[0] /* 标题不和第一块分开 */
     return blocks
   }
@@ -201,7 +275,7 @@
   /* ---------- 打分：登记这张纸（js/sheets.js 印二维码、打分抽屉） ---------- */
 
   function plain(stem) {
-    return String(stem || '').replace(/\{\}/g, '（　）').replace(/\[\]/g, '□').slice(0, 160)
+    return String(stem || '').replace(/\{4\}|\{_\}/g, '＿＿').replace(/\{1?\}/g, '（　）').replace(/\[\]/g, '□').replace(/【(.)】/g, '$1').slice(0, 160)
   }
   function calcCat(key) {
     var t = String(key).split(' ').map(function (x) { return /^\d+$/.test(x) ? Number(x) : x })
@@ -217,7 +291,7 @@
     papers.forEach(function (paper, pi) {
       var pre = multi ? (pi ? '卷二 ' : '卷一 ') : ''
       paper.sections.forEach(function (sec) {
-        if (!units.some(function (u) { return u.key === sec.id })) units.push({ key: sec.id, label: F.TAGS[sec.id] || sec.title })
+        if (!units.some(function (u) { return u.key === sec.id })) units.push({ key: sec.id, label: tagName(sec.id) || sec.title })
         sec.items.forEach(function (q, i) {
           if (sec.id === 'calc') {
             if (seen[q.key]) return
@@ -235,20 +309,28 @@
         })
       })
     })
-    var name = F.KIND_NAME[st.kind] + '复习卷'
+    var name = (st.subj === 'yw' ? '语文' : '') + F.KIND_NAME[st.kind] + '复习卷'
     S.sheets.use({
       module: 'fuxi',
       title: CUOTI ? '错题练习卷' : multi ? name + '（基础 + 提高）' : name + (papers[0].level === 'up' ? '（提高）' : '（基础）'),
-      idParts: JSON.stringify([st.book, st.kind, st.level, st.upTo, CUOTI ? cuotiSeed : st.seed, ONLY, items.map(function (it) { return it.key })]),
+      idParts: JSON.stringify([st.subj === 'yw' ? 'yw' : st.book, st.kind, st.level, st.upTo, CUOTI ? cuotiSeed : st.seed, ONLY, items.map(function (it) { return it.key })]),
       units: units,
       items: items,
-      ref: { kind: CUOTI ? 'cuoti' : st.kind, level: st.level, book: st.book, upTo: st.upTo, cuoti: CUOTI }
+      ref: { subj: st.subj, kind: CUOTI ? 'cuoti' : st.kind, level: st.level, book: st.subj === 'yw' ? Y.BOOK.id : st.book, upTo: st.upTo, cuoti: CUOTI }
     })
   }
 
   /* ---------- 画 ---------- */
 
   function papersNow() {
+    if (st.subj === 'yw') {
+      var yb = { kind: st.kind, upTo: st.upTo }
+      if (CUOTI) return [Y.build(Object.assign(yb, { seed: cuotiSeed, only: ONLY }))]
+      if (st.level !== 'both') return [Y.build(Object.assign(yb, { seed: st.seed, level: st.level }))]
+      var y1 = Y.build(Object.assign({}, yb, { seed: st.seed, level: 'base' }))
+      var yd = y1.sections.filter(function (x) { return x.id === 'yw-yd' })[0]
+      return [y1, Y.build(Object.assign({}, yb, { seed: st.seed * 13 + 7, level: 'up', avoid: yd && yd.pre ? yd.pre.id : '' }))]
+    }
     var base = { book: st.book, kind: st.kind, upTo: st.upTo, must: openWrong() }
     if (CUOTI) return [F.build(Object.assign(base, { seed: cuotiSeed, only: ONLY }))]
     if (st.level !== 'both') return [F.build(Object.assign(base, { seed: st.seed, level: st.level }))]
@@ -279,12 +361,12 @@
     var paper = papers[0]
     var calc = paper.sections.filter(function (s) { return s.id === 'calc' })[0]
     var nReview = calc ? calc.items.filter(function (q) { return q.review }).length : 0
-    $('work-sum').textContent = paper.scope.name + ' · 考到' + paper.scope.unitName.replace(/^第.单元 /, '')
-    $('fx-tag').textContent = CUOTI ? ' · 错题练习卷' : ' · ' + F.KIND_NAME[st.kind] + '复习卷'
+    $('work-sum').textContent = paper.scope.name + ' · 考到' + (st.subj === 'yw' ? paper.scope.unitName.replace(/ .*/, '') : paper.scope.unitName.replace(/^第.单元 /, ''))
+    $('fx-tag').textContent = CUOTI ? ' · 错题练习卷' : ' · ' + (st.subj === 'yw' ? '语文' : '数学') + F.KIND_NAME[st.kind] + '复习卷'
     var note = $('notice')
     var msg = []
     if (CUOTI) {
-      msg.push('错题练习卷：只出错题本里还没过关的题型（' + ONLY.map(function (t) { return F.TAGS[t] }).join('、') + '），每种换一批新题，打对了算复习。' +
+      msg.push('错题练习卷：只出错题本里还没过关的题型（' + ONLY.map(tagName).join('、') + '），每种换一批新题，打对了算复习。' +
         '<a href="/fuxi">出完整的复习卷</a>')
     }
     if (nReview) msg.push('「直接写得数」里有 ' + nReview + ' 道是错题本里还没过关的口算，混在中间。')
@@ -297,19 +379,45 @@
   }
 
   function paintPanel() {
-    $('fx-book').innerHTML = Object.keys(F.SCOPES).map(function (b) {
-      return '<option value="' + b + '"' + (b === st.book ? ' selected' : '') + '>' + esc(F.SCOPES[b].name) + '</option>'
-    }).join('')
-    var sc = F.SCOPES[st.book]
-    $('fx-upto').innerHTML = sc.units.map(function (u, i) {
-      var hint = st.kind === 'final' ? (i === sc.final ? '（期末考全册）' : '') : (i === sc.midterm ? '（期中一般考到这里）' : '')
-      return i ? '<option value="' + i + '"' + (i === st.upTo ? ' selected' : '') + '>' + esc(u) + hint + '</option>' : ''
-    }).join('')
+    var yw = st.subj === 'yw'
+    if (yw) {
+      $('fx-book').innerHTML = '<option value="tb1a" selected>' + esc(Y.BOOK.name) + '</option>'
+      $('fx-upto').innerHTML = Y.BOOK.choices.mid.map(function (i) {
+        return '<option value="' + i + '" selected>' + esc(Y.BOOK.units[i]) + '（期中一般考到这里）</option>'
+      }).join('')
+    } else {
+      $('fx-book').innerHTML = Object.keys(F.SCOPES).map(function (b) {
+        return '<option value="' + b + '"' + (b === st.book ? ' selected' : '') + '>' + esc(F.SCOPES[b].name) + '</option>'
+      }).join('')
+      var sc = F.SCOPES[st.book]
+      $('fx-upto').innerHTML = sc.units.map(function (u, i) {
+        var hint = st.kind === 'final' ? (i === sc.final ? '（期末考全册）' : '') : (i === sc.midterm ? '（期中一般考到这里）' : '')
+        return i ? '<option value="' + i + '"' + (i === st.upTo ? ' selected' : '') + '>' + esc(u) + hint + '</option>' : ''
+      }).join('')
+    }
+    $('fx-book').disabled = yw
+    $('fx-upto').disabled = yw
+    $('fx-book-label').textContent = yw ? '语文课本' : '数学课本'
+    $('fx-scope-hint').textContent = yw ? '语文全国都用统编版。期中卷考第一到第四单元（识字和全部拼音），期末卷还在做。'
+      : '期中各校考的范围不一样，按孩子学校实际考到的单元选。'
+    $('fx-level-hint').textContent = yw ? '卷一照学校真卷的难度，看会不会；卷二同样的字和拼音要多想一步（多音字放进词里、一个字变出两个新字、短文多问一层），看掌握得牢不牢。'
+      : '卷一照学校真卷的难度，看会不会；卷二题型一样，要多想一步（倒着想、用符号代替数、两步才算完），看掌握得牢不牢。'
+    $('fx-foot-hint').textContent = yw ? '题型照各地一年级语文期中卷整理：拼音、看拼音写字词、笔画、加一笔、连一连、背诵填空、读短文。字和课文都出自统编课本，短文用课本里的儿歌和故事。每次「换一张」题目都不一样。'
+      : '题型照近两年各地一年级期中卷整理：直接写得数、填一填、比大小、选一选、看图列式、画一画、解决问题，最后一道附加题。每次「换一张」题目都不一样。'
+    Array.prototype.forEach.call(doc.querySelectorAll('[data-fx-subj]'), function (b) {
+      var on = b.getAttribute('data-fx-subj') === st.subj
+      b.classList.toggle('active', on)
+      b.setAttribute('aria-pressed', on ? 'true' : 'false')
+      b.disabled = CUOTI
+    })
     $('fx-ans').checked = st.ans
     Array.prototype.forEach.call(doc.querySelectorAll('[data-fx-kind]'), function (b) {
       var on = b.getAttribute('data-fx-kind') === st.kind
       b.classList.toggle('active', on)
       b.setAttribute('aria-pressed', on ? 'true' : 'false')
+      var soon = yw && b.getAttribute('data-fx-kind') === 'final'
+      b.disabled = soon
+      b.title = soon ? '语文期末卷还在做' : ''
     })
     Array.prototype.forEach.call(doc.querySelectorAll('[data-fx-level]'), function (b) {
       var on = b.getAttribute('data-fx-level') === st.level
@@ -327,9 +435,13 @@
   $('fx-pick').addEventListener('click', function (e) {
     var k = e.target.closest('[data-fx-kind]')
     var l = e.target.closest('[data-fx-level]')
-    if (k && !k.disabled) {
+    var sj = e.target.closest('[data-fx-subj]')
+    if (sj && !sj.disabled) {
+      setSubj(sj.getAttribute('data-fx-subj') === 'yw' && Y ? 'yw' : 'math')
+    } else if (k && !k.disabled) {
       st.kind = k.getAttribute('data-fx-kind')
-      st.upTo = defUpTo(st.book, st.kind)
+      if (st.subj === 'yw') ywFix()
+      else st.upTo = defUpTo(st.book, st.kind)
     } else if (l && !l.disabled) {
       st.level = l.getAttribute('data-fx-level')
     } else return

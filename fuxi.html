@@ -9,11 +9,11 @@
   <script>try{if(localStorage.getItem("lianxizhi:rail")==="fold")document.documentElement.classList.add("rail-folded")}catch(e){}</script>
   <title>复习卷 · 纸和笔</title>
   <meta name="robots" content="noindex" />
-  <meta name="description" content="一年级上册期中复习卷：照各地真卷的题型出题，北师大版、人教版按考到的单元出，错题本里没过关的题混在里面。" />
+  <meta name="description" content="一年级上册数学、语文期中期末复习卷：照各地真卷的题型出题，每种两套（基础、提高），扫码打分进错题本。" />
   <link rel="stylesheet" href="css/app.css?v=98b3829f75" />
   <link rel="stylesheet" href="css/sheet.css?v=239fc79b03" />
   <link rel="stylesheet" href="css/rate.css?v=a9ad659326" />
-  <link rel="stylesheet" href="css/fuxi.css?v=2dee009862" />
+  <link rel="stylesheet" href="css/fuxi.css?v=c7b35b2dd8" />
   <style id="page-style">@page { size: A4 portrait; margin: 15mm; }</style>
 </head>
 <body>
@@ -80,8 +80,8 @@
       <section class="group" id="fx-pick">
         <h2 class="group-title">出什么卷</h2>
         <div class="stage-tabs" aria-label="学科">
-          <button type="button" class="stage-tab active" aria-pressed="true">数学</button>
-          <button type="button" class="stage-tab" disabled title="还在做">语文</button>
+          <button type="button" class="stage-tab active" data-fx-subj="math" aria-pressed="true">数学</button>
+          <button type="button" class="stage-tab" data-fx-subj="yw" aria-pressed="false">语文</button>
         </div>
         <div class="stage-tabs fx-kinds" aria-label="卷子">
           <button type="button" class="stage-tab" disabled title="还在做">单元卷</button>
@@ -93,17 +93,17 @@
           <button type="button" class="stage-tab" data-fx-level="up" aria-pressed="false">卷二 · 提高</button>
           <button type="button" class="stage-tab" data-fx-level="both" aria-pressed="false">两套一起</button>
         </div>
-        <p class="hint">卷一照学校真卷的难度，看会不会；卷二题型一样，要多想一步（倒着想、用符号代替数、两步才算完），看掌握得牢不牢。语文复习卷、单元卷还在做。</p>
+        <p class="hint" id="fx-level-hint">卷一照学校真卷的难度，看会不会；卷二题型一样，要多想一步（倒着想、用符号代替数、两步才算完），看掌握得牢不牢。</p>
       </section>
       <section class="group">
         <h2 class="group-title">课本</h2>
-        <label class="field"><span>数学课本</span><select id="fx-book" class="input"></select></label>
+        <label class="field"><span id="fx-book-label">数学课本</span><select id="fx-book" class="input"></select></label>
         <label class="field"><span>考到</span><select id="fx-upto" class="input"></select></label>
-        <p class="hint">期中各校考的范围不一样，按孩子学校实际考到的单元选。</p>
+        <p class="hint" id="fx-scope-hint">期中各校考的范围不一样，按孩子学校实际考到的单元选。</p>
       </section>
       <section class="group">
         <label class="check"><input type="checkbox" id="fx-ans" /> 打印时附答案页</label>
-        <p class="hint">题型照近两年各地一年级期中卷整理：直接写得数、填一填、比大小、选一选、看图列式、画一画、解决问题，最后一道附加题。每次「换一张」题目都不一样。</p>
+        <p class="hint" id="fx-foot-hint">题型照近两年各地一年级期中卷整理：直接写得数、填一填、比大小、选一选、看图列式、画一画、解决问题，最后一道附加题。每次「换一张」题目都不一样。</p>
       </section>
     </aside>
   </div>
@@ -120,15 +120,17 @@
 <script src="js/shell.js?v=6972c54f86"></script>
 <script src="js/profile.js?v=abfbdcde7d"></script>
 <script src="js/fuxi-core.js?v=f7dedb9354"></script>
+<script src="js/pinyin-syllables.js?v=8e2831c43b"></script>
+<script src="js/fuxi-yw.js?v=a67cd04df2"></script>
 <script src="js/backup.js?v=5af8e1e7ac"></script>
-<script src="js/help.js?v=0847cab6da"></script>
+<script src="js/help.js?v=9a6390ce1e"></script>
 <script src="js/account.js?v=5793d08e3d"></script>
 <script src="js/pay.js?v=e58de24667"></script>
 <script src="js/account-ui.js?v=0f65cc933d"></script>
 <script src="js/sync-core.js?v=5f4122b899"></script>
 <script src="js/sync.js?v=84553532ab"></script>
 <script src="js/full-lock.js?v=d86d46dd94"></script>
-<script src="js/fuxi-main.js?v=84fe79c66c"></script>
+<script src="js/fuxi-main.js?v=81ee39fe49"></script>
 <script>
 /* 防护：主脚本没跑完（加载失败或新旧文件混跑）时自动刷新一次，仍不行就在顶部提示，避免页面静默空白 */
 (function () {

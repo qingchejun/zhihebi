@@ -179,3 +179,90 @@
 .fx-clock .hh { stroke: #000; stroke-width: 3.4; stroke-linecap: round; }
 .fx-clock .mh { stroke: #000; stroke-width: 1.8; stroke-linecap: round; }
 .fx-clock .pin { fill: #000; }
+
+/* ============ 语文复习卷（js/fuxi-yw.js） ============ */
+
+/* 四线格：写音节的空 */
+.fx-sxg {
+  position: relative;
+  display: inline-block;
+  width: 17mm;
+  height: 7.5mm;
+  margin: 0 1mm;
+  border-top: 1px solid #000;
+  border-bottom: 1px solid #000;
+  vertical-align: middle;
+}
+.fx-sxg i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed #888;
+}
+.fx-sxg i:first-child { top: 33%; }
+.fx-sxg i:last-child { top: 66%; }
+
+/* 加点字 */
+.fx-dot {
+  font-style: normal;
+  -webkit-text-emphasis: filled dot;
+  text-emphasis: filled dot;
+  -webkit-text-emphasis-position: under left;
+  text-emphasis-position: under left;
+}
+
+.fx-yw-grid { font-size: 16px; row-gap: 2mm; }
+.fx-yw-cell .fx-n { font-size: 13px; }
+
+/* 拼音 + 田字格 */
+.fx-tzg-w { display: flex; align-items: flex-end; gap: 0; white-space: nowrap; }
+.fx-tzg-w .fx-n { align-self: flex-end; margin-bottom: 3mm; }
+.fx-tzg-c { display: inline-flex; flex-direction: column; align-items: center; }
+.fx-tzg-py { font-size: 14px; line-height: 1.4; }
+.fx-tzg {
+  position: relative;
+  display: block;
+  width: 11mm;
+  height: 11mm;
+  border: 1px solid #000;
+}
+.fx-tzg-c + .fx-tzg-c .fx-tzg { border-left: 0; }
+.fx-tzg::before,
+.fx-tzg::after {
+  content: "";
+  position: absolute;
+  border: 0 dashed #999;
+}
+.fx-tzg::before { left: 50%; top: 0; bottom: 0; border-left-width: 1px; }
+.fx-tzg::after { top: 50%; left: 0; right: 0; border-top-width: 1px; }
+
+/* 选词框、音节表 */
+.fx-bank {
+  display: inline-block;
+  margin: 0.5mm 0 1.5mm 6mm;
+  padding: 0.5mm 4mm;
+  border: 1px solid #000;
+  border-radius: 2mm;
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+
+/* 注音短文 */
+.fx-passage { margin: 1mm 0 2mm 4mm; }
+.fx-passage-t { text-align: center; font-weight: 700; font-size: 16px; margin-bottom: 1mm; }
+.fx-passage p { margin: 0 0 1.5mm; padding-left: 2em; line-height: 1.2; }
+.fx-zy { display: inline-flex; flex-direction: column; align-items: center; min-width: 1.15em; padding: 0 1.5px; margin-bottom: 1mm; vertical-align: bottom; }
+.fx-zy i { font-style: normal; font-size: 11px; line-height: 1.3; height: 1.3em; white-space: nowrap; }
+.fx-zy b { font-weight: 400; font-size: 17px; line-height: 1.3; }
+.fx-zy.fx-punct { min-width: 0; padding: 0; margin-left: -1px; }
+
+/* 连一连：上下两排，各带一个圆点 */
+.fx-lian { padding: 1mm 0 2mm 6mm; }
+.fx-lian-row { display: flex; justify-content: space-around; font-size: 17px; }
+.fx-lian-row span { display: inline-flex; flex-direction: column; align-items: center; min-width: 14mm; }
+.fx-lian-row.bot { margin-top: 13mm; }
+.fx-lian-row.bot span { flex-direction: column-reverse; }
+.fx-lian-row i { width: 5px; height: 5px; margin: 1.2mm 0; border-radius: 50%; background: #000; }
+.fx-lian-row b { font-weight: 400; }
+
+.fx-uline { display: inline-block; width: 75mm; height: 6mm; border-bottom: 1px solid #000; vertical-align: -1mm; }

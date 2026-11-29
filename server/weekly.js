@@ -12,11 +12,12 @@
 import '../js/sheets-core.js'
 import '../js/aoshu-topics.js'
 import '../js/fuxi-core.js'
+import '../js/fuxi-yw.js'
 import { sign, verify } from './session.js'
 
 const SC = globalThis.SumSum.sheetsCore
 const OUTLINE = (globalThis.SumSum.aoshu && globalThis.SumSum.aoshu.OUTLINE) || []
-const FX_TAGS = (globalThis.SumSum.fuxi && globalThis.SumSum.fuxi.TAGS) || {}
+const FX_TAGS = Object.assign({}, (globalThis.SumSum.fuxi && globalThis.SumSum.fuxi.TAGS) || {}, (globalThis.SumSum.fuxiYw && globalThis.SumSum.fuxiYw.TAGS) || {})
 const DAY = 86400000
 const BJ = 8 * 3600000
 const SITE = 'https://zhihebi.com'

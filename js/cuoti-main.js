@@ -20,7 +20,7 @@
   var S = root.SumSum
   var SC = S.sheetsCore
   var TAB_KEY = 'lianxizhi:cuoti-tab' /* 只存本机（不以 sumsum: 开头，不进云同步） */
-  var BLOCK_TAB = { kousuan: 'math', aoshu: 'math', fuxi: 'math', shizi: 'yuwen', pinyin: 'yuwen' }
+  var BLOCK_TAB = { kousuan: 'math', aoshu: 'math', fuxi: 'math', fuxiyw: 'yuwen', shizi: 'yuwen', pinyin: 'yuwen' }
 
   function $(id) { return doc.getElementById(id) }
 
@@ -141,7 +141,8 @@
 
   function collect() {
     var recs = SC.records(S.store)
-    return { kousuan: kousuanData(recs), aoshu: aoshuData(recs), fuxi: { book: SC.reviewBook(recs, 'fuxi') }, shizi: shiziData(), pinyin: pinyinData(), recs: recs }
+    var fx = SC.reviewBook(recs, 'fuxi')
+    return { kousuan: kousuanData(recs), aoshu: aoshuData(recs), fuxi: { book: fx.filter(function (e) { return !isYw(e) }) }, fuxiyw: { book: fx.filter(isYw) }, shizi: shiziData(), pinyin: pinyinData(), recs: recs }
   }
 
   /* 没过关 = 待复习、复查中。已过关等 30 天抽查的（stage 3）算过关：不计数、默认不列、不进错题卷 */
@@ -240,16 +241,22 @@
   }
 
   /* 复习卷（2026-11-29）：口算题已经算进上面的口算，这里是别的题，按题型（大题）列 */
-  var TAGS = (S.fuxi && S.fuxi.TAGS) || {}
+  /* 语文复习卷（题型带 yw-，js/fuxi-yw.js）的错题放语文页签 */
+  var TAGS = Object.assign({}, (S.fuxi && S.fuxi.TAGS) || {}, (S.fuxiYw && S.fuxiYw.TAGS) || {})
   function tagName(id) { return TAGS[id] || id }
-  function fuxiHTML(d) {
+  function isYw(e) { return /^yw-/.test(e.key) }
+  function fuxiHTML(d, yw) {
     var list = showAll ? d.book : open(d.book)
     var openIds = open(d.book).map(function (e) { return e.key })
     var act = openIds.length
       ? '<a class="btn btn-primary" href="/fuxi?cuoti=1&amp;tags=' + encodeURIComponent(openIds.join(',')) + '" title="只出这几种题型，换一批新题">打印错题练习卷</a>'
       : ''
-    var out = blockHead('fuxi', '复习卷', openIds.length, act, '种题型')
-    if (!d.book.length) return out + emptyHTML('还没有复习卷错题。打一张复习卷，孩子做完扫纸角的二维码点出做错的题，就记到这里（口算题记在上面的口算里）。', '/fuxi', '去出复习卷')
+    var out = blockHead(yw ? 'fuxiyw' : 'fuxi', yw ? '语文复习卷' : '复习卷', openIds.length, act, '种题型')
+    if (!d.book.length) {
+      return out + (yw
+        ? emptyHTML('还没有语文复习卷错题。打一张语文复习卷，孩子做完扫纸角的二维码点出做错的题，就按题型记到这里。', '/fuxi?subj=yw', '去出语文复习卷')
+        : emptyHTML('还没有复习卷错题。打一张复习卷，孩子做完扫纸角的二维码点出做错的题，就记到这里（口算题记在上面的口算里）。', '/fuxi?subj=math', '去出复习卷'))
+    }
     if (!list.length) return out + emptyHTML('复习卷的错题都过关了。勾上面「也看已过关的」能看到以前错过的。')
     out += '<ul class="ct-list ct-topics">' + list.map(function (e) {
       var items = (e.items || []).slice(-3).reverse()
@@ -300,7 +307,7 @@
   /* ---------- 免费版 ---------- */
 
   function freeHTML(data) {
-    var n = data.kousuan.book.length + data.aoshu.book.length + data.fuxi.book.length + data.shizi.book.length + data.pinyin.book.length
+    var n = data.kousuan.book.length + data.aoshu.book.length + data.fuxi.book.length + data.fuxiyw.book.length + data.shizi.book.length + data.pinyin.book.length
     var P = S.pay
     return '<section class="ct-free" data-pay-scope><h2>错题本是会员功能</h2>' +
       '<p>会员打分时点出的错题都记在这里：数学、语文各一本，每道错了几次、过关没有一眼看清。错了第二天再出，做对两次才算过关；还能印成错题卷，口算错题卷带兄弟题。</p>' +
@@ -325,7 +332,7 @@
   function weekLine(data) {
     var nw = 0
     var ps = 0
-    ;['kousuan', 'aoshu', 'fuxi', 'shizi', 'pinyin'].forEach(function (m) {
+    ;['kousuan', 'aoshu', 'fuxi', 'fuxiyw', 'shizi', 'pinyin'].forEach(function (m) {
       data[m].book.forEach(function (e) {
         if (e.last && e.last >= weekFrom) nw++
         if (!isOpen(e) && e.passed && e.passed >= weekFrom) ps++
@@ -345,7 +352,7 @@
     }
     var openN = {
       math: open(data.kousuan.book).length + open(data.aoshu.book).length + open(data.fuxi.book).length,
-      yuwen: open(data.shizi.book).length + open(data.pinyin.book).length
+      yuwen: open(data.shizi.book).length + open(data.pinyin.book).length + open(data.fuxiyw.book).length
     }
     Array.prototype.forEach.call(doc.querySelectorAll('#cuoti-tabs [data-tab]'), function (b) {
       var on = b.getAttribute('data-tab') === tab
@@ -366,7 +373,8 @@
         '<section class="ct-block" id="aoshu" aria-labelledby="h-aoshu">' + aoshuHTML(data.aoshu) + '</section>' +
         '<section class="ct-block" id="fuxi" aria-labelledby="h-fuxi">' + fuxiHTML(data.fuxi) + '</section>'
       : '<section class="ct-block" id="shizi" aria-labelledby="h-shizi">' + shiziHTML(data.shizi) + '</section>' +
-        '<section class="ct-block" id="pinyin" aria-labelledby="h-pinyin">' + pinyinHTML(data.pinyin) + '</section>'
+        '<section class="ct-block" id="pinyin" aria-labelledby="h-pinyin">' + pinyinHTML(data.pinyin) + '</section>' +
+        '<section class="ct-block" id="fuxiyw" aria-labelledby="h-fuxiyw">' + fuxiHTML(data.fuxiyw, true) + '</section>'
     if (undo) html = '<div class="ct-undo" role="status">' + esc(undo.text) + ' <button type="button" class="btn" data-undo>撤销</button></div>' + html
     box.innerHTML = html
   }
