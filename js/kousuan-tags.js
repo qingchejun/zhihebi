@@ -471,6 +471,7 @@
     evenWeights: evenWeights,
     allocate: function (w, n, seed) { rnd = seed ? makeRandom(seed) : Math.random; return allocate(w, n) },
     generate: generate,
+    mustQuestion: mustQuestion,
     _carry: carry,
     _borrow: borrow
   }

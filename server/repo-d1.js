@@ -283,6 +283,14 @@ export function repo(db) {
       await db.prepare('DELETE FROM data WHERE user_id=? AND key LIKE ? AND updated_at<?')
         .bind(uid, prefix + '%', before).run()
     },
+    /* 纸记录清理：没打过分（rating 为空）的早于 before 删，打过分的早于 ratedBefore 删。
+       值坏了（不是 JSON）的按没打分算。CASE 保证 json_extract 只碰合法 JSON */
+    async dataDeleteSheetsBefore(uid, prefix, before, ratedBefore) {
+      await db.prepare(
+        "DELETE FROM data WHERE user_id=? AND key LIKE ? AND (updated_at<? OR (updated_at<? AND " +
+        "COALESCE(CASE WHEN json_valid(value) THEN json_extract(value,'$.rating') END,'{}') IN ('{}','null')))"
+      ).bind(uid, prefix + '%', ratedBefore, before).run()
+    },
     async dataBytes(uid) {
       const r = await db.prepare('SELECT COALESCE(SUM(LENGTH(value)),0) AS n FROM data WHERE user_id=?').bind(uid).first()
       return r.n

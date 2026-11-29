@@ -127,7 +127,8 @@
     })
   }
 
-  /* 纸记录（扫码登记）只留 60 天：拉之前先删本机的旧纸，否则合并时它算「本地独有」又被推回云端。
+  /* 纸记录（扫码登记）：没打分的留 60 天、打过分的留 400 天（错题本、期末卷用），满 60 天的打过分的纸瘦身。
+     拉之前先删本机的旧纸，否则合并时它算「本地独有」又被推回云端。
      服务器拉取时按同一规则删（server/auth-core.js dataPull）。sheets-core 没加载的页面跳过 */
   function pruneSheets(store, now) {
     var SC = root.SumSum.sheetsCore
@@ -135,7 +136,17 @@
     var entries = store.keys().filter(SC.isSheetKey).map(function (k) {
       return { key: k, value: store.getString(k) }
     })
-    SC.staleKeys(entries, now).forEach(function (k) { store.remove(k) })
+    var stale = SC.staleKeys(entries, now)
+    stale.forEach(function (k) { store.remove(k) })
+    if (!SC.slim) return
+    /* 瘦身只为省本机空间：沿用原来的同步时间写回（applyRemote），不推上云、也不会盖掉别的设备更新的版本
+       （比如另一台机器刚在这张纸上点了「不算错」）。云端留着完整的那份 */
+    var meta = store.meta()
+    entries.forEach(function (e) {
+      if (stale.indexOf(e.key) >= 0) return
+      var thin = SC.slim(SC.parse(e.value), now)
+      if (thin) store.applyRemote(e.key, JSON.stringify(thin), meta[e.key] || 1)
+    })
   }
 
   function defaultApi(fetchFn) {

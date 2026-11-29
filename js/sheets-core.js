@@ -1,5 +1,5 @@
 /**
- * 纸记录（扫码打分）核心：纸号、记录结构、60 天清理、按错题定档、待打分列表与历史，
+ * 纸记录（扫码打分）核心：纸号、记录结构、清理（没打分 60 天、打过分 400 天）、按错题定档、待打分列表与历史，
  * 以及打完分怎么作用到下一张（口算 / 奥数；识字、拼音各有自己的规则）。
  *
  * 2026-11-27 起打分只有一种手感（docs/superpowers/specs/2026-11-27-practice-loop-design.md）：
@@ -118,15 +118,40 @@
     return t
   }
 
-  /* 该清理的纸键：坏了的、或最后一次动它（打印 / 打分）早于 60 天 */
+  /* 该清理的纸键：坏了的、没打过分且最后一次动它（打印 / 打分）早于 60 天、打过分的早于 400 天。
+     2026-11-29 第 3 期：打过分的纸要留一学年给错题本和期末总复习卷用（满 60 天瘦身，见 slim） */
+  var KEEP_RATED_DAYS = 400
   function staleKeys(entries, now) {
     var limit = now - KEEP_DAYS * DAY
+    var ratedLimit = now - KEEP_RATED_DAYS * DAY
     var out = []
     entries.forEach(function (e) {
       if (!isSheetKey(e.key)) return
       var r = parse(e.value)
-      if (!r || lastTouched(r) < limit) out.push(e.key)
+      if (!r) return out.push(e.key)
+      var t = lastTouched(r)
+      if (t < (rated(r) ? ratedLimit : limit)) out.push(e.key)
     })
+    return out
+  }
+
+  /* 瘦身：打过分、满 60 天的纸，没错的题去掉题面（大头），其余字段原样留着
+     （applied 改分时撤回要用，ref / skipped / doneAt 打分页要读）。错了的题留着题面给错题本看。
+     返回瘦过的记录，不用瘦返回 null */
+  function slim(rec, now) {
+    if (!rec || rec.slim || !rated(rec) || lastTouched(rec) >= now - KEEP_DAYS * DAY) return null
+    var w = {}
+    ;(Array.isArray(rec.wrong) ? rec.wrong : []).forEach(function (k) { w[k] = 1 })
+    var out = Object.assign({}, rec)
+    out.items = (rec.items || []).map(function (it) {
+      if (w[it.key]) return it
+      var o = Object.assign({}, it)
+      delete o.label
+      delete o.stem
+      delete o.answer
+      return o
+    })
+    out.slim = true
     return out
   }
 
@@ -340,8 +365,14 @@
     return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate())
   }
 
-  /* → 全部还没过关的 [{ key, stage（1 = 等第二天、2 = 等隔 3 天复查）, due, n（错过几次） }]，到期早的在前、错得多的在前 */
-  function reviewState(recs, module) {
+  /* 过关 30 天后再抽查一次（2026-11-29 第 3 期，站长定）：对了真过关，错了从头来 */
+  var RECHECK_GAP = 30
+
+  /* 按时间顺序重放打过分的纸 → 每个 key 的复习状态。
+     stage：1 = 等第二天、2 = 等隔 3 天复查、3 = 过关了等 30 天抽查、0 = 彻底过关（只有 all 时才留着）。
+     rec.cleared = { key: 时间 }：家长在错题本点了「这道不算错」，挂在它最后一次错的那张纸上，重放到这张时直接彻底过关。
+     all 时还带上 label / cat / first（第一次错）/ last（最近一次错）/ cleared，给错题本用 */
+  function replay(recs, module, all) {
     var list = (recs || []).filter(function (r) { return r && r.module === module && r.date && rated(r) })
       .sort(function (x, z) { return x.date < z.date ? -1 : x.date > z.date ? 1 : ratedAt(x) - ratedAt(z) })
     var st = {}
@@ -349,34 +380,207 @@
       var wrong = {}
       ;(Array.isArray(r.wrong) ? r.wrong : []).forEach(function (k) { wrong[k] = 1 })
       var res = {}
+      var info = {}
       ;(r.items || []).forEach(function (it) {
         var k = module === 'aoshu' ? it.unit : it.key
         if (!k) return
-        if (wrong[it.key]) res[k] = 'wrong'
-        else if (!res[k]) res[k] = 'ok'
+        if (wrong[it.key]) {
+          res[k] = 'wrong'
+          if (!info[k]) info[k] = []
+          info[k].push(it)
+        } else if (!res[k]) res[k] = 'ok'
       })
       Object.keys(res).forEach(function (k) {
         var s = st[k]
         if (res[k] === 'wrong') {
-          st[k] = { key: k, stage: 1, due: addDays(r.date, 1), n: (s ? s.n : 0) + 1 }
-        } else if (s && r.date >= s.due) {
-          if (s.stage === 1) { s.stage = 2; s.due = addDays(r.date, REVIEW_GAP) } else delete st[k]
+          var n = { key: k, stage: 1, due: addDays(r.date, 1), n: (s ? s.n : 0) + 1, last: r.date }
+          if (all) {
+            var it = info[k][0]
+            n.label = (it.label) || (s && s.label) || k
+            if (it.cat) n.cat = it.cat
+            n.first = s ? s.first : r.date
+            n.items = (s && s.items ? s.items : []).concat(info[k].filter(function (x) { return x.stem }).map(function (x) {
+              return { date: r.date, stem: x.stem, answer: x.answer, fig: !!x.fig }
+            })).slice(-5)
+          }
+          st[k] = n
+        } else if (s && s.stage && r.date >= s.due) {
+          if (s.stage === 1) { s.stage = 2; s.due = addDays(r.date, REVIEW_GAP) }
+          else if (s.stage === 2) { s.stage = 3; s.due = addDays(r.date, RECHECK_GAP); s.passed = r.date }
+          else { s.stage = 0; s.due = ''; s.passed = r.date }
         }
       })
+      if (r.cleared && typeof r.cleared === 'object') {
+        Object.keys(r.cleared).forEach(function (k) {
+          var s = st[k]
+          if (!s || s.last && s.last > r.date) return
+          s.stage = 0
+          s.due = ''
+          s.cleared = true
+          s.passed = r.date
+        })
+      }
     })
-    return Object.keys(st).map(function (k) { return st[k] }).sort(function (x, z) {
+    var out = Object.keys(st).map(function (k) { return st[k] })
+    if (!all) out = out.filter(function (s) { return s.stage > 0 })
+    return out.sort(function (x, z) {
       return x.due < z.due ? -1 : x.due > z.due ? 1 : z.n - x.n
     })
+  }
+
+  /* → 全部还没彻底过关的 [{ key, stage（1 / 2 / 3）, due, n（错过几次） }]，到期早的在前、错得多的在前 */
+  function reviewState(recs, module) {
+    return replay(recs, module, false)
+  }
+
+  /* 错题本用：错过的全部（含彻底过关的 stage 0），带题面和日期，最近错的在前 */
+  function reviewBook(recs, module) {
+    return replay(recs, module, true).sort(function (x, z) {
+      return x.last < z.last ? 1 : x.last > z.last ? -1 : z.n - x.n
+    })
+  }
+
+  /* 「这道不算错」：挂到这道题最后一次错的那张纸上（各纸各存一个同步键，不会被别的设备覆盖）。返回改过的纸，没找到返回 null */
+  function clearWrong(store, recs, module, key, now) {
+    var hit = null
+    ;(recs || []).forEach(function (r) {
+      if (!r || r.module !== module || !rated(r) || !Array.isArray(r.wrong)) return
+      var has = (r.items || []).some(function (it) {
+        return (module === 'aoshu' ? it.unit : it.key) === key && r.wrong.indexOf(it.key) >= 0
+      })
+      if (has && (!hit || r.date > hit.date || (r.date === hit.date && ratedAt(r) > ratedAt(hit)))) hit = r
+    })
+    if (!hit) return null
+    var rec = Object.assign({}, hit)
+    rec.cleared = Object.assign({}, hit.cleared || {})
+    rec.cleared[key] = now
+    store.set(keyOf(rec.id), rec)
+    return rec
+  }
+
+  /* 撤销「这道不算错」 */
+  function unclearWrong(store, recs, module, key) {
+    var out = null
+    ;(recs || []).forEach(function (r) {
+      if (!r || r.module !== module || !r.cleared || !r.cleared[key]) return
+      var rec = Object.assign({}, r)
+      rec.cleared = Object.assign({}, r.cleared)
+      delete rec.cleared[key]
+      store.set(keyOf(rec.id), rec)
+      out = rec
+    })
+    return out
   }
 
   /* 今天（含）到期要复习的 key，最多 max 个。
      正好今天到期的（昨天刚错的、今天该复查的）先占位，再按最逾期的补：和识字一样，「错了第二天出」是硬承诺，
      不能被积压挤掉（识字 2026-11-18 站长实测踩过） */
-  function reviewDue(recs, module, today, max) {
-    var due = reviewState(recs, module).filter(function (s) { return s.due <= today })
+  function reviewDue(recs, module, today, max, exclude) {
+    var skip = {}
+    ;(exclude || []).forEach(function (k) { skip[k] = 1 })
+    var due = reviewState(recs, module).filter(function (s) { return s.due <= today && !skip[s.key] })
     var fresh = due.filter(function (s) { return s.due === today })
     var late = due.filter(function (s) { return s.due < today })
     return fresh.concat(late).slice(0, max == null ? 99 : max).map(function (s) { return s.key })
+  }
+
+  /* 今天印过的错题卷（ref.cuoti）上出过的 key：日常的纸不再拿它们复习，免得同一天出两遍 */
+  function cuotiToday(recs, module, today) {
+    var out = []
+    ;(recs || []).forEach(function (r) {
+      if (!r || r.module !== module || r.date !== today || !r.ref || !r.ref.cuoti) return
+      ;(r.items || []).forEach(function (it) {
+        var k = module === 'aoshu' ? it.unit : it.key
+        if (k && out.indexOf(k) < 0) out.push(k)
+      })
+    })
+    return out
+  }
+
+  /* ---------- 口算薄弱题型（2026-11-29 第 3 期） ----------
+     最近 14 天打过分的口算纸，按题型（kousuanCat）算错误率。某类做过 ≥ 10 道、错 ≥ 3 道、
+     错误率 ≥ 15% 且至少是整体的 1.5 倍 → 算薄弱，最多两类，错误率高的在前 */
+  var CAT_LABEL = { carry: '进位加', borrow: '退位减', plain: '不进位不退位', mul: '乘法', div: '除法', mixed: '连加连减和混合' }
+
+  function kousuanCatStats(recs, today, days) {
+    var from = addDays(today, -(days || 14))
+    var cats = {}
+    var total = 0
+    var wrongAll = 0
+    ;(recs || []).forEach(function (r) {
+      if (!r || r.module !== 'kousuan' || !rated(r) || !r.date || r.date < from || r.date > today) return
+      var w = {}
+      ;(Array.isArray(r.wrong) ? r.wrong : []).forEach(function (k) { w[k] = 1 })
+      ;(r.items || []).forEach(function (it) {
+        var c = it.cat || 'mixed'
+        var e = cats[c] || (cats[c] = { cat: c, label: CAT_LABEL[c] || c, done: 0, wrong: 0 })
+        e.done++
+        total++
+        if (w[it.key]) { e.wrong++; wrongAll++ }
+      })
+    })
+    var list = Object.keys(cats).map(function (c) {
+      var e = cats[c]
+      e.rate = e.done ? e.wrong / e.done : 0
+      return e
+    }).sort(function (a, b) { return b.rate - a.rate || b.wrong - a.wrong })
+    return { total: total, wrong: wrongAll, rate: total ? wrongAll / total : 0, cats: list }
+  }
+
+  function kousuanWeak(recs, today) {
+    var st = kousuanCatStats(recs, today, 14)
+    return st.cats.filter(function (e) {
+      return e.done >= 10 && e.wrong >= 3 && e.rate >= 0.15 && e.rate >= st.rate * 1.5
+    }).slice(0, 2).map(function (e) { return e.cat })
+  }
+
+  /* 加练：薄弱题型在这张纸里补到三成（总题量不变）。pool 是同一设置下另出的一批候选题；
+     keep 里的题（错题复习）不换，只换不是薄弱题型的普通题，从后往前换 */
+  function boostWeak(questions, pool, weak, keep) {
+    if (!weak || !weak.length || !questions.length) return questions
+    var isWeak = function (q) { return weak.indexOf(kousuanCat(q)) >= 0 }
+    var target = Math.floor(questions.length * 0.3)
+    var have = questions.filter(isWeak).length
+    if (have >= target) return questions
+    var seen = {}
+    questions.forEach(function (q) { seen[q.key] = 1 })
+    var extra = (pool || []).filter(function (q) {
+      if (seen[q.key] || !isWeak(q)) return false
+      seen[q.key] = 1
+      return true
+    })
+    var keepSet = {}
+    ;(keep || []).forEach(function (k) { keepSet[k] = 1 })
+    var out = questions.slice()
+    for (var i = out.length - 1; i >= 0 && have < target && extra.length; i--) {
+      if (keepSet[out[i].key] || isWeak(out[i])) continue
+      out[i] = extra.shift()
+      have++
+    }
+    return out
+  }
+
+  /* 兄弟题（错题卷用，日常复习仍出原题）：3 + 9 → 9 + 3、12 − 9、12 − 3；12 − 9 → 12 − 3、3 + 9、9 + 3；
+     乘除同理。两步的、带余数的不出兄弟题 */
+  function siblings(key) {
+    var t = String(key).split(' ')
+    if (t.length !== 3) return []
+    var a = Number(t[0])
+    var b = Number(t[2])
+    var op = t[1]
+    if (!(a >= 0) || !(b >= 0)) return []
+    var out = []
+    if (op === '+') out = [b + ' + ' + a, (a + b) + ' − ' + b, (a + b) + ' − ' + a]
+    else if (op === '−' && a >= b) out = [a + ' − ' + (a - b), b + ' + ' + (a - b), (a - b) + ' + ' + b]
+    else if (op === '×') out = [b + ' × ' + a, a && b ? (a * b) + ' ÷ ' + b : '', a && b ? (a * b) + ' ÷ ' + a : '']
+    else if (op === '÷' && b > 0 && a % b === 0) out = [a + ' ÷ ' + (a / b), b + ' × ' + (a / b), (a / b) + ' × ' + b]
+    var seen = {}
+    seen[key] = 1
+    return out.filter(function (k) {
+      if (!k || seen[k]) return false
+      seen[k] = 1
+      return true
+    })
   }
 
   /* 一张纸放几道复习题：口算 20 道里最多 5 道（四分之一），奥数 5 道里最多 2 道 */
@@ -514,7 +718,19 @@
     pinyinResults: pinyinResults,
     lastRatedUnused: lastRatedUnused,
     reviewState: reviewState,
+    reviewBook: reviewBook,
+    clearWrong: clearWrong,
+    unclearWrong: unclearWrong,
     reviewDue: reviewDue,
+    cuotiToday: cuotiToday,
+    kousuanCatStats: kousuanCatStats,
+    kousuanWeak: kousuanWeak,
+    boostWeak: boostWeak,
+    siblings: siblings,
+    CAT_LABEL: CAT_LABEL,
+    slim: slim,
+    KEEP_RATED_DAYS: KEEP_RATED_DAYS,
+    RECHECK_GAP: RECHECK_GAP,
     reviewQuota: reviewQuota,
     addDays: addDays,
     aoshuApply: aoshuApply,

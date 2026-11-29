@@ -560,14 +560,17 @@ async function pushMark(repo, userId, now) {
   await repo.limitSet('push:' + userId, 'min', { n: n, ts: now, until: 0 })
 }
 
-/* 纸记录（扫码登记）只留 60 天。同步不传播删除，所以服务器拉取时删一次、本机同步前删一次（js/sync.js），
+/* 纸记录（扫码登记）：没打过分的留 60 天、打过分的留 400 天（2026-11-29 第 3 期：错题本、期末总复习卷要一学年）。
+   同步不传播删除，所以服务器拉取时删一次、本机同步前删一次（js/sync.js），
    两头规则一致：这里看行的 updated_at（最后一次打印 / 打分推上来的时间） */
 const SHEET_PREFIX = 'sumsum:sheet:v1:'
 const SHEET_KEEP_MS = 60 * 86400 * 1000
+const SHEET_KEEP_RATED_MS = 400 * 86400 * 1000
 
 export async function dataPull(repo, userId, now) {
   now = now || Date.now()
-  if (repo.dataDeletePrefixBefore) await repo.dataDeletePrefixBefore(userId, SHEET_PREFIX, now - SHEET_KEEP_MS)
+  if (repo.dataDeleteSheetsBefore) await repo.dataDeleteSheetsBefore(userId, SHEET_PREFIX, now - SHEET_KEEP_MS, now - SHEET_KEEP_RATED_MS)
+  else if (repo.dataDeletePrefixBefore) await repo.dataDeletePrefixBefore(userId, SHEET_PREFIX, now - SHEET_KEEP_RATED_MS)
   const items = await repo.dataRows(userId)
   return { status: 200, body: { ok: true, items: items } }
 }

@@ -26,6 +26,8 @@ SHORT = {'数学知识点': '知识点', '语文知识点': '知识点'}
 GROUPS = [
     (None, [
         ('今天', '/', 'today', '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><rect class="f" x="7" y="12.5" width="4" height="4" rx="1"/>'),
+        # 2026-11-29 会员方案第 3 期：错题本放「今天」下面（一本按学科分页签）
+        ('错题本', '/cuoti', 'cuoti', '<path d="M6.5 3.75h10.75a1.5 1.5 0 0 1 1.5 1.5v13.5a1.5 1.5 0 0 1-1.5 1.5H6.5a1.75 1.75 0 0 1-1.75-1.75V5.5A1.75 1.75 0 0 1 6.5 3.75z"/><path d="M8.5 3.75v16.5M11.75 9.5l4 4M15.75 9.5l-4 4"/>'),
     ]),
     ('数学', [
         ('口算', '/kousuan', 'kousuan', '<path d="M4.5 7.5h5.5M7.25 4.75v5.5M14 7.5h5.5M5 14.25l4.5 4.5M9.5 14.25L5 18.75M14 15h5.5M14 18.25h5.5"/>'),
@@ -106,6 +108,7 @@ PAGES = {
     'migong.html': '迷宫', 'huochai.html': '火柴', 'pinyin.html': '拼音', 'help.html': '使用说明', 'admin.html': '邀请码管理', 'mark.html': '打分',
     'locked.html': '上锁', 'huiyuan.html': '会员', 'coushifa.html': '口算', 'poshifa.html': '口算',
     'xiezi.html': '写字', 'shuxue-zhishi.html': '数学知识点', 'yuwen-zhishi.html': '语文知识点',
+    'cuoti.html': '错题本',
 }
 
 

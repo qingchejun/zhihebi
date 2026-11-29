@@ -243,7 +243,37 @@ check(C.pinyinResults(py, ['7'])['7'] === 'miss', '换题再试自己点了错�
   var early = rec('kousuan', '2026-12-03', it(['3+9']), [])
   check(C2.reviewState([r1, r2, early], 'kousuan').filter(function (x) { return x.key === '3+9' })[0].due === '2026-12-05', '没到期碰巧做对：不算复查')
   var r3 = rec('kousuan', '2026-12-05', it(['3+9']), [])
-  check(!C2.reviewState([r1, r2, early, r3], 'kousuan').some(function (x) { return x.key === '3+9' }), '复查又对：过关')
+  var s3 = C2.reviewState([r1, r2, early, r3], 'kousuan').filter(function (x) { return x.key === '3+9' })[0]
+  check(s3 && s3.stage === 3 && s3.due === '2027-01-04', '复查又对：过关，30 天后抽查 ' + JSON.stringify(s3))
+  check(C2.reviewDue([r1, r2, early, r3], 'kousuan', '2026-12-20').indexOf('3+9') < 0, '过关后 30 天内不出')
+  check(C2.reviewDue([r1, r2, early, r3], 'kousuan', '2027-01-04').indexOf('3+9') >= 0, '30 天到了抽查')
+  var r4 = rec('kousuan', '2027-01-05', it(['3+9']), [])
+  check(!C2.reviewState([r1, r2, early, r3, r4], 'kousuan').some(function (x) { return x.key === '3+9' }), '抽查又对：彻底过关')
+  var r4w = rec('kousuan', '2027-01-05', it(['3+9']), ['3+9'])
+  var s4w = C2.reviewState([r1, r2, early, r3, r4w], 'kousuan').filter(function (x) { return x.key === '3+9' })[0]
+  check(s4w && s4w.stage === 1 && s4w.n === 2, '抽查错了：从头来 ' + JSON.stringify(s4w))
+  /* 错题本：彻底过关的也列着，带题面、首次 / 最近错的日期 */
+  var book = C2.reviewBook([r1, r2, early, r3, r4], 'kousuan')
+  var b39 = book.filter(function (x) { return x.key === '3+9' })[0]
+  check(b39 && b39.stage === 0 && b39.first === '2026-12-01' && b39.last === '2026-12-01' && b39.passed === '2027-01-05', '错题本：彻底过关的留着 ' + JSON.stringify(b39))
+  check(book.filter(function (x) { return x.key === '8+5' })[0].n === 2, '错题本：错几次')
+  /* 这道不算错：挂在最后一次错的那张纸上 */
+  var mem = {}
+  var fakeStore = { set: function (k, v) { mem[k] = v } }
+  var c = C2.clearWrong(fakeStore, [r1, r2], 'kousuan', '8+5', 99)
+  check(c && c.id === r2.id && c.cleared['8+5'] === 99 && !r2.cleared, '不算错挂在最后错的那张，不改入参')
+  check(!C2.reviewState([r1, c], 'kousuan').some(function (x) { return x.key === '8+5' }), '不算错：不再复习')
+  var bc = C2.reviewBook([r1, c], 'kousuan').filter(function (x) { return x.key === '8+5' })[0]
+  check(bc.stage === 0 && bc.cleared, '错题本里算过关、标着不算错')
+  var later = rec('kousuan', '2026-12-08', it(['8+5']), ['8+5'])
+  check(C2.reviewState([r1, c, later], 'kousuan').some(function (x) { return x.key === '8+5' && x.stage === 1 }), '之后又错：重新进来')
+  var u = C2.unclearWrong(fakeStore, [r1, c], 'kousuan', '8+5')
+  check(u && !u.cleared['8+5'] && C2.reviewState([r1, u], 'kousuan').some(function (x) { return x.key === '8+5' }), '撤销不算错')
+  check(C2.clearWrong(fakeStore, [r1], 'kousuan', '9+9', 1) === null, '没错过的不能点')
+  /* 错题卷当天出过的，日常纸不复习 */
+  var cu = { id: 'cu', module: 'kousuan', date: '2026-12-02', items: it(['3+9']), ref: { cuoti: true } }
+  check(C2.cuotiToday([cu, r1], 'kousuan', '2026-12-02').join() === '3+9', '今天错题卷上的题')
+  check(C2.reviewDue([r1], 'kousuan', '2026-12-02', 9, ['3+9']).join() === '8+5', '错题卷出过的日常纸跳过')
   var unrated = { id: 'u', module: 'kousuan', date: '2026-12-02', items: it(['3+9']), wrong: null, rating: null }
   check(C2.reviewState([r1, unrated], 'kousuan')[0].stage === 1, '没打分的纸不算')
   var a1 = rec('aoshu', '2026-12-01', [{ key: '1', unit: 'coushi' }, { key: '2', unit: 'coushi' }, { key: '3', unit: 'daxiao' }], ['2'])
@@ -255,6 +285,51 @@ check(C.pinyinResults(py, ['7'])['7'] === 'miss', '换题再试自己点了错�
   var fresh1 = rec('kousuan', '2026-12-09', it(['7+7']), ['7+7'])
   var got = C2.reviewDue([old1, fresh1], 'kousuan', '2026-12-10', 2)
   check(got[0] === '7+7' && got.length === 2, '昨天刚错的先占位，积压的往后排 ' + JSON.stringify(got))
+})()
+
+/* ---------- 口算薄弱题型、兄弟题、瘦身（2026-11-29 第 3 期） ---------- */
+;(function () {
+  var C3 = globalThis.SumSum.sheetsCore
+  var n = 0
+  function sheet(date, items, wrong) {
+    n++
+    return { id: 'w' + n, module: 'kousuan', date: date, items: items, wrong: wrong, rating: { all: { level: 'ok', at: n } } }
+  }
+  var items = []
+  for (var i = 0; i < 10; i++) items.push({ key: 'b' + i, cat: 'borrow' })
+  for (i = 0; i < 10; i++) items.push({ key: 'p' + i, cat: 'plain' })
+  var s1 = sheet('2026-12-01', items, ['b1', 'b2', 'b3', 'b4'])
+  var st = C3.kousuanCatStats([s1], '2026-12-05')
+  check(st.total === 20 && st.cats[0].cat === 'borrow' && st.cats[0].rate === 0.4, '题型错误率 ' + JSON.stringify(st.cats))
+  check(C3.kousuanWeak([s1], '2026-12-05').join() === 'borrow', '退位减算薄弱')
+  check(C3.kousuanWeak([s1], '2026-12-20').length === 0, '超过 14 天不算')
+  var s2 = sheet('2026-12-01', items, ['b1', 'p1'])
+  check(C3.kousuanWeak([s2], '2026-12-05').length === 0, '错得少、和整体差不多不算薄弱')
+  function qq(a, op, b) { return { tokens: [a, op, b], key: a + ' ' + op + ' ' + b } }
+  var qs = [qq(3, '+', 4), qq(2, '+', 2), qq(5, '+', 1), qq(6, '+', 3), qq(1, '+', 1), qq(4, '+', 4), qq(7, '+', 2), qq(8, '+', 1), qq(5, '+', 4), qq(3, '+', 3)]
+  var pool = [qq(12, '−', 5), qq(13, '−', 6), qq(15, '−', 7), qq(11, '−', 2)]
+  var out = C3.boostWeak(qs, pool, ['borrow'], ['3 + 3'])
+  var nb = out.filter(function (q) { return C3.kousuanCat(q) === 'borrow' }).length
+  check(out.length === 10 && nb === 3 && out[9].key === '3 + 3', '加练补到三成、复习题不换 ' + out.map(function (q) { return q.key }))
+  check(C3.boostWeak(qs, pool, [], []) === qs, '没有薄弱不动')
+  check(C3.siblings('3 + 9').join('|') === '9 + 3|12 − 9|12 − 3', '加法兄弟题 ' + C3.siblings('3 + 9'))
+  check(C3.siblings('12 − 9').join('|') === '12 − 3|9 + 3|3 + 9', '减法兄弟题 ' + C3.siblings('12 − 9'))
+  check(C3.siblings('4 + 4').join('|') === '8 − 4', '相同的去重 ' + C3.siblings('4 + 4'))
+  check(C3.siblings('6 × 3').join('|') === '3 × 6|18 ÷ 3|18 ÷ 6', '乘法兄弟题')
+  check(C3.siblings('1 + 2 + 3').length === 0, '两步的不出')
+  /* 保留与瘦身 */
+  var DAY = 86400000
+  var now = 500 * DAY
+  var ratedOld = { id: 'ro', module: 'kousuan', date: 'x', printedAt: now - 100 * DAY, items: [{ key: '1 + 1', label: '1 + 1 =', cat: 'plain' }, { key: '3 + 9', label: '3 + 9 =', cat: 'carry' }], wrong: ['3 + 9'], rating: { all: { level: 'ok', at: now - 100 * DAY } }, units: [{ key: 'all', label: '整张' }], ref: { preset: 'x' } }
+  var unratedOld = { id: 'uo', module: 'kousuan', printedAt: now - 61 * DAY, rating: null }
+  var ratedAncient = { id: 'ra', module: 'kousuan', printedAt: now - 401 * DAY, rating: { all: { level: 'ok', at: now - 401 * DAY } } }
+  var ents = [ratedOld, unratedOld, ratedAncient].map(function (r) { return { key: C3.keyOf(r.id), value: JSON.stringify(r) } })
+  var stale = C3.staleKeys(ents, now)
+  check(stale.length === 2 && stale.indexOf(C3.keyOf('ro')) < 0, '打过分的留 400 天、没打分的 60 天 ' + stale)
+  var sl = C3.slim(ratedOld, now)
+  check(sl && sl.slim && !sl.items[0].label && sl.items[0].cat === 'plain' && sl.items[1].label === '3 + 9 =' && sl.units[0].label === '整张' && sl.ref.preset === 'x' && !ratedOld.slim && ratedOld.items[0].label, '瘦身：对的题去题面、错的留着、别的字段不动、不改入参 ' + JSON.stringify(sl))
+  check(C3.slim(sl, now) === null && C3.slim(Object.assign({}, ratedOld, { printedAt: now, rating: { all: { at: now } } }), now) === null, '已瘦过、没满 60 天不瘦')
+  check(JSON.stringify(C3.reviewBook([sl], 'kousuan')) === JSON.stringify(C3.reviewBook([ratedOld], 'kousuan')), '瘦身前后错题本一样')
 })()
 
 /* 出题器 mustMax：放得进的错题最多放几道，放不进的（超出范围）不占名额 */

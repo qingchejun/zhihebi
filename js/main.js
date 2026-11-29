@@ -269,24 +269,46 @@
       if (tag) tag.hidden = true
     }
     var recs = SC && S.store && useWrong ? SC.records(S.store) : []
+    var today = ymd(new Date())
     var last = useWrong && SC ? SC.lastRatedUnused(recs, 'kousuan') : null
     /* 错题复习（2026-11-29 第 2 期）：到期的错题原样再出，最多占四分之一（20 道里 5 道）。
-       错了第二天出、对了隔 3 天复查、再对过关，见 sheets-core reviewState */
-    var review = useWrong && SC && SC.reviewDue ? SC.reviewDue(recs, 'kousuan', ymd(new Date()), 60) : []
+       错了第二天出、对了隔 3 天复查、再对过关、过关 30 天再抽查，见 sheets-core reviewState。
+       今天错题卷上出过的不再拿来复习（第 3 期） */
+    var review = useWrong && SC && SC.reviewDue ? SC.reviewDue(recs, 'kousuan', today, 60, SC.cuotiToday(recs, 'kousuan', today)) : []
     var reviewMax = SC && SC.reviewQuota ? SC.reviewQuota('kousuan', settings.count) : 5
+    /* 薄弱题型加练（第 3 期）：最近两周错得明显多的一两类题，这张补到三成（总题量不变） */
+    var weak = useWrong && SC && SC.kousuanWeak ? SC.kousuanWeak(recs, today) : []
+    var cuoti = useWrong && SC && cuotiMode ? cuotiQuestions(recs) : null
     var result, used, title
-    if (paramsOn) {
+    if (cuoti && cuoti.questions.length) {
+      used = { cuoti: cuoti.keys }
+      result = { questions: cuoti.questions, shortfall: 0 }
+      title = '口算错题卷'
+    } else if (paramsOn) {
       var adjust = SC ? SC.kousuanNext(last, settings) : null
       if (adjust) { adjust.mustInclude = review; adjust.mustMax = reviewMax }
       used = adjust ? Object.assign({}, settings, adjust) : settings
       result = S.generator.generate(used)
+      if (weak.length) {
+        var poolP = S.generator.generate(Object.assign({}, settings, { seed: (settings.seed || 0) + 7919, count: settings.count * 3, mustInclude: [], noDuplicates: true })).questions
+        result.questions = SC.boostWeak(result.questions, poolP, weak, review)
+        used = Object.assign({}, used, { weak: weak })
+      }
       title = settings.title || S.generator.titleFor(settings)
     } else {
       var must = review
       used = { src: srcOf(r) || r.label, seed: settings.seed, count: settings.count, must: must }
       result = KT.generate({ weights: r.weights, count: settings.count, seed: settings.seed, blankMid: r.blankMid, mustInclude: must, mustMax: reviewMax })
+      if (weak.length && Object.keys(r.weights).length) {
+        var poolT = KT.generate({ weights: r.weights, count: settings.count * 3, seed: (settings.seed || 0) + 7919, blankMid: r.blankMid }).questions
+        result.questions = SC.boostWeak(result.questions, poolT, weak, must)
+        used.weak = weak
+      }
       title = settings.title || r.title
     }
+    var weakShown = !cuoti && weak.length ? weak.filter(function (c) {
+      return result.questions.some(function (q) { return SC.kousuanCat(q) === c })
+    }) : []
     S.render.render($('preview'), Object.assign({}, settings, { title: title }), result.questions)
     if (S.sheets) {
       S.sheets.use({
@@ -295,7 +317,7 @@
         idParts: JSON.stringify(used),
         units: [{ key: 'all', label: '整张' }],
         items: SC.kousuanItems(result.questions),
-        ref: { preset: r.preset || '' }
+        ref: cuoti && cuoti.questions.length ? { cuoti: true } : { preset: r.preset || '' }
       })
     }
     fitPreview()
@@ -330,9 +352,52 @@
         '有 ' + wrapped + ' 道题的算式一行放不下，已自动折行（内容完整，不会被裁掉）。' +
         '想让版面更清爽，可以把列数改少一点。'
       notice.hidden = false
+    } else if (cuotiMode && cuoti) {
+      notice.innerHTML = cuoti.questions.length
+        ? '这是口算错题卷：' + cuoti.wrong + ' 道还没过关的错题，每道后面跟着它的兄弟题（换个顺序、反过来算）。做完照样扫码打分，做对了算复习。 <a href="/cuoti#kousuan">回错题本</a> · <a href="/kousuan">回到平常出题</a>'
+        : '错题本里口算没有要复习的错题了，下面是一张平常的纸。 <a href="/cuoti#kousuan">去错题本看看</a>'
+      notice.hidden = false
+    } else if (weakShown.length) {
+      notice.textContent = '这张多出了几道' + weakShown.map(function (c) { return SC.CAT_LABEL[c] }).join('、') +
+        '：最近两周这类题错得比较多。总题数不变。'
+      notice.hidden = false
     } else {
       notice.hidden = true
     }
+  }
+
+  /* 口算错题卷（2026-11-29 第 3 期，从错题本点进来 ?cuoti=1）：还没彻底过关的错题，每道跟着兄弟题。
+     最近错的、错得多的在前，最多 15 道错题（连兄弟题最多 60 道） */
+  var cuotiMode = new URLSearchParams(root.location.search).get('cuoti') === '1'
+  function cuotiQuestions(recs) {
+    /* 只出没过关的（待复习、复查中）；过关等 30 天抽查的不进错题卷 */
+    var list = S.sheetsCore.reviewBook(recs, 'kousuan').filter(function (x) { return x.stage === 1 || x.stage === 2 })
+      .sort(function (a, b) { return a.stage - b.stage || b.n - a.n || (a.last < b.last ? 1 : -1) }).slice(0, 15)
+    var seen = {}
+    var questions = []
+    var keys = []
+    list.forEach(function (x) {
+      [x.key].concat(S.sheetsCore.siblings(x.key)).forEach(function (k) {
+        if (seen[k]) return
+        var q = KT.mustQuestion(k) || remainderQuestion(k)
+        if (!q) return
+        seen[k] = 1
+        keys.push(k)
+        questions.push(q)
+      })
+    })
+    var out = questions.slice(0, 60)
+    var shown = list.filter(function (x) { return out.some(function (q) { return q.key === x.key }) }).length
+    return { questions: out, keys: keys.slice(0, 60), wrong: shown }
+  }
+
+  /* 带余数的除法（17 ÷ 5 = 3……2）：mustQuestion 只认整除，错题卷里照原样出 */
+  function remainderQuestion(k) {
+    var t = String(k).split(' ')
+    var a = Number(t[0])
+    var b = Number(t[2])
+    if (t.length !== 3 || t[1] !== '÷' || !(b > 0) || !(a >= 0) || a !== Math.floor(a) || b !== Math.floor(b)) return null
+    return { tokens: [a, '÷', b], answer: Math.floor(a / b), remainder: a % b, blank: 'ans', key: k }
   }
 
   function onFormChange() {

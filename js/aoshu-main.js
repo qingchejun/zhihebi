@@ -40,6 +40,9 @@
      综合复习卷要混好几课，也只给会员。服务器只认 /aoshu 整页放行，锁哪几课由这里管（视频另由 functions/v 把关） */
   var LOGGED_IN = !!root.__SUMSUM_PLAN
   var FULL = root.__SUMSUM_PLAN === 'full'
+  /* 从错题本点进来的复习卷（?review=true&reviewTopics=…&cuoti=1）：记成错题卷，当天日常纸不再复习这几课。
+     要在第一次渲染前读：保存设置会重写网址，把 cuoti 去掉 */
+  var CUOTI = new URLSearchParams(root.location.search).get('cuoti') === '1'
   var FREE_IDS = S.aoshu.FREE || []
   function isOpen(id) {
     return FULL || !!FIXED || FREE_IDS.indexOf(id) >= 0
@@ -537,7 +540,10 @@
     var SC = S.sheetsCore
     if (!FULL || s.review || !s.practicePage || inTrial(s) || !SC || !SC.reviewDue || !S.store || !r.questions.length) return r
     var quota = SC.reviewQuota('aoshu', r.questions.length)
-    var ids = SC.reviewDue(SC.records(S.store), 'aoshu', ymd(new Date()), 9).filter(function (id) {
+    var recs = SC.records(S.store)
+    var t = ymd(new Date())
+    /* 今天错题卷（错题本点进来的复习卷）出过的课不再拿来复习（第 3 期） */
+    var ids = SC.reviewDue(recs, 'aoshu', t, 9, SC.cuotiToday ? SC.cuotiToday(recs, 'aoshu', t) : []).filter(function (id) {
       return id !== topic.id && S.aoshu.topics[id]
     }).slice(0, quota)
     var extra = []
@@ -560,7 +566,12 @@
       if (tid && !units.some(function (u) { return u.key === tid })) {
         units.push({ key: tid, label: topicLabel(tid) })
       }
-      return { key: String(i + 1), label: '第 ' + (i + 1) + ' 题', unit: tid }
+      /* 题面和答案也记下（2026-11-29 第 3 期）：错题本里能看到孩子错的原题。带图的题只记文字，标 fig */
+      var it = { key: String(i + 1), label: '第 ' + (i + 1) + ' 题', unit: tid }
+      if (q.stem) it.stem = String(q.stem).slice(0, 160)
+      if (q.answer != null && String(q.answer).length <= 40) it.answer = String(q.answer) + (q.unit ? q.unit : '')
+      if (q.stemHTML) it.fig = true
+      return it
     }).filter(function (it) { return !!it.unit }) /* 不知道属于哪课的题点了也没地方记，不列出来 */
     S.sheets.use({
       module: 'aoshu',
@@ -568,7 +579,7 @@
       idParts: JSON.stringify([s, seed, result.questions.length, items.map(function (it) { return it.unit })]),
       units: units,
       items: items,
-      ref: { review: !!s.review }
+      ref: CUOTI && s.review ? { review: true, cuoti: true } : { review: !!s.review }
     })
   }
 

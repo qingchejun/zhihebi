@@ -197,7 +197,15 @@
       return extra[id] ? prep(extra[id]) : null
     }
 
+    /* 2026-11-29 第 3 期：有错题时带一个去错题本的链接（打开对应学科页签、定位到这一块） */
     function effectHTML(rec) {
+      var t = effectText(rec) || (rec.module === 'shizi' ? '没认出的字会自动安排复习。' : rec.module === 'pinyin' ? '卡住的内容会安排到后面的卷里再练。' : '')
+      var nw = Array.isArray(rec.wrong) ? rec.wrong.length : 0
+      if (!nw || !SC().isPractice(rec.module)) return t
+      return t + (t ? ' ' : '') + '<a class="mp-cuoti" href="/cuoti#' + rec.module + '">看错题本</a>'
+    }
+
+    function effectText(rec) {
       if (!SC().rated(rec)) return ''
       if (rec.module === 'kousuan') {
         /* 按教材 / 题型出题时没有「多出进位退位」这一调，只再出错题 */
@@ -247,7 +255,7 @@
         result: SC().resultText(rec),
         canEdit: !why,
         editHint: why,
-        effect: effectHTML(rec) || (rec.module === 'shizi' ? '没认出的字会自动安排复习。' : rec.module === 'pinyin' ? '卡住的内容会安排到后面的卷里再练。' : '')
+        effect: effectHTML(rec)
       })
     }
 
@@ -316,7 +324,11 @@
         var shown = {}
         if (main) shown[main.id] = true
         rest.forEach(function (r) { shown[r.id] = true })
-        var hist = SC().history(recs, module).filter(function (r) { return !shown[r.id] && !extra[r.id] })
+        /* 打过分的纸 2026-11-29 起留一年（错题本用），历史这里仍只列 60 天内的；满 60 天瘦过身的纸也打不开了 */
+        var since = Date.now() - SC().KEEP_DAYS * 86400000
+        var hist = SC().history(recs, module).filter(function (r) {
+          return !shown[r.id] && !extra[r.id] && !r.slim && SC().lastTouched(r) >= since
+        })
         if (hist.length) {
           html += '<h2 class="mark-sub">' + label + '历史<small>60 天内打印的纸，点开可以补打分、改一下</small></h2>' +
             '<ul class="hist">' + hist.map(function (r) { return histRow(r, recs) }).join('') + '</ul>'

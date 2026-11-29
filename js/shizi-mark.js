@@ -467,6 +467,32 @@
     fire()
   }
 
+  /* 错题本「这个字不算错」（2026-11-29 第 3 期）：只让这一个字毕业，不碰当天的点选。
+     返回原来那条（给「撤销」用），字不在集里返回 null */
+  function dismiss(ch) {
+    var e = marks[ch]
+    if (!e || e.out) return null
+    var o = { n: C().markCount(e), out: today() }
+    if (e.first) o.first = e.first
+    marks[ch] = o
+    saveMarks()
+    fire()
+    return e
+  }
+
+  /* 撤销「不算错」：把原来那条放回去 */
+  function restore(ch, e) {
+    if (!isObj(e)) return
+    marks[ch] = e
+    saveMarks()
+    fire()
+  }
+
+  /* 错字集全部条目（含毕业的墓碑），给错题本画表用；是拷贝，改了不影响 */
+  function entries() {
+    return JSON.parse(JSON.stringify(marks))
+  }
+
   /* ---------- 屏幕投影 ---------- */
 
   var listeners = []
@@ -541,6 +567,9 @@
     undoSettle: undoSettle,
     canUndo: canUndo,
     clear: clear,
+    dismiss: dismiss,
+    restore: restore,
+    entries: entries,
     todayLog: todayLog,
     history: history,
     weightOf: function (ch) {
