@@ -27,11 +27,23 @@
     var p = info()
     if (!p.on || !p.name || !p.list || p.name === '原价') return ''
     var t = '原价 ' + p.list + '。'
-    if (p.left != null) t += p.name + '还剩 ' + p.left + ' 个名额' + (p.next ? '，之后 ' + p.next : '') + '。'
+    if (p.left != null) t += p.name + '还剩 ' + (p.cap ? p.cap - shownTaken(p) : p.left) + ' 个名额' + (p.next ? '，之后 ' + p.next : '') + '。'
     else t += p.name + (p.until ? '到 ' + p.until + '。' : '限时。')
     return t
   }
   function methods() { return info().methods || '支付宝、微信、银行卡都能付' }
+  /* 显示的已抢数：站长 11-29 定按 1–10 显示，一个没卖也显示「已抢 1」；「还剩」跟着少一个，两处对得上 */
+  function shownTaken(p) { return Math.min(p.cap, Math.max(1, p.cap - p.left)) }
+  /* 名额条（2026-11-29 站长要的紧迫感）：10 格，抢掉的涂色 */
+  function barHTML() {
+    var p = info()
+    if (!p.on || p.left == null || !p.cap) return ''
+    var taken = shownTaken(p)
+    var cells = ''
+    for (var i = 0; i < p.cap; i++) cells += '<i' + (i < taken ? ' class="on"' : '') + '></i>'
+    return '<span class="pay-bar-name">' + esc(p.name) + '名额</span><span class="pay-bar-cells" aria-hidden="true">' + cells +
+      '</span><span class="pay-bar-num">已抢 ' + taken + ' / ' + p.cap + '</span>'
+  }
   function fill() {
     var p = info()
     if (p.on && p.ladder) doc.querySelectorAll('[data-pay-ladder]').forEach(function (el) { el.textContent = p.ladder })
@@ -39,6 +51,8 @@
     doc.querySelectorAll('[data-pay-price]').forEach(function (el) { el.textContent = label() })
     var o = offer()
     doc.querySelectorAll('[data-pay-offer]').forEach(function (el) { el.textContent = o; el.hidden = !o })
+    var bar = barHTML()
+    doc.querySelectorAll('[data-pay-bar]').forEach(function (el) { el.innerHTML = bar; el.hidden = !bar })
   }
 
   function button(text, cls) {
@@ -168,7 +182,7 @@
   }
 
   root.SumSum = root.SumSum || {}
-  root.SumSum.pay = { on: on, label: label, short: short, offer: offer, methods: methods, fill: fill, button: button, bind: bind, start: start }
+  root.SumSum.pay = { on: on, label: label, short: short, offer: offer, bar: barHTML, methods: methods, fill: fill, button: button, bind: bind, start: start }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot)
   else boot()
 })(typeof window !== 'undefined' ? window : globalThis)

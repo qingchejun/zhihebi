@@ -38,7 +38,7 @@ export const PRICES = {
   },
   USD: {
     list: 4999,
-    methods: 'Visa、Mastercard 银行卡和 Apple Pay、Google Pay 都能付',
+    methods: '银行卡、Apple Pay、Google Pay、支付宝、微信都能付', /* 11-29 站长实测美元收银台也有支付宝、微信 */
     tiers: [
       { name: '首发价', amount: 1499, cap: 10 },
       { name: '抢先价', amount: 1999, cap: 10 },
@@ -119,7 +119,7 @@ function tierView(currency, t, left) {
   const i = P.tiers.indexOf(t)
   const next = i >= 0 && P.tiers[i + 1] ? priceText(currency, P.tiers[i + 1].amount) : null
   return {
-    currency, name: t.name, price: t.amount, left: left, next: left == null ? null : next, until: t.untilText || null,
+    currency, name: t.name, price: t.amount, left: left, cap: t.cap || null, next: left == null ? null : next, until: t.untilText || null,
     label: t.name + ' ' + priceText(currency, t.amount) + '/年', short: priceText(currency, t.amount) + '/年',
     list: priceText(currency, P.list), methods: P.methods, ladder: ladder(currency)
   }

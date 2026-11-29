@@ -107,7 +107,7 @@ async function payPublic(env, me, uid, request) {
   const hint = { tz: !!requestTz(request), cn: String((request.cf && request.cf.country) || '').toUpperCase() === 'CN' }
   try {
     const q = await quote(repo(env.DB), uid, Date.now(), cur)
-    return Object.assign({ on: true, cur: q.currency, label: q.label, short: q.short, name: q.name, left: q.left, next: q.next, until: q.until,
+    return Object.assign({ on: true, cur: q.currency, label: q.label, short: q.short, name: q.name, left: q.left, cap: q.cap, next: q.next, until: q.until,
       list: q.list, price: q.price, methods: q.methods, ladder: q.ladder }, hint)
   } catch (e) {
     return Object.assign({ on: true, cur: 'CNY', label: p.label, short: p.label }, hint)

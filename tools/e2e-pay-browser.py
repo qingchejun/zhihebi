@@ -209,7 +209,7 @@ try:
         # 账号页买
         open_account(pg)
         plan_txt = pg.inner_text('dialog.account-dialog .account-plan')
-        check('账号页有「开通会员 · 首发价 19.9 元/年」和剩几个名额', '开通会员 · 首发价 19.9 元/年' in plan_txt and '原价 99.9 元。首发价还剩 10 个名额，之后 29.9 元。' in plan_txt, plan_txt)
+        check('账号页有「开通会员 · 首发价 19.9 元/年」、名额条（一个没卖也显示已抢 1）和剩几个名额', '开通会员 · 首发价 19.9 元/年' in plan_txt and '原价 99.9 元。首发价还剩 9 个名额，之后 29.9 元。' in plan_txt and '已抢 1 / 10' in plan_txt, plan_txt)
         check('账号页链了退款说明', pg.locator('dialog.account-dialog a[href="/terms"]').count() >= 1)
         pg.click('dialog.account-dialog [data-pay-buy]')
         pg.wait_for_url(MOCK + '/c/**', timeout=20000)
@@ -297,7 +297,7 @@ try:
         d1("UPDATE users SET full_until=0 WHERE email='%s'" % email2)
         pg.goto(BASE + '/huiyuan')
         pg.wait_for_selector('[data-hy-pay]:not([hidden])', timeout=15000)
-        check('会员页：免费账号看到「免费版」和「开通会员 · 首发价 19.9 元/年」、剩 9 个名额', '免费版' in pg.inner_text('[data-hy-state]') and pg.inner_text('[data-hy-pay] [data-pay-buy]') == '开通会员 · 首发价 19.9 元/年' and pg.inner_text('[data-pay-offer]') == '原价 99.9 元。首发价还剩 9 个名额，之后 29.9 元。', pg.inner_text('[data-hy-pay]'))
+        check('会员页：免费账号看到「免费版」和「开通会员 · 首发价 19.9 元/年」、剩 9 个名额', '免费版' in pg.inner_text('[data-hy-state]') and pg.inner_text('[data-hy-pay] [data-pay-buy]') == '开通会员 · 首发价 19.9 元/年' and pg.inner_text('[data-pay-offer]') == '原价 99.9 元。首发价还剩 9 个名额，之后 29.9 元。' and pg.locator('[data-hy-pay] .pay-bar-cells i.on').count() == 1 and pg.inner_text('[data-hy-pay] .pay-bar-num') == '已抢 1 / 10', pg.inner_text('[data-hy-pay]'))
         if os.environ.get('PAY_SHOTS'):
             pg.screenshot(path='/tmp/wprod/hy-free.png', full_page=False)
         check('侧栏会员入口：免费账号写「开通会员」、着重显示、标价', pg.inner_text('.rail-vip span') == '开通会员' and 'is-promo' in (pg.get_attribute('.rail-vip', 'class') or '') and pg.inner_text('[data-vip-tag]') == '19.9 元/年')
@@ -329,8 +329,8 @@ try:
         d1("UPDATE users SET full_until=0 WHERE email='payusd%d@local.test'" % STAMP)
         up.goto(BASE + '/huiyuan')
         up.wait_for_selector('[data-hy-pay]:not([hidden])', timeout=15000)
-        check('会员页（美元）：「开通会员 · 首发价 $14.99/年」、原价 $49.99、剩 10 个', up.inner_text('[data-hy-pay] [data-pay-buy]') == '开通会员 · 首发价 $14.99/年' and up.inner_text('[data-pay-offer]') == '原价 $49.99。首发价还剩 10 个名额，之后 $19.99。', up.inner_text('[data-hy-pay]'))
-        check('会员页（美元）：付款方式写银行卡和 Apple Pay，不写支付宝', 'Apple Pay' in up.inner_text('[data-pay-methods]') and '支付宝' not in up.inner_text('[data-hy-pay]'))
+        check('会员页（美元）：「开通会员 · 首发价 $14.99/年」、原价 $49.99、名额条已抢 1、剩 9 个', up.inner_text('[data-hy-pay] [data-pay-buy]') == '开通会员 · 首发价 $14.99/年' and up.inner_text('[data-pay-offer]') == '原价 $49.99。首发价还剩 9 个名额，之后 $19.99。' and up.inner_text('[data-hy-pay] .pay-bar-num') == '已抢 1 / 10', up.inner_text('[data-hy-pay]'))
+        check('会员页（美元）：付款方式写银行卡、Apple Pay、支付宝', 'Apple Pay' in up.inner_text('[data-pay-methods]') and '支付宝' in up.inner_text('[data-pay-methods]'))
         check('侧栏（美元）：标 $14.99/年', up.inner_text('[data-vip-tag]') == '$14.99/年')
         if os.environ.get('PAY_SHOTS'):
             up.screenshot(path='/tmp/wprod/hy-usd.png', full_page=False)

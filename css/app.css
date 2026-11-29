@@ -2698,3 +2698,12 @@ select.input {
 .gd-strip span:first-child { border-left: 0; }
 .gd-strip span.b { background: var(--ink); }
 .gd-strip span.u { background: #eef0f3; }
+
+/* 限时价名额条（2026-11-29，js/pay.js barHTML）：10 格，抢掉的涂琥珀色 */
+.pay-bar { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-size: 13px; color: var(--ink-soft); }
+.pay-bar[hidden] { display: none; }
+.pay-bar-name { color: var(--amber); font-weight: 600; }
+.pay-bar-cells { display: inline-flex; gap: 3px; }
+.pay-bar-cells i { width: 14px; height: 10px; border-radius: 2px; background: var(--amber-tint); border: 1px solid var(--amber-edge); }
+.pay-bar-cells i.on { background: var(--amber); border-color: var(--amber); }
+.pay-bar-num { color: var(--amber); font-variant-numeric: tabular-nums; }

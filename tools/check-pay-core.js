@@ -214,7 +214,7 @@ import('../server/pay-core.js').then(async P => {
     const W3 = fakeW(S3)
     for (let i = 0; i < 14; i++) R.users['d' + i] = { id: 'd' + i, email: 'd' + i + '@x.com', pwver: 1, verified: 1, plan: 'free', full_until: 0 }
     const qu = await P.quote(R, '', now, 'USD')
-    check('美元报价：首发价 $14.99、剩 10 个、之后 $19.99、原价 $49.99、付款方式写银行卡', qu.currency === 'USD' && qu.price === 1499 && qu.left === 10 && qu.next === '$19.99' && qu.list === '$49.99' && qu.label === '首发价 $14.99/年' && qu.short === '$14.99/年' && /Apple Pay/.test(qu.methods), qu)
+    check('美元报价：首发价 $14.99、剩 10 个、之后 $19.99、原价 $49.99、付款方式写银行卡', qu.currency === 'USD' && qu.price === 1499 && qu.left === 10 && qu.next === '$19.99' && qu.list === '$49.99' && qu.label === '首发价 $14.99/年' && qu.short === '$14.99/年' && /Apple Pay/.test(qu.methods) && qu.cap === 10, qu)
     check('美元价格说明：原价 $49.99、10 位 $14.99、10 位 $19.99、早鸟 $29.99', qu.ladder === '原价 $49.99 一年；现在是限时优惠，最早的 10 位 $14.99、接下来 10 位 $19.99，之后早鸟价 $29.99（到 2026 年 12 月 31 日），以会员页显示的为准。', qu.ladder)
     check('人民币价格说明不变', (await P.quote(R, '', now, 'CNY')).ladder === '原价 99.9 元一年；现在是限时优惠，最早的 10 位 19.9 元、接下来 10 位 29.9 元，之后早鸟价 49.9 元（到 2026 年 12 月 31 日），以会员页显示的为准。')
     const c = await P.createOrder(R, W3, env, { uid: 'd0', pwver: 1 }, now, 'x', 'USD')
