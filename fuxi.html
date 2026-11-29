@@ -7,11 +7,12 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=272f952f31" />
   <meta name="theme-color" content="#f6f7f9" />
   <script>try{if(localStorage.getItem("lianxizhi:rail")==="fold")document.documentElement.classList.add("rail-folded")}catch(e){}</script>
-  <title>期中复习卷 · 纸和笔</title>
+  <title>复习卷 · 纸和笔</title>
   <meta name="robots" content="noindex" />
   <meta name="description" content="一年级上册期中复习卷：照各地真卷的题型出题，北师大版、人教版按考到的单元出，错题本里没过关的题混在里面。" />
   <link rel="stylesheet" href="css/app.css?v=cb34658287" />
   <link rel="stylesheet" href="css/sheet.css?v=239fc79b03" />
+  <link rel="stylesheet" href="css/rate.css?v=a9ad659326" />
   <link rel="stylesheet" href="css/fuxi.css?v=fcf25a3b42" />
   <style id="page-style">@page { size: A4 portrait; margin: 15mm; }</style>
 </head>
@@ -19,13 +20,15 @@
 
 <!-- 复习卷（2026-11-29 会员方案第 5 期起步，docs/superpowers/specs/2026-11-29-qizhong-real-papers.md）：
      先做一年级上册期中，北师大版优先，各版本都要有。题目由 js/fuxi-core.js 出，排版和设置在 js/fuxi-main.js。
-     不收录、要登录、会员才能用（server/gate.js）。入口在错题本数学页签 -->
+     不收录、要登录、会员才能用（server/gate.js）。入口在侧栏「今天」组（和错题本并排，2026-11-29 站长定）；
+     以后的单元卷、期末复习卷、语文复习卷都放这个页面。打分后错题进错题本（sheets-core 复习卷 fuxi） -->
 <div class="app">
-<!-- rail:错题本 -->
+<!-- rail:复习卷 -->
 <nav class="rail" aria-label="板块">
   <div class="rail-top"><a class="rail-brand" href="/" aria-label="纸和笔 · 今天"><img src="icons/mark.svg?v=31dc11efb7" width="28" height="28" alt=""><span>纸和笔<small>少报班，少看屏</small></span></a><button type="button" class="rail-fold" data-rail-fold aria-label="收起侧栏" title="收起侧栏"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15M15.5 10l-2 2 2 2"/></svg></button></div>
   <a class="rail-link" href="/" data-module="今天" title="今天"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><rect class="f" x="7" y="12.5" width="4" height="4" rx="1"/></svg><span>今天</span></a>
-  <a class="rail-link active" href="/cuoti" data-module="错题本" title="错题本" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.75h10.75a1.5 1.5 0 0 1 1.5 1.5v13.5a1.5 1.5 0 0 1-1.5 1.5H6.5a1.75 1.75 0 0 1-1.75-1.75V5.5A1.75 1.75 0 0 1 6.5 3.75z"/><path d="M8.5 3.75v16.5M11.75 9.5l4 4M15.75 9.5l-4 4"/></svg><span>错题本</span></a>
+  <a class="rail-link" href="/cuoti" data-module="错题本" title="错题本"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.75h10.75a1.5 1.5 0 0 1 1.5 1.5v13.5a1.5 1.5 0 0 1-1.5 1.5H6.5a1.75 1.75 0 0 1-1.75-1.75V5.5A1.75 1.75 0 0 1 6.5 3.75z"/><path d="M8.5 3.75v16.5M11.75 9.5l4 4M15.75 9.5l-4 4"/></svg><span>错题本</span></a>
+  <a class="rail-link active" href="/fuxi" data-module="复习卷" title="复习卷" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.75" width="14" height="16.5" rx="2"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15.5l1.75 1.75 3.5-3.5"/></svg><span>复习卷</span></a>
   <span class="rail-label">数学</span>
   <a class="rail-link" href="/kousuan" data-module="口算" title="口算"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7.5h5.5M7.25 4.75v5.5M14 7.5h5.5M5 14.25l4.5 4.5M9.5 14.25L5 18.75M14 15h5.5M14 18.25h5.5"/></svg><span>口算</span></a>
   <a class="rail-link" href="/aoshu" data-module="奥数" title="奥数"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.75l8.5 15.5h-17z"/><circle cx="12" cy="14" r="2.75"/></svg><span>奥数</span></a>
@@ -58,7 +61,7 @@
 <!-- /rail -->
 <div class="work">
   <header class="work-head">
-    <h1 class="work-title">期中复习卷<small class="work-tag"> · 照学校真卷的题型出</small></h1>
+    <h1 class="work-title">复习卷<small class="work-tag" id="fx-tag"> · 期中复习卷</small></h1>
     <span class="work-sum" id="work-sum"></span>
     <span class="work-grow"></span>
     <button type="button" id="btn-regen" class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>换一张</button>
@@ -74,6 +77,19 @@
     </main>
 
     <aside class="panel" id="panel" aria-label="设置">
+      <section class="group" id="fx-pick">
+        <h2 class="group-title">出什么卷</h2>
+        <div class="stage-tabs" aria-label="学科">
+          <button type="button" class="stage-tab active" aria-pressed="true">数学</button>
+          <button type="button" class="stage-tab" disabled title="还在做">语文</button>
+        </div>
+        <div class="stage-tabs fx-kinds" aria-label="卷子">
+          <button type="button" class="stage-tab" disabled title="还在做">单元卷</button>
+          <button type="button" class="stage-tab active" aria-pressed="true">期中复习卷</button>
+          <button type="button" class="stage-tab" disabled title="还在做">期末复习卷</button>
+        </div>
+        <p class="hint">语文复习卷、单元卷、期末复习卷还在做，做好了就放在这里。</p>
+      </section>
       <section class="group">
         <h2 class="group-title">课本</h2>
         <label class="field"><span>数学课本</span><select id="fx-book" class="input"></select></label>
@@ -90,19 +106,24 @@
 </div>
 
 <script src="js/store.js?v=c6aac93871"></script>
-<script src="js/sheets-core.js?v=3a714aaa32"></script>
+<script src="js/sheets-core.js?v=1a5bb959ba"></script>
+<script src="js/vendor/qrcode.js?v=18ae399f81"></script>
+<script src="js/sheets.js?v=f67d8c83d9"></script>
+<script src="js/rate.js?v=b53768e997"></script>
+<script src="js/mark-panel.js?v=5fc8469599"></script>
+<script src="js/rate-drawer.js?v=5671b7c0c9"></script>
 <script src="js/shell.js?v=6972c54f86"></script>
 <script src="js/profile.js?v=abfbdcde7d"></script>
-<script src="js/fuxi-core.js?v=a5bcac1abc"></script>
+<script src="js/fuxi-core.js?v=be28f5b521"></script>
 <script src="js/backup.js?v=5af8e1e7ac"></script>
-<script src="js/help.js?v=b02300d8dd"></script>
+<script src="js/help.js?v=2cc7a4c7a6"></script>
 <script src="js/account.js?v=5793d08e3d"></script>
 <script src="js/pay.js?v=e58de24667"></script>
 <script src="js/account-ui.js?v=0f65cc933d"></script>
 <script src="js/sync-core.js?v=5f4122b899"></script>
 <script src="js/sync.js?v=84553532ab"></script>
 <script src="js/full-lock.js?v=d86d46dd94"></script>
-<script src="js/fuxi-main.js?v=e8f6f52b9f"></script>
+<script src="js/fuxi-main.js?v=f986c75bcb"></script>
 <script>
 /* 防护：主脚本没跑完（加载失败或新旧文件混跑）时自动刷新一次，仍不行就在顶部提示，避免页面静默空白 */
 (function () {

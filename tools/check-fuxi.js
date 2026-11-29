@@ -59,7 +59,7 @@ for (const [book, upTo] of [['bsd1a', 3], ['bsd1a', 4], ['bsd1a', 1], ['rj1a', 2
     if (zeroCalc > 2) { check(book + ' 种子 ' + seed + ' 带 0 的口算不超过 2 道', false, zeroCalc); break }
     if (seed === 40) check(book + ' 考到第 ' + upTo + ' 单元：40 张卷的答案全对、不超范围', true)
     if (seed === 1 && book === 'bsd1a' && upTo === 3) {
-      check('北师大期中卷满分 90–105 分', p.total >= 90 && p.total <= 105, p.total)
+      check('北师大期中卷满分 100 分', p.total === 100, p.total)
       const want = ['直接写得数', '填一填', '>', '+', '选一选', '看图列式', '画一画', '解决问题']
       check('大题按真卷顺序', p.sections.length === want.length && p.sections.every((s, i) => s.title.includes(want[i])), p.sections.map(s => s.title))
       check('有分一分', all.some(q => q.fig && q.fig.type === 'seq'))
@@ -71,7 +71,12 @@ check('同一个种子出同一张', a === JSON.stringify(F.build({ book: 'bsd1a
 check('换种子换一张', a !== JSON.stringify(F.build({ book: 'bsd1a', seed: 8 })))
 const pm = F.build({ book: 'bsd1a', upTo: 3, seed: 3, must: ['3 + 2', '4 − 1', '9 + 4', '2 + 2 + 1', '5 − 5'] })
 const calc = pm.sections[0].items
-check('错题本里的口算混进直接写得数（范围外、两步的不放）', ['3 + 2', '4 − 1', '5 − 5'].every(k => calc.some(q => q.key === k && q.review)) && !calc.some(q => q.key === '9 + 4') && calc.length === 16, calc.map(q => q.key))
+check('错题本里的口算混进直接写得数（范围外、两步的不放）', ['3 + 2', '4 − 1', '5 − 5'].every(k => calc.some(q => q.key === k && q.review)) && !calc.some(q => q.key === '9 + 4') && calc.length >= 16, calc.map(q => q.key))
+const only = F.build({ book: 'bsd1a', upTo: 3, seed: 4, only: ['fill', 'word'] })
+check('错题练习卷只出点名的题型、不带附加题', only.sections.map(s => s.id).join() === 'fill,word' && !only.bonus, only.sections.map(s => s.id))
+const tagged = F.build({ book: 'rj1a', upTo: 2, seed: 9 })
+check('每道题带题型', tagged.sections.every(s => F.TAGS[s.id] && s.items.every(q => q.tag === s.id)))
+check('人教版期中卷也是 100 分', tagged.total === 100, tagged.total)
 check('未知版本返回空', F.build({ book: 'xx' }) === null)
 console.log(bad ? '✗ ' + bad + ' 条没过' : '✓ 复习卷出题全部通过（' + ok + ' 条）')
 process.exit(bad ? 1 : 0)

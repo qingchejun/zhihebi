@@ -270,6 +270,29 @@ check(C.pinyinResults(py, ['7'])['7'] === 'miss', '换题再试自己点了错�
   var u = C2.unclearWrong(fakeStore, [r1, c], 'kousuan', '8+5')
   check(u && !u.cleared['8+5'] && C2.reviewState([r1, u], 'kousuan').some(function (x) { return x.key === '8+5' }), '撤销不算错')
   check(C2.clearWrong(fakeStore, [r1], 'kousuan', '9+9', 1) === null, '没错过的不能点')
+  /* 复习卷（fuxi）：口算题算进口算复习，别的题按题型算进复习卷自己的复习 */
+  var fx = rec('fuxi', '2026-12-10', [
+    { key: '7 + 6', unit: 'calc', ks: true, label: '7 + 6 =' },
+    { key: '一2', unit: 'calc', ks: true },
+    { key: '二1', unit: 'fill', label: '二、1' },
+    { key: '二2', unit: 'fill', label: '二、2' },
+    { key: '三1', unit: 'cmp', label: '三、1' }
+  ], ['7 + 6', '二2'])
+  var ksFx = C2.reviewState([fx], 'kousuan')
+  check(ksFx.length === 1 && ksFx[0].key === '7 + 6' && ksFx[0].due === '2026-12-11', '复习卷的口算错题进口算复习 ' + JSON.stringify(ksFx))
+  var fxSt = C2.reviewState([fx], 'fuxi')
+  check(fxSt.length === 1 && fxSt[0].key === 'fill', '复习卷别的错题按题型记 ' + JSON.stringify(fxSt))
+  var ksLater = rec('kousuan', '2026-12-11', it(['7 + 6']), [])
+  check(C2.reviewState([fx, ksLater], 'kousuan')[0].stage === 2, '复习卷错的口算，口算纸上做对也算复习')
+  var fxOk = rec('fuxi', '2026-12-11', [{ key: '二1', unit: 'fill' }], [])
+  check(C2.reviewState([fx, fxOk], 'fuxi')[0].stage === 2, '复习卷题型第二天做对：进复查')
+  var fxC = C2.clearWrong(fakeStore, [fx], 'kousuan', '7 + 6', 5)
+  check(fxC && fxC.id === fx.id && !C2.reviewState([fxC], 'kousuan').length && C2.reviewState([fxC], 'fuxi').length === 1, '复习卷上的口算也能不算错，不影响题型')
+  var fxC2 = C2.clearWrong(fakeStore, [fx], 'fuxi', 'fill', 6)
+  check(fxC2 && !C2.reviewState([fxC2], 'fuxi').length, '复习卷题型不算错')
+  check(C2.isPractice('fuxi') && C2.MODULE_KIND.fuxi === 'three', '复习卷能打分')
+  var fxCu = { id: 'fc', module: 'fuxi', date: '2026-12-12', items: [{ key: '8 − 3', ks: true, unit: 'calc' }, { key: '二1', unit: 'fill' }], ref: { cuoti: true } }
+  check(C2.cuotiToday([fxCu], 'kousuan', '2026-12-12').join() === '8 − 3' && C2.cuotiToday([fxCu], 'fuxi', '2026-12-12').join() === 'fill', '复习卷错题卷：当天出过的口算 / 题型')
   /* 错题卷当天出过的，日常纸不复习 */
   var cu = { id: 'cu', module: 'kousuan', date: '2026-12-02', items: it(['3+9']), ref: { cuoti: true } }
   check(C2.cuotiToday([cu, r1], 'kousuan', '2026-12-02').join() === '3+9', '今天错题卷上的题')

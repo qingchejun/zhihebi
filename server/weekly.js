@@ -11,15 +11,17 @@
  */
 import '../js/sheets-core.js'
 import '../js/aoshu-topics.js'
+import '../js/fuxi-core.js'
 import { sign, verify } from './session.js'
 
 const SC = globalThis.SumSum.sheetsCore
 const OUTLINE = (globalThis.SumSum.aoshu && globalThis.SumSum.aoshu.OUTLINE) || []
+const FX_TAGS = (globalThis.SumSum.fuxi && globalThis.SumSum.fuxi.TAGS) || {}
 const DAY = 86400000
 const BJ = 8 * 3600000
 const SITE = 'https://zhihebi.com'
-const LABEL = { kousuan: '口算', aoshu: '奥数', shizi: '识字', pinyin: '拼音' }
-const ORDER = ['kousuan', 'shizi', 'aoshu', 'pinyin']
+const LABEL = { kousuan: '口算', aoshu: '奥数', shizi: '识字', pinyin: '拼音', fuxi: '复习卷' }
+const ORDER = ['kousuan', 'shizi', 'aoshu', 'pinyin', 'fuxi']
 
 function pad(n) { return (n < 10 ? '0' : '') + n }
 function ymdUTC(t) {
@@ -114,10 +116,13 @@ export function buildReport(rows, range) {
   const as = SC.reviewBook(recs, 'aoshu')
   const passK = ks.filter(e => (e.stage === 0 || e.stage === 3) && inWeek(e.passed, range) && !e.cleared)
   const passA = as.filter(e => (e.stage === 0 || e.stage === 3) && inWeek(e.passed, range) && !e.cleared)
+  const fs = SC.reviewBook(recs, 'fuxi')
+  const passF = fs.filter(e => (e.stage === 0 || e.stage === 3) && inWeek(e.passed, range) && !e.cleared)
   const passZ = marks ? Object.keys(marks).filter(ch => marks[ch] && inWeek(marks[ch].out, range)) : []
   const pass = []
   if (passK.length) pass.push('口算 ' + passK.length + ' 道（' + list(passK.map(e => e.key), 3) + '）')
   if (passA.length) pass.push('奥数「' + list(passA.map(e => topicName(e.key)), 2) + '」')
+  if (passF.length) pass.push('复习卷「' + list(passF.map(e => FX_TAGS[e.key] || e.key), 2) + '」')
   if (passZ.length) pass.push('识字 ' + passZ.length + ' 个字（' + list(passZ, 6) + '）')
   if (pass.length) lines.push('新过关：' + pass.join('；') + '。')
 
@@ -125,12 +130,14 @@ export function buildReport(rows, range) {
   const weak = SC.kousuanWeak(recs, range.to)
   const openK = ks.filter(e => e.stage === 1 || e.stage === 2)
   const openA = as.filter(e => e.stage === 1 || e.stage === 2)
+  const openF = fs.filter(e => e.stage === 1 || e.stage === 2)
   const openZ = marks ? Object.keys(marks).filter(ch => marks[ch] && !marks[ch].out)
     .sort((a, b) => (marks[b].n || 1) - (marks[a].n || 1)) : []
   const todo = []
   if (weak.length) todo.push(weak.map(c => SC.CAT_LABEL[c]).join('、') + '最近错得比较多')
   else if (openK.length) todo.push('口算还有 ' + openK.length + ' 道错题没过关')
   if (openA.length) todo.push('奥数' + list(openA.map(e => topicName(e.key)), 2, true))
+  if (openF.length) todo.push('复习卷里的' + list(openF.map(e => FX_TAGS[e.key] || e.key), 2, true))
   if (openZ.length) todo.push('识字' + list(openZ, 5, true) + '还没认牢')
   if (todo.length) lines.push('还要练：' + todo.join('；') + '。')
 
@@ -138,13 +145,14 @@ export function buildReport(rows, range) {
   const next = []
   if (weak.length) next.push('口算会多出一些' + weak.map(c => SC.CAT_LABEL[c]).join('、'))
   if (openK.length || openA.length || openZ.length) next.push('没过关的题和字会接着出，做对两次才算过关')
+  if (openF.length) next.push('复习卷没过关的题型，可以在错题本里打一张错题练习卷')
   if (next.length) lines.push('这周的纸：' + next.join('；') + '。')
 
   const subject = '孩子上周练了 ' + week.length + ' 张纸 · 纸和笔周报（' + range.label + '）'
   const text = lines.join('\n\n') + '\n\n看错题本：' + SITE + '/cuoti'
   return {
     subject: subject, text: text,
-    stats: { sheets: week.length, rated: rated.length, kousuan: acc, pass: passK.length + passA.length + passZ.length, open: openK.length + openA.length + openZ.length }
+    stats: { sheets: week.length, rated: rated.length, kousuan: acc, pass: passK.length + passA.length + passF.length + passZ.length, open: openK.length + openA.length + openF.length + openZ.length }
   }
 }
 

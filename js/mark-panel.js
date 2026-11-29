@@ -133,7 +133,7 @@
     if (!load(rec.id) && S.sheets && S.sheets.current && S.sheets.current() && S.sheets.current().id === rec.id) {
       S.sheets.ensureSaved(true)
     }
-    if (rec.module === 'kousuan' || rec.module === 'aoshu') {
+    if (rec.module === 'kousuan' || rec.module === 'aoshu' || rec.module === 'fuxi') {
       SC().submit(S.store, load(rec.id) || rec, wrong, now)
       return
     }
@@ -218,6 +218,25 @@
         if (nx.carryOverride) parts.push('下一张口算多出进位、退位的题')
         if (nw) parts.push('这 ' + nw + ' 道错题明天起回到纸上，做对了隔 3 天再查一次，再对就过关')
         return parts.length ? parts.join('；') + '。' : '下一张口算照常出。'
+      }
+      if (rec.module === 'fuxi') {
+        /* 复习卷：口算错题算进口算的复习，别的按题型进错题本 */
+        var w = {}
+        ;(Array.isArray(rec.wrong) ? rec.wrong : []).forEach(function (k) { w[k] = 1 })
+        var bad = (rec.items || []).filter(function (it) { return w[it.key] })
+        if (!bad.length) return '全对，这张复习卷没有要再练的。'
+        var ks = bad.filter(function (it) { return it.ks }).length
+        var tags = []
+        bad.forEach(function (it) {
+          if (it.ks) return
+          var u = (rec.units || []).filter(function (x) { return x.key === it.unit })[0]
+          var name = u ? u.label : it.unit
+          if (tags.indexOf(name) < 0) tags.push(name)
+        })
+        var parts = []
+        if (ks) parts.push(ks + ' 道口算明天起回到口算纸上')
+        if (tags.length) parts.push(tags.join('、') + '记进错题本，可以打一张错题练习卷再练')
+        return parts.join('；') + '。'
       }
       if (rec.module === 'aoshu') {
         return (rec.units || []).map(function (u) {

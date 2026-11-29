@@ -111,10 +111,10 @@ with sync_playwright() as p:
     shelves = page.inner_text('#today-cards')
     check('今天页：免费版摆识字、口算、拼音和五个游戏', all(k in shelves for k in ['识字', '口算', '拼音', '数独', '火柴', '密码', '迷宫', '数织']), shelves[:300])
     locked_list = page.eval_on_selector_all('.dk-lock-list a b', 'els => els.map(e => e.textContent)')
-    check('今天页：会员功能列在下面', locked_list == ['打分和错题复习', '错题本', '奥数', '写字', '识字 · 单元检查与错字集', '拼音 · 课程与专题'], locked_list)
+    check('今天页：会员功能列在下面', locked_list == ['打分和错题复习', '错题本', '复习卷', '奥数', '写字', '识字 · 单元检查与错字集', '拼音 · 课程与专题'], locked_list)
     check('今天页：说体验已结束', '体验已结束' in page.inner_text('#today-marks'))
     locks = page.eval_on_selector_all('.rail-link.is-locked', 'els => els.map(e => e.dataset.module)')
-    check('侧栏只给错题本挂锁（识字、拼音 11-27 起免费版能进；错题本 11-29 起是会员功能）', locks == ['错题本'], locks)
+    check('侧栏只给错题本、复习卷挂锁（识字、拼音 11-27 起免费版能进；错题本、复习卷 11-29 起是会员功能）', locks == ['错题本', '复习卷'], locks)
     for path in ['/huochai', '/mima', '/migong', '/zhizhi']:
         page.goto(BASE + path)
         page.wait_for_selector('#preview .sheet', timeout=15000)

@@ -371,6 +371,11 @@
         var need = ri(3, M)
         var have = ri(1, need - 1)
         return { stem: '小兔要拔 ' + need + ' 个萝卜，已经拔了 ' + have + ' 个。还要拔几个？', answer: need + ' − ' + have + ' = ' + (need - have) + '（个）' }
+      },
+      function () {
+        var a = ri(1, M - 1)
+        var b = ri(1, M - a)
+        return { stem: '小明有 ' + a + ' 支铅笔，小红有 ' + b + ' 支铅笔。两人一共有几支铅笔？', answer: a + ' + ' + b + ' = ' + (a + b) + '（支）' }
       }
     ]
     if (sc.chain) {
@@ -415,43 +420,76 @@
   /* ---------- 组卷 ---------- */
 
   /*
-   * opts：{ book, upTo（考到第几单元，下标）, seed, must（错题本里没过关的口算 key） }
-   * 返回 { scope, title, sections: [{ no, title, score, each?, items }], total }
+   * opts：{ book, upTo（考到第几单元，下标）, seed, must（错题本里没过关的口算 key）,
+   *         only（错题练习卷：只出这几种题型，见 TAGS；不凑 100 分、不带附加题） }
+   * 返回 { scope, title, sections: [{ id, no, title, score, items }], bonus, total }
+   * 每道题带 tag（= 所在大题的 id），打分时按它记错题（js/sheets-core.js 复习卷 fuxi）
    */
   var NO = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
+  var TAGS = {
+    calc: '直接写得数', fill: '填一填', cmp: '比大小', sign: '填符号', choose: '选一选',
+    pic: '看图列式', draw: '画一画、分一分', word: '解决问题'
+  }
+  var FULL = 100
   function build(opts) {
     opts = opts || {}
     var sc = scopeOf(opts.book || 'bsd1a', opts.upTo)
     if (!sc) return null
     rnd = opts.seed ? makeRandom(opts.seed) : Math.random
+    var only = Array.isArray(opts.only) && opts.only.length ? opts.only : null
+    var want = function (id) { return !only || only.indexOf(id) >= 0 }
     var secs = []
-    function add(title, items, each, note) {
-      if (!items.length) return
+    function add(id, title, items, each, note) {
+      if (!items.length || !want(id)) return
+      items.forEach(function (q) { q.tag = id })
       var blanks = items.reduce(function (s, q) { return s + (q.blanks || 1) }, 0)
       var score = each === 'blank' ? blanks : items.length * each
-      secs.push({ title: title, items: items, score: score, note: note || (each === 'blank' ? '每空 1 分' : '每题 ' + each + ' 分') })
+      secs.push({ id: id, title: title, items: items, each: each, score: score, note: note || (each === 'blank' ? '每空 1 分' : '每题 ' + each + ' 分') })
     }
-    if (sc.calcMax) add('直接写得数', secCalc(sc, 16, opts.must), 1)
-    add('填一填', secFill(sc), 'blank')
-    add('在 ○ 里填上「>」「<」或「=」', secCompare(sc, 8), 1)
-    if (sc.calcMax) add('在 ○ 里填上「+」或「−」', secSign(sc, 6), 1)
-    add('选一选（把正确答案的序号填在括号里）', secChoose(sc), 2)
-    if (sc.calcMax) add('看图列式计算', secPicture(sc, 4), 3)
-    add(sc.sort ? '画一画，分一分' : '画一画', secDraw(sc), 3)
-    if (sc.calcMax) add('解决问题', secWord(sc, 4), 5)
+    /* 先出分数固定的大题，再定口算、解决问题、比大小的题数，凑满 100 分（和学校的卷子一样）：
+       口算 16 道起，按一行 4 道加，最多 24 道（5 以内的题不够 24 道就到不了）；还差就多一道解决问题（5 分），最多 6 道；
+       零头补比大小（都是一行 4 道，尽量凑整行）。错题练习卷（only）不凑分 */
+    var fill = secFill(sc)
+    var sign = sc.calcMax ? secSign(sc, 6) : []
+    var choose = secChoose(sc)
+    var pic = sc.calcMax ? secPicture(sc, 4) : []
+    var draw = secDraw(sc)
+    var words = sc.calcMax ? secWord(sc, 6) : []
+    var calcPool = sc.calcMax ? secCalc(sc, 24, opts.must) : []
+    var nCalc = Math.min(16, calcPool.length)
+    var nWord = Math.min(4, words.length)
+    var nCmp = 8
+    if (!only && sc.calcMax) {
+      var fixed = fill.reduce(function (t, q) { return t + (q.blanks || 1) }, 0) + sign.length + choose.length * 2 + pic.length * 3 + draw.length * 3
+      var gap = FULL - fixed - nCalc - nWord * 5 - nCmp
+      while (gap >= 4 && nCalc + 4 <= calcPool.length) { nCalc += 4; gap -= 4 }
+      while (gap >= 5 && nWord < words.length) { nWord++; gap -= 5 }
+      if (gap > 0) nCmp += Math.min(gap, 8)
+    }
+    /* 口算多出来的从后往前去掉普通题，错题本里的题留着 */
+    var calc = calcPool.slice()
+    for (var i = calc.length - 1; i >= 0 && calc.length > nCalc; i--) if (!calc[i].review) calc.splice(i, 1)
+    if (sc.calcMax) add('calc', '直接写得数', calc, 1)
+    add('fill', '填一填', fill, 'blank')
+    add('cmp', '在 ○ 里填上「>」「<」或「=」', secCompare(sc, nCmp), 1)
+    add('sign', '在 ○ 里填上「+」或「−」', sign, 1)
+    add('choose', '选一选（把正确答案的序号填在括号里）', choose, 2)
+    add('pic', '看图列式计算', pic, 3)
+    add('draw', sc.sort ? '画一画，分一分' : '画一画', draw, 3)
+    add('word', '解决问题', words.slice(0, nWord), 5)
     secs.forEach(function (s, i) { s.no = NO[i] })
-    var bonus = secBonus(sc)
+    var bonus = only ? null : secBonus(sc)
     var total = secs.reduce(function (s, x) { return s + x.score }, 0)
     return {
       scope: sc,
-      title: '一年级数学上册 · 期中复习卷',
+      title: only ? '一年级数学上册 · 错题练习卷' : '一年级数学上册 · 期中复习卷',
       sub: sc.name + '　考到' + sc.unitName,
       sections: secs,
-      bonus: { title: '附加题', items: bonus, score: 10, note: '共 10 分，不计入总分' },
+      bonus: bonus ? { id: 'bonus', title: '附加题', items: bonus, score: 10, note: '共 10 分，不计入总分' } : null,
       total: total
     }
   }
 
   root.SumSum = root.SumSum || {}
-  root.SumSum.fuxi = { SCOPES: SCOPES, scopeOf: scopeOf, build: build }
+  root.SumSum.fuxi = { SCOPES: SCOPES, TAGS: TAGS, scopeOf: scopeOf, build: build }
 })(typeof window !== 'undefined' ? window : globalThis)

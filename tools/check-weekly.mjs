@@ -44,6 +44,12 @@ check('这周的纸会加练退位减', rep.text.includes('口算会多出一些
 check('带错题本链接', rep.text.includes('https://zhihebi.com/cuoti'))
 check('上周没打过分：不发', buildReport([rows[6], rows[0]], r) === null)
 
+/* 复习卷：张数算进去，口算错题进口算，题型错题列在还要练 */
+const fxRows = rows.concat([sheet('fuxi', '2026-12-05', [{ key: '7 + 6', unit: 'calc', ks: true, cat: 'carry' }, { key: '二1', unit: 'fill' }], ['二1'])])
+const fxRep = buildReport(fxRows, r)
+check('复习卷算进张数', fxRep.text.includes('复习卷 1 张') && fxRep.subject.includes('6 张'), fxRep.text)
+check('复习卷题型错题在还要练里', fxRep.text.includes('复习卷里的「填一填」') && fxRep.text.includes('错题练习卷'), fxRep.text)
+
 /* ---------- 跑一批 ---------- */
 const prefs = {}
 const users = [{ id: 'u1', email: 'a@x.test' }, { id: 'u2', email: 'b@x.test' }, { id: 'u3', email: 'c@x.test' }]

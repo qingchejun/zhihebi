@@ -383,6 +383,19 @@ Object.keys(V.list).forEach(function (id) {
   check(T.rollAoshu(st, 'nope') === false, '没出过的课不用换')
 })()
 
+/* 快考试提醒：期中前后、课本有卷、学期对得上；最近 14 天印过复习卷就不提 */
+;(function () {
+  require('../js/fuxi-core.js')
+  var T = globalThis.SumSum.today
+  var kid = { grade: 1, term: 'a', math: 'bsd' }
+  check(T.examNote(kid, '2026-11-10', []) && T.examNote(kid, '2026-11-10', []).href === '/fuxi', '11 月提醒期中复习卷')
+  check(T.examNote(kid, '2026-12-05', []) === null, '期中过了不提')
+  check(T.examNote({ grade: 1, term: 'b', math: 'bsd' }, '2026-11-10', []) === null, '下册没有卷、季节也对不上')
+  check(T.examNote(null, '2026-11-10', []) === null, '没档案不提')
+  check(T.examNote(kid, '2026-11-20', [{ module: 'fuxi', date: '2026-11-12' }]) === null, '最近印过复习卷不提')
+  check(!!T.examNote(kid, '2026-11-28', [{ module: 'fuxi', date: '2026-11-12' }]), '印过的超过 14 天又提')
+})()
+
 if (problems.length) {
   console.log('✗ ' + problems.length + ' 处问题：')
   problems.forEach(function (p) { console.log('  - ' + p) })

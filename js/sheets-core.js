@@ -27,10 +27,11 @@
   var MODULE_KIND = {
     kousuan: 'three',
     aoshu: 'three',
+    fuxi: 'three',
     shizi: 'chars',
     pinyin: 'pinyin'
   }
-  var PRACTICE = ['kousuan', 'aoshu', 'shizi', 'pinyin']
+  var PRACTICE = ['kousuan', 'aoshu', 'shizi', 'pinyin', 'fuxi']
 
   function isPractice(module) {
     return PRACTICE.indexOf(module) >= 0
@@ -45,7 +46,8 @@
     migong: '迷宫',
     zhizhi: '数织',
     shizi: '识字',
-    pinyin: '拼音'
+    pinyin: '拼音',
+    fuxi: '复习卷'
   }
 
   /* ---------- 纸号 ---------- */
@@ -368,12 +370,22 @@
   /* 过关 30 天后再抽查一次（2026-11-29 第 3 期，站长定）：对了真过关，错了从头来 */
   var RECHECK_GAP = 30
 
+  /* 复习卷（module fuxi，2026-11-29）：口算题（it.ks）算进口算的复习，别的题按题型（it.unit）算进复习卷自己的复习。
+     奥数、复习卷按 unit 记，口算按题（key） */
+  function inReview(r, module) {
+    return !!r && (r.module === module || (module === 'kousuan' && r.module === 'fuxi'))
+  }
+  function reviewKey(r, it, module) {
+    if (r.module === 'fuxi') return module === 'kousuan' ? (it.ks ? it.key : '') : (it.ks ? '' : it.unit || '')
+    return module === 'aoshu' ? it.unit : it.key
+  }
+
   /* 按时间顺序重放打过分的纸 → 每个 key 的复习状态。
      stage：1 = 等第二天、2 = 等隔 3 天复查、3 = 过关了等 30 天抽查、0 = 彻底过关（只有 all 时才留着）。
      rec.cleared = { key: 时间 }：家长在错题本点了「这道不算错」，挂在它最后一次错的那张纸上，重放到这张时直接彻底过关。
      all 时还带上 label / cat / first（第一次错）/ last（最近一次错）/ cleared，给错题本用 */
   function replay(recs, module, all) {
-    var list = (recs || []).filter(function (r) { return r && r.module === module && r.date && rated(r) })
+    var list = (recs || []).filter(function (r) { return inReview(r, module) && r.date && rated(r) })
       .sort(function (x, z) { return x.date < z.date ? -1 : x.date > z.date ? 1 : ratedAt(x) - ratedAt(z) })
     var st = {}
     list.forEach(function (r) {
@@ -382,7 +394,7 @@
       var res = {}
       var info = {}
       ;(r.items || []).forEach(function (it) {
-        var k = module === 'aoshu' ? it.unit : it.key
+        var k = reviewKey(r, it, module)
         if (!k) return
         if (wrong[it.key]) {
           res[k] = 'wrong'
@@ -444,9 +456,9 @@
   function clearWrong(store, recs, module, key, now) {
     var hit = null
     ;(recs || []).forEach(function (r) {
-      if (!r || r.module !== module || !rated(r) || !Array.isArray(r.wrong)) return
+      if (!inReview(r, module) || !rated(r) || !Array.isArray(r.wrong)) return
       var has = (r.items || []).some(function (it) {
-        return (module === 'aoshu' ? it.unit : it.key) === key && r.wrong.indexOf(it.key) >= 0
+        return reviewKey(r, it, module) === key && r.wrong.indexOf(it.key) >= 0
       })
       if (has && (!hit || r.date > hit.date || (r.date === hit.date && ratedAt(r) > ratedAt(hit)))) hit = r
     })
@@ -462,7 +474,7 @@
   function unclearWrong(store, recs, module, key) {
     var out = null
     ;(recs || []).forEach(function (r) {
-      if (!r || r.module !== module || !r.cleared || !r.cleared[key]) return
+      if (!inReview(r, module) || !r.cleared || !r.cleared[key]) return
       var rec = Object.assign({}, r)
       rec.cleared = Object.assign({}, r.cleared)
       delete rec.cleared[key]
@@ -488,9 +500,9 @@
   function cuotiToday(recs, module, today) {
     var out = []
     ;(recs || []).forEach(function (r) {
-      if (!r || r.module !== module || r.date !== today || !r.ref || !r.ref.cuoti) return
+      if (!inReview(r, module) || r.date !== today || !r.ref || !r.ref.cuoti) return
       ;(r.items || []).forEach(function (it) {
-        var k = module === 'aoshu' ? it.unit : it.key
+        var k = reviewKey(r, it, module)
         if (k && out.indexOf(k) < 0) out.push(k)
       })
     })
