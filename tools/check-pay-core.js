@@ -172,7 +172,7 @@ import('../server/pay-core.js').then(async P => {
     const S2 = { checkouts: [], paid: {}, refunds: [] }
     const W2 = fakeW(S2)
     const t0 = now
-    for (let i = 0; i < 25; i++) R.users['p' + i] = { id: 'p' + i, email: 'p' + i + '@x.com', pwver: 1, verified: 1, plan: 'free', full_until: 0 }
+    for (let i = 0; i < 45; i++) R.users['p' + i] = { id: 'p' + i, email: 'p' + i + '@x.com', pwver: 1, verified: 1, plan: 'free', full_until: 0 }
     const buy = async (u, t) => (await P.createOrder(R, W2, env, { uid: u, pwver: 1 }, t, 'x')).body
     const pay = async (o, t) => { S2.paid[o.order] = { paid: true, paymentId: 'PY_' + o.order, amount: R.orders[o.order].amount, currency: 'CNY' }; await P.webhook(R, W2, env, ev(o.order, '0', 'PY_' + o.order), 'good', t) }
     const q0 = await P.quote(R, '', t0)
@@ -187,23 +187,23 @@ import('../server/pay-core.js').then(async P => {
     check('第 11 个人：下单就是 29.9', R.orders[late.order].amount === 2990)
     check('待付超过 30 分钟：名额放回来', (await P.quote(R, 'p20', t0 + 31 * 60 * 1000)).price === 1990)
     await pay(hold, t0 + 2000)
-    check('首发价用完：报抢先价 29.9、剩 9 个（第 11 个人那单还在占）、之后 49.9', (q => q.price === 2990 && q.left === 9 && q.next === '49.9 元')(await P.quote(R, 'p20', t0 + 3000)))
+    check('首发价用完：报抢先价 29.9、剩 19 个（第 11 个人那单还在占）、之后 49.9', (q => q.price === 2990 && q.left === 19 && q.next === '49.9 元')(await P.quote(R, 'p20', t0 + 3000)))
     check('付过首发价的人续买：直接早鸟价 49.9、不显示名额', (q => q.price === 4990 && q.left === null && q.name === '早鸟价')(await P.quote(R, 'p0', t0)))
     check('付过首发价的人续买下单：49.9', R.orders[(await buy('p0', t0 + 4000)).order].amount === 4990)
     const sa2 = { uid: 'adm', pwver: 1 }
     R.users.adm = { id: 'adm', email: 'z@x.com', pwver: 1, verified: 1, plan: 'full', admin: 1 }
     await P.adminRefund(R, W2, env, sa2, t0 + 5000, { id: first[0].order })
     check('退一单首发价：名额让出来，又能买 19.9', (await P.quote(R, 'p21', t0 + 31 * 60 * 1000)).price === 1990)
-    for (let i = 11; i < 22; i++) await pay(await buy('p' + i, t0 + 40 * 60 * 1000), t0 + 40 * 60 * 1000)
+    for (let i = 11; i < 32; i++) await pay(await buy('p' + i, t0 + 40 * 60 * 1000), t0 + 40 * 60 * 1000)
     const q3 = await P.quote(R, 'p24', t0 + 80 * 60 * 1000)
     check('前两档都卖完：早鸟价 49.9、不限名额', q3.price === 4990 && q3.left === null && q3.next === null, q3)
     check('早鸟价说明：原价 99.9', q3.list === '99.9 元' && q3.label === '早鸟价 49.9 元/年')
     check('早鸟价写到哪天', q3.until === '2026 年 12 月 31 日')
     const jan = Date.UTC(2026, 11, 31, 16, 0, 0)
-    const qj = await P.quote(R, 'p24', jan)
+    const qj = await P.quote(R, 'p40', jan)
     check('2027 年 1 月 1 日（北京时间）起：早鸟价结束，按原价 99.9', qj.price === 9990 && qj.name === '原价' && qj.label === '99.9 元/年', qj)
-    check('12 月 31 日最后一刻：还是早鸟价', (await P.quote(R, 'p24', jan - 1)).price === 4990)
-    check('早鸟价结束后下单：99.9', R.orders[(await buy('p24', jan + 1000)).order].amount === 9990)
+    check('12 月 31 日最后一刻：还是早鸟价', (await P.quote(R, 'p40', jan - 1)).price === 4990)
+    check('早鸟价结束后下单：99.9', R.orders[(await buy('p40', jan + 1000)).order].amount === 9990)
     check('元的写法：9.9、19.9、49.9、99.9、100', P.yuan(990) === '9.9' && P.yuan(1990) === '19.9' && P.yuan(2990) === '29.9' && P.yuan(4990) === '49.9' && P.yuan(9990) === '99.9' && P.yuan(10000) === '100')
   }
 
@@ -215,8 +215,8 @@ import('../server/pay-core.js').then(async P => {
     for (let i = 0; i < 14; i++) R.users['d' + i] = { id: 'd' + i, email: 'd' + i + '@x.com', pwver: 1, verified: 1, plan: 'free', full_until: 0 }
     const qu = await P.quote(R, '', now, 'USD')
     check('美元报价：首发价 $14.99、剩 10 个、之后 $19.99、原价 $49.99、付款方式写银行卡', qu.currency === 'USD' && qu.price === 1499 && qu.left === 10 && qu.next === '$19.99' && qu.list === '$49.99' && qu.label === '首发价 $14.99/年' && qu.short === '$14.99/年' && /Apple Pay/.test(qu.methods) && qu.cap === 10, qu)
-    check('美元价格说明：原价 $49.99、10 位 $14.99、10 位 $19.99、早鸟 $29.99', qu.ladder === '原价 $49.99 一年；现在是限时优惠，最早的 10 位 $14.99、接下来 10 位 $19.99，之后早鸟价 $29.99（到 2026 年 12 月 31 日），以会员页显示的为准。', qu.ladder)
-    check('人民币价格说明不变', (await P.quote(R, '', now, 'CNY')).ladder === '原价 99.9 元一年；现在是限时优惠，最早的 10 位 19.9 元、接下来 10 位 29.9 元，之后早鸟价 49.9 元（到 2026 年 12 月 31 日），以会员页显示的为准。')
+    check('美元价格说明：原价 $49.99、10 位 $14.99、20 位 $19.99、早鸟 $29.99', qu.ladder === '原价 $49.99 一年；现在是限时优惠，最早的 10 位 $14.99、接下来 20 位 $19.99，之后早鸟价 $29.99（到 2026 年 12 月 31 日），以会员页显示的为准。', qu.ladder)
+    check('人民币价格说明不变', (await P.quote(R, '', now, 'CNY')).ladder === '原价 99.9 元一年；现在是限时优惠，最早的 10 位 19.9 元、接下来 20 位 29.9 元，之后早鸟价 49.9 元（到 2026 年 12 月 31 日），以会员页显示的为准。')
     const c = await P.createOrder(R, W3, env, { uid: 'd0', pwver: 1 }, now, 'x', 'USD')
     check('美元下单：订单 1499 USD、收银台也是 USD', R.orders[c.body.order].amount === 1499 && R.orders[c.body.order].currency === 'USD' && S3.checkouts[0].currency === 'USD' && S3.checkouts[0].amount === 1499)
     S3.paid[c.body.order] = { paid: true, paymentId: 'PU_0', amount: 1499, currency: 'USD' }

@@ -235,7 +235,7 @@
     ['/pinyin?view=lessons', '拼音 · 课程与专题', '照课本一课一课讲，难点分类集中练']
   ]
   function lockedShelf() {
-    return '<section class="dk-shelf dk-locked" aria-label="会员"><h2>会员 · 填邀请码开通</h2><div class="dk-lock-list">' +
+    return '<section class="dk-shelf dk-locked" aria-label="会员"><h2>会员 · 付费或填邀请码开通</h2><div class="dk-lock-list">' +
       LOCKED_LIST.map(function (x) {
         return '<a href="' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></a>'
       }).join('') + '</div></section>'

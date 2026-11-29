@@ -32,7 +32,7 @@ export const PRICES = {
     methods: '支付宝、微信、银行卡都能付',
     tiers: [
       { name: '首发价', amount: 1990, cap: 10 },
-      { name: '抢先价', amount: 2990, cap: 10 },
+      { name: '抢先价', amount: 2990, cap: 20 }, /* 11-29 站长改 20 个 */
       { name: '早鸟价', amount: 4990, cap: 0, until: BIRD_UNTIL, untilText: '2026 年 12 月 31 日' }
     ]
   },
@@ -41,7 +41,7 @@ export const PRICES = {
     methods: '银行卡、Apple Pay、Google Pay、支付宝、微信都能付', /* 11-29 站长实测美元收银台也有支付宝、微信 */
     tiers: [
       { name: '首发价', amount: 1499, cap: 10 },
-      { name: '抢先价', amount: 1999, cap: 10 },
+      { name: '抢先价', amount: 1999, cap: 20 },
       { name: '早鸟价', amount: 2999, cap: 0, until: BIRD_UNTIL, untilText: '2026 年 12 月 31 日' }
     ]
   }
