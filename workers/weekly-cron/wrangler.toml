@@ -1,0 +1,9 @@
+# 每周报告的定时器（2026-11-29 会员方案第 4 期）。Pages 不能定时，这个小 Worker 只负责到点去叫 /api/mail/weekly。
+# 部署：cd workers/weekly-cron && npx wrangler deploy；密钥 CRON_SECRET 要和 Pages 项目 lianxizhi 里的一样。
+name = "zhihebi-weekly"
+main = "index.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+[triggers]
+crons = ["0 0 * * 1"] # 每周一 00:00 UTC = 北京时间 08:00

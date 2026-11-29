@@ -80,3 +80,8 @@ CREATE TABLE IF NOT EXISTS orders( -- 完整版年卡订单（Waffo 收款，202
 );
 CREATE INDEX IF NOT EXISTS idx_orders_uid ON orders(uid, created_at);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_payment ON orders(waffo_payment_id) WHERE waffo_payment_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS mail_prefs( -- 每周报告邮件（2026-11-29 会员方案第 4 期，server/weekly.js；tools/migrate-20261129-mail-prefs.sql）
+  uid TEXT PRIMARY KEY,
+  weekly_off INTEGER NOT NULL DEFAULT 0, -- 1 = 点了退订
+  weekly_sent TEXT                       -- 最近一次处理到哪一周（那周周一的日期）：同一周不重发
+);

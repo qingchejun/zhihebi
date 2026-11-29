@@ -264,6 +264,33 @@ export function repo(db) {
         .bind(since).all()
       return r.results || []
     },
+    /* 每周报告（server/weekly.js）：会员、验证过、没封、没退订、这周还没处理过的账号 */
+    async weeklyCandidates(monday, now) {
+      const r = await db.prepare(
+        "SELECT u.id, u.email FROM users u LEFT JOIN mail_prefs m ON m.uid=u.id " +
+        "WHERE u.verified=1 AND u.banned=0 AND (u.plan='full' OR u.full_until>?) " +
+        "AND COALESCE(m.weekly_off,0)=0 AND COALESCE(m.weekly_sent,'')<>? ORDER BY u.created_at"
+      ).bind(now, monday).all()
+      return r.results || []
+    },
+    async weeklyRows(uid) {
+      const r = await db.prepare(
+        "SELECT key, value FROM data WHERE user_id=? AND (key LIKE 'sumsum:sheet:v1:%' OR key='sumsum:shizi:wrong:v3')"
+      ).bind(uid).all()
+      return r.results || []
+    },
+    async weeklyMark(uid, monday) {
+      await db.prepare('INSERT INTO mail_prefs(uid, weekly_sent) VALUES(?, ?) ON CONFLICT(uid) DO UPDATE SET weekly_sent=excluded.weekly_sent')
+        .bind(uid, monday).run()
+    },
+    async weeklyOff(uid, off) {
+      await db.prepare('INSERT INTO mail_prefs(uid, weekly_off) VALUES(?, ?) ON CONFLICT(uid) DO UPDATE SET weekly_off=excluded.weekly_off')
+        .bind(uid, off ? 1 : 0).run()
+    },
+    async weeklyIsOff(uid) {
+      const r = await db.prepare('SELECT weekly_off FROM mail_prefs WHERE uid=?').bind(uid).first()
+      return !!(r && r.weekly_off)
+    },
     async usersList() {
       const r = await db.prepare('SELECT id, email, plan, full_until, verified, banned, admin, invite_id, created_at FROM users ORDER BY created_at DESC').all()
       return r.results || []
