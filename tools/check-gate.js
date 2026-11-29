@@ -213,6 +213,7 @@ Promise.all([import('../server/gate.js'), import('../functions/_middleware.js'),
 
   /* ---- 给搜索引擎的文件 ---- */
   check('robots.txt 公开（不被 .txt 规则拦）', G.decide('/robots.txt', '', false).action === 'pass')
+  check('sw.js 公开（离线缓存要放在根目录，没登录也要能取到）', G.decide('/sw.js', '', false).action === 'pass' && G.decide('/sw.js', '', false).asset === true)
   check('sitemap.xml 公开', G.decide('/sitemap.xml', '', false).action === 'pass')
   check('其他 .txt 照样拦', G.decide('/js/vendor/LICENSE-qrcode-generator.txt', '', false).action === 'deny' && G.decide('/notes.txt', '', true).action === 'deny')
 

@@ -4,7 +4,7 @@
  * 登录后回原页。静态资源与接口放行——接口各自验登录（requireSession），页面里的数据也只在登录后拉取。
  */
 const PUBLIC_PREFIXES = ['/api/', '/css/', '/js/', '/fonts/', '/icons/', '/img/', '/v/', '/nx/'] /* /v/ 是奥数视频，functions/v 自己验登录和版本；/nx/ 是访问统计转发（server/stats.js） */
-const PUBLIC_FILES = ['/robots.txt', '/sitemap.xml', '/favicon.ico'] /* 给搜索引擎的两份文件优先于下面按扩展名的拒绝 */
+const PUBLIC_FILES = ['/robots.txt', '/sitemap.xml', '/favicon.ico', '/sw.js'] /* sw.js：离线缓存，必须放在根目录才能管全站 */ /* 给搜索引擎的两份文件优先于下面按扩展名的拒绝 */
 const HOME = ['/', '/index', '/index.html']
 const WELCOME = ['/welcome', '/welcome.html']
 /* 没登录也能出题、打印的板块页（2026-11-24 先开口算和数独；11-25 游戏组火柴、密码、迷宫、数织一起开）：纸上不印二维码、不记录，

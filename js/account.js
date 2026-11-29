@@ -35,14 +35,44 @@
     return toHex(bits)
   }
 
+  /*
+   * 网络请求。国内连海外线路丢包重（2026-11-29 实测请求偶尔 30 秒没回应），所以加超时：
+   * 读（GET）10 秒没回来就放弃重发一次；写（POST）给 20 秒、不重发（免得重复提交），超时就报错，
+   * 由调用的地方提示「网络不好，再试一次」。测试传进来的 fetchFn 不加超时。
+   */
+  var GET_WAIT = 10000
+  var POST_WAIT = 20000
+  function timed(f, path, opts, wait) {
+    if (typeof root.AbortController !== 'function') return f(path, opts)
+    var ctl = new root.AbortController()
+    var t = setTimeout(function () { ctl.abort() }, wait)
+    return f(path, Object.assign({}, opts, { signal: ctl.signal })).then(
+      function (r) { clearTimeout(t); return r },
+      function (e) { clearTimeout(t); throw e }
+    )
+  }
+
   async function request(path, body, fetchFn) {
     var f = fetchFn || root.fetch
-    var r = await f(path, {
-      method: body === undefined ? 'GET' : 'POST',
+    var get = body === undefined
+    var opts = {
+      method: get ? 'GET' : 'POST',
       credentials: 'same-origin',
-      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body)
-    })
+      headers: get ? {} : { 'Content-Type': 'application/json' },
+      body: get ? undefined : JSON.stringify(body)
+    }
+    var r
+    if (fetchFn) {
+      r = await f(path, opts)
+    } else if (get) {
+      try {
+        r = await timed(f, path, opts, GET_WAIT)
+      } catch (e) {
+        r = await timed(f, path, opts, GET_WAIT)
+      }
+    } else {
+      r = await timed(f, path, opts, POST_WAIT)
+    }
     var text = await r.text()
     var data = null
     try {
@@ -79,6 +109,8 @@
       if (pre.ok && typeof pre.moveTo === 'string') state.moveTo = pre.moveTo /* 旧网址：同步完要跳到新网址（account-ui） */
       /* 为什么又要登录：被第 4 台设备挤掉 / 设备上限上线前的旧登录（登录页说一句，account-ui） */
       state.why = pre.ok ? '' : pre.kicked ? 'kicked' : pre.relogin ? 'relogin' : ''
+      if (root.__SUMSUM_STALE) checkStale(whoOf(pre))
+      else rememberWho(whoOf(pre))
       return state
     }
     var r = await request('/api/auth/me', undefined, fetchFn)
@@ -86,10 +118,52 @@
     return state
   }
 
+
+  /* ---------- 离线缓存（sw.js）配合，2026-11-29 ----------
+     网慢时 sw.js 会先拿上次存的网页顶上（页面里有 __SUMSUM_STALE）。那份网页里写的登录态可能过时了：
+     后台再问一次，对不上就清掉存的网页、重新打开。正常打开的网页则记下「这台电脑现在是谁」，
+     换了人 / 开了会员 / 过期了，就把以前存的网页清掉（它们属于原来的身份）。 */
+  var WHO_KEY = 'zhb-who'
+  function whoOf(me) {
+    return me && me.ok ? [me.email, me.plan, me.base, me.full_until].join('|') : ''
+  }
+  function clearPages() {
+    try { if (root.caches) return root.caches.delete('zhb-pages') } catch (e) {}
+    return Promise.resolve()
+  }
+  function rememberWho(who) {
+    try {
+      var old = root.localStorage.getItem(WHO_KEY)
+      if (old !== null && old !== who) clearPages()
+      root.localStorage.setItem(WHO_KEY, who)
+    } catch (e) {}
+  }
+  function checkStale(cachedWho) {
+    request('/api/auth/me').then(function (r) {
+      var now = whoOf(r.status === 200 ? r.body : null)
+      if (now === cachedWho) return
+      try { root.localStorage.setItem(WHO_KEY, now) } catch (e) {}
+      clearPages().then(function () { root.location.reload() })
+    }, function () {})
+  }
+  /* 只在正式网站装离线缓存；本机测试要试，localStorage 里设 zhb-sw=1 */
+  function registerSW() {
+    try {
+      var nav = root.navigator
+      if (!nav || !nav.serviceWorker || !root.location) return
+      var host = root.location.hostname
+      var on = host === 'zhihebi.com' || /\.zhihebi\.com$/.test(host) || root.localStorage.getItem('zhb-sw') === '1'
+      if (!on) return
+      root.addEventListener('load', function () { nav.serviceWorker.register('/sw.js').catch(function () {}) })
+    } catch (e) {}
+  }
+  if (root.document) registerSW()
+
   /* 只有服务器确认清掉了登录 cookie 才算退出；断网 / 出错就抛出，由界面提示重试（共用电脑时别让人误以为退出了） */
   async function logout(fetchFn) {
     var r = await request('/api/auth/logout', {}, fetchFn)
     if (r.status !== 200) throw new Error('logout failed: ' + r.status)
+    clearPages()
     setLogin('')
   }
 

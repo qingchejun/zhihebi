@@ -48,7 +48,7 @@ export async function onRequest(context) {
   if (r.file) {
     /* 内页（/kousuan/coushifa）：文件在根目录，按表去取；登录态照常写进网页 */
     const page = await context.env.ASSETS.fetch(new URL(r.file, url))
-    return withCache(withMe(page, me, context.env, url, pay), 'private, no-cache')
+    return swPage(withCache(withMe(page, me, context.env, url, pay), 'private, no-cache'))
   }
   if (r.action === 'redirect') {
     return new Response(null, { status: 302, headers: { Location: r.location, 'Cache-Control': 'private, no-store' } })
@@ -64,12 +64,21 @@ export async function onRequest(context) {
     const page = await context.env.ASSETS.fetch(new URL('/welcome', url))
     /* 没登录的首页：顺带告诉页面为什么要重新登录（被别的设备挤掉 / 登录方式升级），只是一句提示 */
     const why = me && !me.ok ? { ok: false, kicked: !!me.kicked, relogin: !!me.relogin } : { ok: false }
-    return withCache(withMe(page, why, context.env, url, pay), 'private, no-cache')
+    return swPage(withCache(withMe(page, why, context.env, url, pay), 'private, no-cache'))
   }
   /* 登录后的页面：同一网址登录前后内容不同，不许进共享缓存，浏览器每次回源确认。
      请求里去掉 If-None-Match / If-Modified-Since：网页里写着登录态和账号版本，文件没变不代表这些没变
      （2026-11-27 体验到期后浏览器拿 304 继续用旧网页，页面还以为是会员） */
-  return withCache(withMe(await context.next(unconditional(context.request)), me, context.env, url, pay), 'private, no-cache')
+  return swPage(withCache(withMe(await context.next(unconditional(context.request)), me, context.env, url, pay), 'private, no-cache'))
+}
+
+/* 告诉离线缓存（sw.js）这一页可以存下来，网慢时先拿它顶上。只标正常放行的网页（上锁页、跳转不标） */
+function swPage(res) {
+  const type = res.headers.get('Content-Type') || ''
+  if (res.status !== 200 || !type.includes('text/html')) return res
+  const out = new Response(res.body, res)
+  out.headers.set('X-ZHB-Page', '1')
+  return out
 }
 
 /* 只给网页注入；字段与 /api/auth/me 的返回一致（js/account.js init 直接用） */
