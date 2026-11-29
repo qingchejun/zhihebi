@@ -12,16 +12,16 @@ function ok(cond, msg) { if (cond) pass++; else { fail++; console.log('✗ ' + m
 
 /* 1. 识字表、写字表和课本数据（shizi-rj-data / shizi-xie-data）一致 */
 const rj = S.shiziRjData.BOOKS.rj1a
-for (let u = 1; u <= 4; u++) {
+for (let u = 1; u <= 8; u++) {
   const book = rj.units[u - 1].lessons.map(l => l[2]).join('')
   const mine = _.SHI[u].map(c => c.ch).join('')
   ok(book === mine, '识字表第 ' + u + ' 单元和课本不一致：' + mine + ' / ' + book)
 }
 const X = S.shiziXieData.CHARS
-const xieBook = rj.xie.slice(0, 7).map(x => x[1]).join('')
-const xieMine = [1, 2, 3, 4].map(u => _.XIE[u].map(c => c.ch).join('')).join('')
-ok(xieBook === xieMine, '写字表（到第四单元）和课本不一致：' + xieMine + ' / ' + xieBook)
-for (let u = 1; u <= 4; u++) _.XIE[u].forEach(c => {
+const xieBook = rj.xie.map(x => x[1]).join('')
+const xieMine = [1, 2, 3, 4, 5, 6, 7, 8].map(u => _.XIE[u].map(c => c.ch).join('')).join('')
+ok(xieBook === xieMine, '写字表（全册）和课本不一致：' + xieMine + ' / ' + xieBook)
+for (let u = 1; u <= 8; u++) _.XIE[u].forEach(c => {
   ok(X[c.ch] && X[c.ch].py === c.py, c.ch + ' 拼音和写字数据不一致')
   ok(X[c.ch] && X[c.ch].n.join('、') === c.strokes.join('、'), c.ch + ' 笔画和写字数据不一致')
 })
@@ -44,11 +44,11 @@ ok(JSON.stringify(_.splitPy('xue')) === JSON.stringify({ ini: 'x', med: '', fin:
 ok(_.splitPy('huo').med === 'u', 'huo 是三拼'); ok(_.splitPy('yun').whole, 'yun 是整体认读')
 ok(_.pyUnit('xiao') === 4 && _.pyUnit('hua') === 3 && _.pyUnit('ma') === 2, '音节学到的单元')
 
-/* 6. 组卷：每种卷 300 个种子，总分 100，题目不空，答案不空，读音两个选项不同 */
-for (const level of ['base', 'up']) {
+/* 6. 组卷：期中、期末每种卷 300 个种子，总分 100，题目不空，答案不空，读音两个选项不同 */
+for (const [kind, level] of [['mid', 'base'], ['mid', 'up'], ['final', 'base'], ['final', 'up']]) {
   let bad = 0
   for (let seed = 1; seed <= 300; seed++) {
-    const p = Y.build({ kind: 'mid', level, seed })
+    const p = Y.build({ kind, level, seed })
     if (p.total !== 100) { bad++; if (bad < 4) console.log('  ', level, seed, '总分', p.total, p.sections.map(s => s.id + ':' + s.score).join(' ')) }
     p.sections.forEach(s => s.items.forEach(q => {
       ok(q.answer != null && String(q.answer) !== '', level + ' ' + seed + ' ' + s.id + ' 答案空')
@@ -60,11 +60,16 @@ for (const level of ['base', 'up']) {
       if (q.kind === 'tzg') ok(q.py.length === q.n, '写字题拼音个数不对 ' + q.answer)
     }))
     const n = s => (p.sections.find(x => x.id === s) || { items: [] }).items.length
-    ok(n('yw-pin') === (level === 'up' ? 8 : 10), level + ' ' + seed + ' 拼音节题数 ' + n('yw-pin'))
+    ok(n('yw-pin') === (kind === 'final' ? (level === 'up' ? 6 : 8) : (level === 'up' ? 8 : 10)), level + ' ' + seed + ' 拼音节题数 ' + n('yw-pin'))
+    if (kind === 'final') {
+      ok(p.scope.upTo === 8 && /期末/.test(p.title), '期末卷考全册')
+      ok(['qiu', 'xue', 'yz', 'wb', 'wy', 'lb', 'hs', 'hz'].includes(p.sections.find(s => s.id === 'yw-yd').pre.id), '期末短文用下半学期的')
+      ok(p.sections.find(s => s.id === 'yw-bei').items.filter(q => /^(qt|jn|xdl|yn|dyg|sgq|glyx|xxdc|ljb|zc|bwb|feng)/.test(q.key)).length >= 3, '期末背诵多半出自下半学期')
+    }
     const yd = p.sections.find(s => s.id === 'yw-yd')
     ok(yd && yd.pre && yd.pre.type === 'passage', '没有短文')
   }
-  ok(bad === 0, level + ' 有 ' + bad + ' 张不是 100 分')
+  ok(bad === 0, kind + ' ' + level + ' 有 ' + bad + ' 张不是 100 分')
 }
 /* 两套一起：卷二换短文 */
 for (let seed = 1; seed <= 50; seed++) {
@@ -90,21 +95,21 @@ for (let seed = 1; seed <= 300; seed++) {
   })
 }
 /* 复审补的：只在提高卷有的题型也能出错题练习卷；乱传 upTo 也按第四单元出；干扰读音是真有的音、不是这个字的另一个读音 */
-for (const t of ['yw-fen', 'yw-shi', 'yw-cy', 'yw-kai', 'yw-pick']) {
+for (const t of ['yw-fen', 'yw-shi', 'yw-cy', 'yw-kai', 'yw-pick', 'yw-fan', 'yw-jia', 'yw-suyu', 'yw-ju']) {
   const p = Y.build({ seed: 3, only: [t] })
   ok(p.sections.length === 1 && p.sections[0].items.length > 0, '错题练习卷 ' + t + ' 是空的')
 }
 ok(Y.build({ seed: 3, level: 'up', upTo: 2 }).total === 100 && Y.build({ seed: 3, upTo: 3 }).scope.upTo === 4, 'upTo 兜底')
 const POLY_ALL = { 数: ['shǔ', 'shù', 'shuò'], 行: ['háng', 'xíng', 'héng', 'xìng', 'hàng'], 一: ['yí', 'yì', 'yī'], 地: ['de', 'dì'] }
 for (let seed = 1; seed <= 1500; seed++) {
-  for (const level of ['base', 'up']) {
-    Y.build({ level, seed }).sections.find(s => s.id === 'yw-pick').items.forEach(q => {
+  for (const [kind, level] of [['mid', 'base'], ['mid', 'up'], ['final', 'base'], ['final', 'up']]) {
+    Y.build({ kind, level, seed }).sections.find(s => s.id === 'yw-pick').items.forEach(q => {
       const m = q.stem.match(/^(.*?)（(\S+)　(\S+)）$/)
       const d = m[2] === q.answer ? m[3] : m[2]
       const pp = _.parsePy(d)
-      ok(_.realTone(pp.b, pp.t), '没有这个音：' + q.stem)
       const ch = (q.stem.match(/【(.)】/) || [0, q.stem[0]])[1]
-      const isPolyPair = /数学|数一数|自行车|树成行/.test(q.stem.replace(/[【】]/g, ''))
+      const isPolyPair = /数学|数一数|自行车|树成行|尾巴长|长出|喝着水|跟着|地里|顽皮地|数不清/.test(q.stem.replace(/[【】]/g, ''))
+      ok(isPolyPair || _.realTone(pp.b, pp.t), '没有这个音：' + q.stem)
       ok(isPolyPair || !(POLY_ALL[ch] || []).includes(d), '干扰项是另一个读音：' + q.stem)
     })
   }

@@ -34,7 +34,7 @@
     var upTo = typeof s.upTo === 'number' && s.book === book && (s.kind || 'mid') === kind ? s.upTo : defUpTo(book, kind)
     var level = s.level === 'up' || s.level === 'both' ? s.level : 'base'
     var subj = s.subj === 'yw' && Y ? 'yw' : 'math'
-    return { subj: subj, mathKind: s.mathKind === 'final' ? 'final' : 'mid', book: book, kind: kind, level: level, upTo: upTo, seed: s.seed || (Date.now() % 100000) + 1, ans: s.ans !== false }
+    return { subj: subj, book: book, kind: kind, level: level, upTo: upTo, seed: s.seed || (Date.now() % 100000) + 1, ans: s.ans !== false }
   }
   var st = load()
   function save() { if (S.store) S.store.set(KEY, st) }
@@ -44,22 +44,21 @@
   var CUOTI = QS.get('cuoti') === '1'
   /* 今天页的考前提醒带 ?kind=final / mid：直接打开那种卷 */
   var wantKind = QS.get('kind')
-  /* 切学科：语文只有期中第四单元；切回数学按课本重算考到第几单元（不然会带着语文的 4） */
+  /* 切学科、切期中期末后重算考到第几单元：语文期中第四单元、期末全册；数学按课本（不然会带着另一科的数） */
+  function fixUpTo() {
+    if (st.subj === 'yw') ywFix()
+    else st.upTo = defUpTo(st.book, st.kind)
+  }
   function setSubj(subj) {
     if (subj === st.subj) return
     st.subj = subj
-    if (subj === 'yw') { st.mathKind = st.kind; ywFix() }
-    else {
-      if (st.mathKind === 'final' && wantKind !== 'mid') st.kind = 'final' /* 切回数学：还原原来选的期中 / 期末 */
-      st.upTo = defUpTo(st.book, st.kind)
-    }
+    fixUpTo()
   }
   if (QS.get('subj') === 'yw' && Y) setSubj('yw')
   else if (QS.get('subj') === 'math') setSubj('math')
-  if (wantKind === 'final' && st.subj === 'yw') setSubj('math') /* 期末提醒：语文期末卷还没有，先出数学 */
   if ((wantKind === 'final' || wantKind === 'mid') && wantKind !== st.kind) {
     st.kind = wantKind
-    st.upTo = defUpTo(st.book, st.kind)
+    fixUpTo()
   }
   var ONLY = CUOTI ? String(QS.get('tags') || '').split(',').filter(function (t) { return F.TAGS[t] || (Y && Y.TAGS[t]) }) : []
   /* 语文、数学的题型不混在一张错题卷上：带 yw- 的是语文 */
@@ -68,11 +67,11 @@
     ONLY = ONLY.filter(function (t) { return /^yw-/.test(t) === (st.subj === 'yw') })
   }
   if (CUOTI && !ONLY.length) CUOTI = false
-  /* 语文现在只有期中、考到第四单元 */
+  /* 语文：期中考到第四单元、期末考全册，不让选 */
   function ywFix() {
     if (st.subj !== 'yw') return
-    st.kind = 'mid'
-    st.upTo = Y.BOOK.choices.mid[0]
+    if (!Y.BOOK.choices[st.kind] || !Y.BOOK.choices[st.kind].length) st.kind = 'mid'
+    st.upTo = Y.BOOK.choices[st.kind][0]
   }
   ywFix()
   /* 错题练习卷用自己的种子（不存）：和刚做错的那张复习卷同种子会出一模一样的题，纸号也会撞上那张 */
@@ -108,12 +107,14 @@
       for (var i = 0; i < p.text.length; i++) {
         var c = p.text[i]
         /* 一个字一格：拼音在上、字在下，格宽跟着拼音走（课本的排法），标点跟在前一格后面 */
-        if (/[一-鿿]/.test(c)) out += '<span class="fx-zy"><i>' + esc(p.py[k++] || '') + '</i><b>' + esc(c) + '</b></span>'
+        if (/[一-鿿]/.test(c)) { var y = p.py[k++] || ''; out += '<span class="fx-zy"><i>' + esc(y === '_' ? '' : y) + '</i><b>' + esc(c) + '</b></span>' }
         else out += '<span class="fx-zy fx-punct"><i></i><b>' + esc(c) + '</b></span>'
       }
       return '<p>' + out + '</p>'
     }).join('')
-    return '<div class="fx-passage"><div class="fx-passage-t">' + esc(pre.title) + '</div>' + paras + '</div>'
+    /* 行数多的儿歌分两栏排，省一页 */
+    var cols = pre.poem && pre.paras.length > 6 ? ' fx-poem-2' : ''
+    return '<div class="fx-passage' + (pre.poem ? ' fx-poem' : '') + cols + '"><div class="fx-passage-t">' + esc(pre.title) + '</div><div class="fx-passage-b">' + paras + '</div></div>'
   }
   function preHTML(pre) {
     if (!pre) return ''
@@ -158,6 +159,12 @@
     if (fig.type === 'clock') return clockSVG(fig.h, fig.m)
     if (fig.type === 'lian') {
       var row = function (arr, cls) { return '<div class="fx-lian-row ' + cls + '">' + arr.map(function (x) { return '<span><b>' + esc(x) + '</b><i></i></span>' }).join('') + '</div>' }
+      /* 长的（俗语前后半句）左右两列连 */
+      if (fig.v) {
+        return '<div class="fx-lian fx-lian-v">' + fig.top.map(function (x, i) {
+          return '<span class="l">' + esc(x) + '<i></i></span><span></span><span class="r"><i></i>' + esc(fig.bottom[i]) + '</span>'
+        }).join('') + '</div>'
+      }
       return '<div class="fx-lian">' + row(fig.top, 'top') + row(fig.bottom, 'bot') + '</div>'
     }
     if (fig.type === 'box') return '<div class="fx-fig fx-fig-box">' + shape('□', 'big') + '</div>'
@@ -193,7 +200,7 @@
   }
 
   /* 语文里排成格子的大题：一行几道（格子里也带题号，打分时好数） */
-  var YW_GRID = { 'yw-sm': 2, 'yw-pin': 3, 'yw-tone': 3, 'yw-pick': 4, 'yw-xie': 4, 'yw-zi': 2, 'yw-bi': 2, 'yw-liang': 4, 'yw-cy': 3 }
+  var YW_GRID = { 'yw-sm': 2, 'yw-pin': 3, 'yw-tone': 3, 'yw-pick': 4, 'yw-xie': 4, 'yw-zi': 2, 'yw-bi': 2, 'yw-liang': 4, 'yw-cy': 3, 'yw-fan': 6, 'yw-jia': 3 }
 
   /* 一个大题拆成可以分页的小块：标题块 + 题目块（表格类的题一行一块） */
   function blocksOf(sec, isBonus) {
@@ -382,8 +389,8 @@
     var yw = st.subj === 'yw'
     if (yw) {
       $('fx-book').innerHTML = '<option value="tb1a" selected>' + esc(Y.BOOK.name) + '</option>'
-      $('fx-upto').innerHTML = Y.BOOK.choices.mid.map(function (i) {
-        return '<option value="' + i + '" selected>' + esc(Y.BOOK.units[i]) + '（期中一般考到这里）</option>'
+      $('fx-upto').innerHTML = Y.BOOK.choices[st.kind].map(function (i) {
+        return '<option value="' + i + '" selected>' + esc(Y.BOOK.units[i].replace(/（.*）/, '')) + (st.kind === 'final' ? '（期末考全册）' : '（期中一般考到这里）') + '</option>'
       }).join('')
     } else {
       $('fx-book').innerHTML = Object.keys(F.SCOPES).map(function (b) {
@@ -398,11 +405,11 @@
     $('fx-book').disabled = yw
     $('fx-upto').disabled = yw
     $('fx-book-label').textContent = yw ? '语文课本' : '数学课本'
-    $('fx-scope-hint').textContent = yw ? '语文全国都用统编版。期中卷考第一到第四单元（识字和全部拼音），期末卷还在做。'
+    $('fx-scope-hint').textContent = yw ? '语文全国都用统编版。期中卷考第一到第四单元（识字和全部拼音），期末卷考全册。'
       : '期中各校考的范围不一样，按孩子学校实际考到的单元选。'
     $('fx-level-hint').textContent = yw ? '卷一照学校真卷的难度，看会不会；卷二同样的字和拼音要多想一步（多音字放进词里、一个字变出两个新字、短文多问一层），看掌握得牢不牢。'
       : '卷一照学校真卷的难度，看会不会；卷二题型一样，要多想一步（倒着想、用符号代替数、两步才算完），看掌握得牢不牢。'
-    $('fx-foot-hint').textContent = yw ? '题型照各地一年级语文期中卷整理：拼音、看拼音写字词、笔画、加一笔、连一连、背诵填空、读短文。字和课文都出自统编课本，短文用课本里的儿歌和故事。每次「换一张」题目都不一样。'
+    $('fx-foot-hint').textContent = yw ? '题型照各地一年级语文期中、期末卷整理：拼音、看拼音写字词、笔画笔顺、加一笔、反义词、量词、连一连、背诵填空、读短文，期末提高卷还有句子练习。字和课文都出自统编课本，短文用课本里的课文和故事。每次「换一张」题目都不一样。'
       : '题型照近两年各地一年级期中卷整理：直接写得数、填一填、比大小、选一选、看图列式、画一画、解决问题，最后一道附加题。每次「换一张」题目都不一样。'
     Array.prototype.forEach.call(doc.querySelectorAll('[data-fx-subj]'), function (b) {
       var on = b.getAttribute('data-fx-subj') === st.subj
@@ -415,9 +422,7 @@
       var on = b.getAttribute('data-fx-kind') === st.kind
       b.classList.toggle('active', on)
       b.setAttribute('aria-pressed', on ? 'true' : 'false')
-      var soon = yw && b.getAttribute('data-fx-kind') === 'final'
-      b.disabled = soon
-      b.title = soon ? '语文期末卷还在做' : ''
+      b.disabled = false
     })
     Array.prototype.forEach.call(doc.querySelectorAll('[data-fx-level]'), function (b) {
       var on = b.getAttribute('data-fx-level') === st.level
@@ -440,8 +445,7 @@
       setSubj(sj.getAttribute('data-fx-subj') === 'yw' && Y ? 'yw' : 'math')
     } else if (k && !k.disabled) {
       st.kind = k.getAttribute('data-fx-kind')
-      if (st.subj === 'yw') ywFix()
-      else st.upTo = defUpTo(st.book, st.kind)
+      fixUpTo()
     } else if (l && !l.disabled) {
       st.level = l.getAttribute('data-fx-level')
     } else return

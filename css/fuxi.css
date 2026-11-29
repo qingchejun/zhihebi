@@ -266,3 +266,13 @@
 .fx-lian-row b { font-weight: 400; }
 
 .fx-uline { display: inline-block; width: 75mm; height: 6mm; border-bottom: 1px solid #000; vertical-align: -1mm; }
+
+/* 诗歌、儿歌：一行一句，不缩进 */
+.fx-poem p { padding-left: 18mm; margin-bottom: 0.5mm; }
+/* 俗语连一连：左右两列 */
+.fx-lian-v { display: grid; grid-template-columns: auto 34mm auto; row-gap: 2.5mm; justify-content: start; padding-left: 10mm; font-size: 16px; }
+.fx-lian-v span { display: inline-flex; align-items: center; gap: 2mm; }
+.fx-lian-v .l { justify-content: flex-end; }
+.fx-lian-v i { width: 5px; height: 5px; border-radius: 50%; background: #000; }
+.fx-poem-2 .fx-passage-b { columns: 2; column-gap: 6mm; }
+.fx-poem-2 p { padding-left: 8mm; break-inside: avoid; }
