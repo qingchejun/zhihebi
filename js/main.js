@@ -457,7 +457,7 @@
   function fillBookSelects() {
     /* 课本只显示（来自孩子档案）；分享来的链接用的课本和档案不同时注明 */
     var own = kid && PF.mathBook(kid)
-    $('k-book-name').textContent = KT.BOOKS[mode.book].name + (own && own !== mode.book ? '（分享的链接）' : '')
+    $('k-book-name').textContent = KT.BOOKS[mode.book].name + (own && own !== mode.book ? '（分享的链接）' : (own ? PF.waitTag(kid) : ''))
     var us = $('k-unit')
     if (us.dataset.book !== mode.book) {
       us.innerHTML = KT.BOOKS[mode.book].units.map(function (u, i) {

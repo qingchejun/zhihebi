@@ -25,7 +25,10 @@
   var LATER_KEY = 'sumsum-profile-later' /* sessionStorage，不同步 */
   var STALE_DAYS = 21
 
-  var GRADES = [[1, '一年级']] /* 二年级 2027-09 前做齐，到时候加一行 */
+  /* 能选的年级。二年级 2027-09 前做齐（READY 里加上 2）；三年级以上不列，免得家长以为有内容 */
+  var GRADES = [[1, '一年级'], [2, '二年级']]
+  var READY = { 1: true }
+  var GRADE_NAMES = ['', '一年级', '二年级', '三年级', '四年级', '五年级', '六年级']
   var TERMS = [['a', '上学期', '上册'], ['b', '下学期', '下册']]
   var MATH = [['rj', '人教版'], ['bsd', '北师大版']]
 
@@ -34,41 +37,193 @@
     for (var i = 0; i < list.length; i++) if (list[i][0] === id) return list[i][1]
     return ''
   }
-  function gradeName(g) { return label(GRADES, g) }
+  function gradeName(g) { return GRADE_NAMES[g] || '' }
+  function termName(t) { return t === 'b' ? '下学期' : '上学期' }
   function termBook(t) { return t === 'b' ? '下册' : '上册' }
+
+  /* ---------------- 按日期自动升年级、换学期（2026-11-29 站长定） ----------------
+   * 每年 9 月 1 日升一个年级、换上册；2 月 15 日换下册（寒假里先预习下册）。按本机日期算。
+   * 档案里记入学年份 enroll（一年级上学期那年的 9 月）；年级、学期由日期算出来。
+   * 家长手动点的学期和日期对不上（学校开学早、暑假预习下一学期）→ 记成 manual，只管到下一个换学期的日子。
+   */
+  function pad(n) { return (n < 10 ? '0' : '') + n }
+  function ymd(now) {
+    var d = new Date(now == null ? Date.now() : now)
+    return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }
+  }
+  function dayStr(now) {
+    var t = ymd(now)
+    return t.y + '-' + pad(t.m) + '-' + pad(t.d)
+  }
+  /* 现在是哪个学年（y = 这一学年开学那年）、哪个学期 */
+  function period(now) {
+    var t = ymd(now)
+    if (t.m >= 9) return { y: t.y, term: 'a' }
+    if (t.m === 1 || (t.m === 2 && t.d < 15)) return { y: t.y - 1, term: 'a' }
+    return { y: t.y - 1, term: 'b' }
+  }
+  /* 下一个换学期的日子（YYYY-MM-DD） */
+  function nextSwitch(now) {
+    var t = ymd(now)
+    if (t.m >= 9) return (t.y + 1) + '-02-15'
+    if (t.m === 1 || (t.m === 2 && t.d < 15)) return t.y + '-02-15'
+    return t.y + '-09-01'
+  }
+  function dateOf(str) {
+    var p = String(str).split('-')
+    return new Date(+p[0], +p[1] - 1, +p[2], 12).getTime()
+  }
+
+  /* 家长选了年级 g、学期 t → 入学年份 + 是不是手动改的学期 */
+  function pick(g, t, now) {
+    var p = period(now)
+    if (t === p.term) return { enroll: p.y - g + 1, manual: null }
+    if (t === 'a') {
+      /* 下学期期间选了上学期：7、8 月是暑假，孩子马上升这个年级（预习）；别的月份是还在学上册（进度慢） */
+      var m = ymd(now).m
+      var y = m === 7 || m === 8 ? p.y + 1 : p.y
+      return { enroll: y - g + 1, manual: { grade: g, term: 'a', until: nextSwitch(now) } }
+    }
+    /* 上学期期间选了下学期：学校开学早，或者提前学 */
+    return { enroll: p.y - g + 1, manual: { grade: g, term: 'b', until: nextSwitch(now) } }
+  }
+
+  /* 按入学年份和日期算出来的年级学期（手动改的学期没过期就照手动的） */
+  function effective(k, now) {
+    if (k.manual && dayStr(now) < k.manual.until) return { grade: k.manual.grade, term: k.manual.term }
+    var p = period(now)
+    var g = p.y - k.enroll + 1
+    if (g < 1) return { grade: 1, term: 'a' } /* 还没入学（暑假里选了下学期才上一年级） */
+    return { grade: Math.min(g, 6), term: p.term }
+  }
 
   function clean(k) {
     if (!isObj(k)) return null
-    var grade = GRADES.some(function (g) { return g[0] === Number(k.grade) }) ? Number(k.grade) : null
+    var g = Number(k.grade)
+    var grade = g >= 1 && g <= 6 && Math.floor(g) === g ? g : null
     var term = k.term === 'a' || k.term === 'b' ? k.term : null
     var math = k.math === 'rj' || k.math === 'bsd' ? k.math : null
     if (!grade || !term || !math) return null
-    return { grade: grade, term: term, math: math }
+    var out = { grade: grade, term: term, math: math }
+    var e = Number(k.enroll)
+    if (e >= 2000 && e <= 2100 && Math.floor(e) === e) out.enroll = e
+    var mn = k.manual
+    if (out.enroll && isObj(mn) && Number(mn.grade) >= 1 && Number(mn.grade) <= 6 && (mn.term === 'a' || mn.term === 'b') &&
+        /^\d{4}-\d{2}-\d{2}$/.test(String(mn.until))) {
+      out.manual = { grade: Number(mn.grade), term: mn.term, until: mn.until }
+    }
+    if (/^\d[ab]$/.test(String(k.at || ''))) out.at = k.at
+    var nt = k.notice
+    if (isObj(nt) && /^\d[ab]$/.test(String(nt.to)) && /^\d{4}-\d{2}-\d{2}$/.test(String(nt.on))) out.notice = { to: nt.to, on: nt.on }
+    return out
   }
 
-  function get(store) {
+  function readRaw(store) {
     var raw = store && store.get(KEY)
-    if (!isObj(raw) || !Array.isArray(raw.kids)) return null
-    var cur = Number(raw.cur) || 0
-    return clean(raw.kids[cur] || raw.kids[0])
+    return isObj(raw) && Array.isArray(raw.kids) ? raw : null
   }
-
-  function save(store, kid) {
-    var k = clean(kid)
-    if (!k) return null
-    var raw = store.get(KEY)
-    var out = isObj(raw) && Array.isArray(raw.kids) ? { v: 1, cur: Number(raw.cur) || 0, kids: raw.kids.slice() } : { v: 1, cur: 0, kids: [] }
+  function writeKid(store, k) {
+    var raw = readRaw(store)
+    var out = raw ? { v: 1, cur: Number(raw.cur) || 0, kids: raw.kids.slice() } : { v: 1, cur: 0, kids: [] }
     out.kids[out.cur] = k
     store.set(KEY, out)
+  }
+
+  /*
+   * 当前孩子的档案（年级、学期按今天的日期算好）。
+   * 顺带「翻页」：没记入学年份的老档案补上；日期过了换学期的日子 → 改档案、换各学科课本、记一条提醒给「今天」页。
+   * 不管家长先打开哪一页，那一页就把课本换掉（2026-11-29 方案复审）。
+   */
+  function get(store, now) {
+    var raw = readRaw(store)
+    if (!raw) return null
+    var k = clean(raw.kids[Number(raw.cur) || 0] || raw.kids[0])
+    if (!k) return null
+    now = now == null ? Date.now() : now
+    var before = JSON.stringify(k)
+    if (!k.enroll) {
+      /* 老档案（11 月填的）：照当时选的年级学期推入学年份；选了和日期不对的学期算手动改 */
+      var r = pick(k.grade, k.term, now)
+      k.enroll = r.enroll
+      if (r.manual) k.manual = r.manual
+      else delete k.manual
+      k.at = k.grade + k.term
+    }
+    if (k.manual && dayStr(now) >= k.manual.until) delete k.manual
+    var eff = effective(k, now)
+    var key = eff.grade + eff.term
+    if (!k.at) k.at = key
+    if (key !== k.at) {
+      k.grade = eff.grade
+      k.term = eff.term
+      k.at = key
+      k.notice = { to: key, on: dayStr(now) }
+      apply(store, k)
+      /* 换了课本，「学到哪」重新算三周，免得同一天又提醒「还在第几单元吗」 */
+      touch(store, 'math', now)
+      touch(store, 'yuwen', now)
+    }
+    if (JSON.stringify(k) !== before) writeKid(store, k)
     return k
   }
 
+  /* 存档案。kid 里没带入学年份（弹框以外的地方存的、老代码）→ 照年级学期和今天的日期推 */
+  function save(store, kid, now) {
+    var k = clean(kid)
+    if (!k) return null
+    now = now == null ? Date.now() : now
+    if (!k.enroll) {
+      var r = pick(k.grade, k.term, now)
+      k.enroll = r.enroll
+      if (r.manual) k.manual = r.manual
+    }
+    var eff = effective(k, now)
+    k.grade = eff.grade
+    k.term = eff.term
+    k.at = eff.grade + eff.term
+    delete k.notice /* 家长刚看过、改过，不用再提醒 */
+    writeKid(store, k)
+    return k
+  }
+
+  /* 「今天」页的提醒：换学期那天记下的，家长点「知道了」或改过档案就没了 */
+  function notice(store, now) {
+    var k = get(store, now)
+    if (!k || !k.notice) return null
+    return { kid: k, to: k.notice.to, on: k.notice.on, text: noticeText(k) }
+  }
+  function noticeText(k) {
+    var name = gradeName(k.grade) + termBook(k.term)
+    var s = '已经换到' + name + '了：口算、识字、写字从今天起按' + (READY[k.grade] ? name : '一年级下册') + '出题。数学、语文学到哪，要重新选一下。'
+    if (!READY[k.grade]) s = '孩子升到' + gradeName(k.grade) + '了。' + gradeName(k.grade) + '的课本正在做，先接着按一年级下册出题。'
+    return s
+  }
+  function dismiss(store) {
+    var raw = readRaw(store)
+    var k = raw && clean(raw.kids[Number(raw.cur) || 0])
+    if (!k || !k.notice) return
+    delete k.notice
+    writeKid(store, k)
+  }
+
+  /* 还没做的年级：照一年级下册出（年级本身照记），给人看的地方提示一句 */
+  function contentOf(k) {
+    return READY[k.grade] ? { grade: k.grade, term: k.term } : { grade: 1, term: 'b' }
+  }
+  /* 页面上课本名后面跟的一句（二年级的课本正在做） */
+  function waitTag(k) {
+    return k && !READY[k.grade] ? '（' + gradeName(k.grade) + '的课本正在做）' : ''
+  }
+  function notReadyNote(k) {
+    return k && !READY[k.grade] ? gradeName(k.grade) + '的课本正在做，先按一年级下册出题。' : ''
+  }
+
   /* 课本编号：和 js/kousuan-tags.js、js/shizi-rj-data.js 的 BOOKS 一致（rj1a = 人教 / 统编一上） */
-  function mathBook(k) { return k ? k.math + k.grade + k.term : '' }
-  function yuwenBook(k) { return k ? 'rj' + k.grade + k.term : '' }
-  function mathName(k) { return k ? label(MATH, k.math) + gradeName(k.grade) + termBook(k.term) : '' }
-  function yuwenName(k) { return k ? '统编版' + gradeName(k.grade) + termBook(k.term) : '' }
-  function summary(k) { return k ? gradeName(k.grade) + label(TERMS, k.term) + ' · 数学' + label(MATH, k.math) : '' }
+  function mathBook(k) { if (!k) return ''; var c = contentOf(k); return k.math + c.grade + c.term }
+  function yuwenBook(k) { if (!k) return ''; var c = contentOf(k); return 'rj' + c.grade + c.term }
+  function mathName(k) { if (!k) return ''; var c = contentOf(k); return label(MATH, k.math) + gradeName(c.grade) + termBook(c.term) }
+  function yuwenName(k) { if (!k) return ''; var c = contentOf(k); return '统编版' + gradeName(c.grade) + termBook(c.term) }
+  function summary(k) { return k ? gradeName(k.grade) + termName(k.term) + ' · 数学' + label(MATH, k.math) : '' }
 
   var BOOK_RE = /^(rj|bsd)(\d)([ab])$/
 
@@ -136,7 +291,7 @@
   /* 「今天」页提醒：哪些学科的「学到哪」三周没改了。没记录过的从现在算起（只记一下，不提醒） */
   function stale(store, now) {
     now = now || Date.now()
-    var k = get(store)
+    var k = get(store, now)
     if (!k) return []
     var at = store.get(AT_KEY)
     at = isObj(at) ? at : {}
@@ -221,10 +376,45 @@
     var S = root.SumSum
     var store = S.store
     if (openDlg) openDlg.close()
-    var cur = get(store) || (opts.hint ? Object.assign({ grade: 1, term: null, math: null }, opts.hint) : { grade: 1, term: null, math: null })
-    var state = { grade: cur.grade || 1, term: cur.term, math: cur.math }
+    var now = Date.now()
+    var nowP = period(now)
+    var cur = get(store, now)
+    var state
+    if (cur) state = { grade: cur.grade, term: cur.term, math: cur.math, enroll: cur.enroll, manual: cur.manual || null }
+    else {
+      /* 第一次填：年级默认一年级、学期按今天的日期，家长只用选数学课本（老设置推出来的半截优先） */
+      var hint = opts.hint || {}
+      state = { grade: hint.grade || 1, term: hint.term || nowP.term, math: hint.math || null }
+      var r0 = pick(state.grade, state.term, now)
+      state.enroll = r0.enroll
+      state.manual = r0.manual
+    }
     var mode = store.get(MODE_KEY)
     var sz = store.get(SHIZI_KEY)
+
+    function fmtDay(str) {
+      var p = String(str).split('-')
+      return +p[0] + ' 年 ' + +p[1] + ' 月 ' + +p[2] + ' 日'
+    }
+    function enrollSelect() {
+      var m = ymd(now).m
+      var years = [nowP.y, nowP.y - 1]
+      if (m === 7 || m === 8) years.unshift(nowP.y + 1) /* 暑假：马上上一年级的 */
+      if (years.indexOf(state.enroll) < 0) years.push(state.enroll)
+      return '<select class="input pf-enroll" data-pf-enroll>' + years.map(function (y) {
+        return '<option value="' + y + '"' + (y === state.enroll ? ' selected' : '') + '>' + y + ' 年秋季</option>'
+      }).join('') + '</select>'
+    }
+    /* 年级学期下面那句：下一次什么时候自动换、换成什么 */
+    function autoLine() {
+      if (state.manual) {
+        return '学期是手动选的，和日期对不上没关系，到 ' + fmtDay(state.manual.until) + ' 起又按日期自动换。'
+      }
+      var at = nextSwitch(now)
+      var nx = effective({ enroll: state.enroll }, dateOf(at))
+      return '不用每年来改：' + fmtDay(at) + ' 起自动换成' + gradeName(nx.grade) + termName(nx.term) + '。' +
+        '每年 9 月 1 日升一个年级，2 月 15 日换下学期。'
+    }
 
     return new Promise(function (resolve) {
       var dlg = doc.createElement('dialog')
@@ -241,20 +431,22 @@
         resolve(v)
       }
 
-      /* 按学科分块（2026-11-29 站长定）：年级、学期所有学科共用放最上面；数学、语文、英语各一块，块里是课本 + 学到哪 */
+      /* 2026-11-29 二期：弹框放大。上面一块是孩子（入学、年级、学期），下面数学、语文并排，英语一行。
+         多孩子（下一次上线）在标题下面加一排孩子页签 */
       function body() {
         var ready = clean(state)
         function fixed(label, text, hint) {
           return '<p class="pf-one"><span>' + label + '</span><b>' + text + '</b>' + (hint ? '<small>' + hint + '</small>' : '') + '</p>'
         }
         function row(label, inner, hint) {
-          return '<div class="auth-field"><span>' + label + '</span>' + inner + (hint ? '<small>' + hint + '</small>' : '') + '</div>'
+          return '<div class="pf-row"><span class="pf-label">' + label + '</span><div class="pf-ctl">' + inner +
+            (hint ? '<small>' + hint + '</small>' : '') + '</div></div>'
         }
         var mathAt = ''
         var us = ready && mathUnits(ready)
         if (us) {
           var mu = isObj(mode) && mode.book === mathBook(ready) && mode.unit != null ? mode.unit : null
-          mathAt = row('学到', progressSelect('pf-unit', us, mu), '学校现在讲到哪个单元。口算按教材、数学知识点只出教过的，不超纲。')
+          mathAt = row('学到', progressSelect('pf-unit', us, mu), '学校现在讲到哪个单元。口算按教材、数学知识点只出教过的。')
         }
         var yuwenAt = ''
         var ls = ready && yuwenLessons(ready)
@@ -266,23 +458,29 @@
             ? row('学到', progressSelect('pf-lesson', ls, yl), '学校现在讲到哪一课。识字只考教过的字，写字从这一课练起。')
             : fixed('学到', '识字用的是某恩字表', '写字练哪一课在写字页上选')
         }
-        var tip = ready ? '' : '<p class="pf-sec-hint">先选好学期和数学课本，下面才能选学到哪。</p>'
+        var tip = ready ? '' : '<p class="pf-sec-hint">先选好数学课本，下面才能选学到哪。</p>'
+        var wait = notReadyNote(state)
         return '<div class="help-head"><h2 id="profile-title">' + (opts.first ? '先说说孩子用的课本' : '孩子档案') + '</h2>' +
             '<button type="button" class="help-close" aria-label="关闭">×</button></div>' +
           '<div class="account-body profile-body">' +
             '<p class="pf-intro">' + (opts.first
               ? '设一次就行，口算、数学知识点、识字、写字都照这个出题。「学到哪」可以先不选。'
-              : '口算、数学知识点、识字、写字都照这个出题。升年级、换学期回这里改。') + '</p>' +
-            '<section class="pf-block pf-common">' +
-              row('年级', seg('grade', GRADES, state.grade), '现在先有一年级，二年级明年秋季开学前做齐。') +
+              : '口算、数学知识点、识字、写字都照这个出题。') + '</p>' +
+            '<section class="pf-block pf-kid">' +
+              row('入学', enrollSelect(), '孩子哪一年秋季上的一年级') +
+              row('年级', seg('grade', GRADES, state.grade)) +
               row('学期', seg('term', TERMS, state.term)) +
+              '<p class="pf-auto">' + autoLine() + '</p>' +
+              (wait ? '<p class="pf-wait">' + wait + '</p>' : '') +
             '</section>' +
-            '<section class="pf-block"><h3>数学</h3>' +
-              row('课本', seg('math', MATH, state.math), '看孩子数学书封面上的出版社。') + mathAt + tip +
-            '</section>' +
-            '<section class="pf-block"><h3>语文</h3>' +
-              fixed('课本', ready ? yuwenName(ready) : '统编版', '全国统一，不用选') + yuwenAt +
-            '</section>' +
+            '<div class="pf-subjects">' +
+              '<section class="pf-block"><h3>数学</h3>' +
+                row('课本', seg('math', MATH, state.math), '看数学书封面上的出版社') + mathAt + tip +
+              '</section>' +
+              '<section class="pf-block"><h3>语文</h3>' +
+                fixed('课本', ready ? yuwenName(ready) : '统编版', '全国统一，不用选') + yuwenAt +
+              '</section>' +
+            '</div>' +
             '<section class="pf-block pf-later"><h3>英语</h3>' +
               fixed('课本', '做英语板块时加上') +
             '</section>' +
@@ -310,6 +508,12 @@
           var name = b.parentNode.getAttribute('data-pf')
           var before = { m: mathBook(state), y: yuwenBook(state) }
           state[name] = name === 'grade' ? Number(b.getAttribute('data-v')) : b.getAttribute('data-v')
+          if (name !== 'math') {
+            /* 点了年级或学期：入学年份跟着算；学期和日期对不上就记成手动改 */
+            var r = pick(state.grade, state.term, now)
+            state.enroll = r.enroll
+            state.manual = r.manual
+          }
           paint(before)
           return
         }
@@ -320,7 +524,7 @@
         if (e.target.closest('[data-pf-save]')) {
           var unit = dlg.querySelector('#pf-unit')
           var lesson = dlg.querySelector('#pf-lesson')
-          var kid = save(store, state)
+          var kid = save(store, state, now)
           if (!kid) return
           apply(store, kid, {
             mathUnit: unit && unit.value !== '' ? Number(unit.value) : null,
@@ -328,6 +532,17 @@
           })
           finish(kid)
         }
+      })
+      /* 改入学年份：年级学期按日期重算，手动改的学期作废 */
+      dlg.addEventListener('change', function (e) {
+        if (!e.target.matches || !e.target.matches('[data-pf-enroll]')) return
+        var before = { m: mathBook(state), y: yuwenBook(state) }
+        state.enroll = Number(e.target.value)
+        state.manual = null
+        var eff = effective(state, now)
+        state.grade = eff.grade
+        state.term = eff.term
+        paint(before)
       })
       dlg.addEventListener('cancel', function () { finish(null) })
       /* 「学到哪」要单元表、课表：页面上没加载的（游戏页从账号菜单打开）现取，取不到就不显示这两项 */
@@ -412,6 +627,15 @@
     STALE_DAYS: STALE_DAYS,
     get: get,
     save: save,
+    period: period,
+    nextSwitch: nextSwitch,
+    pick: pick,
+    effective: effective,
+    notice: notice,
+    dismiss: dismiss,
+    notReadyNote: notReadyNote,
+    waitTag: waitTag,
+    gradeName: gradeName,
     clean: clean,
     infer: infer,
     apply: apply,

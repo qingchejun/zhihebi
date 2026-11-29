@@ -29,10 +29,13 @@ const DAY = 864e5
   ok('没档案时 get 为空', P.get(s) === null)
   ok('不完整的档案存不进去', P.save(s, { grade: 1, term: 'a' }) === null && P.get(s) === null)
   ok('不认识的年级、课本存不进去', P.save(s, { grade: 9, term: 'a', math: 'rj' }) === null && P.save(s, { grade: 1, term: 'a', math: 'sj' }) === null)
-  P.save(s, { grade: 1, term: 'b', math: 'bsd', extra: 1 })
-  ok('存下：留年级、学期、数学课本，多余字段丢掉', JSON.stringify(P.get(s)) === JSON.stringify({ grade: 1, term: 'b', math: 'bsd' }), P.get(s))
+  const nov = new Date(2026, 10, 29, 12).getTime()
+  P.save(s, { grade: 1, term: 'b', math: 'bsd', extra: 1 }, nov)
+  const g = P.get(s, nov)
+  ok('存下：年级、学期、数学课本、入学年份；11 月选下学期算手动改到 2 月 15 日；多余字段丢掉',
+    g.grade === 1 && g.term === 'b' && g.math === 'bsd' && g.enroll === 2026 && g.manual && g.manual.until === '2027-02-15' && !('extra' in g), g)
   ok('存成 kids 数组（给以后多孩子留位置）', Array.isArray(s.data['sumsum:profile:v1'].kids) && s.data['sumsum:profile:v1'].cur === 0)
-  const k = P.get(s)
+  const k = P.get(s, nov)
   ok('课本编号：北师大一下 / 统编一下', P.mathBook(k) === 'bsd1b' && P.yuwenBook(k) === 'rj1b')
   ok('给人看的名字', P.mathName(k) === '北师大版一年级下册' && P.yuwenName(k) === '统编版一年级下册' && P.summary(k) === '一年级下学期 · 数学北师大版', [P.mathName(k), P.summary(k)])
 }
@@ -98,6 +101,63 @@ const DAY = 864e5
   s.set(MODE, { kind: 'level', book: 'rj1a' })
   s.set(SZ, { book: 'hongen' })
   ok('口算按难度、识字用某恩：都不提醒', P.stale(s, now + 60 * DAY).length === 0)
+}
+
+/* --- 按日期自动升年级、换学期（2026-11-29 二期） --- */
+const D = (y, m, d) => new Date(y, m - 1, d, 12).getTime()
+{
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  ok('9 月 1 日是新学年上学期', eq(P.period(D(2026, 9, 1)), { y: 2026, term: 'a' }))
+  ok('8 月 31 日还是上一学年下学期', eq(P.period(D(2026, 8, 31)), { y: 2025, term: 'b' }))
+  ok('2 月 14 日还是上学期', eq(P.period(D(2027, 2, 14)), { y: 2026, term: 'a' }))
+  ok('2 月 15 日换下学期', eq(P.period(D(2027, 2, 15)), { y: 2026, term: 'b' }))
+  ok('11 月选一年级上学期：今年入学、不算手动', eq(P.pick(1, 'a', D(2026, 11, 29)), { enroll: 2026, manual: null }))
+  ok('11 月选二年级上学期：去年入学', P.pick(2, 'a', D(2026, 11, 29)).enroll === 2025)
+  const sum = P.pick(1, 'a', D(2026, 8, 10))
+  ok('8 月选一年级上学期：马上入学（今年），手动管到 9 月 1 日', sum.enroll === 2026 && sum.manual.until === '2026-09-01', sum)
+  const slow = P.pick(1, 'a', D(2027, 3, 10))
+  ok('3 月还选上学期（进度慢）：入学年份不往后推，手动管到 9 月 1 日', slow.enroll === 2026 && slow.manual.until === '2027-09-01', slow)
+  ok('还没到入学：按一年级上学期', eq(P.effective({ enroll: 2027 }, D(2026, 8, 10)), { grade: 1, term: 'a' }))
+}
+{
+  const s = mem({ [MODE]: { kind: 'book', book: 'rj1a', unit: 4 }, [SZ]: { book: 'rj1a', lesson: 20, xieBook: 'rj1a', xieLesson: 7 } })
+  P.save(s, { grade: 1, term: 'a', math: 'rj' }, D(2026, 11, 29))
+  ok('2 月 14 日：还是上学期、不提醒', P.get(s, D(2027, 2, 14)).term === 'a' && !P.notice(s, D(2027, 2, 14)))
+  const k = P.get(s, D(2027, 2, 15))
+  ok('2 月 15 日：自动换成下学期', k.grade === 1 && k.term === 'b', k)
+  ok('换学期：数学课本换成一下、单元清掉', s.get(MODE).book === 'rj1b' && !('unit' in s.get(MODE)), s.get(MODE))
+  ok('换学期：识字、写字换成一下', s.get(SZ).book === 'rj1b' && s.get(SZ).lesson === 1 && s.get(SZ).xieBook === 'rj1b', s.get(SZ))
+  const n = P.notice(s, D(2027, 2, 16))
+  ok('换学期：今天页有提醒，第二天还在', n && n.to === '1b' && n.on === '2027-02-15' && /一年级下册/.test(n.text), n)
+  P.dismiss(s)
+  ok('点了知道了：提醒没了', !P.notice(s, D(2027, 2, 16)))
+  s.set(MODE, Object.assign(s.get(MODE), { unit: 2 }))
+  P.get(s, D(2027, 3, 1))
+  ok('换过以后再打开：不再换、不动单元', s.get(MODE).unit === 2)
+  const g2 = P.get(s, D(2027, 9, 1))
+  ok('9 月 1 日：升二年级上学期', g2.grade === 2 && g2.term === 'a', g2)
+  ok('二年级课本还没做：照一年级下册出', P.mathBook(g2) === 'rj1b' && P.yuwenBook(g2) === 'rj1b' && /正在做/.test(P.notReadyNote(g2)))
+  ok('升到没做的年级：提醒说正在做', /二年级的课本正在做/.test(P.notice(s, D(2027, 9, 1)).text))
+  P.save(s, g2, D(2027, 9, 2))
+  ok('家长保存过档案：提醒没了', !P.notice(s, D(2027, 9, 2)))
+}
+{
+  const s = mem()
+  P.save(s, { grade: 1, term: 'b', math: 'rj' }, D(2026, 11, 29))
+  ok('手动选了下学期：到 2 月 15 日照常、不重复提醒', P.get(s, D(2027, 2, 15)).term === 'b' && !P.notice(s, D(2027, 2, 15)))
+  ok('手动改过期后删掉', !P.get(s, D(2027, 2, 15)).manual)
+  const t = mem()
+  P.save(t, { grade: 1, term: 'a', math: 'rj' }, D(2026, 8, 10))
+  const k = P.get(t, D(2026, 9, 1))
+  ok('暑假选的一年级上学期：9 月 1 日还是一年级上学期、不提醒', k.grade === 1 && k.term === 'a' && !P.notice(t, D(2026, 9, 1)), k)
+}
+{
+  const s = mem({ 'sumsum:profile:v1': { v: 1, cur: 0, kids: [{ grade: 1, term: 'a', math: 'bsd' }] } })
+  const k = P.get(s, D(2026, 11, 29))
+  ok('老档案（没入学年份）：补成今年入学、不提醒、写回去', k.enroll === 2026 && !P.notice(s, D(2026, 11, 29)) && s.data['sumsum:profile:v1'].kids[0].enroll === 2026, k)
+  const t = mem({ 'sumsum:profile:v1': { v: 1, cur: 0, kids: [{ grade: 1, term: 'b', math: 'rj' }] } })
+  const k2 = P.get(t, D(2026, 11, 29))
+  ok('老档案 11 月就选了下学期：算手动改、照旧是下学期', k2.term === 'b' && k2.manual && k2.manual.until === '2027-02-15', k2)
 }
 
 console.log(fail ? '\n' + fail + ' 处问题' : '✓ 孩子档案 ' + pass + ' 项全部通过')

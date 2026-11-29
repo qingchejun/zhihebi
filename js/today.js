@@ -275,6 +275,13 @@
       var guess = PF.infer(S.store)
       if (guess.kid) PF.save(S.store, guess.kid)
     }
+    /* 自动换学期、升年级那天记下的提醒（js/profile.js get 里换课本时记的） */
+    var nt = PF && PF.notice ? PF.notice(S.store) : null
+    if (nt) {
+      rows.push('<p><span>' + esc(nt.text) + '</span>' +
+        (PF.notReadyNote(nt.kid) ? '' : '<button type="button" class="btn btn-sm" data-profile-open>去选学到哪</button>') +
+        '<button type="button" class="btn btn-sm" data-pf-seen>知道了</button></p>')
+    }
     ;(PF ? PF.stale(S.store, Date.now()) : []).forEach(function (sub) {
       var where = ''
       var go = ''
@@ -325,7 +332,10 @@
     marksBox.addEventListener('click', function (e) {
       var b = e.target.closest('button')
       if (!b) return
-      if (b.dataset.pfKeep) {
+      if (b.hasAttribute('data-pf-seen')) {
+        S.profile.dismiss(S.store)
+        paintMarks()
+      } else if (b.dataset.pfKeep) {
         S.profile.touch(S.store, b.dataset.pfKeep)
         paintMarks()
       } else if (b.dataset.ksUp) {

@@ -113,7 +113,7 @@
     host.innerHTML =
       '<div class="group-title">数学知识点闪卡</div>' +
       '<p class="hint">一张卡一个知识点：正面是题和家长念的问题，背面是答案、口诀和方法。剪下对折就能用，不用打分。</p>' +
-      '<div class="field"><span>教材</span><div class="pf-line"><b id="mfc-book">' + esc(B.name) + '</b>' +
+      '<div class="field"><span>教材</span><div class="pf-line"><b id="mfc-book">' + esc(B.name + (kid && PF.waitTag ? PF.waitTag(kid) : '')) + '</b>' +
         '<button type="button" class="link-btn" data-profile-open="math">改</button></div></div>' +
       '<label class="field"><span>学校学到</span><select class="input" id="mfc-unit">' + unitOpts + '</select></label>' +
       '<p class="hint">课本来自孩子档案。「学校学到」和口算页「按教材」是同一个，改一处两处都变；只出学到这个单元为止教过的内容。</p>' +
