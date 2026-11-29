@@ -186,7 +186,14 @@ export async function runWeekly(repo, env, send, now, opts) {
     }
     if (rep) {
       const link = SITE + '/api/mail/off?t=' + encodeURIComponent(await unsubToken(env, u.id, now))
-      const ok = await send(env, { to: u.email, subject: rep.subject, text: rep.text + '\n不想再收周报：' + link + '\n\n—— 纸和笔' })
+      let mail = { to: u.email, subject: rep.subject, text: rep.text + '\n不想再收周报：' + link + '\n\n—— 纸和笔' }
+      /* 预览周（站长 11-29 定：第一周先发给站长看）：WEEKLY_PREVIEW_TO 设了、而且这周一不晚于 WEEKLY_PREVIEW_UNTIL，
+         信改寄给站长，标题写明本来寄给谁；退订链接不放（点了会把那位会员退订掉）。过了那天自动恢复正常发 */
+      if (env.WEEKLY_PREVIEW_TO && env.WEEKLY_PREVIEW_UNTIL && range.thisMonday <= env.WEEKLY_PREVIEW_UNTIL) {
+        mail = { to: env.WEEKLY_PREVIEW_TO, subject: '【预览 · 本来寄给 ' + u.email + '】' + rep.subject,
+          text: rep.text + '\n不想再收周报：（这里是退订链接，预览信里不放）\n\n—— 纸和笔' }
+      }
+      const ok = await send(env, mail)
       /* 没发出去也记成这周处理过：宁可漏一封，也不在重试里反复发、或被一个坏地址卡住整批 */
       if (ok) out.sent++
       else out.failed = (out.failed || 0) + 1

@@ -78,5 +78,18 @@ prefs.u3.sent = ''
 const f = await runWeekly(repo, env, flaky, now, {})
 check('发失败也记成处理过（不反复重发）', f.failed === 1 && prefs.u3.sent === '2026-12-07', f)
 
+/* 预览周：信改寄给站长，过了那天自动恢复 */
+const pm = []
+const pv = { SESSION_SECRET: 'x', WEEKLY_PREVIEW_TO: 'owner@x.test', WEEKLY_PREVIEW_UNTIL: '2026-12-07' }
+prefs.u3.sent = ''
+await runWeekly(repo, pv, async (e, m) => { pm.push(m); return true }, now, {})
+check('预览周：寄给站长、标题写本来给谁、不放退订链接', pm.length === 1 && pm[0].to === 'owner@x.test' && pm[0].subject.includes('本来寄给 c@x.test') && !pm[0].text.includes('/api/mail/off'), pm[0])
+prefs.u3.sent = ''
+data.u3 = rows.map(row => row) /* 同一份数据，换到下一周看：过了预览期照常寄给本人 */
+const later = { SESSION_SECRET: 'x', WEEKLY_PREVIEW_TO: 'owner@x.test', WEEKLY_PREVIEW_UNTIL: '2026-11-30' }
+const pm2 = []
+await runWeekly(repo, later, async (e, m) => { pm2.push(m); return true }, now, {})
+check('过了预览期：照常寄给本人', pm2.length === 1 && pm2[0].to === 'c@x.test', pm2[0] && pm2[0].to)
+
 console.log(bad ? '✗ ' + bad + ' 条没过' : '✓ 每周报告全部通过（' + ok + ' 条）')
 process.exit(bad ? 1 : 0)
