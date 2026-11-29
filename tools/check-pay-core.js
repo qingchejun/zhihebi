@@ -82,7 +82,7 @@ import('../server/pay-core.js').then(async P => {
   const c1 = await P.createOrder(repo, W, env, s1, now, 'https://zhihebi.com/')
   const id1 = c1.body.order
   check('下单：拿到收银台地址', c1.status === 200 && c1.body.url === 'https://pay.example/' + id1 + '#token=T', c1)
-  check('下单：第一次买、首发价 9.9 元、365 天', repo.orders[id1].status === 'pending' && repo.orders[id1].amount === 990 && repo.orders[id1].currency === 'CNY' && repo.orders[id1].days === 365)
+  check('下单：第一次买、首发价 19.9 元、365 天', repo.orders[id1].status === 'pending' && repo.orders[id1].amount === 1990 && repo.orders[id1].currency === 'CNY' && repo.orders[id1].days === 365)
   check('下单：回来的地址带订单号', st.checkouts[0].successUrl === 'https://zhihebi.com/?paid=' + id1, st.checkouts[0].successUrl)
   check('下单：订单号格式', /^zh20261220[a-z0-9]{10}$/.test(id1), id1)
   st.failCheckout = true
@@ -131,7 +131,7 @@ import('../server/pay-core.js').then(async P => {
   // 金额不对
   const c5 = await P.createOrder(repo, W, env, { uid: 'u4', pwver: 1 }, now, 'x')
   const u4before = repo.users.u4.full_until
-  st.paid[c5.body.order] = { paid: true, paymentId: 'PAY_5', amount: 990, currency: 'CNY' }
+  st.paid[c5.body.order] = { paid: true, paymentId: 'PAY_5', amount: 1990, currency: 'CNY' }
   await P.webhook(repo, W, env, ev(c5.body.order, '99.00', 'PAY_5'), 'good', now)
   check('金额不对：不开通，记 mismatch', repo.orders[c5.body.order].status === 'mismatch' && repo.users.u4.full_until === u4before)
   const c6 = await P.createOrder(repo, W, env, { uid: 'u4', pwver: 1 }, now, 'x')
@@ -166,7 +166,7 @@ import('../server/pay-core.js').then(async P => {
   check('退款回调不当真（防伪造回调扣别人一年）：只认管理页发起的退款', repo.orders[c4.body.order].status === 'paid' && repo.users.u4.full_until === uB)
   check('收款信息：原价 99.9 元/年；没写环境不算开', P.payInfo(env).on && P.payInfo(env).price === 9990 && !P.payInfo({}).on && !P.payInfo(Object.assign({}, env, { WAFFO_ENV: '' })).on)
 
-  // 限时价名额（11-29）：前 10 个 9.9、再 10 个 19.9、之后 49.9；退款让出名额；待付先占 30 分钟；续买不占名额
+  // 限时价名额（11-29）：前 10 个 19.9、再 10 个 29.9、之后 49.9；退款让出名额；待付先占 30 分钟；续买不占名额
   {
     const R = memRepo()
     const S2 = { checkouts: [], paid: {}, refunds: [] }
@@ -176,24 +176,24 @@ import('../server/pay-core.js').then(async P => {
     const buy = async (u, t) => (await P.createOrder(R, W2, env, { uid: u, pwver: 1 }, t, 'x')).body
     const pay = async (o, t) => { S2.paid[o.order] = { paid: true, paymentId: 'PY_' + o.order, amount: R.orders[o.order].amount, currency: 'CNY' }; await P.webhook(R, W2, env, ev(o.order, '0', 'PY_' + o.order), 'good', t) }
     const q0 = await P.quote(R, '', t0)
-    check('报价：没人买时首发价 9.9、剩 10 个、之后 19.9、原价 99.9', q0.price === 990 && q0.left === 10 && q0.next === '19.9 元' && q0.list === '99.9 元' && q0.label === '首发价 9.9 元/年', q0)
+    check('报价：没人买时首发价 19.9、剩 10 个、之后 29.9、原价 99.9', q0.price === 1990 && q0.left === 10 && q0.next === '29.9 元' && q0.list === '99.9 元' && q0.label === '首发价 19.9 元/年', q0)
     const first = []
     for (let i = 0; i < 9; i++) { const o = await buy('p' + i, t0); first.push(o); await pay(o, t0) }
     check('报价：付了 9 个，首发价剩 1 个', (await P.quote(R, 'p20', t0)).left === 1)
     const hold = await buy('p9', t0)
-    check('第 10 个点了开通没付：占住最后一个名额，别人看到抢先价 19.9', R.orders[hold.order].amount === 990 && (await P.quote(R, 'p20', t0)).price === 1990)
-    check('自己再点一次开通：还是首发价（自己的待付单不占自己的名额）', R.orders[(await buy('p9', t0 + 1000)).order].amount === 990)
+    check('第 10 个点了开通没付：占住最后一个名额，别人看到抢先价 29.9', R.orders[hold.order].amount === 1990 && (await P.quote(R, 'p20', t0)).price === 2990)
+    check('自己再点一次开通：还是首发价（自己的待付单不占自己的名额）', R.orders[(await buy('p9', t0 + 1000)).order].amount === 1990)
     const late = await buy('p10', t0 + 1000)
-    check('第 11 个人：下单就是 19.9', R.orders[late.order].amount === 1990)
-    check('待付超过 30 分钟：名额放回来', (await P.quote(R, 'p20', t0 + 31 * 60 * 1000)).price === 990)
+    check('第 11 个人：下单就是 29.9', R.orders[late.order].amount === 2990)
+    check('待付超过 30 分钟：名额放回来', (await P.quote(R, 'p20', t0 + 31 * 60 * 1000)).price === 1990)
     await pay(hold, t0 + 2000)
-    check('首发价用完：报抢先价 19.9、剩 9 个（第 11 个人那单还在占）、之后 49.9', (q => q.price === 1990 && q.left === 9 && q.next === '49.9 元')(await P.quote(R, 'p20', t0 + 3000)))
+    check('首发价用完：报抢先价 29.9、剩 9 个（第 11 个人那单还在占）、之后 49.9', (q => q.price === 2990 && q.left === 9 && q.next === '49.9 元')(await P.quote(R, 'p20', t0 + 3000)))
     check('付过首发价的人续买：直接早鸟价 49.9、不显示名额', (q => q.price === 4990 && q.left === null && q.name === '早鸟价')(await P.quote(R, 'p0', t0)))
     check('付过首发价的人续买下单：49.9', R.orders[(await buy('p0', t0 + 4000)).order].amount === 4990)
     const sa2 = { uid: 'adm', pwver: 1 }
     R.users.adm = { id: 'adm', email: 'z@x.com', pwver: 1, verified: 1, plan: 'full', admin: 1 }
     await P.adminRefund(R, W2, env, sa2, t0 + 5000, { id: first[0].order })
-    check('退一单首发价：名额让出来，又能买 9.9', (await P.quote(R, 'p21', t0 + 31 * 60 * 1000)).price === 990)
+    check('退一单首发价：名额让出来，又能买 19.9', (await P.quote(R, 'p21', t0 + 31 * 60 * 1000)).price === 1990)
     for (let i = 11; i < 22; i++) await pay(await buy('p' + i, t0 + 40 * 60 * 1000), t0 + 40 * 60 * 1000)
     const q3 = await P.quote(R, 'p24', t0 + 80 * 60 * 1000)
     check('前两档都卖完：早鸟价 49.9、不限名额', q3.price === 4990 && q3.left === null && q3.next === null, q3)
@@ -204,7 +204,7 @@ import('../server/pay-core.js').then(async P => {
     check('2027 年 1 月 1 日（北京时间）起：早鸟价结束，按原价 99.9', qj.price === 9990 && qj.name === '原价' && qj.label === '99.9 元/年', qj)
     check('12 月 31 日最后一刻：还是早鸟价', (await P.quote(R, 'p24', jan - 1)).price === 4990)
     check('早鸟价结束后下单：99.9', R.orders[(await buy('p24', jan + 1000)).order].amount === 9990)
-    check('元的写法：9.9、19.9、49.9、99.9、100', P.yuan(990) === '9.9' && P.yuan(1990) === '19.9' && P.yuan(4990) === '49.9' && P.yuan(9990) === '99.9' && P.yuan(10000) === '100')
+    check('元的写法：9.9、19.9、49.9、99.9、100', P.yuan(990) === '9.9' && P.yuan(1990) === '19.9' && P.yuan(2990) === '29.9' && P.yuan(4990) === '49.9' && P.yuan(9990) === '99.9' && P.yuan(10000) === '100')
   }
 
   console.log('\n' + ok + ' 通过，' + bad + ' 失败')

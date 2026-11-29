@@ -24,8 +24,8 @@ export const PRICE = { amount: 9990, currency: 'CNY', days: 365, label: '99.9 �
  *   until：这档卖到什么时候（过了就跳过这档，站长 11-29 定早鸟价到 2026 年底，北京时间）；全部档都过了按原价。
  */
 export const TIERS = [
-  { name: '首发价', amount: 990, cap: 10 },
-  { name: '抢先价', amount: 1990, cap: 10 },
+  { name: '首发价', amount: 1990, cap: 10 }, /* 11-29 上线时 9.9，同日站长改 19.9（手续费 3.9% + 0.5 美元，9.9 太亏） */
+  { name: '抢先价', amount: 2990, cap: 10 },
   { name: '早鸟价', amount: 4990, cap: 0, until: Date.UTC(2026, 11, 31, 16, 0, 0), untilText: '2026 年 12 月 31 日' }
 ]
 export const HOLD_MS = 30 * 60 * 1000

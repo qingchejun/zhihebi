@@ -35,7 +35,7 @@ import('../server/agent.js').then(async A => {
 
   const st = (await call('settings_get', {})).body.data
   check('设置：商户号打码、私钥不出现', st.waffo_merchant_id === 'MER_****mnop' && !JSON.stringify(st).includes('secret-private'), st)
-  check('设置：收款开着、测试环境、99 元', st.payment_on === '开着' && st.waffo_env === 'test' && /99\.90 CNY/.test(st.price) && /首发价 9\.90（10 个名额）/.test(st.price_tiers))
+  check('设置：收款开着、测试环境、99 元', st.payment_on === '开着' && st.waffo_env === 'test' && /99\.90 CNY/.test(st.price) && /首发价 19\.90（10 个名额）/.test(st.price_tiers))
   const cat = (await call('settings_catalog', {})).body.data
   check('设置清单：每一项都只能看', cat.fields.length === 11 && cat.fields.every(f => f.readonly) && cat.fields.every(f => Object.prototype.hasOwnProperty.call(st, f.name)))
 
