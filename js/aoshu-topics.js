@@ -202,12 +202,13 @@
    * 出题按【5 道一组】排：家长的用法是先做 5 道，错一道就再做下一组 5 道。
    * 所以每一组都要尽量把勾选的题型轮一遍、互不撞车：
    *   - 题型轮着出：每组开头把勾选的题型洗一次牌依次出，出完一轮再洗，
-   *     5 道里每种题型至少出现一次（题型不超过 5 种时），也不会同一种连出两道；
+   *     5 道里每种题型至少出现一次（题型不超过 5 种时）；
    *     某种题型的题出完了（范围小、题库只有几道），就由别的题型顶上，不缺题；
    *   - 组内不撞车：同一组里尽量不出答案相同的题，也尽量不出同一个「小主题」
    *    （生成器可在题目上写 theme，比如同一种规律、同一个情景），
    *     做不到就退而求其次，不会因此少出题；
-   *   - 第二组重新计算，和第一组题型分布一样、题目不重复（key 全卷去重）。
+   *   - 第二组重新计算，和第一组题型分布一样、题目不重复（key 全卷去重）；
+   *   - 出完再把每组排成从易到难（见 sortEasyFirst）。
    */
   var GROUP = 5
   var TRIES_PER_SLOT = 150 // 不少生成器拒绝采样，一种题型要多试几次才出得来
@@ -267,7 +268,43 @@
       questions.push(best)
       last = v
     }
-    return { questions: questions, shortfall: s.count - questions.length }
+    return { questions: sortEasyFirst(questions, variants), shortfall: s.count - questions.length }
+  }
+
+  /*
+   * 每 5 道一组从易到难（2026-11-29 站长定）：孩子第一题就卡住会有阻力，
+   * 所以每组先出简单的题型、后出难的；同一种题型里数小的在前。
+   * 题型难易 = 变式自己写的 level，没写就按 variants 里的排列顺序（多数课就是讲课顺序、从易到难）。
+   * 只换顺序不换题：同一个种子出的还是那几道题。
+   */
+  function variantRank(variants) {
+    var rank = {}
+    variants.forEach(function (v, i) {
+      rank[v.id] = v.level != null ? v.level : i
+    })
+    return rank
+  }
+
+  function sizeOf(q) {
+    var ns = (String(q.stem || '').match(/\d+/g) || []).map(Number)
+    return ns.length ? Math.max.apply(null, ns) : 0
+  }
+
+  function sortEasyFirst(questions, variants) {
+    var rank = variantRank(variants)
+    var out = []
+    for (var g = 0; g < questions.length; g += GROUP) {
+      var grp = questions.slice(g, g + GROUP).map(function (q, i) {
+        return { q: q, r: rank[q.variant] != null ? rank[q.variant] : 99, n: sizeOf(q), i: i }
+      })
+      grp.sort(function (a, b) {
+        return a.r - b.r || a.n - b.n || a.i - b.i
+      })
+      grp.forEach(function (x) {
+        out.push(x.q)
+      })
+    }
+    return out
   }
 
   /*

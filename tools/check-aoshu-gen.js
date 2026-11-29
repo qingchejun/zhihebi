@@ -3,7 +3,7 @@
  *
  * 盯两件事：
  * 1.【5 道一组】家长的用法是先做 5 道、错了再做下一组 5 道。每组都要把勾选的题型轮一遍，
- *   同一种题型不连着出，第二组和第一组题目不重复。
+ *   组内从易到难（先易的题型、同题型数小的在前），第二组和第一组题目不重复。
  * 2.【不出送分题】「5、6、7、8、9、（　）」「3 个点数线段」这种跟 1+1 没区别的题，
  *   按知识点逐条压住下限；顺带用独立算法把这些题的答案重算一遍（报错先怀疑本脚本，手算一两道再动生成器）。
  */
@@ -86,9 +86,16 @@ function checkGroups() {
               kinds.size + ' 种题型（勾了 ' + on + ' 种）：' + grp.map(function (q) { return q.variant }).join(','))
           }
         }
+        /* 每组从易到难（2026-11-29）：题型按 level（没写按排列顺序）不往回退；同一种题型里数不往小退 */
+        var rank = {}
+        t.variants.forEach(function (v, i) { rank[v.id] = v.level != null ? v.level : i })
         for (var i = 1; i < qs.length; i++) {
-          if (on > 1 && qs[i].variant === qs[i - 1].variant) {
-            bad(t.no + ' ' + t.name + ' ' + d + ' 种子 ' + seed + '：第 ' + i + '、' + (i + 1) + ' 道是同一种题型')
+          if (i % U.GROUP === 0) continue
+          var a = qs[i - 1], b = qs[i]
+          var back = rank[b.variant] < rank[a.variant] ||
+            (b.variant === a.variant && Math.max.apply(null, nums(b.stem).concat(0)) < Math.max.apply(null, nums(a.stem).concat(0)))
+          if (back) {
+            bad(t.no + ' ' + t.name + ' ' + d + ' 种子 ' + seed + '：第 ' + i + '、' + (i + 1) + ' 道没有从易到难')
             break
           }
         }
