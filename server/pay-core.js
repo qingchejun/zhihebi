@@ -21,11 +21,12 @@ export const PRICE = { amount: 9990, currency: 'CNY', days: 365, label: '99.9 �
  *   退款让出名额。同一个账号自己的待付单不占自己的名额。
  *   有名额的档只给第一次买的账号（付过款、没退的账号续买直接到不限名额的那档）。
  *   档按金额认：改了某档金额，那档名额重新算。
+ *   until：这档卖到什么时候（过了就跳过这档，站长 11-29 定早鸟价到 2026 年底，北京时间）；全部档都过了按原价。
  */
 export const TIERS = [
   { name: '首发价', amount: 990, cap: 10 },
   { name: '抢先价', amount: 1990, cap: 10 },
-  { name: '早鸟价', amount: 4990, cap: 0 }
+  { name: '早鸟价', amount: 4990, cap: 0, until: Date.UTC(2026, 11, 31, 16, 0, 0), untilText: '2026 年 12 月 31 日' }
 ]
 export const HOLD_MS = 30 * 60 * 1000
 export const REFUND_DAYS = 7
@@ -64,7 +65,7 @@ function tierView(t, left) {
   const i = TIERS.indexOf(t)
   const next = i >= 0 && TIERS[i + 1] ? yuan(TIERS[i + 1].amount) + ' 元' : null
   return {
-    name: t.name, price: t.amount, left: left, next: left == null ? null : next,
+    name: t.name, price: t.amount, left: left, next: left == null ? null : next, until: t.untilText || null,
     label: t.name + ' ' + yuan(t.amount) + ' 元/年', short: yuan(t.amount) + ' 元/年',
     list: yuan(PRICE.amount) + ' 元'
   }
@@ -74,6 +75,7 @@ function tierView(t, left) {
 export async function quote(repo, uid, now) {
   const first = !(uid && await repo.userHasPaid(uid))
   for (const t of TIERS) {
+    if (t.until && now >= t.until) continue
     if (!t.cap) return tierView(t, null)
     if (!first) continue
     const taken = await repo.tierTaken(t.amount, now - HOLD_MS, uid || '')
@@ -99,6 +101,7 @@ export async function createOrder(repo, W, env, session, now, origin) {
   const first = !(await repo.userHasPaid(user.id))
   let placed = false
   for (const t of TIERS) {
+    if (t.until && now >= t.until) continue
     if (t.cap && !first) continue
     order.amount = t.amount
     if (!t.cap) { await repo.orderInsert(order); placed = true; break }

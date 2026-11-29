@@ -198,6 +198,12 @@ import('../server/pay-core.js').then(async P => {
     const q3 = await P.quote(R, 'p24', t0 + 80 * 60 * 1000)
     check('前两档都卖完：早鸟价 49.9、不限名额', q3.price === 4990 && q3.left === null && q3.next === null, q3)
     check('早鸟价说明：原价 99.9', q3.list === '99.9 元' && q3.label === '早鸟价 49.9 元/年')
+    check('早鸟价写到哪天', q3.until === '2026 年 12 月 31 日')
+    const jan = Date.UTC(2026, 11, 31, 16, 0, 0)
+    const qj = await P.quote(R, 'p24', jan)
+    check('2027 年 1 月 1 日（北京时间）起：早鸟价结束，按原价 99.9', qj.price === 9990 && qj.name === '原价' && qj.label === '99.9 元/年', qj)
+    check('12 月 31 日最后一刻：还是早鸟价', (await P.quote(R, 'p24', jan - 1)).price === 4990)
+    check('早鸟价结束后下单：99.9', R.orders[(await buy('p24', jan + 1000)).order].amount === 9990)
     check('元的写法：9.9、19.9、49.9、99.9、100', P.yuan(990) === '9.9' && P.yuan(1990) === '19.9' && P.yuan(4990) === '49.9' && P.yuan(9990) === '99.9' && P.yuan(10000) === '100')
   }
 

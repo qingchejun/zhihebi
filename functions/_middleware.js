@@ -104,7 +104,7 @@ async function payPublic(env, me, uid) {
   if (!on) return { on: false, label: p.label }
   try {
     const q = await quote(repo(env.DB), uid, Date.now())
-    return { on: true, label: q.label, short: q.short, name: q.name, left: q.left, next: q.next, list: q.list, price: q.price }
+    return { on: true, label: q.label, short: q.short, name: q.name, left: q.left, next: q.next, until: q.until, list: q.list, price: q.price }
   } catch (e) {
     return { on: true, label: p.label, short: p.label }
   }

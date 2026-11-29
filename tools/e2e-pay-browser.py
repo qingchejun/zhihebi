@@ -249,7 +249,7 @@ try:
         # 会员页（2026-11-28）：付过的会员看到到期日、按钮是「再买一年」；侧栏会员入口标到期日、不再着重
         pg.goto(BASE + '/huiyuan')
         pg.wait_for_selector('[data-hy-pay]:not([hidden])', timeout=15000)
-        check('会员页：会员看到用到哪天、按钮是「再买一年 · 早鸟价 49.9 元/年」（买过的人续买不占名额）', '用到' in pg.inner_text('[data-hy-state]') and pg.inner_text('[data-hy-pay] [data-pay-buy]') == '再买一年 · 早鸟价 49.9 元/年' and not pg.is_visible('[data-hy-want]'))
+        check('会员页：会员看到用到哪天、按钮是「再买一年 · 早鸟价 49.9 元/年」（买过的人续买不占名额）', '用到' in pg.inner_text('[data-hy-state]') and pg.inner_text('[data-hy-pay] [data-pay-buy]') == '再买一年 · 早鸟价 49.9 元/年' and pg.inner_text('[data-pay-offer]') == '原价 99.9 元。早鸟价到 2026 年 12 月 31 日。' and not pg.is_visible('[data-hy-want]'))
         vip = pg.get_attribute('.rail-vip', 'class') or ''
         check('侧栏会员入口：会员标「到 X 月 X 日」、不着重', 'is-promo' not in vip and pg.inner_text('[data-vip-tag]').startswith('到 '), (vip, pg.inner_text('[data-vip-tag]')))
 

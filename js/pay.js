@@ -28,7 +28,7 @@
     if (!p.on || !p.name || !p.list || p.name === '原价') return ''
     var t = '原价 ' + p.list + '。'
     if (p.left != null) t += p.name + '还剩 ' + p.left + ' 个名额' + (p.next ? '，之后 ' + p.next : '') + '。'
-    else t += p.name + '限时。'
+    else t += p.name + (p.until ? '到 ' + p.until + '。' : '限时。')
     return t
   }
   function fill() {
