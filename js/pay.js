@@ -105,6 +105,56 @@
     })
   }
 
+  /* ---------- 打分是会员功能（2026-11-29 站长定：免费版是出题机，打了分也不拿来出题） ---------- */
+
+  /* 会员（含 7 天体验）：没登录不算 */
+  function member() {
+    var A = S().account
+    if (A && A.state && A.state.loggedIn) return A.state.plan === 'full'
+    var me = root.__SUMSUM_ME
+    if (me && me.ok) return me.plan === 'full'
+    return root.__SUMSUM_PLAN === 'full'
+  }
+
+  /* 以前（体验期）点过的错题有几道：纸记录里的 wrong 加起来 */
+  function wrongCount() {
+    var SC = S().sheetsCore
+    var St = S().store
+    if (!SC || !St) return 0
+    try {
+      return SC.records(St).reduce(function (n, r) { return n + (Array.isArray(r.wrong) ? r.wrong.length : 0) }, 0)
+    } catch (e) { return 0 }
+  }
+
+  /* 说明块：打分页里直接放，板块页里放进弹框 */
+  function rateGateHTML() {
+    var n = wrongCount()
+    return '<b>打分是会员功能</b>' +
+      '<p>孩子做完，点出做错的题。会员后面的纸会把错题再出几遍，做对了才算会；免费版的纸每张都按设置出，不看错题。</p>' +
+      (n ? '<p class="rate-gate-had">你之前已经记了 <b>' + n + '</b> 道错题，记录都还在，开通会员后接着用。</p>' : '') +
+      '<div class="pay-acts" data-pay-scope>' +
+        (on() ? button() : '') +
+        '<a class="btn" href="/huiyuan">看看会员能用什么</a>' +
+        '<p class="lk-want-msg" data-pay-msg role="status" hidden></p>' +
+      '</div>'
+  }
+
+  function openRateGate() {
+    var old = doc.querySelector('.rate-gate')
+    if (old) old.remove()
+    var box = doc.createElement('div')
+    box.className = 'pay-wait rate-gate'
+    box.setAttribute('role', 'dialog')
+    box.setAttribute('aria-modal', 'true')
+    box.innerHTML = '<div class="pay-card">' + rateGateHTML() +
+      '<button type="button" class="rate-gate-x" aria-label="关闭" data-rg-close>×</button></div>'
+    doc.body.appendChild(box)
+    bind(box)
+    box.addEventListener('click', function (e) {
+      if (e.target === box || e.target.closest('[data-rg-close]')) box.remove()
+    })
+  }
+
   /* ---------- 付完回来：确认到账 ---------- */
 
   function fmt(t) {
@@ -182,7 +232,7 @@
   }
 
   root.SumSum = root.SumSum || {}
-  root.SumSum.pay = { on: on, label: label, short: short, offer: offer, bar: barHTML, methods: methods, fill: fill, button: button, bind: bind, start: start }
+  root.SumSum.pay = { on: on, label: label, short: short, offer: offer, bar: barHTML, methods: methods, member: member, wrongCount: wrongCount, rateGateHTML: rateGateHTML, openRateGate: openRateGate, fill: fill, button: button, bind: bind, start: start }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot)
   else boot()
 })(typeof window !== 'undefined' ? window : globalThis)

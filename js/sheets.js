@@ -7,6 +7,7 @@
  *
  * 顶栏另加一个「打分」按钮：点开右侧打分抽屉（js/rate-drawer.js，和手机扫码打分页同一个组件），按钮上带待打分张数。
  * 只给练习四板块用（口算、奥数、识字、拼音）；游戏 2026-11-27 起不打分、不印二维码。
+ * 2026-11-29 起二维码和打分只给会员（含 7 天体验）：免费版点「打分」弹开通说明（js/pay.js openRateGate）。
  *
  * qrSvg 无 DOM 依赖，node 下由 tools/check-sheets.js 校验；其余部分只在浏览器里跑。
  */
@@ -102,6 +103,16 @@
 
   /* 板块渲染完调用。info: { module, title, idParts, units, items, ref } */
   /* 登录了没有：account.js 探到之前先看服务器写进网页的登录态（functions/_middleware.js），免得已登录的人首屏少了二维码 */
+  /* 会员才印二维码、才能打分（2026-11-29）。7 天体验期里算会员 */
+  function member() {
+    if (!signedIn()) return false
+    var P = root.SumSum && root.SumSum.pay
+    if (P && P.member) return P.member()
+    var A = root.SumSum && root.SumSum.account
+    var plan = (A && A.state && A.state.loggedIn && A.state.plan) || root.__SUMSUM_PLAN || ''
+    return plan === 'full'
+  }
+
   function signedIn() {
     var A = root.SumSum && root.SumSum.account
     if (A && A.state && A.state.loggedIn) return true
@@ -117,7 +128,7 @@
     if (loginHooked || !A || !A.onChange) return
     loginHooked = true
     A.onChange(function (st) {
-      if (st.loggedIn && current && root.document) placeQr(root.document, current.id)
+      if (st.loggedIn && member() && current && root.document) placeQr(root.document, current.id)
     })
   }
 
@@ -134,7 +145,7 @@
     current = { id: id, info: info, date: date }
     if (root.document) {
       hookLogin()
-      if (signedIn()) placeQr(root.document, id)
+      if (signedIn() && member()) placeQr(root.document, id)
       ensureButton(root.document, info.module)
     }
     return id
@@ -225,6 +236,12 @@
         if (ui && ui.open) ui.open('login', '登录后就能打分：孩子做完，手机扫一下纸角的二维码点一下哪里错了，下一张就专练这些。')
         return
       }
+      /* 2026-11-29 打分是会员功能：免费版弹开通说明（js/pay.js） */
+      if (!member()) {
+        var P = root.SumSum.pay
+        if (P && P.openRateGate) P.openRateGate()
+        return
+      }
       /* 2026-11-27 打分统一：右侧抽屉（js/rate-drawer.js）。没加载抽屉的页面退回打分页 */
       if (root.SumSum.rateDrawer) return root.SumSum.rateDrawer.open()
       var id = current && root.SumSum.store.get(C().keyOf(current.id)) ? current.id : ''
@@ -233,7 +250,8 @@
     /* 口算页「打印」左边还有「打印帮助」「附答案页」（2026-11-25）：打分放在它们前面，让「附答案页」紧挨着「打印」 */
     var anchor = print.parentNode.querySelector('.head-help, .head-check') || print
     print.parentNode.insertBefore(b, anchor)
-    if (root.SumSum.rateDrawer) root.SumSum.rateDrawer.attach(module, b)
+    /* 免费版不挂抽屉（按钮上不带待打分张数） */
+    if (root.SumSum.rateDrawer && member()) root.SumSum.rateDrawer.attach(module, b)
   }
 
   if (root.addEventListener && root.document) {

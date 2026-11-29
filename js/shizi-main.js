@@ -178,7 +178,11 @@
     registerSheet('daily', '识字 · 每日一卷', Array.from(p.chars), { kind: 'daily', d: p.d })
     var status = $('daily-status')
     var ratedToday = S.shiziMark.canUndo('daily')
-    if (!active) {
+    if (root.__SUMSUM_PLAN === 'free') {
+      /* 免费版（2026-11-29）：每天按字表出新字，不打分、不插错字 */
+      status.innerHTML = (p.d === todayStr ? '今天' : md(p.d)) + ' ' + p.chars.length + ' 个字，按字表顺序出新字，明天自动换一张。' +
+        '<a href="/huiyuan">会员</a>可以打分：点出没认出的字，后面的卷子会再考，认对了才算会。'
+    } else if (!active) {
       status.innerHTML = (p.d === todayStr ? '今天' : md(p.d)) + '的卷子已打分，下一张会自动出好。'
     } else if (p.d > todayStr) {
       status.innerHTML = (ratedToday ? '今天的卷子已打分。' : '') + '明天的 ' + p.chars.length + ' 个字已经出好，含今晚没认出的字，可以先打印。'

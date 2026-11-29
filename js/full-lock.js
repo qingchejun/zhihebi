@@ -42,7 +42,7 @@
     return '<div class="empty full-lock" data-pay-scope>' + LOCK_SVG +
       '<b>' + esc(title) + '</b>' +
       '<p>' + esc(desc) + (trialEnded() ? '7 天会员体验已经结束，孩子练过的记录都还在，开通后马上接着用。' : '') + '</p>' +
-      '<p class="full-lock-free">免费版也能用：识字每日一卷、拼音今日卷，打分、错题自动复习都照常。</p>' +
+      '<p class="full-lock-free">免费版也能用：口算、识字每日一卷、拼音今日卷，每天按设置或课本顺序出题。</p>' +
       '<div class="full-lock-acts">' + (payOn()
         /* 2026-11-28 付费开通上线后：直接买（js/pay.js），邀请码退到第二个 */
         ? '<button type="button" class="btn btn-sm btn-primary" data-pay-buy>开通会员 · ' + esc(S().pay.label()) + '</button>' +

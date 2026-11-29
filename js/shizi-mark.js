@@ -173,10 +173,22 @@
     return null
   }
 
+  /* 免费版（2026-11-29）：不能打分、不按错字出卷。看中间层写进网页的账号版本（页面一开就有，不等 account.js / pay.js 加载） */
+  function isFree() {
+    return root.__SUMSUM_PLAN === 'free'
+  }
+
   function ensurePaper() {
     var t = today()
+    var free = isFree()
     var last = papers.papers[papers.papers.length - 1] || null
-    if (last && !last.settled) return last
+    if (last && !last.settled) {
+      /* 免费版登记不了：过了那天的卷就算翻篇（字的数据一律不动），新的一天出新卷 */
+      if (!(free && last.d < t)) return last
+      last.settled = true
+      last.skipped = 'free'
+      savePapers()
+    }
     var nextD
     if (last && last.d >= t) nextD = C().addDays(last.d, 1)
     else if (undoSlot && undoSlot.d === t && undoSlot.kind === 'sheet') nextD = C().addDays(t, 1)
@@ -185,7 +197,8 @@
        组卷按「这张卷实际哪天考」看到期 —— 今天已经登记过就是明天，还没登记就是今天。
        不然昨晚认出的字提前复核、没认出的反被老积压挤掉（2026-11-26 站长实测） */
     var due = undoSlot && undoSlot.d === t ? C().addDays(t, 1) : t
-    var b = C().buildDaily(marks, nextD > due ? due : nextD, null, lastSeq())
+    /* 免费版不插错字：当作错字集是空的，只按字表出新字 */
+    var b = C().buildDaily(free ? {} : marks, nextD > due ? due : nextD, null, lastSeq())
     var p = { d: nextD, chars: b.chars.join(''), wrong: b.wrong.join(''), settled: false }
     /* 人教版顺序模式：记下这张取到哪了，下一张从这里接着（作废 / 重排把这张删掉，就自然退回去） */
     if (b.seq) { p.book = C().currentBook(); p.seq = b.seq }

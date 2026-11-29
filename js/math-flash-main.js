@@ -84,7 +84,8 @@
     var free = FL && !FL.isFull()
     var freeOk = function (bk, u) { return FREE_UNITS[bk] != null && u <= FREE_UNITS[bk] }
     var locked = free && (all || !freeOk(book, unit))
-    var wrong = recentWrong()
+    /* 2026-11-29 按错题挑卡是会员功能：免费版按单元顺序 */
+    var wrong = free ? [] : recentWrong()
     var picked = all
       ? MC.bookCards(book).map(function (c) { return { card: c, why: 'all', n: 0 } })
       : MC.pick({ book: book, unit: unit, wrong: wrong, today: today(), per: per })
@@ -103,6 +104,8 @@
 
     var wrongHint = !signedIn()
       ? '登录后，孩子做完口算扫码点出错题，错题对应的卡会排在最前面，卡上的例子就用孩子做错的那道题。'
+      : free
+        ? '会员版会按孩子口算的错题挑卡：错题对应的卡排在最前面，卡上的例子就用孩子做错的那道题。免费版按单元顺序出卡。'
       : wrong.length
         ? '最近两周口算错过 ' + wrong.length + ' 道题，对应的卡排在最前面，卡上的例子就用孩子做错的那道题。'
         : '最近两周口算还没有点过错题。孩子做完口算扫码点出错题，这里就会按错题出卡。'

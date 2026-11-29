@@ -111,7 +111,7 @@ with sync_playwright() as p:
     shelves = page.inner_text('#today-cards')
     check('今天页：免费版摆识字、口算、拼音和五个游戏', all(k in shelves for k in ['识字', '口算', '拼音', '数独', '火柴', '密码', '迷宫', '数织']), shelves[:300])
     locked_list = page.eval_on_selector_all('.dk-lock-list a b', 'els => els.map(e => e.textContent)')
-    check('今天页：会员功能列在下面', locked_list == ['奥数', '写字', '识字 · 单元检查与错字集', '拼音 · 课程与专题'], locked_list)
+    check('今天页：会员功能列在下面', locked_list == ['打分和错题复习', '奥数', '写字', '识字 · 单元检查与错字集', '拼音 · 课程与专题'], locked_list)
     check('今天页：说体验已结束', '体验已结束' in page.inner_text('#today-marks'))
     locks = page.eval_on_selector_all('.rail-link.is-locked', 'els => els.map(e => e.dataset.module)')
     check('侧栏不挂锁（识字、拼音 11-27 起免费版能进）', locks == [], locks)
@@ -160,7 +160,7 @@ with sync_playwright() as p:
     page.goto(BASE + '/kousuan')
     page.wait_for_selector('#preview .sheet', timeout=10000)
     close_help(page)
-    check('免费版口算照常，纸上有二维码', page.query_selector('#preview .sheet-qr') is not None)
+    check('免费版口算照常，纸上没有二维码（打分是会员功能，2026-11-29）', page.query_selector('#preview .sheet-qr') is None)
 
     # ---------- 账号弹窗补填邀请码 ----------
     # 新账号没有孩子档案：识字页会弹档案（2026-11-28），这里等同点了「以后再说」（档案见 tools/e2e-profile-browser.py）

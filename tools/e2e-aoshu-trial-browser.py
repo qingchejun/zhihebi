@@ -150,7 +150,7 @@ with sync_playwright() as p:
     check('免费版学完前三课：「接着学」指向第 04 课（试看）', '04' in nxt and '试看' in nxt, nxt)
     st = p2.evaluate(STATE)
     check('免费版打开奥数页不自动落在试看课', not st['bar'], st)
-    check('免费版前三课纸上有二维码', st['qr'], st)
+    check('免费版前三课纸上没有二维码（打分是会员功能，2026-11-29）', not st['qr'], st)
     c2.close()
 
     # ---------- 会员 ----------

@@ -280,7 +280,9 @@
       '</section>' +
       '<section class="group py-rate" id="py-rate"><div class="group-title">这张卷<span class="sub">' +
         (done ? '已打分：' + esc(resultOf(sheet)) : '还没打分') + '</span></div>' +
-        (done ? '' : '<p class="hint">孩子做完，点顶栏「打分」：全对选「全对」，卡住的题点出来，再提交。手机扫纸角的二维码也行。</p>') +
+        (done ? '' : pyFree
+          ? '<p class="hint">免费版每天按课程顺序出一项。<a href="/huiyuan">会员</a>可以打分：点出卡住的音节，后面的卷子会再练，读对了才算会。</p>'
+          : '<p class="hint">孩子做完，点顶栏「打分」：全对选「全对」，卡住的题点出来，再提交。手机扫纸角的二维码也行。</p>') +
         (keys ? '<details class="py-keys"><summary>答案</summary><p>' + keys + '</p></details>' : '') +
         after +
       '</section>' +
@@ -322,8 +324,18 @@
     kid.querySelector('button').focus()
   }
 
+  /* 免费版（2026-11-29）：不能打分、不按「该练了」出卷。每日卷按课程顺序一天往后走一项（接着最近一张每日卷） */
+  const pyFree = root.__SUMSUM_PLAN === 'free' /* 中间层写进网页的账号版本：页面一开就有 */
+  function freeFocus() {
+    const prev = data.sheets.filter(entry => entry.mode === 'daily' && entry.date < today)
+      .sort((a, b) => a.date.localeCompare(b.date)).pop()
+    const i = prev ? D.order.indexOf(prev.focus) : -1
+    return D.order[(i + 1) % D.order.length]
+  }
+
   function create(focus, mode) {
     const id = P.makeId(today, new Set(data.sheets.map(entry => entry.id)))
+    if (pyFree && mode === 'daily' && !focus) return P.makeSheet(today, Object.create(null), { focus: freeFocus(), id, mode })
     return P.makeSheet(today, P.derive(data.sheets, data.marks, today), { focus, id, mode })
   }
 
@@ -335,7 +347,7 @@
   function cardsView() {
     const F = S.pinyinFlash
     const CARDS = S.pinyinCards.CARDS
-    const state = P.derive(data.sheets, data.marks, today)
+    const state = pyFree ? Object.create(null) : P.derive(data.sheets, data.marks, today) /* 免费版不按「该练了」挑卡 */
     const pref = (S.store && S.store.get(CARD_PREF)) || {}
     const q = new URLSearchParams(root.location.search)
     const size = (q.get('size') || pref.size) === 'l' ? 'l' : 'm'

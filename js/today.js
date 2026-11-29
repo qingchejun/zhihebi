@@ -229,6 +229,7 @@
   /* 免费版（2026-11-24 放开注册；11-25 游戏组全部开放；11-27 识字、拼音开放每日一张）：
      摆口算、识字、拼音和五个游戏；会员才有的列在下面 */
   var LOCKED_LIST = [
+    ['/huiyuan', '打分和错题复习', '点出孩子做错的题，后面的纸把错题再出几遍，做对了才算会'],
     ['/aoshu', '奥数', '前三课免费，全部 54 课和讲解视频开通会员'],
     ['/xiezi', '写字', '按课本写字表一课一张田字格练字纸，范字带笔顺'],
     ['/shizi', '识字 · 单元检查与错字集', '单元检查卷、错字集整页打印'],
@@ -289,7 +290,8 @@
       rows.push('<p><span>' + where + '三周没改过「学校学到」了，跟上学校进度，纸上的题才不超纲也不太简单。</span>' +
         '<a class="btn btn-sm" href="' + go + '">去改</a><button type="button" class="btn btn-sm" data-pf-keep="' + sub + '">还在这儿</button></p>')
     })
-    if (n.pending) {
+    /* 打分是会员功能（2026-11-29）：免费版不催打分 */
+    if (n.pending && root.__SUMSUM_PLAN === 'full') {
       rows.push('<p><span>还有纸没打分：' + n.pendingBy.map(function (x) {
         return '<a href="mark?module=' + x.module + '">' + esc(x.label) + ' <b>' + x.n + '</b> 张</a>'
       }).join('、') + '。孩子做完后，手机扫纸角的二维码就能打分。</span></p>')

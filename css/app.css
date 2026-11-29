@@ -2707,3 +2707,13 @@ select.input {
 .pay-bar-cells i { width: 14px; height: 10px; border-radius: 2px; background: var(--amber-tint); border: 1px solid var(--amber-edge); }
 .pay-bar-cells i.on { background: var(--amber); border-color: var(--amber); }
 .pay-bar-num { color: var(--amber); font-variant-numeric: tabular-nums; }
+
+/* 打分是会员功能（2026-11-29，js/pay.js openRateGate / 打分页） */
+.rate-gate .pay-card { position: relative; max-width: 420px; }
+.rate-gate .pay-card p + p { margin-top: 8px; }
+.rate-gate .pay-acts { flex-wrap: wrap; justify-content: flex-start; }
+.rate-gate-had b { display: inline; font-size: inherit; color: var(--amber); }
+.rate-gate-x { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 22px; line-height: 1; color: var(--ink-soft); cursor: pointer; }
+.mcard-gate .pay-acts { flex-wrap: wrap; justify-content: flex-start; }
+.mcard-gate b { font-size: 17px; }
+.mcard.mcard-gate .rate-gate-had b { display: inline; font-size: inherit; margin: 0; color: var(--amber); }

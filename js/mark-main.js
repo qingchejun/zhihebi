@@ -52,6 +52,17 @@
     return null
   }
 
+  /* 2026-11-29 打分是会员功能：免费账号扫码打开，页面上直接写开通说明（不挂打分卡）。没登录的照旧先登录 */
+  /* __SUMSUM_PLAN：中间层写的账号版本，没登录是空（__SUMSUM_ME 会被 account.js 用完清掉，不能靠它） */
+  var gated = root.__SUMSUM_PLAN === 'free' && !!(S.pay && S.pay.rateGateHTML)
+  if (gated) {
+    page.innerHTML = '<section class="mcard mcard-empty mcard-gate">' + S.pay.rateGateHTML() + '</section>'
+    S.pay.bind(page)
+    doc.getElementById('work-sum').textContent = '打分是会员功能'
+    root.document.documentElement.setAttribute('data-sumsum-ready', '1')
+    return
+  }
+
   var panel = S.markPanel.mount(page, {
     module: askedModule,
     mainId: mainId,

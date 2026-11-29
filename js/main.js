@@ -254,8 +254,15 @@
     updatePageStyle(settings.paper)
 
     /* 扫码打分：上一张点过的错题、整张「不会」→ 只作用于这一张（不改设置），见 sheets-core kousuanNext */
+    /* 2026-11-29 按错题出题是会员功能：免费版不读上一张的错题（体验期记下的也先不用，开通后接着用） */
     var SC = S.sheetsCore
-    var last = SC && S.store ? SC.lastRatedUnused(SC.records(S.store), 'kousuan') : null
+    var useWrong = root.__SUMSUM_PLAN !== 'free' /* 中间层写进网页的账号版本 */
+    /* 标题后面「下一张专练孩子错的」是会员功能：免费版藏起来（网页源码不改，已收录页面的标题不动） */
+    if (!useWrong) {
+      var tag = root.document.querySelector('.work-title .work-tag')
+      if (tag) tag.hidden = true
+    }
+    var last = SC && S.store && useWrong ? SC.lastRatedUnused(SC.records(S.store), 'kousuan') : null
     var result, used, title
     if (paramsOn) {
       var adjust = SC ? SC.kousuanNext(last, settings) : null
