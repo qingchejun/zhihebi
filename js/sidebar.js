@@ -165,6 +165,9 @@
         var d = new Date(until)
         text = '到 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日'
       }
+      /* 2026-11-29 站长定：没开通显示「开通会员」，开通了显示「会员」+ 到期日 */
+      var name = vip.querySelector('span')
+      if (name) name.textContent = member ? '会员' : '开通会员'
       vip.classList.toggle('is-promo', !member)
       if (tag) tag.textContent = text
       vip.title = member ? '会员' : '开通会员 · ' + (pi.label || price)
