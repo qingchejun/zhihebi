@@ -76,8 +76,12 @@
    *   scale   1 单位 = 多少 mm（默认 1.2）
    */
   function figureSVG(eq, opts) {
+    return symsSVG(H().symbolsOf(eq), opts, H().eqText(eq))
+  }
+
+  /* 任意一串符号的火柴图（玩法攻略的「变身图」画单个数字用，tools/guides.py） */
+  function symsSVG(syms, opts, label) {
     opts = opts || {}
-    var syms = H().symbolsOf(eq)
     var x = 0
     var body = ''
     syms.forEach(function (s, i) {
@@ -105,7 +109,7 @@
     })
     var scale = opts.scale || 1.2
     return '<svg class="hc-fig" viewBox="0 0 ' + x + ' ' + FIG_H + '" style="width:' + r(x * scale) + 'mm;height:' +
-      r(FIG_H * scale) + 'mm" aria-label="' + P().esc(H().eqText(eq)) + '">' + body + '</svg>'
+      r(FIG_H * scale) + 'mm"' + (label ? ' aria-label="' + P().esc(label) + '"' : ' aria-hidden="true"') + '>' + body + '</svg>'
   }
 
   function ruleText(lv) {
@@ -201,6 +205,7 @@
     render: render,
     buildHTML: buildHTML,
     figureSVG: figureSVG,
+    symsSVG: symsSVG,
     PER_PAGE: PER_PAGE,
     ANS_PER_PAGE: ANS_PER_PAGE
   }

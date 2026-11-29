@@ -358,6 +358,75 @@ function checkLayout(report) {
   if (ST.sanitize({ perPage: -1 }).perPage !== 0) report('perPage 负数没被钳到 0（自动）')
 }
 
+/*
+ * 「提示」按钮的讲法（SD.nextStep / stepText，2026-11-29）：沿着每局一步步走到填满，
+ * 每一步都要给得出、填的数等于答案，而且讲的理由【用本文件自己的行列宫重新核一遍】属实。
+ * 再模拟孩子填错几格：错格在干净盘上是空的，提示照样要给得出、照样对。
+ */
+function checkHints(report) {
+  var kinds = { box: 0, row: 0, col: 0, naked: 0 }
+  ;['s4', 's6', 's9'].forEach(function (sk) {
+    var S = SHAPES[sk]
+    var n = S.n
+    var B = SD.board(sk)
+    var r = RANGE[sk]
+    var rnd = SD.makeRandom(sk === 's4' ? 11 : sk === 's6' ? 22 : 33)
+    function rc(i) { return [Math.floor(i / n), i % n] }
+    function sameBox(a, b) {
+      var x = rc(a), y = rc(b)
+      return Math.floor(x[0] / S.bh) === Math.floor(y[0] / S.bh) && Math.floor(x[1] / S.bw) === Math.floor(y[1] / S.bw)
+    }
+    function inRow(g, row, v) { for (var c = 0; c < n; c++) if (g[row * n + c] === v) return true; return false }
+    function inCol(g, col, v) { for (var q = 0; q < n; q++) if (g[q * n + col] === v) return true; return false }
+    function inBox(g, i, v) { for (var j = 0; j < n * n; j++) if (sameBox(i, j) && g[j] === v) return true; return false }
+    for (var t = 0; t < 60; t++) {
+      var clues = r.min + Math.floor(rnd() * (r.max - r.min + 1))
+      var q = SD.makeOne(sk, clues, rnd)
+      var g = q.puzzle.slice()
+      var tag = sk + ' 提示第 ' + t + ' 局'
+      var guard = 0
+      while (g.indexOf(0) >= 0 && guard++ < 200) {
+        var s = SD.nextStep(B, g)
+        if (!s) { report(tag + '：盘没满却给不出提示'); break }
+        if (g[s.i]) { report(tag + '：提示指到了已填的格'); break }
+        if (s.v !== q.solution[s.i]) { report(tag + '：提示填的数不对'); break }
+        var x = rc(s.i), v = s.v, others = []
+        if (s.kind === 'box') {
+          if (inBox(g, s.i, v)) report(tag + '：宫排除但宫里已有 ' + v)
+          for (var j = 0; j < n * n; j++) if (j !== s.i && !g[j] && sameBox(j, s.i)) others.push(j)
+          others.forEach(function (j) { var y = rc(j); if (!inRow(g, y[0], v) && !inCol(g, y[1], v)) report(tag + '：宫排除的理由不成立') })
+        } else if (s.kind === 'row') {
+          if (inRow(g, x[0], v)) report(tag + '：行排除但行里已有 ' + v)
+          for (var c = 0; c < n; c++) { var k = x[0] * n + c; if (k !== s.i && !g[k] && !inCol(g, c, v) && !inBox(g, k, v)) report(tag + '：行排除的理由不成立') }
+        } else if (s.kind === 'col') {
+          if (inCol(g, x[1], v)) report(tag + '：列排除但列里已有 ' + v)
+          for (var rr = 0; rr < n; rr++) { var k2 = rr * n + x[1]; if (k2 !== s.i && !g[k2] && !inRow(g, rr, v) && !inBox(g, k2, v)) report(tag + '：列排除的理由不成立') }
+        } else {
+          for (var d = 1; d <= n; d++) if (d !== v && !inRow(g, x[0], d) && !inCol(g, x[1], d) && !inBox(g, s.i, d)) report(tag + '：唯一余数的理由不成立')
+          var said = Object.keys(s.row).concat(Object.keys(s.col), Object.keys(s.box)).map(Number)
+          if (said.length !== n - 1) report(tag + '：唯一余数列出的数不是 ' + (n - 1) + ' 个')
+        }
+        if (!/（(宫排除|行排除|列排除|唯一余数法|缺几填几)）$/.test(SD.stepText(s))) report(tag + '：提示文字没写招数名')
+        kinds[s.kind]++
+        g[s.i] = v
+      }
+      /* 孩子填错两格：错格在干净盘上是空的、往后排 */
+      var empty = []
+      q.puzzle.forEach(function (p, i) { if (!p) empty.push(i) })
+      var wrong = empty.slice(0, 2)
+      var clean = q.puzzle.slice()
+      var s2 = SD.nextStep(B, clean, function (i) { return wrong.indexOf(i) >= 0 })
+      if (!s2 || s2.v !== q.solution[s2.i]) report(tag + '：有填错的格时提示不对')
+      else if (wrong.indexOf(s2.i) >= 0 && empty.length > 2) {
+        /* 只允许在别的空格都推不出时才指错格 */
+        var alt = SD.nextStep(B, clean, function (i) { return true })
+        if (alt && wrong.indexOf(alt.i) < 0) report(tag + '：还有空格可推，却先指了填错的格')
+      }
+    }
+  })
+  return kinds
+}
+
 function main() {
   var problems = []
   function report(msg) { problems.push(msg) }
@@ -409,6 +478,10 @@ function main() {
   var dupBefore = problems.length
   checkNoDuplicates(report)
   console.log((problems.length > dupBefore ? '✗' : '✓') + ' 题目不重复')
+
+  var hintBefore = problems.length
+  var kinds = checkHints(report)
+  console.log((problems.length > hintBefore ? '✗' : '✓') + ' 提示按钮的讲法（宫排除 ' + kinds.box + '、行列排除 ' + (kinds.row + kinds.col) + '、唯一余数 ' + kinds.naked + ' 步）')
 
   console.log('')
   if (problems.length) {

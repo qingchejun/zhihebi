@@ -8,14 +8,21 @@
 
 写法（站长定）：不啰嗦，但要讲清楚；小朋友自己也能看懂——短句、常用字、每招配一个带真数字的例子。
 只教题目真用得上的招，和出题器的验收标准一致：
-  数独：只用「唯一候选数」（js/shudu-core.js 的质量红线）；
-  密码：划掉、定位、数名额（js/mima-core.js solve）；
+  数独：排除法（宫 / 行 / 列）+ 唯一余数法（2026-11-29 二次优化；出题红线保证唯一余数法每步都有，
+        实测每一步也都至少有一处能用排除法；区块排除、数对等进阶招这里的题用不上，不教）。
+        屏幕上「提示」按钮的讲法（js/shudu-core.js nextStep）和这里同一套、同一个先后；
+  密码：全错划掉、名额已满、位置都不对、名额落在它身上、只剩这一个位置、剩下的数刚好够
+        （js/mima-core.js solve 的全部招数，说法和答案页一致）；
   数织：满行、全空、挤一挤、交叉（js/zhizhi-core.js solve）；
   火柴：哪些数字拿走 / 添上 / 挪一根能变样，按 js/huochai-core.js 的七段表算出来的；
   迷宫：只有一条通路（js/migong-core.js）。
 页面里只留 <!-- guide --> … <!-- /guide --> 标记，内容由本脚本生成；改攻略只改这里，再跑一遍（会顺手跑 stamp-assets）。
+
+例子都要核过（2026-11-29）：数独小图在本文件里按规则核；火柴的变身图、例题和密码例子由
+tools/guide-data.js 用游戏自己的代码算出来并核对。对不上就报错。
+python3 tools/guides.py --check：只核对、不写文件（页面和生成结果不一致也报错），提交钩子在跑。
 """
-import html, pathlib, re, subprocess
+import html, json, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 E = html.escape
@@ -23,9 +30,14 @@ E = html.escape
 
 # ---------- 小图 ----------
 
-def grid(n, bh, bw, cells, target, shade):
-    """数独小盘：cells {(r,c): 数}；target 问号格；shade 'row'/'rowcolbox' 把相关的行列宫涂浅色"""
+def grid(n, bh, bw, cells, target, shade, key=()):
+    """数独小盘：cells {(r,c): 数}；target 问号格；
+    shade 'row' / 'rowcolbox' 把问号格的行（列、宫）涂浅色（唯一余数法的图），
+          或 'scan'：把 key 里那些格子所在的行、列涂浅色（排除法的图，和屏幕上点数字的高亮一样）；
+    key 要强调的格子（排除法里那几个同样的数）"""
     tr, tc = target
+    scan_r = {r for r, c in key}
+    scan_c = {c for r, c in key}
     out = ['<div class="gd-sudoku" style="--n:%d">' % n]
     for r in range(n):
         for c in range(n):
@@ -34,11 +46,55 @@ def grid(n, bh, bw, cells, target, shade):
             if r % bh == 0 and r: cls.append('bt')
             inbox = r // bh == tr // bh and c // bw == tc // bw
             if (r, c) == target: cls.append('q')
+            elif shade == 'scan':
+                if r in scan_r or c in scan_c: cls.append('hl')
             elif r == tr or (shade == 'rowcolbox' and (c == tc or inbox)): cls.append('hl')
+            if (r, c) in key: cls.append('k')
             v = '?' if (r, c) == target else str(cells.get((r, c), ''))
             out.append('<span class="%s">%s</span>' % (' '.join(cls), v))
     out.append('</div>')
     return ''.join(out)
+
+
+SUDOKU_FIGS = []  # (n, bh, bw, cells, target, 答案, 招数) —— 末尾 verify_sudoku 逐个核
+
+
+def sfig(n, bh, bw, cells, target, ans, how, cap):
+    SUDOKU_FIGS.append((n, bh, bw, cells, target, ans, how))
+    if how == 'naked':
+        inner = grid(n, bh, bw, cells, target, 'rowcolbox')
+    elif how == 'row1':
+        inner = grid(n, bh, bw, cells, target, 'row')
+    else:  # 宫排除：涂出 ans 所在的行、列
+        inner = grid(n, bh, bw, cells, target, 'scan', key=tuple(p for p, v in cells.items() if v == ans))
+    return figure(inner, cap)
+
+
+def verify_sudoku():
+    """每张数独小图：盘面不违规；问号格的答案按图上说的那一招确实推得出来"""
+    for n, bh, bw, cells, (tr, tc), ans, how in SUDOKU_FIGS:
+        def box(r, c): return (r // bh, c // bw)
+        items = list(cells.items())
+        for i, ((r1, c1), v1) in enumerate(items):
+            for (r2, c2), v2 in items[i + 1:]:
+                if v1 == v2 and (r1 == r2 or c1 == c2 or box(r1, c1) == box(r2, c2)):
+                    raise SystemExit('数独小图有重复的数：%s' % ((r1, c1, r2, c2, v1),))
+        assert (tr, tc) not in cells
+        def sees(r, c, v):
+            return any(x == v and (pr == r or pc == c or box(pr, pc) == box(r, c)) for (pr, pc), x in cells.items())
+        if sees(tr, tc, ans): raise SystemExit('数独小图：问号格放不了 %d' % ans)
+        if how == 'naked':
+            left = [v for v in range(1, n + 1) if not sees(tr, tc, v)]
+            if left != [ans]: raise SystemExit('数独小图（唯一余数）：问号格还能填 %s' % left)
+        elif how == 'row1':
+            row = [(tr, c) for c in range(n) if (tr, c) not in cells]
+            if row != [(tr, tc)] or sorted([v for (r, c), v in cells.items() if r == tr] + [ans]) != list(range(1, n + 1)):
+                raise SystemExit('数独小图（只剩一个空）不成立')
+        else:
+            spots = [(r, c) for r in range(n) for c in range(n)
+                     if box(r, c) == box(tr, tc) and (r, c) not in cells
+                     and not any(x == ans and (pr == r or pc == c) for (pr, pc), x in cells.items())]
+            if spots != [(tr, tc)]: raise SystemExit('数独小图（宫排除）：这个宫里 %d 还能放 %s' % (ans, spots))
 
 
 def strip(label, cells):
@@ -57,90 +113,148 @@ def figure(inner, cap):
 
 SHUDU = {
     'page': 'shudu.html', 'for': 'f-shape', 'title': '数独技巧：怎么找到该填的数',
-    'lead': '这里的每一道数独，都只用一招就能做完：找一个「只剩一种可能」的空格。不用猜，也不用擦来擦去。',
+    'lead': '这里的每一道数独，只用两招就能做完：排除法和唯一余数法。每一步都至少有一格能推出来，不用猜，也不用擦来擦去。',
     'levels': [
         {'tab': '四宫格', 'value': 's4',
-         'look': '每一行、每一列、每个粗线围起来的小方块，都要放进 1、2、3、4，每个数只放一次。先找最满的那一行。',
-         'tips': ['一行里已经有 3 个数，缺哪个就填哪个。下面这一行有 1、3、4，问号这格只能是 2。',
-                  '竖着的一列、粗线小方块，也是这样找。',
-                  '填好一个数，再看看它所在的那一列，常常又只差一个了。'],
-         'fig': figure(grid(4, 2, 2, {(0, 0): 1, (0, 2): 3, (0, 3): 4, (2, 1): 3, (3, 0): 4}, (0, 1), 'row'), '这一行有 1、3、4，问号是 2'),
-         'stuck': '数一数哪一行、哪一列、哪个小方块空格最少，就从那里找。'},
+         'look': '每一行、每一列、每个宫（粗线围起来的小方块），都要放进 1、2、3、4，每个数只放一次。先找只剩一个空格的行、列或宫。',
+         'tips': ['只剩一个空格，缺几就填几。第一张图这一行有 1、3、4，问号就是 2。',
+                  '排除法：想知道 3 放在哪，把已经有 3 的行和列都涂上颜色。哪个宫里还没有 3、又只剩一格没被涂到，3 就在那一格。看第二张图。',
+                  '填好一个数，再看看它所在的行、列、宫，常常又只差一个了。'],
+         'fig': '<div class="gd-figrow">'
+                + sfig(4, 2, 2, {(0, 0): 1, (0, 2): 3, (0, 3): 4, (2, 1): 3, (3, 0): 4}, (0, 1), 2, 'row1', '这一行有 1、3、4，问号是 2')
+                + sfig(4, 2, 2, {(1, 3): 3, (2, 0): 3, (3, 1): 1}, (0, 1), 3, 'box', '涂色的行、列都有 3，左上的宫只剩问号，它是 3')
+                + '</div>',
+         'stuck': '从 1 到 4，每个数挨着扫一遍：它在哪个宫、哪一行、哪一列还没有？在屏幕上玩时，点一下作答面板上的数字，有它的行和列都会变色；在还没有这个数的宫里，没变色的空格就是它能去的地方。'},
         {'tab': '六宫格', 'value': 's6',
-         'look': '每行、每列、每个粗线小方块（2 行 3 列）都要放齐 1 到 6。还是先找最满的地方。',
-         'tips': ['已经有 5 个数的行、列或小方块，缺哪个填哪个。',
-                  '选一个空格，把它这一行、这一列、这个小方块里的数合起来看。下面问号这格：行里有 1、2，列里有 4、6，小方块里有 3。1 到 6 只差 5，它就是 5。',
+         'look': '每行、每列、每个宫（粗线围起来的 2 行 3 列）都要放齐 1 到 6。先找只剩一个空格的地方，再用排除法。',
+         'tips': ['排除法：想找 5 放哪，把有 5 的行、列都涂上颜色。哪个宫里还没有 5、又只剩一格没被涂到，5 就在那一格。看第一张图。',
+                  '唯一余数法：盯住一个空格，把它这一行、这一列、这个宫里的数合起来看。第二张图的问号：行里有 1、2，列里有 4、6，宫里有 3，1 到 6 只差 5，它就是 5。',
                   '用手指点着这一格，嘴里念「不能是 1，不能是 2……」，念到只剩一个数，就填上。'],
-         'fig': figure(grid(6, 2, 3, {(2, 0): 1, (2, 4): 2, (0, 2): 4, (5, 2): 6, (3, 1): 3}, (2, 2), 'rowcolbox'), '行里 1、2，列里 4、6，小方块里 3，问号是 5'),
-         'stuck': '每一步都有一个格子只剩一种可能，不用猜。这一格看不出来，就换一格再看。'},
+         'fig': '<div class="gd-figrow">'
+                + sfig(6, 2, 3, {(1, 4): 5, (3, 0): 5, (0, 1): 2, (1, 1): 4}, (0, 2), 5, 'box', '涂色的行、列都有 5，左上的宫只剩问号，它是 5')
+                + sfig(6, 2, 3, {(2, 0): 1, (2, 4): 2, (0, 2): 4, (5, 2): 6, (3, 1): 3}, (2, 2), 5, 'naked', '行里 1、2，列里 4、6，宫里 3，问号是 5')
+                + '</div>',
+         'stuck': '从 1 到 6，每个数挨着扫一遍：它在哪个宫、哪一行、哪一列还没有？在屏幕上玩时，点一下作答面板上的数字，有它的行和列都会变色；在还没有这个数的宫里，没变色的空格就是它能去的地方。'},
         {'tab': '九宫格', 'value': 's9',
-         'look': '每行、每列、每个粗线大方块（3×3）都要放齐 1 到 9。数字多了，先找空格最少的大方块。',
-         'tips': ['选一个空格，把这一行、这一列、这个大方块里有的数都找出来。1 到 9 只差一个，就是它。下面问号这格：行里有 1、2、3，列里有 4、5、6，大方块里有 7、8，只差 9。',
-                  '在格子角上用铅笔小小地写「还可能是几」，看到一个划掉一个。',
-                  '提示越少，空格越多，要多看几个格子。每一步总有一格只剩一种可能。'],
-         'fig': figure(grid(9, 3, 3, {(4, 0): 1, (4, 1): 2, (4, 7): 3, (0, 4): 4, (2, 4): 5, (8, 4): 6, (3, 3): 7, (5, 5): 8}, (4, 4), 'rowcolbox'), '1 到 8 都出现了，问号是 9'),
-         'stuck': '把一行缺的几个数写在旁边，再拿它们一个一个去对照这一行的空格。'},
+         'look': '每行、每列、每个宫（粗线围起来的 3×3 方块）都要放齐 1 到 9。先数一数盘上哪个数出现得最多，就从它下手，按下面的顺序找。',
+         'tips': ['宫排除：挑一个还没有这个数的宫，把有这个数的行、列都涂上颜色，宫里只剩一格没涂到，就填它。看第一张图。',
+                  '行排除、列排除：宫里找不到，就换成一行或一列，用同样的办法找这个数能放哪。',
+                  '唯一余数法：还找不到，就挑空格最少的地方，盯住一个空格，它的行、列、宫里凑齐了 8 个数，剩下那个就是它。看第二张图。',
+                  '前面都找不到，就在纸上用铅笔在格子角上小小地写「还可能是几」，看到一个划掉一个。'],
+         'fig': '<div class="gd-figrow">'
+                + sfig(9, 3, 3, {(1, 4): 5, (2, 7): 5, (6, 1): 5, (0, 2): 3, (1, 0): 8, (2, 2): 6}, (0, 0), 5, 'box', '涂色的行、列都有 5，左上的宫只剩问号，它是 5')
+                + sfig(9, 3, 3, {(4, 0): 1, (4, 1): 2, (4, 7): 3, (0, 4): 4, (2, 4): 5, (8, 4): 6, (3, 3): 7, (5, 5): 8}, (4, 4), 9, 'naked', '1 到 8 都出现了，问号是 9')
+                + '</div>',
+         'stuck': '从 1 到 9，每个数挨着扫一遍：它在哪个宫、哪一行、哪一列还没有？在屏幕上玩时，点一下作答面板上的数字，有它的行和列都会变色；在还没有这个数的宫里，没变色的空格就是它能去的地方。'},
     ],
 }
 
+# 火柴、密码的图和例子：交给 tools/guide-data.js 用游戏代码算、画、核
+HC_EXAMPLES = {'L1': '9+4=5', 'L2': '1+8=3', 'L3': '2+7=6', 'L4': '6-5=10'}
+MIMA_EXAMPLES = {
+    'L1': {'code': '645', 'rows': [['642', 2, 0], ['231', 0, 0], ['142', 1, 0], ['213', 0, 0]]},
+    'L2': {'code': '739', 'rows': [['937', 1, 2], ['365', 0, 1], ['369', 1, 1], ['532', 1, 0]]},
+    'L3': {'code': '735', 'rows': [['375', 1, 2], ['796', 1, 0], ['715', 2, 0], ['184', 0, 0]]},
+    'L4': {'code': '7143', 'rows': [['9603', 1, 0], ['7104', 2, 1], ['8604', 0, 1]]},
+}
+D = json.loads(subprocess.run(['node', str(ROOT / 'tools' / 'guide-data.js'),
+                               json.dumps({'huochai': HC_EXAMPLES, 'mima': MIMA_EXAMPLES})],
+                              check=True, capture_output=True, text=True).stdout)
+HC = D['huochai']
+
+
+def hc_example(level, cap):
+    ex = HC['examples'][level]
+    if ex['to'] not in cap:
+        raise SystemExit('火柴例题 %s 的说明里没写改对后的 %s' % (level, ex['to']))
+    return '<figure class="gd-fig"><div class="gd-hc-eq">%s</div><figcaption>%s</figcaption></figure>' % (ex['svg'], E(cap))
+
+
+def hc_changes(kind, cap):
+    return '<figure class="gd-fig">%s<figcaption>%s</figcaption></figure>' % (HC['fig'][kind], E(cap))
+
+
+def mima_example(level, cap):
+    return '<figure class="gd-fig gd-fig-mima"><figcaption>%s</figcaption>%s</figure>' % (E(cap), D['mima'][level]['html'])
+
+
+def digits(kind):
+    return '、'.join(str(d) for d in HC['digits'][kind])
+
+
 HUOCHAI = {
     'page': 'huochai.html', 'for': 'f-level', 'title': '火柴棒等式技巧：先看哪根火柴能动',
-    'lead': '火柴拼的算式是错的，按题目说的动一根火柴，让它变对。关键是知道哪些数字动一根能变成别的数。',
+    'lead': '火柴拼的算式是错的，按题目说的动一根火柴，让它变对。关键是知道哪些数字动一根能变成别的数。图里打 × 的是拿走的那根，垫着灰底的是添上的那根，和答案页一样。',
     'levels': [
         {'tab': '入门 · 拿走一根', 'value': 'L1',
-         'look': '先把算式算一算，看哪边不对。题目要你拿走一根火柴。',
-         'tips': ['拿走一根还能变成数字的，只有这几个：8 能变成 0、6、9；9 能变成 3、5；7 变成 1；6 变成 5。',
-                  '加号拿走竖着的那根，就变成减号。',
+         'look': '先把算式算一算，看哪边不对。先看加号：加号拿走竖着的那根就变成减号，最省事。再看数字。',
+         'tips': ['拿走一根还能变成数字的，只有这几个：' + HC['text']['take'] + '。看第一张图。',
                   '每改一个，就把新的算式算一遍，对了才算。'],
-         'stuck': '先找题里有没有 8、9、7、6 或加号。要拿走的那根，一定在它们身上。'},
+         'fig': '<div class="gd-figrow">'
+                + hc_changes('take', '拿走一根能变成什么')
+                + hc_example('L1', '例子：9+4=5 不对。拿走加号竖着的那根，变成 9−4=5，对了')
+                + '</div>',
+         'stuck': '先找题里有没有 ' + digits('take') + ' 或加号。要拿走的那根，一定在它们身上。'},
         {'tab': '简单 · 添上一根', 'value': 'L2',
-         'look': '先把算式算一算，看哪边不对。题目要你添上一根火柴。',
-         'tips': ['添上一根能变成数字的：0 变 8；1 变 7；3 变 9；5 变 6 或 9；6 变 8；9 变 8。',
-                  '减号添上一根竖的，就变成加号。',
+         'look': '先把算式算一算，看哪边不对。先看减号：减号添上一根竖的就变成加号。再看数字。',
+         'tips': ['添上一根能变成数字的：' + HC['text']['add'] + '。看第一张图。',
                   '添好以后算一遍：左边算出来，要等于右边。'],
-         'stuck': '把题里的 0、1、3、5、6、9 和减号都圈出来，一个一个试。'},
+         'fig': '<div class="gd-figrow">'
+                + hc_changes('add', '添上一根能变成什么')
+                + hc_example('L2', '例子：1+8=3 不对。给 3 添上左上那根，变成 9，1+8=9，对了')
+                + '</div>',
+         'stuck': '把题里的 ' + digits('add') + ' 和减号都圈出来，一个一个试。'},
         {'tab': '中等 · 挪一挪', 'value': 'L3',
-         'look': '挪一根：从一个地方拿走一根，放到另一个地方，火柴的总数不变。',
-         'tips': ['一个数字自己挪一根也能变：0、6、9 能互相变；2 变 3；3 变 2 或 5；5 变 3。',
-                  '也可以从一个数拿走一根，添到另一个数上。比如 8 拿走一根变 9，这根放到 5 上，5 就变成 6。',
-                  '加号拿走竖的那根变成减号，这根还能放到别的数字上。'],
-         'stuck': '先想「哪个数变一变，算式就对了」，再找那根火柴能从哪儿来。'},
+         'look': '挪一根：从一个地方拿走一根，放到另一个地方，火柴的总数不变。先想「哪个数变一变，算式就对了」。',
+         'tips': ['一个数字自己挪一根也能变：' + HC['text']['move'] + '。看第一张图。',
+                  '也可以从一个地方拿走一根，添到另一个地方：比如 8 拿走一根变 9，这根放到 5 上，5 就变成 6。加号拿走竖的那根变成减号，这根也能放到数字上。',
+                  '改完把整道算式算一遍。'],
+         'fig': '<div class="gd-figrow">'
+                + hc_changes('move', '自己挪一根能变成什么')
+                + hc_example('L3', '例子：2+7=6 不对。把 6 左下那根挪到右上，变成 9，2+7=9，对了')
+                + '</div>',
+         'stuck': '先想要变成哪个数，再找那根火柴能从哪儿来：拿走一根能变的是 ' + digits('take') + '，添一根能变的是 ' + digits('add') + '。'},
         {'tab': '挑战 · 两位数', 'value': 'L4',
-         'look': '数到了 20 以内，还是挪一根火柴。两位数有十位和个位，两个数字都可能动。',
-         'tips': ['先算一算，左边和右边差多少。十位的 1 添一根就变成 7，数一下子大很多；差得少，先看个位。',
+         'look': '数到了 20 以内，还是挪一根火柴。两位数有十位和个位，两个数字都可能动。先算一算，左边和右边差多少。',
+         'tips': ['十位的 1 添一根就变成 7，数一下子大很多；差得少，先看个位。',
                   '和「挪一挪」一样：可以在一个数字里挪，也可以从一个数字拿走、添到另一个上，加号、减号也能互相变。',
                   '改完一定把整道算式算一遍。'],
-         'stuck': '能自己变的是 0、2、3、5、6、9；能拿走一根的是 8、9、7、6；能添一根的是 0、1、3、5、6、9。把题里这些数字圈出来，一个一个试。'},
+         'fig': hc_example('L4', '例子：6−5=10 不对。6 拿走左下那根变成 5，这根竖着放到减号上，减号变加号：5+5=10，对了'),
+         'stuck': '能自己变的是 ' + digits('move') + '；能拿走一根的是 ' + digits('take') + '；能添一根的是 ' + digits('add') + '。把题里这些数字圈出来，一个一个试。'},
     ],
 }
 
 MIMA = {
     'page': 'mima.html', 'for': 'f-level', 'title': '密码推理技巧：先划掉，再定位',
-    'lead': '每一行是一次猜测，后面的点子（或一句话）告诉你猜对了几个。只用划掉、定位、数名额三招，就能推出密码，不用猜。',
+    'lead': '每一行是一次猜测，后面的点子（或一句话）告诉你猜对了几个。下面这几招，就是答案页上每一步用的招，名字也一样。只用它们就能推出密码，不用猜。',
     'levels': [
         {'tab': '入门 · 单色点', 'value': 'L1',
-         'look': '要找的是一个 3 位密码，每一位的数字都不一样。先找后面没有点、印着「—」的行：这一行的数字都不在密码里，在数字条上全部划掉。',
-         'tips': ['一个 ● 表示：这一行有一个数字猜对了，位置也对。',
-                  '一行有 1 个 ●，就是这行 3 个数字里只有 1 个对。把划掉的去掉，剩下的那个就是它，而且就站在这一位。',
-                  '每定下一位，就写进最上面的密码格，再回去看别的行。'],
+         'look': '要找的是一个 3 位密码，每一位的数字都不一样。先找后面印着「—」的行，这叫「全错」：这一行的数字都不在密码里，在数字条上全部划掉。',
+         'tips': ['名额已满：一行有几个 ●，就有几个数字猜对了，叫「名额」。这行没被划掉的数字刚好这么多个，它们就都在密码里，而且就站在原来那一位。',
+                  '剩下的数刚好够：数字条上没被划掉的数字，正好和密码一样多，那它们全都在密码里。',
+                  '只剩这一个位置：一个数字确定在密码里，别的位置都被占了，它就站剩下那一位。'],
+         'fig': mima_example('L1', '例子：照着下面一步一步推'),
          'stuck': '先只管划数字，不急着填。划掉的越多，剩下的越好找。'},
         {'tab': '简单 · 双色点', 'value': 'L2',
-         'look': '还是先找没有点的行，把这一行的数字全部划掉。',
+         'look': '还是先找没有点的行，全部划掉。再数名额：一行有几个点（● 和 ○ 都算），就有几个数字在密码里。',
          'tips': ['● 黑点：数字对，位置也对。○ 白点：数字对，但不在这一位。',
-                  '看到 ○，就在这个数字下面打个小叉，提醒自己：它在密码里，但不站这儿。',
-                  '一行有几个点，就有几个数字是对的，这叫「名额」。名额用完了，这行别的数字就全划掉。'],
+                  '位置都不对：一行只有 ○、没有 ●，这一行的每个数字都不站自己这一位。在它下面打个小叉提醒自己。',
+                  '只剩这一个位置：一个数字确定在密码里，别的位置都不行了，它就站剩下那一位。这一档最常用这一招。'],
+         'fig': mima_example('L2', '例子：照着下面一步一步推'),
          'stuck': '把确定在密码里的数字圈起来，再想它们各自能站哪一位。'},
         {'tab': '中等 · 读题破译', 'value': 'L3',
          'look': '线索变成了一句话，意思和点子一样。这一档没有数字条，先在纸边写上 0 到 9，划掉的就在这里划。',
-         'tips': ['「这些号码都不在密码里」：这一行全划掉。',
+         'tips': ['「这些号码都不在密码里」就是全错：这一行全划掉。',
                   '「只有 1 个号码正确，位置也对」就是一个 ●；「有 2 个号码正确，位置都不对」就是两个 ○。',
-                  '读得慢，就在句子旁边画上点子，再用入门、简单里的办法推。'],
+                  '推的办法和前两档一样：全错划掉、名额已满、位置都不对、只剩这一个位置。读得慢，就在句子旁边画上点子。'],
+         'fig': mima_example('L3', '例子：照着下面一步一步推'),
          'stuck': '先找「都不在密码里」的那一行，从它开始。'},
         {'tab': '挑战 · 大侦探', 'value': 'L4',
          'look': '密码变成 4 位，0 到 9 都可能用到，数字都不一样。先找全错的行，划掉。',
-         'tips': ['数名额：一行说有几个号码正确，就有几个名额。名额满了，这行别的数字全划掉。',
-                  '同一个数字出现在好几行时，把这几行放在一起比，常常能看出它站哪一位。',
+         'tips': ['「有 3 个号码正确，只有 2 个位置正确」：这一行有 3 个数字在密码里，其中 2 个站对了位置，1 个没站对。',
+                  '数名额：一行说有几个号码正确，就有几个名额。名额满了，这行别的数字全划掉。',
                   '答案页有一步一步的推理，做完可以对一对，看看自己想得一样不一样。'],
+         'fig': mima_example('L4', '例子：照着下面一步一步推'),
          'stuck': '在纸边写上 0 到 9，划掉的、确定的都标出来，一眼就知道还剩哪些。'},
     ],
 }
@@ -235,9 +349,8 @@ def block(g):
 MARK = re.compile(r'(<!-- guide -->).*?(<!-- /guide -->)', re.S)
 SCRIPT = '<script src="js/guide.js"></script>'
 
-for g in GAMES:
-    path = ROOT / g['page']
-    text = path.read_text(encoding='utf-8')
+
+def build(text, g):
     if '<!-- guide -->' not in text:
         # 第一次：放在「常见问题」前面
         anchor = '<h2>常见问题</h2>'
@@ -247,7 +360,31 @@ for g in GAMES:
     text = MARK.sub(lambda m: m.group(1) + '\n' + block(g) + '\n' + m.group(2), text)
     if 'js/guide.js' not in text:
         text = text.replace('</body>', SCRIPT + '\n</body>', 1)
-    path.write_text(text, encoding='utf-8')
+    return text
+
+
+def guide_part(text):
+    m = MARK.search(text)
+    return m.group(0) if m else ''
+
+
+verify_sudoku()
+check = '--check' in sys.argv
+stale = []
+for g in GAMES:
+    path = ROOT / g['page']
+    text = path.read_text(encoding='utf-8')
+    new = build(text, g)
+    if check:
+        if guide_part(new) != guide_part(text):
+            stale.append(g['page'])
+        continue
+    path.write_text(new, encoding='utf-8')
     print('✓', g['page'])
 
-subprocess.run(['node', str(ROOT / 'tools' / 'stamp-assets.js')], check=True)
+if check:
+    if stale:
+        raise SystemExit('玩法攻略没重新生成：%s —— 跑一遍 python3 tools/guides.py' % '、'.join(stale))
+    print('✓ 玩法攻略的例子都核过、页面是最新的')
+else:
+    subprocess.run(['node', str(ROOT / 'tools' / 'stamp-assets.js')], check=True)

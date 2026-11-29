@@ -214,6 +214,96 @@
     return g
   }
 
+  /*
+   * 给孩子讲「下一步填哪格、为什么」——屏幕上「提示」按钮用（2026-11-29 改）。
+   * 和攻略（tools/guides.py）同一套说法、同一个先后：
+   *   ① 宫排除：某个宫里还没有 v，宫里别的空格所在的行或列都已经有 v，只剩一格能放；
+   *   ② 行排除 / 列排除：一行（一列）里 v 只剩一格能放；
+   *   ③ 唯一余数法：一个空格的行、列、宫凑齐了别的数，只剩一个。
+   * 出题红线保证 ③ 每一步都有，所以永远给得出；①② 在前，是因为人眼更容易找
+   * （实测每一步都至少有一处 ①②）。
+   *
+   * grid 必须是「题面 + 填对的格」的干净盘（见 shudu-play 的 cleanGrid）：
+   * 在一致的盘上，排除法和唯一余数法推出来的都是正确答案。
+   * later(i) 可选：返回 true 的格子往后排（屏幕上用来把孩子已经填了的格子排在空格后面）。
+   * 返回 { kind:'box'|'row'|'col'|'naked', i, v, unit, row, col, box } 或 null（盘已满）。
+   */
+  function nextStep(B, grid, later) {
+    var n = B.n
+    var g = grid
+    var cand = []
+    for (var i = 0; i < g.length; i++) cand.push(g[i] ? null : candidates(B, g, i))
+    var best = null
+    function offer(step, score) {
+      if (later && later(step.i)) score += 100000
+      if (!best || score < best.score) { step.score = score; best = step }
+    }
+    /* ①② 排除法：units 依次是 n 行、n 列、n 个宫 */
+    B.units.forEach(function (U, u) {
+      var kind = u < n ? 'row' : u < 2 * n ? 'col' : 'box'
+      var rank = kind === 'box' ? 0 : 1
+      for (var v = 1; v <= n; v++) {
+        var spots = []
+        var has = false
+        for (var k = 0; k < U.length; k++) {
+          var j = U[k]
+          if (g[j] === v) { has = true; break }
+          if (!g[j] && cand[j].indexOf(v) >= 0) spots.push(j)
+        }
+        if (has || spots.length !== 1) continue
+        var empties = U.filter(function (j) { return !g[j] }).length
+        /* 空格越少越好讲；同样好讲时宫排除优先 */
+        offer({ kind: kind, i: spots[0], v: v, unit: u, empties: empties }, rank * 1000 + empties)
+      }
+    })
+    /* ③ 唯一余数法 */
+    for (var z = 0; z < g.length; z++) {
+      if (!cand[z] || cand[z].length !== 1) continue
+      offer({ kind: 'naked', i: z, v: cand[z][0] }, 2000)
+    }
+    if (!best) return null
+    var r = Math.floor(best.i / n)
+    var c = best.i % n
+    best.r = r
+    best.c = c
+    if (best.kind === 'naked') {
+      /* 按 行→列→宫 去重，同一个数只说一次 */
+      var row = {}, col = {}, box = {}
+      B.peers[best.i].forEach(function (p) {
+        var x = g[p]
+        if (!x) return
+        if (Math.floor(p / n) === r) row[x] = 1
+        else if (p % n === c) col[x] = 1
+        else box[x] = 1
+      })
+      Object.keys(row).forEach(function (d) { delete col[d]; delete box[d] })
+      Object.keys(col).forEach(function (d) { delete box[d] })
+      best.row = row
+      best.col = col
+      best.box = box
+    }
+    return best
+  }
+
+  /* nextStep 的结果说成一句话（不含「第几行第几格」的开头） */
+  function stepText(s) {
+    function list(o) {
+      return Object.keys(o).map(Number).sort(function (a, b) { return a - b }).join('、')
+    }
+    var v = s.v
+    var where = { box: '这个宫', row: '这一行', col: '这一列' }[s.kind]
+    /* 只剩一个空格：最简单的情况，攻略里叫「缺几填几」 */
+    if (where && s.empties === 1) return where + '只剩这一格空着，缺的是 ' + v + ' → 填 ' + v + '（缺几填几）'
+    if (s.kind === 'box') return '这个宫还缺 ' + v + '，别的空格所在的行或列里已有 ' + v + '，只能放这儿（宫排除）'
+    if (s.kind === 'row') return '这一行还缺 ' + v + '，别的空格所在的列或宫里已有 ' + v + '，只能放这儿（行排除）'
+    if (s.kind === 'col') return '这一列还缺 ' + v + '，别的空格所在的行或宫里已有 ' + v + '，只能放这儿（列排除）'
+    var parts = []
+    if (Object.keys(s.row).length) parts.push('这一行有 ' + list(s.row))
+    if (Object.keys(s.col).length) parts.push('这一列有 ' + list(s.col))
+    if (Object.keys(s.box).length) parts.push('这一宫有 ' + list(s.box))
+    return parts.join('，') + ' → 只能填 ' + v + '（唯一余数法）'
+  }
+
   function shuffle(arr, rnd) {
     for (var k = arr.length - 1; k > 0; k--) {
       var j = Math.floor(rnd() * (k + 1))
@@ -346,6 +436,8 @@
     board: board,
     candidates: candidates,
     logicSolve: logicSolve,
+    nextStep: nextStep,
+    stepText: stepText,
     fullGrid: fullGrid,
     digTo: digTo,
     makeOne: makeOne,

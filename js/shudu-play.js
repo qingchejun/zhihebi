@@ -499,54 +499,11 @@
     })
   }
 
+  /* 下一步怎么推：讲法在 shudu-core 的 nextStep / stepText，和攻略同一套（先排除法，后唯一余数法）。
+     孩子已经填了的格子（填错的会在干净盘上空着）排在空格后面——
+     只剩填错的格可指时，指出来正好是纠错。 */
   function findHint() {
-    var C = core()
-    var B = current.B
-    var n = current.n
-    var clean = cleanGrid()
-    var best = null
-
-    for (var i = 0; i < clean.length; i++) {
-      if (clean[i]) continue
-      var cs = C.candidates(B, clean, i)
-      if (cs.length !== 1) continue
-
-      var r = Math.floor(i / n)
-      var c = i % n
-      var row = {}
-      var col = {}
-      var box = {}
-      var ps = B.peers[i]
-      for (var k = 0; k < ps.length; k++) {
-        var p = ps[k]
-        var v = clean[p]
-        if (!v) continue
-        if (Math.floor(p / n) === r) row[v] = 1
-        else if (p % n === c) col[v] = 1
-        else box[v] = 1
-      }
-      /* 按 行→列→宫 去重：同一个数字在行和列里各出现一次，只说一次就够。
-         实测九宫格的理由从中位 51 字压到 44 字、最长 59 压到 49。 */
-      Object.keys(row).forEach(function (d) { delete col[d]; delete box[d] })
-      Object.keys(col).forEach(function (d) { delete box[d] })
-
-      var nr = Object.keys(row).length
-      var nc = Object.keys(col).length
-      var nb = Object.keys(box).length
-      /* 「好讲」的标准：用到的 unit 种类越少越好（只看一行就能定的最好讲），
-         其次要列出的数字越少越好。另外优先挑当前还空着的格子 —— 实测
-         1800 局里只有 0.2% 的情况只剩「填错的格」可指，那时指出来正好是纠错。 */
-      var empty = current.fill[i] === 0
-      var score = (empty ? 0 : 10000) + ((nr ? 1 : 0) + (nc ? 1 : 0) + (nb ? 1 : 0)) * 100 + nr + nc + nb
-      if (!best || score < best.score) {
-        best = { i: i, v: cs[0], row: row, col: col, box: box, score: score, r: r + 1, c: c + 1 }
-      }
-    }
-    return best
-  }
-
-  function listOf(o) {
-    return Object.keys(o).map(Number).sort(function (a, b) { return a - b }).join('、')
+    return core().nextStep(current.B, cleanGrid(), function (i) { return current.fill[i] !== 0 })
   }
 
   function hint() {
@@ -557,17 +514,12 @@
       return
     }
     startClock()
-    var parts = []
-    if (Object.keys(h.row).length) parts.push('这一行有 ' + listOf(h.row))
-    if (Object.keys(h.col).length) parts.push('这一列有 ' + listOf(h.col))
-    if (Object.keys(h.box).length) parts.push('这一宫有 ' + listOf(h.box))
-
     applyMoves([{ i: h.i, from: current.fill[h.i], to: h.v, fromReveal: !!current.revealed[h.i] }])
     current.sel = h.i
     current.hi = h.v
     current.hinted++
     paint()
-    tip(who() + '第 ' + h.r + ' 行第 ' + h.c + ' 格：' + parts.join('，') + ' → 只能填 ' + h.v)
+    tip(who() + '第 ' + (h.r + 1) + ' 行第 ' + (h.c + 1) + ' 格：' + core().stepText(h))
   }
 
   /* ---------- 交卷 ---------- */
