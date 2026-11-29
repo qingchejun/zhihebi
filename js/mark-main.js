@@ -170,9 +170,30 @@
   })
 
   var drawn = false
+  /* 多孩子（2026-11-29）：扫的纸是别的孩子的（电脑上给二宝打的，手机现在是大宝）→ 这一页按那个孩子记分，
+     不改手机上记着的孩子。纸号全站唯一，按纸号去每个孩子名下找 */
+  var kidShown = ''
+  function followSheetKid() {
+    if (!mainId || !S.store.findKid) return
+    var k = S.store.findKid(SC.keyOf(mainId))
+    if (k && k !== S.store.kid()) S.store.useKid(k)
+    var p = S.store.get('sumsum:profile:v1')
+    var list = p && Array.isArray(p.kids) ? p.kids : []
+    if (!k || list.length < 2) return
+    var NAMES = ['大宝', '二宝', '三宝']
+    list.forEach(function (x, i) {
+      var id = x && /^kid\d+$/.test(String(x.id || '')) ? x.id : (i === 0 ? 'kid1' : '')
+      if (id === k) kidShown = (x && x.name) || NAMES[i] || ''
+    })
+  }
   function safeRender() {
     try {
+      followSheetKid()
       render()
+      if (kidShown) {
+        var ws = doc.getElementById('work-sum')
+        if (ws && ws.textContent.indexOf(kidShown) !== 0) ws.textContent = kidShown + '的纸 · ' + ws.textContent
+      }
       drawn = true
     } catch (err) {
       note('画页面出错：' + (err && err.message))

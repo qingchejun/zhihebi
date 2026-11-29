@@ -65,6 +65,23 @@
     return null
   }
 
+  /* 多孩子（2026-11-29）：两个以上孩子时，二维码旁边印当前孩子的小名，分得清是谁的纸 */
+  function kidName() {
+    var st = root.SumSum && root.SumSum.store
+    if (!st || !st.get || !st.kid) return ''
+    var p = st.get('sumsum:profile:v1')
+    var list = p && Array.isArray(p.kids) ? p.kids : []
+    if (list.length < 2) return ''
+    var cur = st.kid()
+    var NAMES = ['大宝', '二宝', '三宝']
+    for (var i = 0; i < list.length; i++) {
+      var k = list[i] || {}
+      var kid = /^kid\d+$/.test(String(k.id || '')) ? k.id : (i === 0 ? 'kid1' : '')
+      if (kid === cur) return String(k.name || NAMES[i] || '').replace(/[<>&"]/g, '')
+    }
+    return ''
+  }
+
   function placeQr(doc, id) {
     var old = doc.querySelectorAll('.sheet-qr')
     for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i])
@@ -75,14 +92,16 @@
     var foot = sheet.querySelector('.sheet-foot')
     var head = sheet.querySelector('.sheet-head')
     var box = doc.createElement('div')
+    var who = kidName()
+    var nameTag = who ? '<b class="sheet-kid">' + who + '</b><br>' : ''
     if (foot) {
       box.className = 'sheet-qr sheet-qr-foot'
-      box.innerHTML = qrSvg(markUrl(id)) + '<small>扫码<br>打分</small>'
+      box.innerHTML = qrSvg(markUrl(id)) + '<small>' + nameTag + '扫码<br>打分</small>'
       foot.classList.add('has-qr')
       foot.insertBefore(box, foot.firstChild)
     } else if (head) {
       box.className = 'sheet-qr'
-      box.innerHTML = '<small>扫码<br>打分</small>' + qrSvg(markUrl(id))
+      box.innerHTML = '<small>' + nameTag + '扫码<br>打分</small>' + qrSvg(markUrl(id))
       head.appendChild(box)
       fitHead(head)
     }

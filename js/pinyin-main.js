@@ -32,7 +32,8 @@
   /* 语文知识点页（yuwen-zhishi.html，2026-11-28）是本页生成的，<html data-view="cards"> 固定显示闪卡 */
   const view = doc.documentElement.getAttribute('data-view') || query.get('view')
   let storage
-  try { storage = root.localStorage } catch (error) { /* Practice is still available. */ }
+  /* 多孩子：读当前孩子的记录（js/store.js asStorage），写入照旧走 S.store */
+  try { storage = S.store.asStorage() } catch (error) { /* Practice is still available. */ }
 
   // Give a signed-in browser a chance to load the original paper before generating a local one.
   let timeout
@@ -507,7 +508,7 @@
   /* 抽屉里提交了拼音的分：每题结果是抽屉写进存储的，这里重读一遍再画右栏和历史 */
   root.addEventListener('sumsum:rated', event => {
     if (event.detail?.module !== 'pinyin') return
-    const fresh = DB.read(storage)
+    const fresh = DB.read(S.store.asStorage())
     for (const k of Object.keys(data.marks)) delete data.marks[k]
     Object.assign(data.marks, fresh.marks)
     if (sheet) render()

@@ -564,13 +564,20 @@ async function pushMark(repo, userId, now) {
    同步不传播删除，所以服务器拉取时删一次、本机同步前删一次（js/sync.js），
    两头规则一致：这里看行的 updated_at（最后一次打印 / 打分推上来的时间） */
 const SHEET_PREFIX = 'sumsum:sheet:v1:'
+const KID_SHEET_PREFIX = 'sumsum:kid%:sheet:v1:' /* 二宝、三宝的纸（多孩子，js/store.js）；LIKE 里 % 匹配孩子编号 */
 const SHEET_KEEP_MS = 60 * 86400 * 1000
 const SHEET_KEEP_RATED_MS = 400 * 86400 * 1000
 
 export async function dataPull(repo, userId, now) {
   now = now || Date.now()
-  if (repo.dataDeleteSheetsBefore) await repo.dataDeleteSheetsBefore(userId, SHEET_PREFIX, now - SHEET_KEEP_MS, now - SHEET_KEEP_RATED_MS)
-  else if (repo.dataDeletePrefixBefore) await repo.dataDeletePrefixBefore(userId, SHEET_PREFIX, now - SHEET_KEEP_RATED_MS)
+  if (repo.dataDeleteSheetsBefore) {
+    await repo.dataDeleteSheetsBefore(userId, SHEET_PREFIX, now - SHEET_KEEP_MS, now - SHEET_KEEP_RATED_MS)
+    await repo.dataDeleteSheetsBefore(userId, KID_SHEET_PREFIX, now - SHEET_KEEP_MS, now - SHEET_KEEP_RATED_MS)
+  }
+  else if (repo.dataDeletePrefixBefore) {
+    await repo.dataDeletePrefixBefore(userId, SHEET_PREFIX, now - SHEET_KEEP_RATED_MS)
+    await repo.dataDeletePrefixBefore(userId, KID_SHEET_PREFIX, now - SHEET_KEEP_RATED_MS)
+  }
   const items = await repo.dataRows(userId)
   return { status: 200, body: { ok: true, items: items } }
 }

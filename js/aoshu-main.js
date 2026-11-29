@@ -77,7 +77,7 @@
 
   function loadLearned() {
     try {
-      var arr = JSON.parse(root.localStorage.getItem(LEARNED_KEY))
+      var arr = JSON.parse(root.SumSum.store.getString(LEARNED_KEY))
       return new Set(Array.isArray(arr) ? arr : [])
     } catch (e) {
       return new Set()
@@ -102,7 +102,7 @@
   function hasSavedScope() {
     try {
       if (new URLSearchParams(root.location.search).has('reviewTopics')) return true
-      var stored = JSON.parse(root.localStorage.getItem('sumsum:aoshu:v1'))
+      var stored = JSON.parse(root.SumSum.store.getString('sumsum:aoshu:v1'))
       return !!stored && Object.prototype.hasOwnProperty.call(stored, 'reviewTopics')
     } catch (e) {
       return false

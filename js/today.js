@@ -16,7 +16,8 @@
 
   function storage() {
     try {
-      return root.localStorage
+      /* 多孩子：读当前孩子的记录（js/store.js），不能直接给 localStorage（那是大宝的键名） */
+      return S.store && S.store.asStorage ? S.store.asStorage() : root.localStorage
     } catch (e) {
       return { getItem: function () { return null } }
     }
@@ -249,6 +250,22 @@
       shelf('游戏', [shuduCard(data.shudu)].concat(data.games.map(gameCard)))
 
   /* 打分带来的提醒：各板块没打分的纸、口算升档、奥数再练 / 复习卷 */
+  /* 多孩子（2026-11-29）：两个以上孩子时顶上一排页签，点一下就看那个孩子今天的纸（会员才能切） */
+  var kidsBox = doc.getElementById('today-kids')
+  if (kidsBox && S.profile && S.profile.kids && S.store) {
+    var kl = S.profile.kids(S.store)
+    if (kl.length > 1 && root.__SUMSUM_PLAN === 'full') {
+      kidsBox.innerHTML = kl.map(function (k) {
+        return '<button type="button" class="' + (k.cur ? 'on' : '') + '" data-kid="' + esc(k.id) + '"' + (k.cur ? ' aria-current="true"' : '') + '>' +
+          '<b>' + esc(k.name) + '</b><small>' + esc(k.summary) + '</small></button>'
+      }).join('')
+      kidsBox.hidden = false
+      kidsBox.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-kid]')
+        if (b && !b.classList.contains('on')) S.profile.switchTo(b.getAttribute('data-kid'))
+      })
+    }
+  }
   var marksBox = doc.getElementById('today-marks')
   /* 7 天体验的提醒：中间层写进网页的登录信息，account.js 还没把它清掉（本脚本在 account.js 前面） */
   var trial = S.today.trialNote ? S.today.trialNote(root.__SUMSUM_ME, Date.now()) : null

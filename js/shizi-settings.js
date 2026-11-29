@@ -201,7 +201,7 @@
     }
     var base = {}
     try {
-      base = JSON.parse(root.localStorage.getItem(KEY)) || {}
+      base = JSON.parse(root.SumSum.store.getString(KEY)) || {}
     } catch (e) {
       base = {} // 隐私模式或数据损坏时回退默认值
     }

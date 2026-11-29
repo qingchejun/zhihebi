@@ -157,6 +157,54 @@ export function buildReport(rows, range) {
   }
 }
 
+/*
+ * 多孩子（2026-11-29）：rows 里二宝三宝的键带 kid 编号（sumsum:kid2:sheet:v1:…，见 js/store.js），按孩子分开各算一份。
+ * 只有一个孩子打过分：和原来一样（有两个以上孩子时标题、正文写上小名）；几个孩子都打过分：一封信里按孩子分段。
+ */
+const KID_RE = /^sumsum:(kid\d+):/
+const KID_NAMES = ['大宝', '二宝', '三宝']
+export function buildFamilyReport(rows, range) {
+  const groups = {}
+  let profile = null
+  rows.forEach(row => {
+    if (row.key === 'sumsum:profile:v1') {
+      try { profile = JSON.parse(row.value) } catch (e) { profile = null }
+      return
+    }
+    const m = KID_RE.exec(row.key)
+    const kid = m ? m[1] : 'kid1'
+    const key = m ? 'sumsum:' + row.key.slice(m[0].length) : row.key
+    ;(groups[kid] = groups[kid] || []).push({ key: key, value: row.value })
+  })
+  const list = profile && Array.isArray(profile.kids) ? profile.kids : []
+  const ids = list.map((k, i) => (k && /^kid\d+$/.test(String(k.id || '')) ? k.id : (i === 0 ? 'kid1' : '')))
+  const order = ids.filter(Boolean)
+  if (!order.length) order.push('kid1')
+  const names = {}
+  list.forEach((k, i) => { if (ids[i]) names[ids[i]] = String((k && k.name) || KID_NAMES[i] || '孩子' + (i + 1)).replace(/[\r\n<>]/g, '').slice(0, 8) })
+  /* 档案里删掉的孩子不写（他的记录已清成 null） */
+  const reps = order.map(id => ({ id: id, name: names[id] || '', rep: groups[id] ? buildReport(groups[id], range) : null })).filter(x => x.rep)
+  if (!reps.length) return null
+  const many = order.length > 1
+  if (reps.length === 1) {
+    const r = reps[0]
+    if (!many) return r.rep
+    return {
+      subject: r.rep.subject.replace(/^孩子/, r.name),
+      text: '【' + r.name + '】\n\n' + r.rep.text,
+      stats: r.rep.stats
+    }
+  }
+  const sheets = reps.reduce((n, r) => n + r.rep.stats.sheets, 0)
+  const tail = '\n\n看错题本：' + SITE + '/cuoti'
+  return {
+    subject: reps.map(r => r.name).join('、') + '上周一共练了 ' + sheets + ' 张纸 · 纸和笔周报（' + range.label + '）',
+    text: reps.map(r => '【' + r.name + '】\n\n' + r.rep.text.replace(tail, '')).join('\n\n') + tail +
+      '\n错题本按孩子分开记，在「今天」页顶上切换孩子。',
+    stats: { sheets: sheets, kids: reps.map(r => Object.assign({ kid: r.id }, r.rep.stats)) }
+  }
+}
+
 /* ---------- 退订链接：用另一把派生密钥签，和登录 cookie 互不通用 ---------- */
 
 function unsubSecret(env) { return (env.SESSION_SECRET || '') + ':weekly-mail' }
@@ -187,7 +235,7 @@ export async function runWeekly(repo, env, send, now, opts) {
   const out = { week: range.label, processed: 0, sent: 0, skipped: 0, remaining: Math.max(0, users.length - batch.length), previews: opts.dry ? [] : undefined }
   for (const u of batch) {
     const rows = await repo.weeklyRows(u.id)
-    const rep = buildReport(rows, range)
+    const rep = buildFamilyReport(rows, range)
     out.processed++
     if (opts.dry) {
       out.previews.push({ email: u.email, report: rep })

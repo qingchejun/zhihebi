@@ -13,8 +13,9 @@
   var DEBOUNCE = 2000 /* 测试里可用 opts.debounce 调短 */
   var RELOAD_KEY = 'sumsum:sync:reloaded'
 
+  /* 同步按真实键名、所有孩子一起（多孩子见 js/store.js） */
   function S() {
-    return root.SumSum.store
+    return root.SumSum.store.raw || root.SumSum.store
   }
   function core() {
     return root.SumSum.syncCore
@@ -133,10 +134,22 @@
   function pruneSheets(store, now) {
     var SC = root.SumSum.sheetsCore
     if (!SC) return
-    var entries = store.keys().filter(SC.isSheetKey).map(function (k) {
+    /* 每个孩子的纸分开算（二宝的纸键是 sumsum:kid2:sheet:v1:…）；staleKeys 只认原来的键名 */
+    var split = root.SumSum.store.split || function (k) { return { kid: 'kid1', key: k } }
+    var entries = store.keys().filter(function (k) { return SC.isSheetKey(split(k).key) }).map(function (k) {
       return { key: k, value: store.getString(k) }
     })
-    var stale = SC.staleKeys(entries, now)
+    var groups = {}
+    entries.forEach(function (e) {
+      var p = split(e.key)
+      ;(groups[p.kid] = groups[p.kid] || []).push({ key: p.key, value: e.value, raw: e.key })
+    })
+    var stale = []
+    Object.keys(groups).forEach(function (id) {
+      var byKey = {}
+      groups[id].forEach(function (e) { byKey[e.key] = e.raw })
+      SC.staleKeys(groups[id], now).forEach(function (k) { stale.push(byKey[k]) })
+    })
     stale.forEach(function (k) { store.remove(k) })
     if (!SC.slim) return
     /* 瘦身只为省本机空间：沿用原来的同步时间写回（applyRemote），不推上云、也不会盖掉别的设备更新的版本
@@ -236,8 +249,10 @@
     outboxFns.forEach(function (fn) { try { fn(info) } catch (e) { /* 监听出错不影响推送 */ } })
   }
 
+  /* keys 是页面上的键名（不带孩子编号），换成当前孩子的真实键名 */
   function pushNow(keys) {
-    ;(keys || []).forEach(function (k) { outbox[k] = true })
+    var sc = root.SumSum.store.scoped || function (k) { return k }
+    ;(keys || []).forEach(function (k) { outbox[sc(k)] = true })
     outboxTries = 0
     if (outboxTimer) { clearTimeout(outboxTimer); outboxTimer = null }
     return drainOutbox()
@@ -311,11 +326,13 @@
     var store = S()
     var meta = store.meta()
     var n = 0
+    /* filter、applied 用去掉孩子编号的键名：扫码打分时纸可能是别的孩子的，照样补下来（js/mark-main.js 再按纸找孩子） */
+    var split = root.SumSum.store.split || function (k) { return { kid: 'kid1', key: k } }
     r.body.items.forEach(function (it) {
-      if (filter && !filter(it.key)) return
+      if (filter && !filter(split(it.key).key)) return
       if (store.getString(it.key) !== null && (meta[it.key] || 0) >= it.updated_at) return
       store.applyRemote(it.key, it.value, it.updated_at)
-      if (applied) applied.push(it.key)
+      if (applied) applied.push(split(it.key).key)
       n++
     })
     return n

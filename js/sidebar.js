@@ -75,7 +75,28 @@
     openMenu(false)
     if (item.hasAttribute('data-logout')) logout()
     if (item.hasAttribute('data-profile')) openProfile()
+    if (item.hasAttribute('data-kid-switch')) {
+      var st0 = root.SumSum && root.SumSum.store
+      if (st0 && st0.setKid) {
+        st0.setKid(item.getAttribute('data-kid-switch'))
+        root.location.href = root.location.pathname /* 去掉网址参数：口算、识字会把设置抄进网址 */
+      }
+    }
   })
+
+  /* 档案里的孩子名单（js/profile.js 不一定加载了，这里直接读档案）：[{ id, name, cur }] */
+  function kidsForMenu() {
+    var st = root.SumSum && root.SumSum.store
+    if (!st || !st.get) return []
+    var p = st.get('sumsum:profile:v1')
+    var list = p && Array.isArray(p.kids) ? p.kids : []
+    var NAMES = ['大宝', '二宝', '三宝']
+    var cur = st.kid ? st.kid() : 'kid1'
+    return list.map(function (k, i) {
+      var id = k && /^kid\d+$/.test(String(k.id || '')) ? k.id : (i === 0 ? 'kid1' : '')
+      return { id: id, name: (k && k.name) || NAMES[i] || '孩子' + (i + 1), cur: id === cur }
+    }).filter(function (k) { return k.id })
+  }
 
   /* 孩子档案（2026-11-28）：js/profile.js 只在跟课本走的页面上加载，别的页面点到时现取 */
   function openProfile() {
@@ -182,6 +203,24 @@
     }
     /* 纸上方「不用登录就能出题、打印」的提示条：只给没登录的人看 */
     Array.prototype.forEach.call(doc.querySelectorAll('[data-guest-note]'), function (n) { n.hidden = !out })
+    /* 多孩子（2026-11-29）：两个以上孩子时，账号下面写现在是谁，菜单最上面列「切换到 二宝」 */
+    var kidList = kidsForMenu()
+    Array.prototype.forEach.call(menu.querySelectorAll('[data-kid-switch]'), function (b) { b.remove() })
+    if (kidList.length > 1) {
+      var curKid = kidList.filter(function (k) { return k.cur })[0]
+      if (sub && curKid) sub.textContent = '现在是：' + curKid.name
+      if (!free && !out) {
+        kidList.filter(function (k) { return !k.cur }).reverse().forEach(function (k) {
+          var b = doc.createElement('button')
+          b.type = 'button'
+          b.setAttribute('role', 'menuitem')
+          b.setAttribute('data-kid-switch', k.id)
+          b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg><span></span>'
+          b.querySelector('span').textContent = '切换到 ' + k.name
+          menu.insertBefore(b, menu.firstChild)
+        })
+      }
+    }
     /* 管理员多一项：邀请码管理 */
     var adminItem = menu.querySelector('[data-admin-link]')
     if (state && state.admin && !adminItem) {

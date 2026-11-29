@@ -109,7 +109,7 @@
     var PS = S.pinyinStorage
     var D = S.pinyinData
     if (!P || !PS || !D) return { book: [] }
-    var data = PS.read(root.localStorage)
+    var data = PS.read(S.store.asStorage())
     var state = P.derive(data.sheets, data.marks, today)
     var dirs = {}
     data.sheets.forEach(function (sheet) {

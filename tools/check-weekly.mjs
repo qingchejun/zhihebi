@@ -1,5 +1,5 @@
 /* 每周报告（server/weekly.js）：周的范围、报告内容、谁收、退订签名、一周只发一次。node 直跑：node tools/check-weekly.mjs */
-import { weekRange, buildReport, runWeekly, unsubToken, readUnsubToken } from '../server/weekly.js'
+import { weekRange, buildReport, buildFamilyReport, runWeekly, unsubToken, readUnsubToken } from '../server/weekly.js'
 let ok = 0, bad = 0
 function check(name, cond, extra) {
   if (cond) { ok++; console.log('✓', name) } else { bad++; console.log('✗', name, extra === undefined ? '' : JSON.stringify(extra)) }
@@ -96,6 +96,25 @@ const later = { SESSION_SECRET: 'x', WEEKLY_PREVIEW_TO: 'owner@x.test', WEEKLY_P
 const pm2 = []
 await runWeekly(repo, later, async (e, m) => { pm2.push(m); return true }, now, {})
 check('过了预览期：照常寄给本人', pm2.length === 1 && pm2[0].to === 'c@x.test', pm2[0] && pm2[0].to)
+
+/* --- 多孩子（2026-11-29）：二宝的键带 kid2 前缀，一封信按孩子分段 --- */
+{
+  const kid2 = (row) => ({ key: row.key.replace(/^sumsum:/, 'sumsum:kid2:'), value: row.value })
+  const prof = (kids) => ({ key: 'sumsum:profile:v1', value: JSON.stringify({ v: 1, cur: 0, kids }) })
+  const one = buildFamilyReport(rows, r)
+  check('只有一个孩子、没档案：和原来一模一样', one.subject === rep.subject && one.text === rep.text)
+  const twoKidsOneRated = buildFamilyReport(rows.concat([prof([{ id: 'kid1', name: '小米' }, { id: 'kid2' }])]), r)
+  check('两个孩子只有大宝打过分：标题写小名、正文加【小米】', twoKidsOneRated.subject.startsWith('小米上周练了 5 张纸') && twoKidsOneRated.text.startsWith('【小米】'), twoKidsOneRated.subject)
+  const b = [sheet('kousuan', '2026-12-02', it(['2 + 3', '4 + 4']), ['4 + 4'])].map(kid2)
+  const fam = buildFamilyReport(rows.concat(b, [prof([{ id: 'kid1', name: '小米' }, { id: 'kid2' }])]), r)
+  console.log('----\n' + fam.subject + '\n\n' + fam.text + '\n----')
+  check('两个都打过分：标题写两个人、合计张数', fam.subject === '小米、二宝上周一共练了 6 张纸 · 纸和笔周报（11/30–12/6）', fam.subject)
+  check('正文按孩子分段、二宝没小名用二宝', fam.text.indexOf('【小米】') === 0 && fam.text.includes('【二宝】\n\n上周（11/30–12/6）孩子练了 1 张纸'), fam.text)
+  check('错题本链接只在最后一次', fam.text.split('看错题本').length === 2)
+  check('二宝的错不算到大宝头上', fam.stats.kids[0].kousuan.done === 24 && fam.stats.kids[1].kousuan.done === 2, fam.stats)
+  const removed = buildFamilyReport(rows.concat(b, [prof([{ id: 'kid1' }])]), r)
+  check('档案里删掉的孩子不写', removed.text === rep.text)
+}
 
 console.log(bad ? '✗ ' + bad + ' 条没过' : '✓ 每周报告全部通过（' + ok + ' 条）')
 process.exit(bad ? 1 : 0)

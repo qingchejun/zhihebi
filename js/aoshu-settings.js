@@ -9,7 +9,7 @@
   /* 单课内页（如 /kousuan/coushifa，html 上 data-aoshu-fixed）用自己的存储，不改动奥数页记着的那一课和设置 */
   function useKey(k) { KEY = k }
   function hasStored() {
-    try { return !!root.localStorage.getItem(KEY) } catch (e) { return false }
+    try { return !!root.SumSum.store.getString(KEY) } catch (e) { return false }
   }
 
   /* 基础字段；各知识点的变式勾选项（v.setting）由注册表动态并入 */
@@ -105,7 +105,7 @@
   function load() {
     var stored = {}
     try {
-      stored = JSON.parse(root.localStorage.getItem(KEY)) || {}
+      stored = JSON.parse(root.SumSum.store.getString(KEY)) || {}
     } catch (e) {
       stored = {} // 隐私模式或数据损坏时回退默认值
     }

@@ -48,7 +48,7 @@
 
   function load() {
     try {
-      var o = JSON.parse(root.localStorage.getItem(KEY))
+      var o = JSON.parse(root.SumSum.store.getString(KEY))
       return o && typeof o === 'object' ? o : {}
     } catch (e) {
       return {} /* 账本损坏就当没有，重新滚种子 */

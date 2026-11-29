@@ -275,7 +275,8 @@ export function repo(db) {
     },
     async weeklyRows(uid) {
       const r = await db.prepare(
-        "SELECT key, value FROM data WHERE user_id=? AND (key LIKE 'sumsum:sheet:v1:%' OR key='sumsum:shizi:wrong:v3')"
+        "SELECT key, value FROM data WHERE user_id=? AND (key LIKE 'sumsum:sheet:v1:%' OR key='sumsum:shizi:wrong:v3' " +
+        "OR key LIKE 'sumsum:kid%:sheet:v1:%' OR key LIKE 'sumsum:kid%:shizi:wrong:v3' OR key='sumsum:profile:v1')"
       ).bind(uid).all()
       return r.results || []
     },

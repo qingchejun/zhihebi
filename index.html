@@ -15,8 +15,8 @@
        例外：?reset= 是密码重设邮件的落地链接（js/account-ui.js 接管）、?paid= 是付款后回来确认到账（js/pay.js），必须留在首页。 */
     if (location.search && !/[?&](reset|paid)=/.test(location.search)) location.replace('kousuan.html' + location.search)
   </script>
-  <link rel="stylesheet" href="css/app.css?v=d43802192c" />
-  <link rel="stylesheet" href="css/today.css?v=84f090784a" />
+  <link rel="stylesheet" href="css/app.css?v=d96e909c7e" />
+  <link rel="stylesheet" href="css/today.css?v=967d3bf232" />
 </head>
 <body data-help-manual>
 
@@ -55,7 +55,7 @@
     </div>
   </div>
 </nav>
-<script src="js/sidebar.js?v=53f4b88141" defer></script>
+<script src="js/sidebar.js?v=b5eda3d60d" defer></script>
 <!-- /rail -->
 
 <div class="work">
@@ -81,6 +81,7 @@
         <button type="button" class="link-btn" data-intro-help>看完整说明</button>
       </div>
     </section>
+    <nav class="today-kids" id="today-kids" aria-label="切换孩子" hidden></nav>
     <section class="today-marks" id="today-marks" aria-label="打分提醒" hidden></section>
     <div class="desk" id="today-cards"></div>
     <section class="dk-shelf today-news" id="today-news" aria-labelledby="tn-title" hidden></section>
@@ -106,37 +107,37 @@
 </div>
 </div>
 
-<script src="js/store.js?v=c6aac93871"></script>
+<script src="js/store.js?v=5bfefee146"></script>
 <script src="js/sheets-core.js?v=1a5bb959ba"></script>
 <script src="js/kousuan-tags.js?v=194c537034"></script>
 <script src="js/kousuan-mode.js?v=3cca1fb807"></script>
-<script src="js/settings.js?v=cd7373d7c9"></script>
+<script src="js/settings.js?v=10acd00a63"></script>
 <script src="js/aoshu-topics.js?v=0fa370e460"></script>
 <script src="js/aoshu-videos.js?v=d21896826a"></script>
 <script src="js/shudu-core.js?v=e3e10f6e2c"></script>
-<script src="js/shudu-settings.js?v=8077fece13"></script>
+<script src="js/shudu-settings.js?v=831dc0af9d"></script>
 <script src="js/shizi-data.js?v=c3c3176849"></script>
 <script src="js/shizi-rj-data.js?v=ad8f51d677"></script>
 <script src="js/shizi-core.js?v=c1cb54e5fc"></script>
 <script src="js/shizi-xie.js?v=e64b2995d7"></script>
-<script src="js/shizi-settings.js?v=769f1fd83c"></script>
+<script src="js/shizi-settings.js?v=eeb0e133ca"></script>
 <script src="js/pinyin-syllables.js?v=8e2831c43b"></script>
 <script src="js/pinyin-words.js?v=8f06b0a956"></script>
 <script src="js/pinyin-data.js?v=18afc20022"></script>
 <script src="js/pinyin-core.js?v=fa75ff3945"></script>
 <script src="js/pinyin-storage.js?v=afad2de8ba"></script>
-<script src="js/profile.js?v=45054e6937"></script>
+<script src="js/profile.js?v=6909c08608"></script>
 <script src="js/fuxi-core.js?v=f7dedb9354"></script>
 <script src="js/today-core.js?v=fe932293bd"></script>
-<script src="js/changelog.js?v=92c67b3d4e"></script>
-<script src="js/today.js?v=4c64e2bf29"></script>
+<script src="js/changelog.js?v=295ba78fcf"></script>
+<script src="js/today.js?v=5016c867d5"></script>
 <script src="js/backup.js?v=5af8e1e7ac"></script>
-<script src="js/help.js?v=ed10ddbf80"></script>
+<script src="js/help.js?v=44b4f2f66e"></script>
 <script src="js/account.js?v=077975201d"></script>
 <script src="js/pay.js?v=e58de24667"></script>
 <script src="js/account-ui.js?v=0f65cc933d"></script>
 <script src="js/sync-core.js?v=5f4122b899"></script>
-<script src="js/sync.js?v=84553532ab"></script>
+<script src="js/sync.js?v=15d09e8698"></script>
 <script>
 /* 防护：主脚本没跑完（加载失败或新旧文件混跑）时自动刷新一次，仍不行就在顶部提示，避免页面静默空白 */
 (function () {

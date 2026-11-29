@@ -309,6 +309,12 @@ body.landscape .sheet {
   text-align: left;
 }
 
+/* 多孩子：二维码旁的小名（js/sheets.js kidName） */
+.sheet-qr .sheet-kid {
+  font-size: 10px;
+  font-weight: 600;
+}
+
 /* 有二维码的页眉省一点横向空间，长标题（如「火柴棒算式 · 第 1 关 拿走一根」）不至于折行 */
 .sheet-head:has(.sheet-qr) {
   gap: 5mm;

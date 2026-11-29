@@ -115,6 +115,9 @@
     if (/^\d[ab]$/.test(String(k.at || ''))) out.at = k.at
     var nt = k.notice
     if (isObj(nt) && /^\d[ab]$/.test(String(nt.to)) && /^\d{4}-\d{2}-\d{2}$/.test(String(nt.on))) out.notice = { to: nt.to, on: nt.on }
+    if (/^kid\d+$/.test(String(k.id || ''))) out.id = k.id
+    var nm = String(k.name || '').replace(/[<>&"]/g, '').trim().slice(0, NAME_MAX)
+    if (nm) out.name = nm
     return out
   }
 
@@ -122,11 +125,117 @@
     var raw = store && store.get(KEY)
     return isObj(raw) && Array.isArray(raw.kids) ? raw : null
   }
+
+  /* ---------------- 多孩子（2026-11-29 会员第 6 期） ----------------
+   * kids 里每个孩子一个编号 id：大宝 kid1（老档案没有 id，排第一个的就是大宝），二宝三宝 kid2、kid3……
+   * 编号不重复用（seq 记发到第几号）：删了二宝再加一个是 kid4，免得别的设备上二宝的旧记录对上新孩子。
+   * 这台设备现在是哪个孩子由 js/store.js 管（store.kid()），档案里的 cur 不再用。
+   */
+  var MAX_KIDS = 3
+  var NAME_MAX = 8
+  var DEFAULT_NAMES = ['大宝', '二宝', '三宝']
+  function curId(store) { return store && store.kid ? store.kid() : 'kid1' }
+  function idOf(k, i) { return isObj(k) && /^kid\d+$/.test(String(k.id || '')) ? k.id : (i === 0 ? 'kid1' : '') }
+  function indexOf(raw, id) {
+    for (var i = 0; i < raw.kids.length; i++) if (idOf(raw.kids[i], i) === id) return i
+    return -1
+  }
   function writeKid(store, k) {
     var raw = readRaw(store)
-    var out = raw ? { v: 1, cur: Number(raw.cur) || 0, kids: raw.kids.slice() } : { v: 1, cur: 0, kids: [] }
-    out.kids[out.cur] = k
+    var out = raw ? { v: 1, cur: 0, seq: Number(raw.seq) || 1, kids: raw.kids.slice() } : { v: 1, cur: 0, seq: 1, kids: [] }
+    if (raw && Array.isArray(raw.gone) && raw.gone.length) out.gone = raw.gone.slice()
+    var id = curId(store)
+    var i = indexOf(out, id)
+    if (i < 0) i = id === 'kid1' ? 0 : out.kids.length
+    k.id = id
+    out.kids[i] = k
     store.set(KEY, out)
+  }
+  function nameOf(k, i) { return (k && k.name) || DEFAULT_NAMES[i] || ('孩子' + (i + 1)) }
+
+  /* 孩子名单（切换用）：{ id, name, grade, term, summary, cur }。别的孩子只算年级学期给人看，不翻页、不写存储 */
+  function kids(store, now) {
+    var raw = readRaw(store)
+    if (!raw) return []
+    now = now == null ? Date.now() : now
+    var cur = curId(store)
+    var out = []
+    raw.kids.forEach(function (x, i) {
+      var k = clean(x)
+      var id = idOf(x, i)
+      if (!k || !id) return
+      if (k.enroll) {
+        var e = effective(k, now)
+        k.grade = e.grade
+        k.term = e.term
+      }
+      out.push({ id: id, name: nameOf(k, i), grade: k.grade, term: k.term, summary: gradeName(k.grade) + termName(k.term), cur: id === cur })
+    })
+    return out
+  }
+
+  /* 加一个孩子（会员才调）：返回新编号；满 3 个或资料不全返回 '' */
+  function addKid(store, kid, now) {
+    var raw = readRaw(store) || { v: 1, cur: 0, seq: 1, kids: [] }
+    if (raw.kids.length >= MAX_KIDS) return ''
+    var k = clean(kid)
+    if (!k) return ''
+    now = now == null ? Date.now() : now
+    if (!k.enroll) {
+      var r = pick(k.grade, k.term, now)
+      k.enroll = r.enroll
+      if (r.manual) k.manual = r.manual
+    }
+    var eff = effective(k, now)
+    k.grade = eff.grade
+    k.term = eff.term
+    k.at = eff.grade + eff.term
+    delete k.notice
+    var seq = Number(raw.seq) || 1
+    raw.kids.forEach(function (x, i) {
+      var m = /^kid(\d+)$/.exec(idOf(x, i))
+      if (m) seq = Math.max(seq, Number(m[1]))
+    })
+    k.id = 'kid' + (seq + 1)
+    var kidsOut = raw.kids.slice()
+    if (kidsOut.length && !idOf(kidsOut[0], 1)) kidsOut[0] = Object.assign({}, kidsOut[0], { id: 'kid1' })
+    kidsOut.push(k)
+    var outA = { v: 1, cur: 0, seq: seq + 1, kids: kidsOut }
+    if (Array.isArray(raw.gone) && raw.gone.length) outA.gone = raw.gone.slice()
+    store.set(KEY, outA)
+    return k.id
+  }
+
+  /* 删一个孩子（大宝删不了）：从名单里拿掉，他的记录全部清空；正在用的就是他 → 回到大宝 */
+  function removeKid(store, id) {
+    var raw = readRaw(store)
+    if (!raw || id === 'kid1') return false
+    var i = indexOf(raw, id)
+    if (i < 0) return false
+    var kidsOut = raw.kids.slice()
+    kidsOut.splice(i, 1)
+    /* gone：删掉的孩子编号，同步合并档案时别的设备不会把他加回来（js/store.js mergeProfile） */
+    var gone = (Array.isArray(raw.gone) ? raw.gone : []).concat([id]).filter(function (x, j, arr) { return arr.indexOf(x) === j })
+    store.set(KEY, { v: 1, cur: 0, seq: Math.max(Number(raw.seq) || 1, Number(id.slice(3)) || 1), kids: kidsOut, gone: gone })
+    if (store.clearKid) store.clearKid(id)
+    if (curId(store) === id && store.setKid) store.setKid('kid1')
+    return true
+  }
+
+  /* 切到另一个孩子：记在本机，重新打开这一页 */
+  function switchTo(id) {
+    var S = root.SumSum
+    if (!S || !S.store || !S.store.setKid) return
+    S.store.setKid(id)
+    reload()
+  }
+
+  /* 当前孩子的小名（两个以上孩子时纸角印，js/sheets.js） */
+  function curName(store) {
+    var list = kids(store)
+    if (list.length < 2) return ''
+    for (var i = 0; i < list.length; i++) if (list[i].cur) return list[i].name
+    return ''
   }
 
   /*
@@ -137,7 +246,8 @@
   function get(store, now) {
     var raw = readRaw(store)
     if (!raw) return null
-    var k = clean(raw.kids[Number(raw.cur) || 0] || raw.kids[0])
+    var idx = indexOf(raw, curId(store))
+    var k = idx < 0 ? null : clean(raw.kids[idx])
     if (!k) return null
     now = now == null ? Date.now() : now
     var before = JSON.stringify(k)
@@ -200,7 +310,8 @@
   }
   function dismiss(store) {
     var raw = readRaw(store)
-    var k = raw && clean(raw.kids[Number(raw.cur) || 0])
+    var idx = raw ? indexOf(raw, curId(store)) : -1
+    var k = idx < 0 ? null : clean(raw.kids[idx])
     if (!k || !k.notice) return
     delete k.notice
     writeKid(store, k)
@@ -378,19 +489,40 @@
     if (openDlg) openDlg.close()
     var now = Date.now()
     var nowP = period(now)
-    var cur = get(store, now)
+    var adding = !!opts.add /* 加一个孩子（多孩子，会员） */
+    var plan = root.__SUMSUM_PLAN || ''
+    var full = plan === 'full'
+    var list = kids(store, now)
+    var cur = adding ? null : get(store, now)
+    var myId = curId(store)
     var state
-    if (cur) state = { grade: cur.grade, term: cur.term, math: cur.math, enroll: cur.enroll, manual: cur.manual || null }
+    if (cur) state = { grade: cur.grade, term: cur.term, math: cur.math, enroll: cur.enroll, manual: cur.manual || null, name: cur.name || '' }
     else {
       /* 第一次填：年级默认一年级、学期按今天的日期，家长只用选数学课本（老设置推出来的半截优先） */
       var hint = opts.hint || {}
-      state = { grade: hint.grade || 1, term: hint.term || nowP.term, math: hint.math || null }
+      state = { grade: hint.grade || 1, term: hint.term || nowP.term, math: hint.math || null, name: '' }
       var r0 = pick(state.grade, state.term, now)
       state.enroll = r0.enroll
       state.manual = r0.manual
     }
-    var mode = store.get(MODE_KEY)
-    var sz = store.get(SHIZI_KEY)
+    var mode = adding ? null : store.get(MODE_KEY)
+    var sz = adding ? null : store.get(SHIZI_KEY)
+    /* 孩子页签：登录了、已经有档案才显示（第一次填不显示）；会员能加到 3 个 */
+    var showKids = !opts.first && !!plan && list.length > 0
+    var myIndex = 0
+    list.forEach(function (k, i) { if (k.id === myId) myIndex = i })
+    function kidTabs() {
+      if (!showKids) return ''
+      return '<div class="pf-kids" role="group" aria-label="切换孩子">' + list.map(function (k) {
+        var on = !adding && k.id === myId
+        var locked = !full && k.id !== 'kid1'
+        return '<button type="button" class="pf-kid' + (on ? ' on' : '') + '" data-pf-kid="' + k.id + '"' + (on ? ' aria-current="true"' : '') + '>' +
+          '<b>' + esc(k.name) + '</b><small>' + (locked ? '会员到期，记录留着' : esc(k.summary)) + '</small></button>'
+      }).join('') +
+        (adding ? '<button type="button" class="pf-kid on" aria-current="true"><b>新孩子</b><small>填好点保存</small></button>' : '') +
+        (!adding && list.length < MAX_KIDS ? '<button type="button" class="pf-kid pf-add" data-pf-add><b>+ 加孩子</b><small>' + (full ? '最多 3 个' : '会员功能') + '</small></button>' : '') +
+        '</div><p class="pf-kids-note" data-pf-kidnote hidden></p>'
+    }
 
     function fmtDay(str) {
       var p = String(str).split('-')
@@ -460,13 +592,22 @@
         }
         var tip = ready ? '' : '<p class="pf-sec-hint">先选好数学课本，下面才能选学到哪。</p>'
         var wait = notReadyNote(state)
-        return '<div class="help-head"><h2 id="profile-title">' + (opts.first ? '先说说孩子用的课本' : '孩子档案') + '</h2>' +
+        var nameRow = showKids || adding
+          ? row('小名', '<input class="input pf-name" data-pf-name maxlength="' + NAME_MAX + '" value="' + esc(state.name || '') +
+              '" placeholder="' + (adding ? DEFAULT_NAMES[list.length] || '' : DEFAULT_NAMES[myIndex] || '') + '">', '有两个以上孩子时，印在纸角上，分得清是谁的纸')
+          : ''
+        var canDel = !adding && showKids && myId !== 'kid1' && !!cur
+        return '<div class="help-head"><h2 id="profile-title">' + (opts.first ? '先说说孩子用的课本' : adding ? '加一个孩子' : '孩子档案') + '</h2>' +
             '<button type="button" class="help-close" aria-label="关闭">×</button></div>' +
           '<div class="account-body profile-body">' +
+            kidTabs() +
             '<p class="pf-intro">' + (opts.first
               ? '设一次就行，口算、数学知识点、识字、写字都照这个出题。「学到哪」可以先不选。'
-              : '口算、数学知识点、识字、写字都照这个出题。') + '</p>' +
+              : adding
+                ? '填好年级和课本就行。保存后这台电脑切到这个孩子，打的纸、打分、错题都和别的孩子分开记。'
+                : '口算、数学知识点、识字、写字都照这个出题。') + '</p>' +
             '<section class="pf-block pf-kid">' +
+              nameRow +
               row('入学', enrollSelect(), '孩子哪一年秋季上的一年级') +
               row('年级', seg('grade', GRADES, state.grade)) +
               row('学期', seg('term', TERMS, state.term)) +
@@ -485,7 +626,8 @@
               fixed('课本', '做英语板块时加上') +
             '</section>' +
             '<div class="pf-act"><button type="button" class="btn btn-primary" data-pf-save' + (ready ? '' : ' disabled') + '>保存</button>' +
-              (opts.first ? '<button type="button" class="btn" data-pf-later>以后再说</button>' : '') + '</div>' +
+              (opts.first ? '<button type="button" class="btn" data-pf-later>以后再说</button>' : '') +
+              (canDel ? '<button type="button" class="btn pf-del" data-pf-del>删除这个孩子</button>' : '') + '</div>' +
           '</div>'
       }
 
@@ -521,10 +663,42 @@
           try { root.sessionStorage.setItem(LATER_KEY, '1') } catch (err) { /* 隐私模式 */ }
           return finish(null)
         }
+        var tab = e.target.closest('[data-pf-kid]')
+        if (tab) {
+          var tid = tab.getAttribute('data-pf-kid')
+          if (tid === myId && !adding) return
+          if (!full && tid !== 'kid1') return kidNote('会员到期了，这个孩子的纸和错题都还留着，续费后接着用。<a href="/huiyuan">去续费</a>')
+          finish(null)
+          return switchTo(tid)
+        }
+        if (e.target.closest('[data-pf-add]')) {
+          if (!full) return kidNote('一个账号最多加 3 个孩子，各记各的纸和错题，这是会员功能。<a href="/huiyuan">开通会员</a>')
+          finish(null)
+          open({ add: true }).then(function (k) { if (k) reload() })
+          return
+        }
+        var del = e.target.closest('[data-pf-del]')
+        if (del) {
+          /* 点两次才删（不用浏览器的确认框）：第一次把按钮换成要再点一次的说明 */
+          if (!del.hasAttribute('data-armed')) {
+            del.setAttribute('data-armed', '1')
+            del.textContent = '再点一次：删掉「' + (state.name || DEFAULT_NAMES[myIndex] || '这个孩子') + '」的全部纸和错题记录'
+            return
+          }
+          removeKid(store, myId)
+          finish(null)
+          return reload()
+        }
         if (e.target.closest('[data-pf-save]')) {
           var unit = dlg.querySelector('#pf-unit')
           var lesson = dlg.querySelector('#pf-lesson')
-          var kid = save(store, state, now)
+          var kid
+          if (adding) {
+            var nid = addKid(store, state, now)
+            if (!nid) return
+            store.setKid(nid)
+            kid = get(store, now)
+          } else kid = save(store, state, now)
           if (!kid) return
           apply(store, kid, {
             mathUnit: unit && unit.value !== '' ? Number(unit.value) : null,
@@ -532,6 +706,15 @@
           })
           finish(kid)
         }
+      })
+      function kidNote(html) {
+        var n = dlg.querySelector('[data-pf-kidnote]')
+        if (!n) return
+        n.innerHTML = html
+        n.hidden = false
+      }
+      dlg.addEventListener('input', function (e) {
+        if (e.target.matches && e.target.matches('[data-pf-name]')) state.name = e.target.value
       })
       /* 改入学年份：年级学期按日期重算，手动改的学期作废 */
       dlg.addEventListener('change', function (e) {
@@ -627,6 +810,12 @@
     STALE_DAYS: STALE_DAYS,
     get: get,
     save: save,
+    kids: kids,
+    addKid: addKid,
+    removeKid: removeKid,
+    switchTo: switchTo,
+    curName: curName,
+    MAX_KIDS: MAX_KIDS,
     period: period,
     nextSwitch: nextSwitch,
     pick: pick,

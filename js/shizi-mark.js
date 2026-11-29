@@ -37,7 +37,7 @@
 
   function readJSON(k) {
     try {
-      return JSON.parse(root.localStorage.getItem(k))
+      return JSON.parse(root.SumSum.store.getString(k))
     } catch (e) {
       return null
     }
