@@ -6,6 +6,12 @@
  *   这时才露出「出什么题」那一组和几个只对它有用的选项（data-params）。
  */
 (function (root) {
+  /* 本地日期 2026-11-29（错题复习按天算） */
+  function ymd(d) {
+    function p(n) { return (n < 10 ? '0' : '') + n }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())
+  }
+
   'use strict'
 
   var doc = root.document
@@ -262,17 +268,23 @@
       var tag = root.document.querySelector('.work-title .work-tag')
       if (tag) tag.hidden = true
     }
-    var last = SC && S.store && useWrong ? SC.lastRatedUnused(SC.records(S.store), 'kousuan') : null
+    var recs = SC && S.store && useWrong ? SC.records(S.store) : []
+    var last = useWrong && SC ? SC.lastRatedUnused(recs, 'kousuan') : null
+    /* 错题复习（2026-11-29 第 2 期）：到期的错题原样再出，最多占四分之一（20 道里 5 道）。
+       错了第二天出、对了隔 3 天复查、再对过关，见 sheets-core reviewState */
+    var review = useWrong && SC && SC.reviewDue ? SC.reviewDue(recs, 'kousuan', ymd(new Date()), 60) : []
+    var reviewMax = SC && SC.reviewQuota ? SC.reviewQuota('kousuan', settings.count) : 5
     var result, used, title
     if (paramsOn) {
       var adjust = SC ? SC.kousuanNext(last, settings) : null
+      if (adjust) { adjust.mustInclude = review; adjust.mustMax = reviewMax }
       used = adjust ? Object.assign({}, settings, adjust) : settings
       result = S.generator.generate(used)
       title = settings.title || S.generator.titleFor(settings)
     } else {
-      var must = SC ? SC.kousuanNext(last, { carryMode: 'carryonly' }).mustInclude : []
+      var must = review
       used = { src: srcOf(r) || r.label, seed: settings.seed, count: settings.count, must: must }
-      result = KT.generate({ weights: r.weights, count: settings.count, seed: settings.seed, blankMid: r.blankMid, mustInclude: must })
+      result = KT.generate({ weights: r.weights, count: settings.count, seed: settings.seed, blankMid: r.blankMid, mustInclude: must, mustMax: reviewMax })
       title = settings.title || r.title
     }
     S.render.render($('preview'), Object.assign({}, settings, { title: title }), result.questions)

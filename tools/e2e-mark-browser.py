@@ -91,7 +91,7 @@ with sync_playwright() as p:
     m.click(card + '[data-rate-submit]')
     rec = get(m, 'sumsum:sheet:v1:' + ids['kousuan'])
     check('改成错 2 题', rec and sorted(rec['wrong']) == sorted(wrong_keys) and rec['rating']['all']['level'] == 'ok', rec and rec.get('wrong'))
-    check('卡片说明下一张怎么变', '再出这 2 道错题' in m.inner_text(card + '.effect'))
+    check('卡片说明错题明天起回到纸上', '这 2 道错题明天起回到纸上' in m.inner_text(card + '.effect'), m.inner_text(card + '.effect'))
 
     # 奥数：点错题 → 刷新草稿还在 → 改成全对提交
     m.goto(BASE + '/mark?module=aoshu')
@@ -166,9 +166,15 @@ with sync_playwright() as p:
     time.sleep(3)
     d.goto(BASE + '/kousuan')  # 同步拉下来会自动刷新一次，再进一次确保读到
     time.sleep(2.5)
-    text = d.inner_text('#preview')
-    norm = lambda s: s.replace(' ', '')
-    check('电脑上口算下一张含刚才的错题', all(norm(k) in norm(text) for k in wrong_keys), wrong_keys)
+    # 2026-11-29 第 2 期：错题第二天才回到纸上。把这张纸改成昨天的再出
+    d.evaluate("""(id) => { const k = SumSum.sheetsCore.keyOf(id); const r = SumSum.store.get(k)
+      const t = new Date(Date.now() - 86400000)
+      r.date = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0')
+      SumSum.store.set(k, r) }""", ids['kousuan'])
+    d.goto(BASE + '/kousuan')
+    time.sleep(2)
+    due = d.evaluate("() => { const SC = SumSum.sheetsCore; const x = new Date(); const t = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); return SC.reviewDue(SC.records(SumSum.store), 'kousuan', t, 999) }")
+    check('电脑上：手机点的错题第二天进了口算复习清单', all(k in due for k in wrong_keys), [wrong_keys, due[:8]])
     d.goto(BASE + '/pinyin?sheet=' + prec['ref']['sheetId'])
     time.sleep(2.5)
     check('拼音页显示已打分', '已打分' in d.inner_text('#pinyin-view'), d.inner_text('#pinyin-view')[:200])

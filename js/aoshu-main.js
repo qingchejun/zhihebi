@@ -526,11 +526,37 @@
     return entry ? entry.no + ' ' + entry.name : id
   }
 
+  /* 错题复习（2026-11-29 会员方案第 2 期）：会员的单课练习卷，末尾换上到期要复习的课各一道同类新题（换数字），
+     5 道里最多 2 道，总题量不变。哪课到期按打分记录推算（sheets-core reviewState：错了第二天、对了隔 3 天、再对过关）。
+     复习题带 topicId，打分时点错算那一课的 */
+  function ymd(d) {
+    function p(n) { return (n < 10 ? '0' : '') + n }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())
+  }
+  function withReview(s, topic, r) {
+    var SC = S.sheetsCore
+    if (!FULL || s.review || !s.practicePage || inTrial(s) || !SC || !SC.reviewDue || !S.store || !r.questions.length) return r
+    var quota = SC.reviewQuota('aoshu', r.questions.length)
+    var ids = SC.reviewDue(SC.records(S.store), 'aoshu', ymd(new Date()), 9).filter(function (id) {
+      return id !== topic.id && S.aoshu.topics[id]
+    }).slice(0, quota)
+    var extra = []
+    ids.forEach(function (id) {
+      try {
+        var sub = S.aoshu.settings.sanitize(Object.assign({}, s, { topic: id, count: 1, review: false }))
+        var q = S.aoshu.topics[id].generate(sub).questions[0]
+        if (q) extra.push(Object.assign({}, q, { topicId: id, topicLabel: topicLabel(id), isReview: true }))
+      } catch (e) { /* 这一课出不了题就不放 */ }
+    })
+    if (!extra.length) return r
+    return Object.assign({}, r, { questions: r.questions.slice(0, r.questions.length - extra.length).concat(extra), reviewIds: ids })
+  }
+
   function registerSheet(s, topic, result, seed) {
     if (!S.sheets || !s.practicePage || !result.questions.length || inTrial(s)) return
     var units = []
     var items = result.questions.map(function (q, i) {
-      var tid = s.review ? q.topicId : topic.id
+      var tid = q.topicId || (s.review ? null : topic.id) /* 单课卷末尾的复习题算它自己那一课 */
       if (tid && !units.some(function (u) { return u.key === tid })) {
         units.push({ key: tid, label: topicLabel(tid) })
       }
@@ -685,7 +711,7 @@
     var batch = S.aoshu.batch
     var seed = batch.seedFor(batch.keyOf(settings), batch.sigOf(settings))
     var result = S.aoshu.util.withSeed(seed, function () {
-      return settings.review ? generateReview(settings) : topic.generate(settings)
+      return settings.review ? generateReview(settings) : withReview(settings, topic, topic.generate(settings))
     })
     var pages = S.aoshu.render.render($('preview'), settings, result.questions, {
       review: settings.review,

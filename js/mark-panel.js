@@ -204,10 +204,12 @@
         var km = S.store.get('sumsum:kousuan:mode:v1')
         var paramsPlan = !km || (km.kind === 'level' && /^p:/.test(km.pick || '') && isParamsPlan(km.pick.slice(2)))
         var nx = SC().kousuanNext(rec, paramsPlan ? S.store.get('sumsum:settings:v1') || { carryMode: 'random' } : { carryMode: 'carryonly' })
+        /* 2026-11-29 第 2 期：错题第二天回到纸上，做对了隔 3 天再查，再对过关（sheets-core reviewState） */
+        var nw = nx.mustInclude.length
         var parts = []
-        if (nx.mustInclude.length) parts.push('再出这 ' + nx.mustInclude.length + ' 道错题')
-        if (nx.carryOverride) parts.push('多出进位、退位的题')
-        return parts.length ? '下一张口算会' + parts.join('，') + '。' : '下一张口算照常出。'
+        if (nx.carryOverride) parts.push('下一张口算多出进位、退位的题')
+        if (nw) parts.push('这 ' + nw + ' 道错题明天起回到纸上，做对了隔 3 天再查一次，再对就过关')
+        return parts.length ? parts.join('；') + '。' : '下一张口算照常出。'
       }
       if (rec.module === 'aoshu') {
         return (rec.units || []).map(function (u) {

@@ -185,12 +185,19 @@ with sync_playwright() as p:
     key = pg.query_selector(card + '[data-rate-item]').get_attribute('data-rate-item')
     pg.click(card + '[data-rate-item="%s"]' % key)
     pg.click(card + '[data-rate-submit]')
-    check('抽屉提交后说下一张会再出错题', '再出这 1 道错题' in pg.inner_text(card), pg.inner_text(card))
+    check('抽屉提交后说错题明天起回到纸上', '这 1 道错题明天起回到纸上' in pg.inner_text(card), pg.inner_text(card))
     pg.keyboard.press('Escape')
+    # 2026-11-29 第 2 期：错题第二天才回到纸上。把这张纸改成昨天的，再重新生成
+    pg.evaluate("""(id) => { const k = SumSum.sheetsCore.keyOf(id); const r = SumSum.store.get(k)
+      const d = new Date(Date.now() - 86400000)
+      r.date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+      SumSum.store.set(k, r) }""", sid)
     pg.click('#btn-regen')
     time.sleep(0.6)
     ex = qs(pg)
-    check('重新生成：那道错题还在', any(e.startswith(key.replace(' ', ' ')) for e in ex), [key, ex])
+    # 这个预览账号反复跑测试，攒了很多「今天到期」的错题，5 个名额挤不下；这里只验它进了今天的复习清单（真的上纸见 e2e-member-gate）
+    due = pg.evaluate("() => { const SC = SumSum.sheetsCore; const d = new Date(); const t = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); return SC.reviewDue(SC.records(SumSum.store), 'kousuan', t, 999) }")
+    check('第二天：那道错题进了今天的复习清单', key in due, [key, due[:8]])
     ctx.close()
 
     check('全程没有脚本报错', not errs, errs)

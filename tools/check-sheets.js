@@ -220,6 +220,54 @@ check(pr2['6'] === 'ok' && pr2['7'] === 'unpracticed', '换题再试跟着卡住
 check(pr2['4'] === 'ok' && pr2['5'] === 'miss', '试一试点了错题才算做过 ' + JSON.stringify(pr2))
 check(C.pinyinResults(py, ['7'])['7'] === 'miss', '换题再试自己点了错题也算做过')
 
+/* ---------- 错题复习节奏（2026-11-29 第 2 期） ---------- */
+;(function () {
+  var C2 = globalThis.SumSum.sheetsCore
+  var n = 0
+  function rec(module, date, items, wrong) {
+    n++
+    return { id: 'r' + n, module: module, date: date, items: items, wrong: wrong, rating: { all: { level: 'ok', at: n } } }
+  }
+  var it = function (keys) { return keys.map(function (k) { return { key: k } }) }
+  var r1 = rec('kousuan', '2026-12-01', it(['3+9', '2+2', '8+5']), ['3+9', '8+5'])
+  var st = C2.reviewState([r1], 'kousuan')
+  check(st.length === 2 && st[0].due === '2026-12-02' && st[0].stage === 1, '错题第二天到期 ' + JSON.stringify(st))
+  check(C2.reviewDue([r1], 'kousuan', '2026-12-01').length === 0, '当天不复习')
+  check(C2.reviewDue([r1], 'kousuan', '2026-12-02', 1).length === 1, '到期了、按上限取')
+  var r2 = rec('kousuan', '2026-12-02', it(['3+9', '8+5', '1+1']), ['8+5'])
+  st = C2.reviewState([r1, r2], 'kousuan')
+  var s39 = st.filter(function (x) { return x.key === '3+9' })[0]
+  var s85 = st.filter(function (x) { return x.key === '8+5' })[0]
+  check(s39 && s39.stage === 2 && s39.due === '2026-12-05', '第二天做对：隔 3 天复查 ' + JSON.stringify(s39))
+  check(s85 && s85.stage === 1 && s85.due === '2026-12-03' && s85.n === 2, '又错：从头来、错过 2 次 ' + JSON.stringify(s85))
+  var early = rec('kousuan', '2026-12-03', it(['3+9']), [])
+  check(C2.reviewState([r1, r2, early], 'kousuan').filter(function (x) { return x.key === '3+9' })[0].due === '2026-12-05', '没到期碰巧做对：不算复查')
+  var r3 = rec('kousuan', '2026-12-05', it(['3+9']), [])
+  check(!C2.reviewState([r1, r2, early, r3], 'kousuan').some(function (x) { return x.key === '3+9' }), '复查又对：过关')
+  var unrated = { id: 'u', module: 'kousuan', date: '2026-12-02', items: it(['3+9']), wrong: null, rating: null }
+  check(C2.reviewState([r1, unrated], 'kousuan')[0].stage === 1, '没打分的纸不算')
+  var a1 = rec('aoshu', '2026-12-01', [{ key: '1', unit: 'coushi' }, { key: '2', unit: 'coushi' }, { key: '3', unit: 'daxiao' }], ['2'])
+  var ast = C2.reviewState([a1], 'aoshu')
+  check(ast.length === 1 && ast[0].key === 'coushi', '奥数按课：一课里有一道错就算这课错 ' + JSON.stringify(ast))
+  check(C2.reviewQuota('kousuan', 20) === 5 && C2.reviewQuota('kousuan', 10) === 2 && C2.reviewQuota('aoshu', 5) === 2 && C2.reviewQuota('aoshu', 2) === 0, '复习题上限')
+  check(C2.reviewState([r1], 'aoshu').length === 0, '别的板块的纸不算')
+  var old1 = rec('kousuan', '2026-11-20', it(['1+9', '2+9']), ['1+9', '2+9'])
+  var fresh1 = rec('kousuan', '2026-12-09', it(['7+7']), ['7+7'])
+  var got = C2.reviewDue([old1, fresh1], 'kousuan', '2026-12-10', 2)
+  check(got[0] === '7+7' && got.length === 2, '昨天刚错的先占位，积压的往后排 ' + JSON.stringify(got))
+})()
+
+/* 出题器 mustMax：放得进的错题最多放几道，放不进的（超出范围）不占名额 */
+;(function () {
+  require('../js/generator.js')
+  var G = globalThis.SumSum.generator
+  var r = G.generate({ mode: 'addsub', min: 0, max: 20, count: 20, seed: 7, carryMode: 'random', noDuplicates: true,
+    mustInclude: ['38 + 21', '9 + 4', '8 + 5', '7 + 6'], mustMax: 2 })
+  var keys = r.questions.map(function (q) { return q.key })
+  check(keys.indexOf('9 + 4') >= 0 && keys.indexOf('8 + 5') >= 0 && keys.indexOf('7 + 6') < 0 && keys.indexOf('38 + 21') < 0 && r.questions.length === 20,
+    'mustMax：超范围的不占名额，最多放 2 道 ' + JSON.stringify(keys))
+})()
+
 /* ---------- 二维码 ---------- */
 globalThis.qrcode = require('../js/vendor/qrcode.js')
 require('../js/sheets.js')

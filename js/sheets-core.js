@@ -327,6 +327,65 @@
     return null
   }
 
+  /* ---------- 错题复习节奏（2026-11-29 会员方案第 2 期，和识字同一个节奏） ----------
+     错了 → 第二天出；那次做对 → 隔 3 天再出；再对 → 过关。中间又错从头来。
+     复习池每次从打过分的纸记录推算（同拼音），不另存可变的池子：同步按键「新的覆盖旧的」，另存会丢更新。
+     口算按题（item.key，同一道算式）；奥数按课（item.unit，一张纸上这一课有一道错就算错，复习时换数字出同类题）。
+     只认「到期那天或以后」的那次做对：没到期碰巧又出现做对了，不算复查 */
+  var REVIEW_GAP = 3
+
+  function addDays(d, n) {
+    var p = String(d).split('-')
+    var t = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]) + n * DAY)
+    return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate())
+  }
+
+  /* → 全部还没过关的 [{ key, stage（1 = 等第二天、2 = 等隔 3 天复查）, due, n（错过几次） }]，到期早的在前、错得多的在前 */
+  function reviewState(recs, module) {
+    var list = (recs || []).filter(function (r) { return r && r.module === module && r.date && rated(r) })
+      .sort(function (x, z) { return x.date < z.date ? -1 : x.date > z.date ? 1 : ratedAt(x) - ratedAt(z) })
+    var st = {}
+    list.forEach(function (r) {
+      var wrong = {}
+      ;(Array.isArray(r.wrong) ? r.wrong : []).forEach(function (k) { wrong[k] = 1 })
+      var res = {}
+      ;(r.items || []).forEach(function (it) {
+        var k = module === 'aoshu' ? it.unit : it.key
+        if (!k) return
+        if (wrong[it.key]) res[k] = 'wrong'
+        else if (!res[k]) res[k] = 'ok'
+      })
+      Object.keys(res).forEach(function (k) {
+        var s = st[k]
+        if (res[k] === 'wrong') {
+          st[k] = { key: k, stage: 1, due: addDays(r.date, 1), n: (s ? s.n : 0) + 1 }
+        } else if (s && r.date >= s.due) {
+          if (s.stage === 1) { s.stage = 2; s.due = addDays(r.date, REVIEW_GAP) } else delete st[k]
+        }
+      })
+    })
+    return Object.keys(st).map(function (k) { return st[k] }).sort(function (x, z) {
+      return x.due < z.due ? -1 : x.due > z.due ? 1 : z.n - x.n
+    })
+  }
+
+  /* 今天（含）到期要复习的 key，最多 max 个。
+     正好今天到期的（昨天刚错的、今天该复查的）先占位，再按最逾期的补：和识字一样，「错了第二天出」是硬承诺，
+     不能被积压挤掉（识字 2026-11-18 站长实测踩过） */
+  function reviewDue(recs, module, today, max) {
+    var due = reviewState(recs, module).filter(function (s) { return s.due <= today })
+    var fresh = due.filter(function (s) { return s.due === today })
+    var late = due.filter(function (s) { return s.due < today })
+    return fresh.concat(late).slice(0, max == null ? 99 : max).map(function (s) { return s.key })
+  }
+
+  /* 一张纸放几道复习题：口算 20 道里最多 5 道（四分之一），奥数 5 道里最多 2 道 */
+  function reviewQuota(module, count) {
+    var n = Number(count) || 0
+    if (module === 'aoshu') return Math.min(2, Math.floor(n * 2 / 5))
+    return Math.min(MUST_MAX, Math.max(n >= 4 ? 1 : 0, Math.floor(n / 4)))
+  }
+
   /* ---------- 奥数 ---------- */
 
   function addTo(arr, v) {
@@ -454,6 +513,10 @@
     levelsFor: levelsFor,
     pinyinResults: pinyinResults,
     lastRatedUnused: lastRatedUnused,
+    reviewState: reviewState,
+    reviewDue: reviewDue,
+    reviewQuota: reviewQuota,
+    addDays: addDays,
     aoshuApply: aoshuApply,
     aoshuDiff: aoshuDiff,
     aoshuRevert: aoshuRevert,

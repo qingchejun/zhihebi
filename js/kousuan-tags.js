@@ -399,7 +399,9 @@
     var count = Math.max(1, opts.count | 0)
     var seen = {}
     var musts = []
+    var mustMax = opts.mustMax == null ? Infinity : opts.mustMax /* 最多放几道错题（见 generator.js 同名参数） */
     ;(opts.mustInclude || []).forEach(function (k) {
+      if (musts.length >= mustMax) return
       var m = mustQuestion(k)
       if (m && !seen[m.key]) { seen[m.key] = true; musts.push(m) }
     })

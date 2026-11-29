@@ -64,6 +64,49 @@ with sync_playwright() as p:
     pg.click('#btn-mark')
     pg.wait_for_timeout(600)
     check('体验期：点「打分」打开打分栏，不弹开通说明', pg.locator('.rate-gate').count() == 0)
+    # ---------- 第 2 期：错题复习（会员）----------
+    pg.evaluate("""() => {
+      const SC = SumSum.sheetsCore, St = SumSum.store
+      const d = new Date(Date.now() - 86400000)
+      const y = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+      const k = SC.newRecord({ id: 'bbbbbb', module: 'kousuan', title: '口算', date: y, units: [],
+        items: [{ key: '9 + 4' }, { key: '8 + 5' }, { key: '2 + 2' }] }, Date.now() - 86400000)
+      k.rating = { all: { level: 'ok', at: Date.now() - 86400000 } }; k.wrong = ['9 + 4', '8 + 5']
+      St.set(SC.keyOf('bbbbbb'), k)
+      const ids = SumSum.aoshu ? null : null
+      window.__y = y
+    }""")
+    pg.goto(BASE + '/kousuan')
+    pg.wait_for_selector('#preview', timeout=15000)
+    close_dialogs(pg)
+    pg.wait_for_timeout(800)
+    prev = pg.inner_text('#preview')
+    check('会员：昨天点错的口算题今天的卷上又出了', '9 + 4 =' in prev and '8 + 5 =' in prev, prev[:200])
+    pg.goto(BASE + '/aoshu')
+    pg.wait_for_selector('#preview', timeout=15000)
+    close_dialogs(pg)
+    topics = pg.evaluate("() => SumSum.aoshu.OUTLINE.map(o => o.id).filter(id => SumSum.aoshu.topics[id])")
+    cur = pg.evaluate("() => { const c = SumSum.sheets.current(); return c && c.info.items.map(i => i.unit) }")
+    other = [t for t in topics if t not in (cur or [])][3]
+    pg.evaluate("""(other) => {
+      const SC = SumSum.sheetsCore, St = SumSum.store
+      const d = new Date(Date.now() - 86400000)
+      const y = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+      const a = SC.newRecord({ id: 'cccccc', module: 'aoshu', title: '奥数', date: y, units: [{ key: other }],
+        items: [{ key: '1', unit: other }, { key: '2', unit: other }] }, Date.now() - 86400000)
+      a.rating = { [other]: { level: 'ok', at: Date.now() - 86400000 } }; a.wrong = ['2']
+      St.set(SC.keyOf('cccccc'), a)
+    }""", other)
+    pg.goto(BASE + '/aoshu')
+    pg.wait_for_selector('#preview', timeout=15000)
+    pg.wait_for_timeout(800)
+    units = pg.evaluate("() => { const c = SumSum.sheets.current(); return c && c.info.items.map(i => i.unit) }")
+    check('会员：昨天错过的奥数课，今天单课卷末尾带一道那课的新题（总题量不变）', units and units[-1] == other and len(units) == len(cur), (other, cur, units))
+    if __import__('os').environ.get('GATE_SHOTS'):
+        pg.locator('[data-kind="practice"]').first.screenshot(path='/tmp/wprod/aoshu-review.png')
+    check('奥数复习题不在练习页上标课名', pg.evaluate("() => !document.querySelector('[data-kind=\"practice\"] .sol-topic')"))
+    pg.evaluate("() => { ['bbbbbb', 'cccccc'].forEach(id => localStorage.removeItem(SumSum.sheetsCore.keyOf(id))) }")
+
     # 在本机记一张打过分、点了 2 道错题的口算纸（体验期留下的错题）
     pg.evaluate("""() => {
       const SC = SumSum.sheetsCore, St = SumSum.store

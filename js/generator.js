@@ -388,7 +388,10 @@
     var maxAttempts = s.count * 300
     var mulAt = s.mode === 'addsubmul' ? mulSlots(s.count) : null
     var musts = []
+    /* mustMax：最多放几道（2026-11-29 错题复习：到期的错题全交进来，放得进当前题型的取前几道，放不进的不占名额） */
+    var mustMax = s.mustMax == null ? Infinity : s.mustMax
     ;(s.mustInclude || []).forEach(function (k) {
+      if (musts.length >= mustMax) return
       var q = mustQuestion(k, s)
       if (!q || seen.has(q.key + '#ans')) return
       seen.add(q.key + '#ans')
