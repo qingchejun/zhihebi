@@ -1,0 +1,166 @@
+/* ============ 复习卷（js/fuxi-main.js）：照真卷的样子排，一页 A4 量着放 ============ */
+
+.fx-sheet .sheet-title small.fx-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #444;
+}
+
+.fx-body {
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.fx-block { break-inside: avoid; }
+
+.fx-sec {
+  margin: 4mm 0 2mm;
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.fx-block:first-child .fx-sec { margin-top: 0; }
+
+.fx-sec small {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.fx-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--c), 1fr);
+  column-gap: 6mm;
+  padding: 1.5mm 0 1.5mm 4mm;
+  font-size: 17px;
+}
+
+.fx-cell { white-space: nowrap; }
+
+.fx-line {
+  display: inline-block;
+  width: 12mm;
+  margin-left: 2px;
+  border-bottom: 1px solid #000;
+  vertical-align: -2px;
+}
+
+.fx-ring { font-size: 1.15em; }
+
+.fx-item {
+  padding: 1.2mm 0 1.6mm 4mm;
+}
+
+.fx-n { margin-right: 4px; }
+
+.fx-paren { white-space: pre; }
+
+.fx-box {
+  display: inline-block;
+  width: 9mm;
+  height: 8mm;
+  margin: 0 1mm;
+  border: 1px solid #000;
+  vertical-align: -2mm;
+}
+
+.fx-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1mm 8mm;
+  padding-left: 6mm;
+}
+
+.fx-fig {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1mm;
+  margin: 0.5mm 0 1mm 6mm;
+  font-size: 20px;
+  letter-spacing: 3px;
+}
+
+.fx-group { white-space: nowrap; }
+.fx-gap { display: inline-block; width: 8mm; }
+
+.fx-sym.x { position: relative; }
+.fx-sym.x::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: 2px;
+  top: 50%;
+  border-top: 1.5px solid #000;
+  transform: rotate(-35deg);
+}
+
+.fx-ask {
+  margin-left: 6mm;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.fx-fig-seq span { margin-right: 2mm; }
+
+.fx-fig-box .fx-sq {
+  display: inline-block;
+  margin: 6mm 22mm;
+  font-size: 28px;
+}
+
+.fx-work {
+  display: flex;
+  align-items: flex-end;
+  gap: 2mm;
+  margin: 3mm 0 1mm 6mm;
+}
+
+.fx-long { flex: 0 0 70mm; border-bottom: 1px solid #000; height: 7mm; }
+.fx-short { flex: 0 0 35mm; border-bottom: 1px solid #000; height: 7mm; }
+
+.fx-drawline {
+  height: 9mm;
+  margin: 1mm 0 0 6mm;
+  width: 120mm;
+  border-bottom: 1px dashed #666;
+}
+
+.fx-ans-sec {
+  margin-bottom: 3mm;
+  font-size: 13.5px;
+  line-height: 1.8;
+}
+
+.fx-ans-sec b {
+  display: block;
+  font-size: 14px;
+}
+
+.fx-ans-sec span {
+  display: inline-block;
+  margin-right: 6mm;
+}
+
+#preview .fx-sheet + .fx-sheet { margin-top: 10mm; }
+
+@media print {
+  #preview .fx-sheet + .fx-sheet { margin-top: 0; }
+  .fx-body { min-height: 0; }
+}
+
+.fx-shape {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #000;
+  stroke-width: 1.6;
+  vertical-align: -3px;
+}
+.fx-sym .fx-shape { width: 20px; height: 20px; }
+.fx-fig-seq { gap: 3mm; }
+.fx-fig-box { justify-content: flex-start; padding: 9mm 0 9mm 40mm; }
+.fx-shape.big { width: 30px; height: 30px; }

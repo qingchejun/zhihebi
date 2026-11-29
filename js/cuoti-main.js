@@ -334,7 +334,8 @@
     $('cuoti-week').innerHTML = wl
     $('cuoti-week').hidden = !wl
     var html = tab === 'math'
-      ? '<section class="ct-block" id="kousuan" aria-labelledby="h-kousuan">' + kousuanHTML(data.kousuan) + '</section>' +
+      ? '<a class="ct-fuxi" href="/fuxi"><b>期中复习卷</b><span>照学校真卷的题型出一张：直接写得数、填一填、看图列式、解决问题……错题本里没过关的口算混在里面。</span><i>去出卷</i></a>' +
+        '<section class="ct-block" id="kousuan" aria-labelledby="h-kousuan">' + kousuanHTML(data.kousuan) + '</section>' +
         '<section class="ct-block" id="aoshu" aria-labelledby="h-aoshu">' + aoshuHTML(data.aoshu) + '</section>'
       : '<section class="ct-block" id="shizi" aria-labelledby="h-shizi">' + shiziHTML(data.shizi) + '</section>' +
         '<section class="ct-block" id="pinyin" aria-labelledby="h-pinyin">' + pinyinHTML(data.pinyin) + '</section>'

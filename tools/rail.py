@@ -108,7 +108,7 @@ PAGES = {
     'migong.html': '迷宫', 'huochai.html': '火柴', 'pinyin.html': '拼音', 'help.html': '使用说明', 'admin.html': '邀请码管理', 'mark.html': '打分',
     'locked.html': '上锁', 'huiyuan.html': '会员', 'coushifa.html': '口算', 'poshifa.html': '口算',
     'xiezi.html': '写字', 'shuxue-zhishi.html': '数学知识点', 'yuwen-zhishi.html': '语文知识点',
-    'cuoti.html': '错题本',
+    'cuoti.html': '错题本', 'fuxi.html': '错题本',
 }
 
 

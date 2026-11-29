@@ -1,0 +1,65 @@
+# 复习卷（2026-11-29）浏览器验收：会员能出卷、按课本走、换一张、附答案页；错题本里的口算混进来；
+# 错题本数学页签有入口；免费版和没登录看到会员说明页。
+# 用法同 tools/e2e-cuoti-browser.py
+import json, os, subprocess, time
+exec(open(os.path.join(os.path.dirname(__file__), 'e2e-cuoti-browser.py')).read().split("SEED = ")[0])
+
+with sync_playwright() as p:
+    br = p.chromium.launch()
+    errs = []
+    ctx = br.new_context(viewport={'width': 1440, 'height': 900}, timezone_id='Asia/Shanghai')
+    pg = ctx.new_page()
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    email = 'fuxi%d@local.test' % STAMP
+    register(pg, email)
+    pg.wait_for_timeout(2000)
+    goto(pg, '/kousuan', '#preview')
+    pg.evaluate("""() => {
+      const SC = SumSum.sheetsCore, St = SumSum.store
+      const d = new Date(Date.now() - 86400000)
+      const y = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+      const k = SC.newRecord({ id: 'fxfxfx', module: 'kousuan', title: '口算', date: y, units: [{ key: 'all' }],
+        items: [{ key: '4 − 3', cat: 'plain' }, { key: '9 + 8', cat: 'carry' }, { key: '1 + 1', cat: 'plain' }] }, Date.now() - 86400000)
+      k.rating = { all: { level: 'ok', at: Date.now() - 86400000 } }; k.wrong = ['4 − 3', '9 + 8']
+      St.set(SC.keyOf('fxfxfx'), k)
+      St.set('sumsum:profile:v1', { v: 1, cur: 0, kids: [{ grade: 1, term: 'a', math: 'bsd' }] })
+    }""")
+    goto(pg, '/cuoti', '#cuoti-body')
+    check('错题本数学页签有复习卷入口', pg.locator('a.ct-fuxi[href="/fuxi"]').count() == 1)
+    goto(pg, '/fuxi', '#preview .fx-sheet')
+    pg.wait_for_timeout(500)
+    sheets = pg.locator('#preview .fx-sheet').count()
+    txt = pg.inner_text('#preview')
+    check('按孩子档案用北师大版、期中考到第三单元', '北师大版一年级上册' in txt and '整理与分类' in txt, txt[:120])
+    check('大题齐全', all(k in txt for k in ['直接写得数', '填一填', '选一选', '看图列式', '分一分', '解决问题', '附加题']))
+    check('附答案页', '答案' in pg.inner_text('#preview .fx-sheet >> nth=-1') and sheets >= 3, sheets)
+    check('错题本里范围内的口算混进来（9 + 8 超范围不放）', '4 − 3 =' in txt and '9 + 8' not in txt and '错题本里还没过关' in pg.inner_text('#notice'))
+    check('每页不超过一张 A4', pg.evaluate("() => [...document.querySelectorAll('#preview .fx-sheet')].every(s => s.offsetHeight <= 1124)"))
+    first = pg.inner_text('#preview .fx-sheet >> nth=0')
+    pg.click('#btn-regen')
+    pg.wait_for_timeout(400)
+    check('换一张：题目变了', pg.inner_text('#preview .fx-sheet >> nth=0') != first)
+    pg.uncheck('#fx-ans')
+    pg.wait_for_timeout(300)
+    check('不附答案页', '答案' not in pg.inner_text('#preview .fx-sheet >> nth=-1'))
+    pg.select_option('#fx-book', 'rj1a')
+    pg.wait_for_timeout(300)
+    check('换成人教版：考到第二单元', '人教版一年级上册' in pg.inner_text('#preview') and '6～10' in pg.inner_text('#preview'))
+    pg.reload()
+    pg.wait_for_selector('#preview .fx-sheet', timeout=15000)
+    check('设置记住了', pg.input_value('#fx-book') == 'rj1a' and not pg.is_checked('#fx-ans'))
+    pg.emulate_media(media='print')
+    check('打印时只出纸', not pg.is_visible('.work-head') and not pg.is_visible('#panel'))
+    pg.emulate_media(media='screen')
+    d1("UPDATE users SET full_until = %d WHERE email = '%s'" % (int(time.time() * 1000) - 86400000, email))
+    pg.goto(BASE + '/fuxi')
+    pg.wait_for_selector('#lk-title', timeout=15000)
+    check('免费版：会员说明页', pg.inner_text('#lk-title') == '期中复习卷', pg.inner_text('#lk-title'))
+    g = br.new_context().new_page()
+    g.goto(BASE + '/fuxi')
+    g.wait_for_selector('#lk-title', timeout=15000)
+    check('没登录：会员说明页', g.inner_text('#lk-title') == '期中复习卷')
+    check('没有脚本报错', not errs, errs)
+    br.close()
+print('%d / %d 通过' % (sum(results), len(results)))
+raise SystemExit(0 if all(results) else 1)

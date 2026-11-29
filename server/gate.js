@@ -24,7 +24,7 @@ const FREE_PAGES = ['/', '/index', '/kousuan', '/shudu', '/huochai', '/mima', '/
   '/cuoti'] /* 2026-11-29 错题本：免费版能打开，只看得到体验期记了多少道（页面里锁明细） */
 /* 会员板块（2026-11-25 整站结构）：没登录的人打开时不再带回首页，在原网址显示「会员」说明页（不收录），
    侧栏、首页都能点进来看这个板块是什么。开放给没登录的人时，从这里挪到 GUEST_PAGES / FREE_PAGES */
-const FULL_BOARDS = ['/shizi', '/pinyin', '/xiezi', '/yuwen/zhishi', '/cuoti'] /* 奥数 11-25 起前三课公开（页面里锁后面的课），挪进上面两张表 */
+const FULL_BOARDS = ['/shizi', '/pinyin', '/xiezi', '/yuwen/zhishi', '/cuoti', '/fuxi'] /* 奥数 11-25 起前三课公开（页面里锁后面的课），挪进上面两张表 */
 /* 搬了家的页签（2026-11-28 学科 → 专题 + 知识点）：旧网址带着这个参数就 301 到新页面，其余参数照带。
    [旧页面, 参数名, 参数值, 新网址] */
 const MOVED_VIEWS = [
