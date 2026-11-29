@@ -1,7 +1,7 @@
 # 付费开通会员（2026-11-28，Waffo）：用一个假 Waffo 把整套流程在本机走一遍。
 #   起一个假 Waffo（:8996，验我们请求的签名、出收银台页、付款后按 Waffo 的规则签名发回调），
 #   再起一个带收款配置的本机预览（:8997，和 :8999 共用本机 D1），浏览器里：
-#   注册免费账号 → 账号页「开通会员 · 99 元/年」→ 假收银台付款 → 回来「会员已开通」→ 到期日加一年；
+#   注册免费账号 → 账号页「开通会员 · 首发价 9.9 元/年」（限时价，2026-11-29）→ 假收银台付款 → 回来「会员已开通」→ 到期日加一年；
 #   回调丢了时轮询兜底开通；管理页看到订单、点退款扣回一年；签名不对的回调被拒。
 # 本机 D1 先跑过 tools/migrate-20261128-orders.sql。用法：
 #   /opt/homebrew/opt/python@3.10/bin/python3.10 tools/e2e-pay-browser.py
@@ -191,8 +191,9 @@ def full_until(email):
 
 
 try:
+    d1("DELETE FROM orders WHERE amount IN (990, 1990, 4990)")  # 本机库：限时价名额从头算
     info = json.loads(urllib.request.urlopen(BASE + '/api/pay/info').read())
-    check('带收款配置的预览：收款开着、99 元/年', info.get('on') is True and info.get('price') == 9900, info)
+    check('带收款配置的预览：收款开着、原价 99.9 元/年', info.get('on') is True and info.get('price') == 9990, info)
 
     with sync_playwright() as p:
         br = p.chromium.launch()
@@ -207,11 +208,12 @@ try:
 
         # 账号页买
         open_account(pg)
-        check('账号页有「开通会员 · 99 元/年」', '开通会员 · 99 元/年' in pg.inner_text('dialog.account-dialog .account-plan'))
+        plan_txt = pg.inner_text('dialog.account-dialog .account-plan')
+        check('账号页有「开通会员 · 首发价 9.9 元/年」和剩几个名额', '开通会员 · 首发价 9.9 元/年' in plan_txt and '原价 99.9 元。首发价还剩 10 个名额，之后 19.9 元。' in plan_txt, plan_txt)
         check('账号页链了退款说明', pg.locator('dialog.account-dialog a[href="/terms"]').count() >= 1)
         pg.click('dialog.account-dialog [data-pay-buy]')
         pg.wait_for_url(MOCK + '/c/**', timeout=20000)
-        check('跳到收银台，金额 99.00 CNY', pg.inner_text('#amt').strip() == '99.00 CNY', pg.inner_text('#amt'))
+        check('跳到收银台，金额 9.90 CNY', pg.inner_text('#amt').strip() == '9.90 CNY', pg.inner_text('#amt'))
         order = pg.url.split('/c/')[1].split('#')[0]
         s = sessions.get(order, {})
         check('收银台参数：商品、中文、订单号、回来的地址、邮箱', s.get('productId') == PRODUCT_ID and s.get('language') == 'zh-Hans' and
@@ -231,7 +233,7 @@ try:
         after = full_until(email)
         check('到期日 = 原到期日 + 365 天', abs(after - (before + 365 * 86400 * 1000)) < 1000, (after - before) / 86400000)
         rows = d1("SELECT status, amount, currency, waffo_payment_id FROM orders WHERE id='%s'" % order)
-        check('订单：已付、9900 分、CNY、记了付款号', rows and rows[0]['status'] == 'paid' and rows[0]['amount'] == 9900 and rows[0]['waffo_payment_id'], rows)
+        check('订单：已付、990 分、CNY、记了付款号', rows and rows[0]['status'] == 'paid' and rows[0]['amount'] == 990 and rows[0]['waffo_payment_id'], rows)
         check('开通邮件（本机打日志）', any('纸和笔会员已开通' in l for l in log_lines))
         pg.click('.pay-wait [data-pw-ok]')
         pg.wait_for_load_state('load')
@@ -247,7 +249,7 @@ try:
         # 会员页（2026-11-28）：付过的会员看到到期日、按钮是「再买一年」；侧栏会员入口标到期日、不再着重
         pg.goto(BASE + '/huiyuan')
         pg.wait_for_selector('[data-hy-pay]:not([hidden])', timeout=15000)
-        check('会员页：会员看到用到哪天、按钮是「再买一年」', '用到' in pg.inner_text('[data-hy-state]') and pg.inner_text('[data-hy-pay] [data-pay-buy]').startswith('再买一年') and not pg.is_visible('[data-hy-want]'))
+        check('会员页：会员看到用到哪天、按钮是「再买一年 · 早鸟价 49.9 元/年」（买过的人续买不占名额）', '用到' in pg.inner_text('[data-hy-state]') and pg.inner_text('[data-hy-pay] [data-pay-buy]') == '再买一年 · 早鸟价 49.9 元/年' and not pg.is_visible('[data-hy-want]'))
         vip = pg.get_attribute('.rail-vip', 'class') or ''
         check('侧栏会员入口：会员标「到 X 月 X 日」、不着重', 'is-promo' not in vip and pg.inner_text('[data-vip-tag]').startswith('到 '), (vip, pg.inner_text('[data-vip-tag]')))
 
@@ -282,7 +284,7 @@ try:
         pg.on('dialog', lambda d: d.accept())
         pg.click('[data-refund="%s"]' % order2)
         pg.wait_for_function("(o) => !document.querySelector('[data-refund=\"' + o + '\"]')", arg=order2, timeout=15000)
-        check('退款：按付款号、99.00 元', refunds and refunds[-1]['paymentId'] == payments[order2]['id'] and refunds[-1]['requestedAmount'] == {'amount': '99.00', 'currency': 'CNY'}, refunds)
+        check('退款：按付款号、续买那单 49.90 元', refunds and refunds[-1]['paymentId'] == payments[order2]['id'] and refunds[-1]['requestedAmount'] == {'amount': '49.90', 'currency': 'CNY'}, refunds)
         check('退款：订单已退、扣回一年', d1("SELECT status FROM orders WHERE id='%s'" % order2)[0]['status'] == 'refunded' and abs(full_until(email) - after) < 1000)
         ctx.close()
 
@@ -295,8 +297,10 @@ try:
         d1("UPDATE users SET full_until=0 WHERE email='%s'" % email2)
         pg.goto(BASE + '/huiyuan')
         pg.wait_for_selector('[data-hy-pay]:not([hidden])', timeout=15000)
-        check('会员页：免费账号看到「免费版」和「开通会员 · 99 元/年」', '免费版' in pg.inner_text('[data-hy-state]') and pg.inner_text('[data-hy-pay] [data-pay-buy]') == '开通会员 · 99 元/年')
-        check('侧栏会员入口：免费账号着重显示、标价', 'is-promo' in (pg.get_attribute('.rail-vip', 'class') or '') and pg.inner_text('[data-vip-tag]') == '99 元/年')
+        check('会员页：免费账号看到「免费版」和「开通会员 · 首发价 9.9 元/年」、剩 9 个名额', '免费版' in pg.inner_text('[data-hy-state]') and pg.inner_text('[data-hy-pay] [data-pay-buy]') == '开通会员 · 首发价 9.9 元/年' and pg.inner_text('[data-pay-offer]') == '原价 99.9 元。首发价还剩 9 个名额，之后 19.9 元。', pg.inner_text('[data-hy-pay]'))
+        if os.environ.get('PAY_SHOTS'):
+            pg.screenshot(path='/tmp/wprod/hy-free.png', full_page=False)
+        check('侧栏会员入口：免费账号着重显示、标价', 'is-promo' in (pg.get_attribute('.rail-vip', 'class') or '') and pg.inner_text('[data-vip-tag]') == '9.9 元/年')
         pg.goto(BASE + '/kousuan?view=cards')
         pg.wait_for_selector('#ks-cards:not([hidden])', timeout=15000)
         pg.select_option('#mfc-unit', 'all')

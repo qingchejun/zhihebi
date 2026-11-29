@@ -47,7 +47,7 @@
     var forever = st.loggedIn && st.base === 'full'
     var member = st.loggedIn && st.plan === 'full'
     var until = Number(st.fullUntil) || 0
-    var label = (root.__SUMSUM_PAY && root.__SUMSUM_PAY.label) || '99 元/年'
+    var label = (root.__SUMSUM_PAY && root.__SUMSUM_PAY.label) || '99.9 元/年'
 
     if (!st.loggedIn) {
       stateBox.innerHTML = '注册免费账号就送 <b>7 天会员</b>，先用用看。'

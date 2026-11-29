@@ -2614,6 +2614,7 @@ select.input {
 .hy-state b { color: var(--ink); }
 .hy-buy { min-width: 220px; }
 .lk-card .hy-note { margin: 8px 0 10px; font-size: 13px; color: var(--ink-soft); }
+.lk-card .hy-offer { margin: 10px 0 0; font-size: 14px; font-weight: 600; color: var(--amber, #a15c00); }
 .hy-table {
   width: 100%;
   margin: 0 0 8px;

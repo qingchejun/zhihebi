@@ -97,6 +97,24 @@ export function repo(db) {
       await db.prepare('INSERT INTO orders(id,uid,email,amount,currency,days,status,created_at) VALUES(?,?,?,?,?,?,?,?)')
         .bind(o.id, o.uid, o.email, o.amount, o.currency, o.days, o.status, o.created_at).run()
     },
+    /* 限时价名额（server/pay-core.js TIERS）：这个价已付没退的账号 + since 之后点了开通还没付的账号，不算 exceptUid 自己 */
+    async tierTaken(amount, since, exceptUid) {
+      const r = await db.prepare("SELECT COUNT(DISTINCT uid) AS n FROM orders WHERE amount=? AND uid<>? AND (status='paid' OR (status='pending' AND created_at>=?))")
+        .bind(amount, exceptUid || '', since).first()
+      return r ? r.n : 0
+    },
+    /* 名额没满才插入（一条语句，D1 逐条执行，并发不超卖）→ 插进去了没有 */
+    async orderInsertCapped(o, cap, since) {
+      const r = await db.prepare('INSERT INTO orders(id,uid,email,amount,currency,days,status,created_at) SELECT ?,?,?,?,?,?,?,? ' +
+        "WHERE (SELECT COUNT(DISTINCT uid) FROM orders WHERE amount=? AND uid<>? AND (status='paid' OR (status='pending' AND created_at>=?))) < ?")
+        .bind(o.id, o.uid, o.email, o.amount, o.currency, o.days, o.status, o.created_at, o.amount, o.uid, since, cap).run()
+      return !!(r && r.meta && r.meta.changes)
+    },
+    /* 付过款、没退的账号（续买不再给限名额的价） */
+    async userHasPaid(uid) {
+      const r = await db.prepare("SELECT 1 AS x FROM orders WHERE uid=? AND status='paid' LIMIT 1").bind(uid).first()
+      return !!r
+    },
     async orderById(id) {
       return await db.prepare('SELECT * FROM orders WHERE id=?').bind(id).first()
     },

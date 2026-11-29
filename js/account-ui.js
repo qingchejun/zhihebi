@@ -245,7 +245,7 @@
     var P = window.SumSum && window.SumSum.pay
     var buy = P && P.on()
       ? '<div class="account-buy" data-pay-scope>' + P.button(null, 'btn-primary') +
-        '<p class="account-buy-note">支付宝、微信都能付；已有的天数接着算。付款 7 天内不满意，全额退款（<a href="/terms" target="_blank" rel="noopener">说明</a>）。</p>' +
+        '<p class="account-buy-note">' + (P.offer ? P.offer() : '') + '支付宝、微信都能付；已有的天数接着算。付款 7 天内不满意，全额退款（<a href="/terms" target="_blank" rel="noopener">说明</a>）。</p>' +
         '<p class="redeem-msg" data-pay-msg role="alert" hidden></p></div>'
       : ''
     if (A.state.base === 'free' && A.state.plan === 'full' && until) {

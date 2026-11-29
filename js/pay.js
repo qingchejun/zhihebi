@@ -1,7 +1,8 @@
 /**
  * 付费开通会员（2026-11-28，Waffo 收款，服务器端 server/pay-core.js）。
  *   SumSum.pay.on()：收款开没开（中间层写进网页的 window.__SUMSUM_PAY；没开就还显示「开通时通知我」）
- *   SumSum.pay.button(文字)：一个「开通会员 · 99 元/年」按钮的 HTML（data-pay-buy），bind(容器) 接上点击
+ *   SumSum.pay.button(文字)：一个「开通会员 · 首发价 9.9 元/年」按钮的 HTML（data-pay-buy），bind(容器) 接上点击
+ *   SumSum.pay.offer()：限时价说明（原价、剩几个名额）；网页里 [data-pay-price] 写价、[data-pay-offer] 写说明（加载时填）
  *   付完 Waffo 跳回 /?paid=订单号：任何页面加载时看到 ?paid= 就弹一个「正在确认付款」，每 3 秒问一次服务器，
  *   到账了显示到期日、刷新页面（锁就没了）。
  */
@@ -19,7 +20,22 @@
   }
 
   function on() { return !!info().on }
-  function label() { return info().label || '99 元/年' }
+  function label() { return info().label || '99.9 元/年' }
+  function short() { return info().short || info().label || '99.9 元/年' }
+  /* 限时价的一句说明（2026-11-29）：「原价 99.9 元。首发价还剩 7 个名额，之后 19.9 元。」不是限时价就空 */
+  function offer() {
+    var p = info()
+    if (!p.on || !p.name || !p.list || p.name === '原价') return ''
+    var t = '原价 ' + p.list + '。'
+    if (p.left != null) t += p.name + '还剩 ' + p.left + ' 个名额' + (p.next ? '，之后 ' + p.next : '') + '。'
+    else t += p.name + '限时。'
+    return t
+  }
+  function fill() {
+    doc.querySelectorAll('[data-pay-price]').forEach(function (el) { el.textContent = label() })
+    var o = offer()
+    doc.querySelectorAll('[data-pay-offer]').forEach(function (el) { el.textContent = o; el.hidden = !o })
+  }
 
   function button(text, cls) {
     return '<button type="button" class="btn ' + (cls || 'btn-primary') + '" data-pay-buy>' + esc(text || ('开通会员 · ' + label())) + '</button>'
@@ -143,11 +159,12 @@
   function boot() {
     var order = new URLSearchParams(root.location.search).get('paid')
     if (order && /^zh[0-9a-z]{8,40}$/.test(order)) waitPaid(order)
+    fill()
     bind(doc.body)
   }
 
   root.SumSum = root.SumSum || {}
-  root.SumSum.pay = { on: on, label: label, button: button, bind: bind, start: start }
+  root.SumSum.pay = { on: on, label: label, short: short, offer: offer, fill: fill, button: button, bind: bind, start: start }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot)
   else boot()
 })(typeof window !== 'undefined' ? window : globalThis)

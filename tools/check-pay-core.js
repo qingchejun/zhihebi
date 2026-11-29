@@ -15,7 +15,15 @@ function memRepo() {
     users, orders,
     async userById(id) { return users[id] || null },
     async setFullUntil(id, t) { users[id].full_until = t },
-    async orderInsert(o) { orders[o.id] = Object.assign({ waffo_session: null, waffo_payment_id: null, refund_ticket: null, paid_at: null, refunded_at: null }, o) },
+    async orderInsert(o) { orders[o.id] = Object.assign({}, { waffo_session: null, waffo_payment_id: null, refund_ticket: null, paid_at: null, refunded_at: null }, o) },
+    async tierTaken(amount, since, except) {
+      return new Set(Object.values(orders).filter(o => o.amount === amount && o.uid !== except && (o.status === 'paid' || (o.status === 'pending' && o.created_at >= since))).map(o => o.uid)).size
+    },
+    async orderInsertCapped(o, cap, since) {
+      if ((await this.tierTaken(o.amount, since, o.uid)) >= cap) return false
+      await this.orderInsert(Object.assign({}, o)); return true
+    },
+    async userHasPaid(uid) { return Object.values(orders).some(o => o.uid === uid && o.status === 'paid') },
     async orderById(id) { return orders[id] ? Object.assign({}, orders[id]) : null },
     async orderSetSession(id, s) { orders[id].waffo_session = s },
     async ordersPendingSince(uid, since) { return Object.values(orders).filter(o => o.uid === uid && o.status === 'pending' && o.created_at >= since).length },
@@ -74,7 +82,7 @@ import('../server/pay-core.js').then(async P => {
   const c1 = await P.createOrder(repo, W, env, s1, now, 'https://zhihebi.com/')
   const id1 = c1.body.order
   check('下单：拿到收银台地址', c1.status === 200 && c1.body.url === 'https://pay.example/' + id1 + '#token=T', c1)
-  check('下单：订单待付、99 元、365 天', repo.orders[id1].status === 'pending' && repo.orders[id1].amount === 9900 && repo.orders[id1].currency === 'CNY' && repo.orders[id1].days === 365)
+  check('下单：第一次买、首发价 9.9 元、365 天', repo.orders[id1].status === 'pending' && repo.orders[id1].amount === 990 && repo.orders[id1].currency === 'CNY' && repo.orders[id1].days === 365)
   check('下单：回来的地址带订单号', st.checkouts[0].successUrl === 'https://zhihebi.com/?paid=' + id1, st.checkouts[0].successUrl)
   check('下单：订单号格式', /^zh20261220[a-z0-9]{10}$/.test(id1), id1)
   st.failCheckout = true
@@ -149,14 +157,49 @@ import('../server/pay-core.js').then(async P => {
   st.failRefund = false
   const rf = await P.adminRefund(repo, W, env, sa, now + 2 * DAY, { id: id2 })
   check('退款：成功、订单已退、扣回 365 天', rf.status === 200 && repo.orders[id2].status === 'refunded' && repo.users.u1.full_until === u1before - 365 * DAY)
-  check('退款：按付款号、99.00 元退', st.refunds.length === 2 && st.refunds[1].paymentId === 'PAY_2' && st.refunds[1].amount === 9900)
+  check('退款：按付款号、按这一单的价退', st.refunds.length === 2 && st.refunds[1].paymentId === 'PAY_2' && st.refunds[1].amount === repo.orders[id2].amount)
   check('退过的再退：409', (await P.adminRefund(repo, W, env, sa, now, { id: id2 })).status === 409)
   await P.webhook(repo, W, env, JSON.stringify({ eventType: 'refund.succeeded', data: { orderMerchantExternalId: id2 } }), 'good', now)
   check('退款回调后到：不再扣', repo.users.u1.full_until === u1before - 365 * DAY)
   const uB = repo.users.u4.full_until
   await P.webhook(repo, W, env, JSON.stringify({ eventType: 'refund.succeeded', data: { orderMerchantExternalId: c4.body.order } }), 'good', now)
   check('退款回调不当真（防伪造回调扣别人一年）：只认管理页发起的退款', repo.orders[c4.body.order].status === 'paid' && repo.users.u4.full_until === uB)
-  check('收款信息：99 元/年；没写环境不算开', P.payInfo(env).on && P.payInfo(env).price === 9900 && !P.payInfo({}).on && !P.payInfo(Object.assign({}, env, { WAFFO_ENV: '' })).on)
+  check('收款信息：原价 99.9 元/年；没写环境不算开', P.payInfo(env).on && P.payInfo(env).price === 9990 && !P.payInfo({}).on && !P.payInfo(Object.assign({}, env, { WAFFO_ENV: '' })).on)
+
+  // 限时价名额（11-29）：前 10 个 9.9、再 10 个 19.9、之后 49.9；退款让出名额；待付先占 30 分钟；续买不占名额
+  {
+    const R = memRepo()
+    const S2 = { checkouts: [], paid: {}, refunds: [] }
+    const W2 = fakeW(S2)
+    const t0 = now
+    for (let i = 0; i < 25; i++) R.users['p' + i] = { id: 'p' + i, email: 'p' + i + '@x.com', pwver: 1, verified: 1, plan: 'free', full_until: 0 }
+    const buy = async (u, t) => (await P.createOrder(R, W2, env, { uid: u, pwver: 1 }, t, 'x')).body
+    const pay = async (o, t) => { S2.paid[o.order] = { paid: true, paymentId: 'PY_' + o.order, amount: R.orders[o.order].amount, currency: 'CNY' }; await P.webhook(R, W2, env, ev(o.order, '0', 'PY_' + o.order), 'good', t) }
+    const q0 = await P.quote(R, '', t0)
+    check('报价：没人买时首发价 9.9、剩 10 个、之后 19.9、原价 99.9', q0.price === 990 && q0.left === 10 && q0.next === '19.9 元' && q0.list === '99.9 元' && q0.label === '首发价 9.9 元/年', q0)
+    const first = []
+    for (let i = 0; i < 9; i++) { const o = await buy('p' + i, t0); first.push(o); await pay(o, t0) }
+    check('报价：付了 9 个，首发价剩 1 个', (await P.quote(R, 'p20', t0)).left === 1)
+    const hold = await buy('p9', t0)
+    check('第 10 个点了开通没付：占住最后一个名额，别人看到抢先价 19.9', R.orders[hold.order].amount === 990 && (await P.quote(R, 'p20', t0)).price === 1990)
+    check('自己再点一次开通：还是首发价（自己的待付单不占自己的名额）', R.orders[(await buy('p9', t0 + 1000)).order].amount === 990)
+    const late = await buy('p10', t0 + 1000)
+    check('第 11 个人：下单就是 19.9', R.orders[late.order].amount === 1990)
+    check('待付超过 30 分钟：名额放回来', (await P.quote(R, 'p20', t0 + 31 * 60 * 1000)).price === 990)
+    await pay(hold, t0 + 2000)
+    check('首发价用完：报抢先价 19.9、剩 9 个（第 11 个人那单还在占）、之后 49.9', (q => q.price === 1990 && q.left === 9 && q.next === '49.9 元')(await P.quote(R, 'p20', t0 + 3000)))
+    check('付过首发价的人续买：直接早鸟价 49.9、不显示名额', (q => q.price === 4990 && q.left === null && q.name === '早鸟价')(await P.quote(R, 'p0', t0)))
+    check('付过首发价的人续买下单：49.9', R.orders[(await buy('p0', t0 + 4000)).order].amount === 4990)
+    const sa2 = { uid: 'adm', pwver: 1 }
+    R.users.adm = { id: 'adm', email: 'z@x.com', pwver: 1, verified: 1, plan: 'full', admin: 1 }
+    await P.adminRefund(R, W2, env, sa2, t0 + 5000, { id: first[0].order })
+    check('退一单首发价：名额让出来，又能买 9.9', (await P.quote(R, 'p21', t0 + 31 * 60 * 1000)).price === 990)
+    for (let i = 11; i < 22; i++) await pay(await buy('p' + i, t0 + 40 * 60 * 1000), t0 + 40 * 60 * 1000)
+    const q3 = await P.quote(R, 'p24', t0 + 80 * 60 * 1000)
+    check('前两档都卖完：早鸟价 49.9、不限名额', q3.price === 4990 && q3.left === null && q3.next === null, q3)
+    check('早鸟价说明：原价 99.9', q3.list === '99.9 元' && q3.label === '早鸟价 49.9 元/年')
+    check('元的写法：9.9、19.9、49.9、99.9、100', P.yuan(990) === '9.9' && P.yuan(1990) === '19.9' && P.yuan(4990) === '49.9' && P.yuan(9990) === '99.9' && P.yuan(10000) === '100')
+  }
 
   console.log('\n' + ok + ' 通过，' + bad + ' 失败')
   process.exit(bad ? 1 : 0)

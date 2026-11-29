@@ -14,7 +14,20 @@
 import { basePlan, planOf } from './auth-core.js'
 
 const DAY = 86400 * 1000
-export const PRICE = { amount: 9900, currency: 'CNY', days: 365, label: '99 元/年' }
+export const PRICE = { amount: 9990, currency: 'CNY', days: 365, label: '99.9 元/年' } /* 原价 */
+/*
+ * 限时价（站长 11-29 定）：按顺序卖，前一档名额用完才到下一档；cap 0 = 不限名额（一直卖到站长改价）。
+ *   名额 = 这个价付了款、没退款的账号数 + 30 分钟内点了开通还没付的账号数（先占住，免得最后一个名额两个人同时付）。
+ *   退款让出名额。同一个账号自己的待付单不占自己的名额。
+ *   有名额的档只给第一次买的账号（付过款、没退的账号续买直接到不限名额的那档）。
+ *   档按金额认：改了某档金额，那档名额重新算。
+ */
+export const TIERS = [
+  { name: '首发价', amount: 990, cap: 10 },
+  { name: '抢先价', amount: 1990, cap: 10 },
+  { name: '早鸟价', amount: 4990, cap: 0 }
+]
+export const HOLD_MS = 30 * 60 * 1000
 export const REFUND_DAYS = 7
 const ORDER_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789'
 
@@ -43,6 +56,32 @@ export function payInfo(env) {
   return { on: !!(env && env.WAFFO_MERCHANT_ID && env.WAFFO_PRIVATE_KEY && env.WAFFO_PRODUCT_ID && (env.WAFFO_ENV === 'test' || env.WAFFO_ENV === 'prod')), price: PRICE.amount, currency: PRICE.currency, label: PRICE.label, days: PRICE.days }
 }
 
+export function yuan(minor) {
+  return (Number(minor) / 100).toFixed(2).replace(/\.?0+$/, '')
+}
+
+function tierView(t, left) {
+  const i = TIERS.indexOf(t)
+  const next = i >= 0 && TIERS[i + 1] ? yuan(TIERS[i + 1].amount) + ' 元' : null
+  return {
+    name: t.name, price: t.amount, left: left, next: left == null ? null : next,
+    label: t.name + ' ' + yuan(t.amount) + ' 元/年', short: yuan(t.amount) + ' 元/年',
+    list: yuan(PRICE.amount) + ' 元'
+  }
+}
+
+/* 这个账号现在点开通付多少（uid 空 = 没登录，按第一次买算）：→ { name, price（分）, left（剩几个名额，不限为 null）, label, short, list } */
+export async function quote(repo, uid, now) {
+  const first = !(uid && await repo.userHasPaid(uid))
+  for (const t of TIERS) {
+    if (!t.cap) return tierView(t, null)
+    if (!first) continue
+    const taken = await repo.tierTaken(t.amount, now - HOLD_MS, uid || '')
+    if (taken < t.cap) return tierView(t, t.cap - taken)
+  }
+  return Object.assign(tierView({ name: '原价', amount: PRICE.amount }, null), { label: yuan(PRICE.amount) + ' 元/年' })
+}
+
 /* 下单：W = server/waffo.js（测试时换成假的）；origin = 网站地址，拼付款完成后回来的地址 */
 export async function createOrder(repo, W, env, session, now, origin) {
   if (!payInfo(env).on) return { status: 503, body: { ok: false, error: '付费开通还没开放。' } }
@@ -55,11 +94,21 @@ export async function createOrder(repo, W, env, session, now, origin) {
     return { status: 429, body: { ok: false, error: '下单太多次了，过一会儿再试。' } }
   }
   const id = newOrderId(now)
-  await repo.orderInsert({ id, uid: user.id, email: user.email, amount: PRICE.amount, currency: PRICE.currency, days: PRICE.days, status: 'pending', created_at: now })
+  /* 按档下单：有名额的档用「名额没满才插入」一条语句占位（并发也不会超卖），满了试下一档 */
+  const order = { id, uid: user.id, email: user.email, amount: PRICE.amount, currency: PRICE.currency, days: PRICE.days, status: 'pending', created_at: now }
+  const first = !(await repo.userHasPaid(user.id))
+  let placed = false
+  for (const t of TIERS) {
+    if (t.cap && !first) continue
+    order.amount = t.amount
+    if (!t.cap) { await repo.orderInsert(order); placed = true; break }
+    if (await repo.orderInsertCapped(order, t.cap, now - HOLD_MS)) { placed = true; break }
+  }
+  if (!placed) { order.amount = PRICE.amount; await repo.orderInsert(order) }
   let session2
   try {
     session2 = await W.createCheckout(env, {
-      orderNo: id, amount: PRICE.amount, currency: PRICE.currency, uid: user.id, email: user.email,
+      orderNo: id, amount: order.amount, currency: PRICE.currency, uid: user.id, email: user.email,
       successUrl: String(origin).replace(/\/+$/, '') + '/?paid=' + id
     })
   } catch (e) {
@@ -67,7 +116,7 @@ export async function createOrder(repo, W, env, session, now, origin) {
     return { status: 502, body: { ok: false, error: '收银台暂时打不开，请稍后再试。' } }
   }
   if (session2.sessionId) await repo.orderSetSession(id, session2.sessionId)
-  return { status: 200, body: { ok: true, order: id, url: session2.checkoutUrl } }
+  return { status: 200, body: { ok: true, order: id, url: session2.checkoutUrl, price: order.amount } }
 }
 
 /*

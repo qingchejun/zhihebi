@@ -6,7 +6,7 @@
  * 钥匙只存指纹：Cloudflare 密钥 ASHIP_AGENT_KEY_SHA256 = sha256(钥匙) 的十六进制；没配就整个接口关着（401）。
  * 纯逻辑 + 传入 repo，tools/check-agent.js 在 node 里测。
  */
-import { payInfo, PRICE, REFUND_DAYS } from './pay-core.js'
+import { payInfo, PRICE, TIERS, REFUND_DAYS } from './pay-core.js'
 
 export const KEY_FORMAT = /^sa_admin_[A-Za-z0-9_-]{20,200}$/
 const MAX_BODY = 20000
@@ -77,6 +77,7 @@ function settingsValues(env) {
     waffo_merchant_id: mask(env.WAFFO_MERCHANT_ID),
     waffo_product_id: String(env.WAFFO_PRODUCT_ID || ''),
     price: (PRICE.amount / 100).toFixed(2) + ' ' + PRICE.currency + ' / ' + PRICE.days + ' 天（一次性，不自动续费）',
+    price_tiers: TIERS.map(t => t.name + ' ' + (t.amount / 100).toFixed(2) + (t.cap ? '（' + t.cap + ' 个名额）' : '（不限）')).join('；'),
     refund_days: String(REFUND_DAYS),
     rybbit_site_id: '11'
   }

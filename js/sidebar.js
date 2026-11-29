@@ -157,7 +157,9 @@
       var base = st.base || (root.__SUMSUM_ME && root.__SUMSUM_ME.base) || ''
       var until = Number(st.fullUntil || (root.__SUMSUM_ME && root.__SUMSUM_ME.full_until)) || 0
       var member = !out && !free
-      var text = '99 元/年'
+      var pi = root.__SUMSUM_PAY || {}
+      var price = pi.short || pi.label || '99.9 元/年'
+      var text = price
       if (member && base === 'full') text = '永久'
       else if (member && until > Date.now()) {
         var d = new Date(until)
@@ -165,7 +167,7 @@
       }
       vip.classList.toggle('is-promo', !member)
       if (tag) tag.textContent = text
-      vip.title = member ? '会员' : '开通会员 · 99 元/年'
+      vip.title = member ? '会员' : '开通会员 · ' + (pi.label || price)
     }
     /* 没登录的人点「今天」看到的是首页介绍，不是每日练习面板，所以叫「首页」（2026-11-25） */
     var today = doc.querySelector('.rail-link[data-module="今天"]')
