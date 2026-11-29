@@ -85,6 +85,80 @@
   color: var(--ink);
 }
 
+/* 2026-11-29 重写：列表和段落之间留出空 */
+.help-article .help-steps,
+.help-article .help-list {
+  margin: 0 0 14px;
+}
+
+/* 2026-11-29 重写：分组名（入门、数学……）是 h2，每一节是 h3 */
+.help-article h2.help-group {
+  margin: 48px 0 0;
+  padding-top: 32px;
+  border-top: 2px solid var(--ink);
+  font-size: 15px;
+  font-family: inherit;
+  letter-spacing: 1px;
+  color: var(--ink-faint);
+}
+
+.help-article h2.help-group:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.help-article h2.help-group + section {
+  padding-top: 12px;
+  border-top: 0;
+}
+
+.help-article h3 {
+  margin: 0 0 14px;
+  font: 24px/1.3 var(--kai);
+  letter-spacing: 2px;
+  color: var(--ink);
+}
+
+.help-article .help-member {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: var(--card-2, #f6f7f9);
+  border-radius: 8px;
+}
+
+.help-article .help-member b {
+  margin-right: 2px;
+  color: var(--blue-deep);
+}
+
+.help-table {
+  width: 100%;
+  margin: 4px 0 16px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.help-table th,
+.help-table td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--card-edge);
+}
+
+.help-table th {
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.help-table td:first-child {
+  white-space: nowrap;
+  color: var(--ink);
+}
+
 .help-article p {
   margin: 0 0 12px;
 }

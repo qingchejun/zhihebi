@@ -6,3 +6,5 @@ node tools/stamp-assets.js --check || exit 1
 python3 tools/derive_pages.py --check || exit 1
 # 游戏页的玩法攻略是 tools/guides.py 生成的，例子要用游戏代码核过：改了出题规则或攻略没重新生成就拦下
 python3 tools/guides.py --check || exit 1
+# 侧栏每个入口在使用说明里都要有一节（js/help.js），新加板块别忘了写说明
+node tools/check-help.js || exit 1
