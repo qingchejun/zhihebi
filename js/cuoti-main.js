@@ -242,7 +242,7 @@
 
   /* 复习卷（2026-11-29）：口算题已经算进上面的口算，这里是别的题，按题型（大题）列 */
   /* 语文复习卷（题型带 yw-，js/fuxi-yw.js）的错题放语文页签 */
-  var TAGS = Object.assign({}, (S.fuxi && S.fuxi.TAGS) || {}, (S.fuxiYw && S.fuxiYw.TAGS) || {})
+  var TAGS = Object.assign({}, (S.fuxi && S.fuxi.TAGS) || {}, (S.fuxiG2 && S.fuxiG2.TAGS) || {}, (S.fuxiYw && S.fuxiYw.TAGS) || {})
   function tagName(id) { return TAGS[id] || id }
   function isYw(e) { return /^yw-/.test(e.key) }
   function fuxiHTML(d, yw) {

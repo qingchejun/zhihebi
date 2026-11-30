@@ -378,7 +378,7 @@
 
   root.SumSum = root.SumSum || {}
   /* 快考试的提醒（2026-11-29 站长定）：期中前后几周，今天页顶上提一句「打一张复习卷」。
-     只在有对应卷子的课本（js/fuxi-core.js SCOPES）、学期对得上季节时出；最近 14 天印过复习卷就不再提。
+     只在有对应卷子的课本（js/fuxi-core.js、js/fuxi-g2.js 的 SCOPES）、学期对得上季节时出；最近 14 天印过复习卷就不再提。
      下册的卷子还没做（SCOPES 里没有 1b），下册的两条先放着不会触发 */
   var EXAMS = [
     { term: 'a', from: '11-01', to: '11-30', name: '期中' },
@@ -389,7 +389,9 @@
   function inWindow(mdd, e) { return e.from <= e.to ? mdd >= e.from && mdd <= e.to : mdd >= e.from || mdd <= e.to }
   function examNote(kid, today, recs) {
     var F = root.SumSum.fuxi
-    if (!kid || !F || !F.SCOPES[kid.math + kid.grade + kid.term]) return null
+    var G = root.SumSum.fuxiG2 /* 二年级的卷子（js/fuxi-g2.js） */
+    var id = kid ? kid.math + kid.grade + kid.term : ''
+    if (!kid || !F || !(F.SCOPES[id] || (G && G.SCOPES[id]))) return null
     var mdd = String(today).slice(5)
     var hit = EXAMS.filter(function (e) { return e.term === kid.term && inWindow(mdd, e) })[0]
     if (!hit) return null

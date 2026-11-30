@@ -169,12 +169,12 @@ const D = (y, m, d) => new Date(y, m - 1, d, 12).getTime()
 
 /* --- 按板块分做好了哪几册（2026-11-30：二年级口算、识字写字先做） --- */
 {
-  require('../js/kousuan-tags.js'); require('../js/shizi-rj-data.js'); require('../js/math-cards.js'); require('../js/fuxi-core.js')
+  require('../js/kousuan-tags.js'); require('../js/shizi-rj-data.js'); require('../js/math-cards.js'); require('../js/fuxi-core.js'); require('../js/fuxi-g2.js')
   const S = globalThis.SumSum
   const has = {
     kousuan: id => !!S.kousuanTags.BOOKS[id],
     cards: id => !!S.kousuanTags.BOOKS[id] && S.mathCards.bookCards(id).length > 0,
-    fuxi: id => !!S.fuxi.SCOPES[id],
+    fuxi: id => !!(S.fuxi.SCOPES[id] || S.fuxiG2.SCOPES[id]),
     shizi: id => !!S.shiziRjData.BOOKS[id],
     xie: id => !!(S.shiziRjData.BOOKS[id] && S.shiziRjData.BOOKS[id].xie)
   }

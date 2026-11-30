@@ -12,8 +12,12 @@
   var S = root.SumSum
   var F = S.fuxi
   var Y = S.fuxiYw /* 语文复习卷（js/fuxi-yw.js，2026-11-29 起期中） */
+  var G = S.fuxiG2 /* 二年级数学（js/fuxi-g2.js，2026-11-30 起北师大二上） */
   var KEY = 'sumsum:fuxi:v1'
-  function tagName(t) { return F.TAGS[t] || (Y && Y.TAGS[t]) || t }
+  /* 数学课本：一年级的在 fuxi-core，二年级的在 fuxi-g2，按课本挑出题的模块 */
+  var SCOPES = Object.assign({}, F.SCOPES, G ? G.SCOPES : {})
+  function M(book) { return G && G.SCOPES[book] ? G : F }
+  function tagName(t) { return F.TAGS[t] || (G && G.TAGS[t]) || (Y && Y.TAGS[t]) || t }
   function $(id) { return doc.getElementById(id) }
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
@@ -23,13 +27,13 @@
 
   /* ---------- 设置 ---------- */
 
-  function defUpTo(book, kind) { return kind === 'final' ? F.SCOPES[book].final : F.SCOPES[book].midterm }
+  function defUpTo(book, kind) { return kind === 'final' ? SCOPES[book].final : SCOPES[book].midterm }
   function load() {
     var s = (S.store && S.store.get(KEY)) || {}
     var PF = S.profile
     var kid = PF && PF.get ? PF.get(S.store) : null
     var fromKid = kid && PF.mathBook ? PF.mathBook(kid, 'fuxi') : ''
-    var book = F.SCOPES[s.book] ? s.book : F.SCOPES[fromKid] ? fromKid : 'bsd1a'
+    var book = SCOPES[s.book] ? s.book : SCOPES[fromKid] ? fromKid : 'bsd1a'
     var kind = s.kind === 'final' ? 'final' : 'mid'
     var upTo = typeof s.upTo === 'number' && s.book === book && (s.kind || 'mid') === kind ? s.upTo : defUpTo(book, kind)
     var level = s.level === 'up' || s.level === 'both' ? s.level : 'base'
@@ -60,7 +64,7 @@
     st.kind = wantKind
     fixUpTo()
   }
-  var ONLY = CUOTI ? String(QS.get('tags') || '').split(',').filter(function (t) { return F.TAGS[t] || (Y && Y.TAGS[t]) }) : []
+  var ONLY = CUOTI ? String(QS.get('tags') || '').split(',').filter(function (t) { return F.TAGS[t] || (G && G.TAGS[t]) || (Y && Y.TAGS[t]) }) : []
   /* 语文、数学的题型不混在一张错题卷上：带 yw- 的是语文 */
   if (CUOTI && ONLY.length) {
     setSubj(/^yw-/.test(ONLY[0]) ? 'yw' : 'math')
@@ -167,6 +171,11 @@
       }
       return '<div class="fx-lian">' + row(fig.top, 'top') + row(fig.bottom, 'bot') + '</div>'
     }
+    /* 量一量：按真实长度印的线段（打印时选「实际大小」才准），两头有短竖线 */
+    if (fig.type === 'seg') {
+      return '<div class="fx-fig fx-fig-seg"><svg style="width:' + fig.cm + 'cm;height:4mm" viewBox="0 0 ' + fig.cm * 10 + ' 4" preserveAspectRatio="none" aria-label="线段">' +
+        '<line x1="0" y1="2" x2="' + fig.cm * 10 + '" y2="2"/><line x1="0.3" y1="0" x2="0.3" y2="4"/><line x1="' + (fig.cm * 10 - 0.3) + '" y1="0" x2="' + (fig.cm * 10 - 0.3) + '" y2="4"/></svg></div>'
+    }
     if (fig.type === 'box') return '<div class="fx-fig fx-fig-box">' + shape('□', 'big') + '</div>'
     if (fig.type === 'seq') {
       return '<div class="fx-fig fx-fig-seq">' + fig.items.map(function (x) { return shape(x) }).join('') + '</div>'
@@ -188,6 +197,8 @@
     if (q.kind === 'lian') return '<div class="fx-item fx-lian-item">' + figHTML(q.fig) + '</div>'
     if (q.tag && YW_GRID[q.tag]) return '<div class="fx-cell fx-yw-cell"><span class="fx-n">' + n + '.</span>' + stemHTML(q.stem) + '</div>'
     if (q.kind === 'calc') return '<div class="fx-cell">' + esc(q.stem) + '<span class="fx-line"></span></div>'
+    /* 列竖式：算式下面留出写竖式的地方 */
+    if (q.kind === 'shu') return '<div class="fx-cell fx-shu"><span class="fx-n">' + n + '.</span>' + esc(q.stem) + '<div class="fx-shu-space"></div></div>'
     if (q.kind === 'cmp' || q.kind === 'sign') return '<div class="fx-cell">' + stemHTML(q.stem) + '</div>'
     if (q.kind === 'clock') return '<div class="fx-cell fx-clock-cell">' + figHTML(q.fig) + '<div>' + stemHTML(q.stem) + '</div></div>'
     var stem = '<div class="fx-stem">' + num + stemHTML(q.stem) + '</div>'
@@ -207,7 +218,7 @@
     var note = sec.note || ''
     var head = '<h3 class="fx-sec">' + esc(sec.no ? sec.no + '、' : '') + esc(sec.title) +
       '<small>（' + esc(note) + (isBonus ? '' : (note ? '，' : '') + '共 ' + sec.score + ' 分') + '）</small></h3>'
-    var grid = { calc: 4, cmp: 4, sign: 3, clock: 3 }[sec.items[0] && sec.items[0].kind] || YW_GRID[sec.id]
+    var grid = { calc: 4, cmp: 4, sign: 3, clock: 3, shu: 3 }[sec.items[0] && sec.items[0].kind] || YW_GRID[sec.id]
     /* 提高卷选读音是「【数】学（shù　shǔ）」这样的词，一行放三个 */
     if (sec.id === 'yw-pick' && sec.items[0] && sec.items[0].stem.indexOf('【') >= 0) grid = 3
     var blocks = []
@@ -339,11 +350,12 @@
       return [y1, Y.build(Object.assign({}, yb, { seed: st.seed * 13 + 7, level: 'up', avoid: yd && yd.pre ? yd.pre.id : '' }))]
     }
     var base = { book: st.book, kind: st.kind, upTo: st.upTo, must: openWrong() }
-    if (CUOTI) return [F.build(Object.assign(base, { seed: cuotiSeed, only: ONLY }))]
-    if (st.level !== 'both') return [F.build(Object.assign(base, { seed: st.seed, level: st.level }))]
-    var one = F.build(Object.assign({}, base, { seed: st.seed, level: 'base' }))
+    var B = M(st.book)
+    if (CUOTI) return [B.build(Object.assign(base, { seed: cuotiSeed, only: ONLY }))]
+    if (st.level !== 'both') return [B.build(Object.assign(base, { seed: st.seed, level: st.level }))]
+    var one = B.build(Object.assign({}, base, { seed: st.seed, level: 'base' }))
     var calc = one.sections.filter(function (x) { return x.id === 'calc' })[0]
-    var two = F.build(Object.assign({}, base, { seed: st.seed * 13 + 7, level: 'up', must: [], avoid: calc ? calc.items.map(function (q) { return q.key }) : [] }))
+    var two = B.build(Object.assign({}, base, { seed: st.seed * 13 + 7, level: 'up', must: [], avoid: calc ? calc.items.map(function (q) { return q.key }) : [] }))
     return [one, two]
   }
 
@@ -393,10 +405,10 @@
         return '<option value="' + i + '" selected>' + esc(Y.BOOK.units[i].replace(/（.*）/, '')) + (st.kind === 'final' ? '（期末考全册）' : '（期中一般考到这里）') + '</option>'
       }).join('')
     } else {
-      $('fx-book').innerHTML = Object.keys(F.SCOPES).map(function (b) {
-        return '<option value="' + b + '"' + (b === st.book ? ' selected' : '') + '>' + esc(F.SCOPES[b].name) + '</option>'
+      $('fx-book').innerHTML = Object.keys(SCOPES).map(function (b) {
+        return '<option value="' + b + '"' + (b === st.book ? ' selected' : '') + '>' + esc(SCOPES[b].name) + '</option>'
       }).join('')
-      var sc = F.SCOPES[st.book]
+      var sc = SCOPES[st.book]
       $('fx-upto').innerHTML = sc.units.map(function (u, i) {
         var hint = st.kind === 'final' ? (i === sc.final ? '（期末考全册）' : '') : (i === sc.midterm ? '（期中一般考到这里）' : '')
         return i ? '<option value="' + i + '"' + (i === st.upTo ? ' selected' : '') + '>' + esc(u) + hint + '</option>' : ''
@@ -410,6 +422,7 @@
     $('fx-level-hint').textContent = yw ? '卷一照学校真卷的难度，看会不会；卷二同样的字和拼音要多想一步（多音字放进词里、一个字变出两个新字、短文多问一层），看掌握得牢不牢。'
       : '卷一照学校真卷的难度，看会不会；卷二题型一样，要多想一步（倒着想、用符号代替数、两步才算完），看掌握得牢不牢。'
     $('fx-foot-hint').textContent = yw ? '题型照各地一年级语文期中、期末卷整理：拼音、看拼音写字词、笔画笔顺、加一笔、反义词、量词、连一连、背诵填空、读短文，期末提高卷还有句子练习。字和课文都出自统编课本，短文用课本里的课文和故事。每次「换一张」题目都不一样。'
+      : G && G.SCOPES[st.book] ? '题型照各地北师大版二年级上册新书期末卷整理：直接写得数、列竖式、填一填、比大小、判断、选一选、量一量画一画、解决问题，最后是附加题。「量一量」的线段按真实长度印，打印时选「实际大小」（不要「适合页面」）。对折剪纸要看图，这一版还没有。每次「换一张」题目都不一样。'
       : '题型照近两年各地一年级期中卷整理：直接写得数、填一填、比大小、选一选、看图列式、画一画、解决问题，最后一道附加题。每次「换一张」题目都不一样。'
     Array.prototype.forEach.call(doc.querySelectorAll('[data-fx-subj]'), function (b) {
       var on = b.getAttribute('data-fx-subj') === st.subj

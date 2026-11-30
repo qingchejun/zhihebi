@@ -34,7 +34,7 @@
   var READY = {
     kousuan: ['rj1a', 'rj1b', 'bsd1a', 'bsd1b', 'bsd2a', 'bsd2b'],
     cards: ['rj1a', 'rj1b', 'bsd1a', 'bsd1b'],
-    fuxi: ['rj1a', 'bsd1a'], /* 下册复习卷还没做 */
+    fuxi: ['rj1a', 'bsd1a', 'bsd2a'], /* 下册复习卷还没做；二年级上册先做北师大数学（2026-11-30） */
     shizi: ['rj1a', 'rj1b', 'rj2a', 'rj2b'],
     xie: ['rj1a', 'rj1b', 'rj2a', 'rj2b']
   }

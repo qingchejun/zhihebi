@@ -40,6 +40,15 @@
 
 .fx-cell { white-space: nowrap; }
 
+/* 二年级：列竖式，算式下面留地方写竖式 */
+.fx-shu .fx-n { margin-right: 1.5mm; }
+.fx-shu-space { height: 30mm; }
+
+/* 二年级：量一量的线段，宽度按真实厘米（svg 的 style 里写着几 cm） */
+.fx-fig-seg { margin: 2mm 0 1mm 8mm; }
+.fx-fig-seg svg { display: block; overflow: visible; }
+.fx-fig-seg line { stroke: #000; stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+
 .fx-line {
   display: inline-block;
   width: 12mm;
