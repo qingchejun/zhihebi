@@ -31,7 +31,9 @@
     xieBook: $('f-xiebook'),
     xieLesson: $('f-xielesson'),
     xieSize: $('f-xiesize'),
-    xieTrace: $('f-xietrace')
+    xieTrace: $('f-xietrace'),
+    ciRange: $('f-cirange'),
+    ciAns: $('f-cians')
   }
 
   var settings = S.shiziSettings.load()
@@ -43,7 +45,7 @@
   /* 网址带着卷子参数（别人分享的链接）：照链接出，不套档案（同 js/shizi-settings.js load 的规矩） */
   var sharedLink = false
   new URLSearchParams(root.location.search).forEach(function (v, k) {
-    if (['pane', 'mode', 'withWrong'].indexOf(k) < 0 && Object.prototype.hasOwnProperty.call(S.shiziSettings.DEFAULTS, k)) sharedLink = true
+    if (['pane', 'mode', 'withWrong', 'xieKind'].indexOf(k) < 0 && Object.prototype.hasOwnProperty.call(S.shiziSettings.DEFAULTS, k)) sharedLink = true
   })
   if (PF && !sharedLink) PF.watch(kid)
   if (kidBook && !sharedLink) {
@@ -260,6 +262,9 @@
         : els.xieBook.value !== settings.xieBook ? 0 : els.xieLesson.value !== '' ? els.xieLesson.value : settings.xieLesson,
       xieSize: settings.pane === 'xie' ? els.xieSize.value || settings.xieSize : settings.xieSize,
       xieTrace: settings.pane === 'xie' ? els.xieTrace.value || settings.xieTrace : settings.xieTrace,
+      xieKind: settings.xieKind, // 写字 / 词语 由页签管
+      ciRange: settings.pane === 'xie' ? els.ciRange.value || settings.ciRange : settings.ciRange,
+      ciAns: settings.pane === 'xie' ? els.ciAns.checked : settings.ciAns,
       mode: settings.mode, // 模式不是表单项，由页签管
       title: els.title.value.trim()
     })
@@ -805,9 +810,24 @@
     $('sec-xie').hidden = false
     $('sec-xie-off').hidden = true
     els.xieBook.value = s.xieBook
-    var ls = S.shiziXie.lessons(s.xieBook)
-    var auto = S.shiziXie.pick(s.xieBook, 0, S.shiziXie.learnedFor(s))
-    var key = s.xieBook + ':' + s.book + ':' + s.lesson
+    var ci = s.xieKind === 'ci'
+    var M = ci ? S.shiziCi : S.shiziXie
+    Array.prototype.forEach.call($('xie-tabs').children, function (b) { b.classList.toggle('active', b.dataset.xk === s.xieKind); b.setAttribute('aria-pressed', String(b.dataset.xk === s.xieKind)) })
+    $('xie-look').hidden = ci
+    els.xieBook.closest('.field').querySelector('span').textContent = ci ? '用哪本课本' : '写哪套字'
+    $('xie-book-line').querySelector('span').textContent = ci ? '用哪本课本' : '写哪套字'
+    $('ci-range-field').hidden = !ci
+    $('ci-swap-line').hidden = !ci || s.ciRange !== 'mix'
+    $('ci-ans-line').hidden = !ci
+    els.ciRange.value = s.ciRange
+    els.ciAns.checked = s.ciAns
+    if (kidBook && !sharedLink) $('xie-book-name').textContent = PF.yuwenName(kid, 'xie') + (ci ? '词语表' : '写字表') + PF.waitTag(kid, 'xie')
+    $('xie-hint').textContent = ci
+      ? '词语来自课本书末的「词语表」，课和写字共用。「学过的混着出」：这一课的词全出，再从前面学过的课里抽，凑满 ' + S.shiziCi.MIX + ' 个。'
+      : '写字和认字的字表分开选，互不影响。在屏幕上点范字，可以看这个字一笔一笔怎么写。'
+    var ls = M.lessons(s.xieBook)
+    var auto = M.pick(s.xieBook, 0, S.shiziXie.learnedFor(s))
+    var key = s.xieKind + ':' + s.xieBook + ':' + s.book + ':' + s.lesson
     if (xieFor !== key) {
       var autoWord = s.xieBook === s.book ? '跟着认字的「学校学到」' : '自动'
       var html = '<option value="0">' + autoWord + '（' + (auto ? auto.label : '') + '）</option>'
@@ -817,20 +837,23 @@
           html += (unit ? '</optgroup>' : '') + '<optgroup label="' + l.unitName + '">'
           unit = l.unitName
         }
-        html += '<option value="' + l.i + '">' + l.label + '（' + l.chars.join('') + '）</option>'
+        html += '<option value="' + l.i + '">' + l.label + '（' + (ci ? l.words.length + ' 个词' : l.chars.join('')) + '）</option>'
       })
       els.xieLesson.innerHTML = html + '</optgroup>'
       xieFor = key
     }
     els.xieLesson.value = String(s.xieLesson)
+    /* 写字那一课没有词（语文园地、古诗）：下拉框落到它前面最近的一课 */
+    if (els.xieLesson.value === '' && ci) { var near = M.pick(s.xieBook, s.xieLesson, 0); if (near) els.xieLesson.value = String(near.i) }
     if (els.xieLesson.value === '') els.xieLesson.value = '0'
     els.xieSize.value = s.xieSize
     els.xieTrace.value = String(s.xieTrace)
-    var l = xieLessonNow(s)
+    var l = ci ? S.shiziCi.pickFor(s) : xieLessonNow(s)
     $('xie-now').textContent = l ? l.label : ''
-    $('xie-sub').textContent = l ? l.unitName + '　·　' + l.chars.join(' ') + '　·　' + l.chars.length + ' 个字' : ''
-    $('btn-xie-prev').disabled = !l || !S.shiziXie.neighbor(s.xieBook, l.i, -1)
-    $('btn-xie-next').disabled = !l || !S.shiziXie.neighbor(s.xieBook, l.i, 1)
+    $('xie-sub').textContent = !l ? '' : ci ? l.unitName + '　·　' + l.words.length + ' 个词'
+      : l.unitName + '　·　' + l.chars.join(' ') + '　·　' + l.chars.length + ' 个字'
+    $('btn-xie-prev').disabled = !l || !M.neighbor(s.xieBook, l.i, -1)
+    $('btn-xie-next').disabled = !l || !M.neighbor(s.xieBook, l.i, 1)
     return l
   }
 
@@ -839,6 +862,7 @@
     $('notice').hidden = true
     var l = fillXie(settings)
     var box = $('preview')
+    if (settings.xieKind === 'ci') return renderCi(l, box)
     if (!l) {
       box.innerHTML = '<div class="empty"><b>写字要用统编版字表</b><p>在右边「字表」里选统编版（人教社）一年级上册或下册，这里就会按课出田字格练字纸。</p></div>'
       $('btn-print').disabled = true
@@ -859,10 +883,44 @@
   }
 
 
+  /* 看拼音写词语（2026-11-30）：seed 只在本页记着，「换一批词」才变；同一天打开是同一批 */
+  var ciSeed = Math.floor(Date.now() / 864e5)
+  function renderCi(l, box) {
+    if (!l) {
+      box.innerHTML = '<div class="empty"><b>词语从二年级开始有</b><p>课本从二年级上册起在书末印「词语表」。孩子档案选二年级，这里就会按课出看拼音写词语。</p></div>'
+      $('btn-print').disabled = true
+      $('pages-hint').textContent = ''
+      S.shell.summary(['词语'])
+      fitPreview()
+      return
+    }
+    box.innerHTML = S.shiziCi.sheets({ copies: settings.copies, title: settings.title, ans: settings.ciAns },
+      { book: settings.xieBook, lesson: l, range: settings.ciRange, seed: ciSeed }, function (title) {
+        return '<header class="sheet-head"><div class="sheet-title">' + S.render.parts.esc(title) + '</div>' + S.render.parts.metaHTML() + '</header>'
+      }).join('')
+    $('btn-print').disabled = false
+    $('btn-print').hidden = false
+    $('btn-print').querySelector('.txt').textContent = '打印词语纸'
+    var n = S.shiziCi.words(settings.xieBook, l, settings.ciRange, ciSeed).length
+    S.shell.summary(['词语', l.label + (settings.ciRange === 'mix' ? ' 和前面学过的' : ''), n + ' 个词'])
+    fitPreview()
+  }
+  $('btn-ci-swap').addEventListener('click', function () {
+    ciSeed++
+    refresh()
+  })
+  $('xie-tabs').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-xk]')
+    if (!b || b.dataset.xk === settings.xieKind) return
+    settings = S.shiziSettings.sanitize(Object.assign({}, settings, { xieKind: b.dataset.xk }))
+    refresh()
+  })
+
   function xieStep(delta) {
     return function () {
-      var l = xieLessonNow(settings)
-      var to = l ? S.shiziXie.neighbor(settings.xieBook, l.i, delta) : 0
+      var M = settings.xieKind === 'ci' ? S.shiziCi : S.shiziXie
+      var l = settings.xieKind === 'ci' ? S.shiziCi.pickFor(settings) : xieLessonNow(settings)
+      var to = l ? M.neighbor(settings.xieBook, l.i, delta) : 0
       if (!to) return
       settings = S.shiziSettings.sanitize(Object.assign({}, settings, { xieLesson: to }))
       refresh()

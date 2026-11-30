@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="css/app.css?v=22b1d4e202" />
   <link rel="stylesheet" href="css/sheet.css?v=7040ab0612" />
   <link rel="stylesheet" href="css/rate.css?v=e2910ae8ca" />
-  <link rel="stylesheet" href="css/shizi.css?v=72f5bf4026" />
+  <link rel="stylesheet" href="css/shizi.css?v=d9c2006cd6" />
   <!-- 识字页固定 A4 纵向（字格是方的，横竖都能排，纵向一页装得下 100 字就够了） -->
   <style>@page { size: A4 portrait; margin: 15mm; }</style>
 </head>
@@ -204,6 +204,11 @@
 
       <!-- 写字：一课一张田字格练字纸（范字 + 笔顺分解 + 描红 + 自己写） -->
       <section class="group" id="sec-xie" hidden>
+        <!-- 写字页的页签（2026-11-30）：写字 / 词语（看拼音写词语，课本词语表）。课本和「练哪一课」两样共用 -->
+        <div class="stage-tabs" id="xie-tabs">
+          <button type="button" class="stage-tab" data-xk="zi">写字</button>
+          <button type="button" class="stage-tab" data-xk="ci">词语</button>
+        </div>
         <label class="field"><span>写哪套字</span>
           <select id="f-xiebook" class="input">
             <option value="rj1a">统编版（人教社）一年级上册写字表</option>
@@ -223,7 +228,7 @@
         <label class="field"><span>练哪一课</span>
           <select id="f-xielesson" class="input"></select>
         </label>
-        <div class="pair">
+        <div class="pair" id="xie-look">
           <div class="field"><span>格子</span>
             <select id="f-xiesize" class="input" data-seg aria-label="格子大小">
               <option value="l" data-short="大格">大格（1.8 厘米）</option>
@@ -238,6 +243,18 @@
             </select>
           </div>
         </div>
+        <div class="field" id="ci-range-field" hidden><span>出哪些词</span>
+          <select id="f-cirange" class="input" data-seg aria-label="出哪些词">
+            <option value="one" data-short="这一课">这一课</option>
+            <option value="mix" data-short="学过的混着出">学过的混着出</option>
+          </select>
+        </div>
+        <div class="btn-pair" id="ci-swap-line" hidden>
+          <button type="button" id="btn-ci-swap" class="btn btn-sm">↻ 换一批词</button>
+        </div>
+        <label class="check" id="ci-ans-line" hidden>
+          <input type="checkbox" id="f-cians" /><span>附答案页</span>
+        </label>
         <p class="hint" id="xie-hint">写字和认字的字表分开选，互不影响。在屏幕上点范字，可以看这个字一笔一笔怎么写。</p>
       </section>
 
@@ -270,15 +287,17 @@
 <script src="js/shizi-data.js?v=a1d22c1981"></script>
 <script src="js/shizi-rj-data.js?v=5c56952f40"></script>
 <script src="js/shizi-core.js?v=062cf268d2"></script>
-<script src="js/shizi-settings.js?v=fb531d1dbd"></script>
+<script src="js/shizi-settings.js?v=91aad5c792"></script>
 <script src="js/shizi-render.js?v=0abd5bae33"></script>
 <script src="js/shizi-xie-data.js?v=ab6bbfb642"></script>
 <script src="js/vendor/hanzi-writer.min.js?v=afc470de47"></script>
 <script src="js/shizi-xie.js?v=ffb456dd6e"></script>
+<script src="js/shizi-ci-data.js?v=c2e9c02811"></script>
+<script src="js/shizi-ci.js?v=7cf8506ef2"></script>
 <script src="js/shizi-mark.js?v=ddb9c0614f"></script>
 <script src="js/full-lock.js?v=3fe0fd5c87"></script>
 <script src="js/profile.js?v=f3cd73e7ba"></script>
-<script src="js/shizi-main.js?v=5890a88570"></script>
+<script src="js/shizi-main.js?v=d67875305c"></script>
 <script src="js/backup.js?v=dffaccd4e3"></script>
 <script src="js/help.js?v=7b0cd3280f"></script>
 <script src="js/account.js?v=1aef6dfa70"></script>

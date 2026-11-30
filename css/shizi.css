@@ -553,6 +553,73 @@
   font-size: 17px;
 }
 
+/* ================= 写字页「词语」：看拼音写词语（2026-11-30） ================= */
+
+.sheet-ci .ci-stage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6mm 7mm;
+  margin-top: 6mm;
+  align-content: flex-start;
+}
+
+.ci-word {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.5mm;
+  break-inside: avoid;
+}
+
+.ci-n {
+  font-size: 9pt;
+  color: #777;
+  margin-bottom: 1mm;
+}
+
+.ci-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ci-py {
+  font-family: "Pinyin Kids", "Helvetica Neue", Arial, sans-serif;
+  font-size: 13pt;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.ci-boxes {
+  display: flex;
+}
+
+.ci-box {
+  position: relative;
+  display: block;
+  width: 13mm;
+  height: 13mm;
+  border: 0.35mm solid #2f7d4f;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  font-size: 30pt;
+  line-height: 13mm;
+  text-align: center;
+  color: #c0392b;
+}
+
+.ci-box + .ci-box {
+  border-left: 0;
+}
+
+.ci-box::before,
+.ci-box::after {
+  content: "";
+  position: absolute;
+  border: 0 dashed #7fb393;
+}
+
+.ci-box::before { left: 50%; top: 0; bottom: 0; border-left-width: 0.25mm; }
+.ci-box::after { top: 50%; left: 0; right: 0; border-top-width: 0.25mm; }
+
 /* ================= 写字：田字格练字纸 ================= */
 
 .sheet-xie .xz-stage {

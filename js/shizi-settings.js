@@ -51,7 +51,11 @@
     xieBook: 'rj1a',
     xieLesson: 0,
     xieSize: 'l',
-    xieTrace: 3
+    xieTrace: 3,
+    /* 写字页的页签（2026-11-30）：zi 写字 / ci 看拼音写词语；词语这一课还是学过的混着出、附不附答案 */
+    xieKind: 'zi',
+    ciRange: 'one',
+    ciAns: false
   })
 
   /*
@@ -69,7 +73,7 @@
   var LOCAL_ONLY = ['withWrong']
 
   /* 只决定「打开哪一块」的参数：网址里只有它们时照常叠加本机设置（见 load） */
-  var NAV_ONLY = ['pane', 'mode']
+  var NAV_ONLY = ['pane', 'mode', 'xieKind']
 
   function pagePane() {
     var d = root.document && root.document.documentElement
@@ -173,7 +177,10 @@
       xieBook: xieBookOf(raw, s),
       xieLesson: clampInt(s.xieLesson, 0, 999, 0),
       xieSize: s.xieSize === 'm' ? 'm' : 'l',
-      xieTrace: clampInt(s.xieTrace, 2, 4, 3)
+      xieTrace: clampInt(s.xieTrace, 2, 4, 3),
+      xieKind: s.xieKind === 'ci' ? 'ci' : 'zi',
+      ciRange: s.ciRange === 'mix' ? 'mix' : 'one',
+      ciAns: toBool(s.ciAns, false)
     }
   }
 

@@ -25,6 +25,8 @@ globalThis.SumSum.render = { parts: {} } // shizi-render 在模块顶层不碰 D
 require('../js/shizi-render.js')
 require('../js/shizi-xie-data.js')
 require('../js/shizi-xie.js')
+require('../js/shizi-ci-data.js')
+require('../js/shizi-ci.js')
 
 var D = globalThis.SumSum.shiziData
 var Z = globalThis.SumSum.shizi
@@ -1144,6 +1146,79 @@ function checkXie() {
   if (X.sheets({ size: 'l', trace: 2, copies: 1 }, null, head).length !== 0) bad('练字纸：没有课时不出纸')
 }
 
+/* ---------- 写字页「词语」：看拼音写词语（2026-11-30） ---------- */
+function checkCi() {
+  var C = globalThis.SumSum.shiziCi
+  /* 书上印的「共 N 个词」，在这里重写一遍，不从数据里数 */
+  var TOTAL = { rj2a: 236, rj2b: 240 }
+  Object.keys(TOTAL).forEach(function (book) {
+    var ls = C.lessons(book)
+    var n = 0
+    var seen = {}
+    var names = {}
+    Z.lessonsOf(book).forEach(function (l) { names[l.t] = true })
+    var lastI = 0
+    ls.forEach(function (l) {
+      if (!names[l.t]) bad('词语 ' + book + '：课号「' + l.t + '」在识字表里没有')
+      if (l.i <= lastI) bad('词语 ' + book + '：课的顺序不对 ' + l.t)
+      lastI = l.i
+      l.words.forEach(function (x) {
+        n++
+        if (seen[x.w]) bad('词语 ' + book + '：「' + x.w + '」重复')
+        seen[x.w] = true
+        if (!/^[\u4e00-\u9fff]+$/.test(x.w)) bad('词语 ' + book + '：「' + x.w + '」有非汉字')
+        var syl = Array.from(x.w).length - (/儿$/.test(x.w) ? 1 : 0)
+        if (x.py.split(' ').length !== syl) bad('词语 ' + book + '：「' + x.w + '」拼音音节数不对 ' + x.py)
+        if (!/^[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü ]+$/.test(x.py)) bad('词语 ' + book + '：「' + x.w + '」拼音有怪字符 ' + x.py)
+      })
+    })
+    if (n !== TOTAL[book]) bad('词语 ' + book + '：应为 ' + TOTAL[book] + ' 个词，实际 ' + n)
+  })
+  if (C.lessons('rj1a').length || C.has('rj1b')) bad('词语：一年级没有词语表')
+  /* 多音字、轻声、儿化抽查 */
+  var all = {}
+  ;['rj2a', 'rj2b'].forEach(function (b) { C.lessons(b).forEach(function (l) { l.words.forEach(function (x) { all[x.w] = x.py }) }) })
+  var SPOT = { '背包': 'bēi bāo', '着火': 'zháo huǒ', '一点儿': 'yì diǎnr', '好客': 'hào kè', '反而': 'fǎn ér', '告诉': 'gào su', '一样': 'yí yàng', '为难': 'wéi nán', '似的': 'shì de' }
+  Object.keys(SPOT).forEach(function (w) { if (all[w] !== SPOT[w]) bad('词语拼音：「' + w + '」应为 ' + SPOT[w] + '，实际 ' + all[w]) })
+  /* 练哪一课：古诗、语文园地没有词，取前面最近一课 */
+  var i7 = Z.lessonsOf('rj2a').filter(function (l) { return l.t === '课文 7' })[0].i
+  var p7 = C.pick('rj2a', i7, 0)
+  if (!p7 || p7.t !== '课文 6') bad('词语：二上课文 7（古诗）没有词，应落到课文 6，实际 ' + (p7 && p7.t))
+  if (C.pick('rj2b', 0, 9999).t !== '课文 24') bad('词语：整册学过取最后一课')
+  if (C.pick('rj2b', 1, 0).t !== '课文 2') bad('词语：二下第一课（古诗）前面没有词，取第一个有词的课')
+  /* 出哪些词 */
+  var l10 = C.pick('rj2a', Z.lessonsOf('rj2a').filter(function (l) { return l.t === '课文 10' })[0].i, 0)
+  var one = C.words('rj2a', l10, 'one', 1)
+  if (one.length !== 14) bad('词语：二上课文 10 应有 14 个词，实际 ' + one.length)
+  var earlier = {}
+  C.lessons('rj2a').forEach(function (l) { if (l.i <= l10.i) l.words.forEach(function (x) { earlier[x.w] = true }) })
+  for (var seed = 1; seed <= 50; seed++) {
+    var m = C.words('rj2a', l10, 'mix', seed)
+    if (m.length !== C.MIX) { bad('词语混着出：应有 ' + C.MIX + ' 个，实际 ' + m.length); break }
+    var ws = m.map(function (x) { return x.w })
+    if (new Set(ws).size !== ws.length) { bad('词语混着出：有重复'); break }
+    if (one.some(function (x) { return ws.indexOf(x.w) < 0 })) { bad('词语混着出：这一课的词要全出'); break }
+    if (ws.some(function (w) { return !earlier[w] })) { bad('词语混着出：出了还没学的词'); break }
+  }
+  if (C.words('rj2a', l10, 'mix', 3).map(function (x) { return x.w }).join() !== C.words('rj2a', l10, 'mix', 3).map(function (x) { return x.w }).join()) bad('词语混着出：同一个 seed 要出同一批')
+  if (C.words('rj2a', l10, 'mix', 3).map(function (x) { return x.w }).join() === C.words('rj2a', l10, 'mix', 4).map(function (x) { return x.w }).join()) bad('词语混着出：换一批要变')
+  var first = C.lessons('rj2a')[0]
+  if (C.words('rj2a', first, 'mix', 1).length !== first.words.length) bad('词语混着出：第一课前面没学过的，只出这一课')
+  /* 纸 */
+  var head = function (t) { return '<h>' + t + '</h>' }
+  var pg = C.sheets({ copies: 1, ans: false }, { book: 'rj2a', lesson: l10, range: 'one' }, head)
+  if (pg.length !== 1 || (pg[0].match(/class="ci-word"/g) || []).length !== 14) bad('词语纸：课文 10 一页 14 个词')
+  if (pg[0].indexOf('看拼音写词语 · 课文 10<') < 0) bad('词语纸：标题')
+  var pa = C.sheets({ copies: 2, ans: true }, { book: 'rj2a', lesson: l10, range: 'mix', seed: 2 }, head)
+  if (pa.length !== 3 || pa[2].indexOf('sheet-ans') < 0 || pa[2].indexOf('（答案）') < 0) bad('词语纸：两份 + 一页答案')
+  if (pa[0].indexOf('<span class="ci-box"></span>') < 0 || pa[2].indexOf('<span class="ci-box"></span>') >= 0) bad('词语纸：题目格子空着、答案格子填字')
+  /* 设置 */
+  var st = T.sanitize({ xieKind: 'ci', ciRange: 'mix', ciAns: 'true' })
+  if (st.xieKind !== 'ci' || st.ciRange !== 'mix' || st.ciAns !== true) bad('词语设置：读得回来')
+  var st2 = T.sanitize({ xieKind: 'x', ciRange: 'y' })
+  if (st2.xieKind !== 'zi' || st2.ciRange !== 'one' || st2.ciAns !== false) bad('词语设置：乱值回默认')
+}
+
 function main() {
   var t0 = Date.now()
   var steps = [
@@ -1163,7 +1238,8 @@ function main() {
     ['附页抽字：边界 / 顺序 / 均匀性 / 按权重偏向（2 万轮）', checkSample],
     ['设置钳位', checkSettings],
     ['人教版字表：结构 / 总数 280 / 按进度取字 / 单元检查 / 洪恩不受影响', checkRj],
-    ['写字：写字表 100 字 / 笔画名与拼音 / 练哪一课 / 练字纸分页', checkXie]
+    ['写字：写字表 100 字 / 笔画名与拼音 / 练哪一课 / 练字纸分页', checkXie],
+    ['词语：词语表 236 + 240 个词 / 拼音 / 练哪一课 / 混着出 / 纸', checkCi]
   ]
   steps.forEach(function (st) {
     var before = problems.length
