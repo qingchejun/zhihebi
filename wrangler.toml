@@ -1,6 +1,7 @@
 name = "lianxizhi"
 compatibility_date = "2026-11-01"
-pages_build_output_dir = "."
+# 发布的是精简版（tools/build.js 生成 dist/，Pages 构建命令 node tools/build.js）；本机预览照旧 wrangler pages dev .
+pages_build_output_dir = "dist"
 
 [[d1_databases]]
 binding = "DB"

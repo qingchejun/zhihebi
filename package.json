@@ -1,0 +1,11 @@
+{
+  "name": "zhihebi",
+  "private": true,
+  "description": "纸和笔：发布前精简 js/css（tools/build.js，Cloudflare Pages 构建命令）",
+  "scripts": {
+    "build": "node tools/build.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2"
+  }
+}
