@@ -956,6 +956,22 @@ function checkRj() {
   var l3 = Z.learnedChars('rj2a', 1)
   if (l3.slice(0, 4).join('') !== '蝌蚪脑袋' || l3.length !== 690 + 15) bad('二上学到第 1 课：先是课文 1 的 15 个生字（教是蓝字），再是一年级 690 字，实际 ' + l3.length)
 
+  /* 二年级下册（rj2b）：书后「共 450 个生字」、蓝色多音字 15 个、写字表 250 字；永在二上、二下都印成黑色生字 */
+  var b4 = B.rj2b
+  if (!b4) return bad('人教版：没有 rj2b')
+  if (b4.prev !== 'rj2a') bad('二下：prev 应指二上')
+  var pos4 = 0
+  b4.units.forEach(function (u) { u.lessons.forEach(function (l) { pos4 += Array.from(l[2]).length }) })
+  if (pos4 !== 465) bad('二下：识字表应有 465 个字位（450 + 15 个蓝字），实际 ' + pos4)
+  if (Z.lessonsOf('rj2b').length !== 36) bad('二下：应为 36 课（含语文园地），实际 ' + Z.lessonsOf('rj2b').length)
+  var xie4 = b4.xie.map(function (r) { return r[1] }).join('')
+  if (Array.from(xie4).length !== 250) bad('二下写字表：应为 250 字')
+  var names4 = {}
+  Z.lessonsOf('rj2b').forEach(function (l) { names4[l.t] = true })
+  b4.xie.forEach(function (r) { if (!names4[r[0]]) bad('二下写字表：课名「' + r[0] + '」对不上识字表') })
+  if (XD) Array.from(xie4).forEach(function (ch) { if (!XD.CHARS[ch]) bad('写字：「' + ch + '」没有笔顺图形') })
+  if (Z.learnedChars('rj2b', 0).length !== 280 + 410 + 460 + 450 - 1) bad('二下整册：前三册 1150 + 二下 450 − 永（重复）= 1599，实际 ' + Z.learnedChars('rj2b', 0).length)
+
   if (Z.lessonsOf('rj1a').length !== 38) bad('lessonsOf：应为 38 课')
   if (Z.learnedChars('rj1a', 0).length !== 280) bad('learnedChars：0 = 整册，应为 280 字')
   if (Z.learnedChars('rj1a', 1).join('') !== '天地人你我他') bad('learnedChars：学到第 1 课只有识字 1 的字')

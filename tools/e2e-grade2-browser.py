@@ -132,6 +132,13 @@ with sync_playwright() as p:
     check('答案页写成「商……余数」', len(ans) > 0, ans[:3])
     pg.screenshot(path='/tmp/g2-kousuan-2b.png', full_page=True)
 
+    pg.goto(BASE + '/xiezi')
+    pg.wait_for_timeout(1200)
+    xn2 = pg.inner_text('#xie-book-name') if pg.is_visible('#xie-book-name') else ''
+    check('2 月 15 日：写字换成统编二下', xn2 == '统编版二年级下册写字表', xn2)
+    pg.goto(BASE + '/kousuan')
+    pg.wait_for_timeout(1000)
+
     # ---------- 竖式 ----------
     pg.click('#f-vertical + .seg-ctl [data-v="1"]')
     pg.wait_for_timeout(800)
