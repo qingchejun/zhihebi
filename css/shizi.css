@@ -620,6 +620,115 @@
 .ci-box::before { left: 50%; top: 0; bottom: 0; border-left-width: 0.25mm; }
 .ci-box::after { top: 50%; left: 0; right: 0; border-top-width: 0.25mm; }
 
+/* ================= 写字页「古诗」：背一背 / 填一填 / 默写（2026-11-30） ================= */
+
+.sheet-shi .sh-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 9mm;
+  margin-top: 7mm;
+}
+
+.sheet-shi-bei .sh-stage {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10mm 8mm;
+}
+
+.sh-poem {
+  break-inside: avoid;
+}
+
+.sh-head {
+  display: flex;
+  align-items: baseline;
+  gap: 4mm;
+  margin-bottom: 3mm;
+}
+
+.sh-t {
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  font-size: 17pt;
+  font-weight: 600;
+}
+
+.sh-t small {
+  font-size: 10pt;
+  font-weight: 400;
+}
+
+.sh-by {
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  font-size: 11pt;
+  color: #444;
+}
+
+.sh-bei .sh-line {
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  font-size: 19pt;
+  line-height: 2.1;
+  letter-spacing: 1.5mm;
+  white-space: nowrap;
+}
+
+.sh-bei ruby rt {
+  font-family: "Pinyin Kids", "Helvetica Neue", Arial, sans-serif;
+  font-size: 8.5pt;
+  letter-spacing: 0;
+  color: #333;
+}
+
+.sh-check {
+  margin-top: 2mm;
+  font-size: 9.5pt;
+  color: #555;
+}
+
+.sh-row {
+  display: flex;
+  align-items: flex-end;
+  margin-bottom: 2.5mm;
+}
+
+.sh-given,
+.sh-box {
+  position: relative;
+  display: inline-block;
+  width: 12.5mm;
+  height: 12.5mm;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  font-size: 26pt;
+  line-height: 12.5mm;
+  text-align: center;
+}
+
+.sh-box {
+  border: 0.35mm solid #2f7d4f;
+  color: #c0392b;
+}
+
+.sh-box + .sh-box {
+  border-left: 0;
+}
+
+.sh-box::before,
+.sh-box::after {
+  content: "";
+  position: absolute;
+  border: 0 dashed #7fb393;
+}
+
+.sh-box::before { left: 50%; top: 0; bottom: 0; border-left-width: 0.25mm; }
+.sh-box::after { top: 50%; left: 0; right: 0; border-top-width: 0.25mm; }
+
+.sh-pu {
+  display: inline-block;
+  width: 6mm;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  font-size: 20pt;
+  line-height: 12.5mm;
+}
+
 /* ================= 写字：田字格练字纸 ================= */
 
 .sheet-xie .xz-stage {

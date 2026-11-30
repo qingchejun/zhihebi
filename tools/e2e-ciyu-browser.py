@@ -1,8 +1,9 @@
-# 写字页「词语」（看拼音写词语，2026-11-30）浏览器验收。
+# 写字页「词语」「古诗」（2026-11-30）浏览器验收。
 #   本地预览（:8999）在跑、会员账号 preview@local.test / preview123 存在时运行：
 #   /opt/homebrew/opt/python@3.10/bin/python3.10 tools/e2e-ciyu-browser.py
 # 登录时挡掉同步（/api/data），测试数据不进账号的云端记录。
 # 验：二年级上册的孩子 → 写字页点「词语」出这一课的词；课和写字共用；混着出 24 个、换一批会变；附答案页；一年级给说明。
+#     「古诗」学到课文 18 → 学过的 6 首；背一背带注音；填一填换一批空会变；默写附答案；单挑一首。
 import sys, datetime
 from playwright.sync_api import sync_playwright
 
@@ -92,6 +93,39 @@ with sync_playwright() as p:
     pg.reload()
     pg.wait_for_timeout(1200)
     check('刷新后还在词语页签、记着混着出和答案页', 'active' in (pg.get_attribute('#xie-tabs [data-xk="ci"]', 'class') or '') and pg.locator('.sheet-ci.sheet-ans').count() == 1)
+
+    # ---------- 古诗 ----------
+    pg.evaluate("""() => {
+      const i = SumSum.shizi.lessonsOf('rj2a').find(l => l.t === '课文 18').i
+      SumSum.store.set('sumsum:shizi:v1', Object.assign(SumSum.store.get('sumsum:shizi:v1'), { xieLesson: i }))
+    }""")
+    pg.goto(BASE + '/xiezi')
+    pg.wait_for_timeout(1000)
+    pg.click('#xie-tabs [data-xk="shi"]')
+    pg.wait_for_timeout(800)
+    t = pg.eval_on_selector_all('.sheet-shi .sh-t', 'xs => xs.map(x => x.textContent)')
+    check('古诗：学到课文 18 → 学过的 6 首（到敕勒歌）', t == ['梅花', '小儿垂钓', '登鹳雀楼', '望庐山瀑布', '江雪', '敕勒歌'], t)
+    check('背一背：二上全文注音', pg.locator('.sheet-shi-bei ruby').count() > 100)
+    check('课本行写「古诗」、下拉框叫「学到哪一课」', '古诗' in pg.inner_text('#xie-book-name') and pg.inner_text('#xie-lesson-label') == '学到哪一课')
+    pg.click('#f-shikind + .seg-ctl [data-v="tian"]')
+    pg.wait_for_timeout(600)
+    def blanks():
+        return pg.evaluate("[...document.querySelectorAll('.sheet-shi-tian .sh-row')].map(r => [...r.children].map(c => c.classList.contains('sh-box') ? '_' : c.textContent).join('')).join('|')")
+    b1 = blanks()
+    check('填一填：每行都有空', b1.count('_') >= 24 and all('_' in r for r in b1.split('|')), b1[:60])
+    pg.click('#btn-shi-swap')
+    pg.wait_for_timeout(600)
+    check('换一批空：空的位置变了', blanks() != b1)
+    pg.click('#f-shikind + .seg-ctl [data-v="mo"]')
+    pg.wait_for_timeout(400)
+    pg.check('#f-shians')
+    pg.wait_for_timeout(600)
+    check('默写附答案：2 页题 + 2 页答案', pg.locator('.sheet-shi-mo').count() == 4 and pg.locator('.sheet-shi-mo.sheet-ans').count() == 2)
+    pg.select_option('#f-shiwhich', '夜宿山寺')
+    pg.wait_for_timeout(600)
+    t2 = pg.eval_on_selector_all('.sheet-shi:not(.sheet-ans) .sh-t', 'xs => xs.map(x => x.textContent)')
+    check('单挑一首还没学的（夜宿山寺）', t2 == ['夜宿山寺'], t2)
+    pg.screenshot(path='/tmp/shi-one.png', full_page=True)
 
     # 一年级：没有词语表
     pg.evaluate("""() => SumSum.store.set('sumsum:profile:v1', { v: 1, cur: 0, kids: [{ grade: 1, term: 'b', math: 'bsd', enroll: 2027, at: '1b' }] })""")

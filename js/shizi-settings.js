@@ -55,7 +55,11 @@
     /* 写字页的页签（2026-11-30）：zi 写字 / ci 看拼音写词语；词语这一课还是学过的混着出、附不附答案 */
     xieKind: 'zi',
     ciRange: 'one',
-    ciAns: false
+    ciAns: false,
+    /* 古诗：bei 背一背 / tian 填一填 / mo 默写；哪首（all = 学过的，或诗名）；附不附答案 */
+    shiKind: 'bei',
+    shiWhich: 'all',
+    shiAns: false
   })
 
   /*
@@ -178,9 +182,12 @@
       xieLesson: clampInt(s.xieLesson, 0, 999, 0),
       xieSize: s.xieSize === 'm' ? 'm' : 'l',
       xieTrace: clampInt(s.xieTrace, 2, 4, 3),
-      xieKind: s.xieKind === 'ci' ? 'ci' : 'zi',
+      xieKind: s.xieKind === 'ci' || s.xieKind === 'shi' ? s.xieKind : 'zi',
       ciRange: s.ciRange === 'mix' ? 'mix' : 'one',
-      ciAns: toBool(s.ciAns, false)
+      ciAns: toBool(s.ciAns, false),
+      shiKind: s.shiKind === 'tian' || s.shiKind === 'mo' ? s.shiKind : 'bei',
+      shiWhich: typeof s.shiWhich === 'string' && s.shiWhich ? s.shiWhich.slice(0, 30) : 'all',
+      shiAns: toBool(s.shiAns, false)
     }
   }
 

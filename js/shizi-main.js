@@ -33,7 +33,10 @@
     xieSize: $('f-xiesize'),
     xieTrace: $('f-xietrace'),
     ciRange: $('f-cirange'),
-    ciAns: $('f-cians')
+    ciAns: $('f-cians'),
+    shiKind: $('f-shikind'),
+    shiWhich: $('f-shiwhich'),
+    shiAns: $('f-shians')
   }
 
   var settings = S.shiziSettings.load()
@@ -265,6 +268,9 @@
       xieKind: settings.xieKind, // 写字 / 词语 由页签管
       ciRange: settings.pane === 'xie' ? els.ciRange.value || settings.ciRange : settings.ciRange,
       ciAns: settings.pane === 'xie' ? els.ciAns.checked : settings.ciAns,
+      shiKind: settings.pane === 'xie' ? els.shiKind.value || settings.shiKind : settings.shiKind,
+      shiWhich: settings.pane === 'xie' && els.shiWhich.value ? els.shiWhich.value : settings.shiWhich,
+      shiAns: settings.pane === 'xie' ? els.shiAns.checked : settings.shiAns,
       mode: settings.mode, // 模式不是表单项，由页签管
       title: els.title.value.trim()
     })
@@ -813,16 +819,27 @@
     var ci = s.xieKind === 'ci'
     var M = ci ? S.shiziCi : S.shiziXie
     Array.prototype.forEach.call($('xie-tabs').children, function (b) { b.classList.toggle('active', b.dataset.xk === s.xieKind); b.setAttribute('aria-pressed', String(b.dataset.xk === s.xieKind)) })
-    $('xie-look').hidden = ci
-    els.xieBook.closest('.field').querySelector('span').textContent = ci ? '用哪本课本' : '写哪套字'
-    $('xie-book-line').querySelector('span').textContent = ci ? '用哪本课本' : '写哪套字'
+    var shi = s.xieKind === 'shi'
+    $('xie-look').hidden = ci || shi
+    els.xieBook.closest('.field').querySelector('span').textContent = ci || shi ? '用哪本课本' : '写哪套字'
+    $('xie-book-line').querySelector('span').textContent = ci || shi ? '用哪本课本' : '写哪套字'
+    $('xie-lesson-label').textContent = shi ? '学到哪一课' : '练哪一课'
+    $('shi-kind-field').hidden = !shi
+    $('shi-which-field').hidden = !shi
+    $('shi-swap-line').hidden = !shi || s.shiKind !== 'tian'
+    $('shi-ans-line').hidden = !shi || s.shiKind === 'bei'
+    els.shiKind.value = s.shiKind
+    els.shiAns.checked = s.shiAns
+    if (shi) fillShiWhich(s)
     $('ci-range-field').hidden = !ci
     $('ci-swap-line').hidden = !ci || s.ciRange !== 'mix'
     $('ci-ans-line').hidden = !ci
     els.ciRange.value = s.ciRange
     els.ciAns.checked = s.ciAns
-    if (kidBook && !sharedLink) $('xie-book-name').textContent = PF.yuwenName(kid, 'xie') + (ci ? '词语表' : '写字表') + PF.waitTag(kid, 'xie')
-    $('xie-hint').textContent = ci
+    if (kidBook && !sharedLink) $('xie-book-name').textContent = PF.yuwenName(kid, 'xie') + (ci ? '词语表' : shi ? '古诗' : '写字表') + PF.waitTag(kid, 'xie')
+    $('xie-hint').textContent = shi
+      ? '诗来自课本（课文和语文园地「日积月累」）。「学过的」是学到的这一课为止出现过的诗；也能单挑一首，提前背。'
+      : ci
       ? '词语来自课本书末的「词语表」，课和写字共用。「学过的混着出」：这一课的词全出，再从前面学过的课里抽，凑满 ' + S.shiziCi.MIX + ' 个。'
       : '写字和认字的字表分开选，互不影响。在屏幕上点范字，可以看这个字一笔一笔怎么写。'
     var ls = M.lessons(s.xieBook)
@@ -850,7 +867,9 @@
     els.xieTrace.value = String(s.xieTrace)
     var l = ci ? S.shiziCi.pickFor(s) : xieLessonNow(s)
     $('xie-now').textContent = l ? l.label : ''
+    var nShi = shi ? S.shiziShi.learned(s.xieBook, S.shiziShi.uptoFor(s)).length : 0
     $('xie-sub').textContent = !l ? '' : ci ? l.unitName + '　·　' + l.words.length + ' 个词'
+      : shi ? l.unitName + '　·　到这一课学过 ' + nShi + ' 首诗'
       : l.unitName + '　·　' + l.chars.join(' ') + '　·　' + l.chars.length + ' 个字'
     $('btn-xie-prev').disabled = !l || !M.neighbor(s.xieBook, l.i, -1)
     $('btn-xie-next').disabled = !l || !M.neighbor(s.xieBook, l.i, 1)
@@ -863,6 +882,7 @@
     var l = fillXie(settings)
     var box = $('preview')
     if (settings.xieKind === 'ci') return renderCi(l, box)
+    if (settings.xieKind === 'shi') return renderShi(box)
     if (!l) {
       box.innerHTML = '<div class="empty"><b>写字要用统编版字表</b><p>在右边「字表」里选统编版（人教社）一年级上册或下册，这里就会按课出田字格练字纸。</p></div>'
       $('btn-print').disabled = true
@@ -905,6 +925,49 @@
     S.shell.summary(['词语', l.label + (settings.ciRange === 'mix' ? ' 和前面学过的' : ''), n + ' 个词'])
     fitPreview()
   }
+  /* 古诗（2026-11-30）：哪几首的下拉框，课本一换就重建；seed 同词语，「换一批空」才变 */
+  var shiFor = ''
+  function fillShiWhich(s) {
+    var all = S.shiziShi.poems(s.xieBook)
+    var upto = S.shiziShi.uptoFor(s)
+    var key = s.xieBook + ':' + upto
+    if (shiFor !== key) {
+      var n = S.shiziShi.learned(s.xieBook, upto).length
+      els.shiWhich.innerHTML = '<option value="all">学过的' + (n ? ' ' + n + ' 首' : '（还没学到，先给第一首）') + '</option>' +
+        all.map(function (p) {
+          return '<option value="' + S.render.parts.esc(p.name) + '">' + S.render.parts.esc(p.name) + '（' + p.label.replace(/《.*$/, '') + (p.i > upto ? '，还没学' : '') + '）</option>'
+        }).join('')
+      shiFor = key
+    }
+    els.shiWhich.value = s.shiWhich
+    if (els.shiWhich.value === '') els.shiWhich.value = 'all'
+  }
+  var shiSeed = Math.floor(Date.now() / 864e5)
+  function renderShi(box) {
+    var list = S.shiziShi.pickFor(settings)
+    if (!list.length) {
+      box.innerHTML = '<div class="empty"><b>古诗从二年级开始有</b><p>孩子档案选二年级，这里就会按课本出古诗的背诵纸、填空和默写。一年级的古诗还在做。</p></div>'
+      $('btn-print').disabled = true
+      $('pages-hint').textContent = ''
+      S.shell.summary(['古诗'])
+      fitPreview()
+      return
+    }
+    box.innerHTML = S.shiziShi.sheets({ copies: settings.copies, title: settings.title, ans: settings.shiAns },
+      { list: list, kind: settings.shiKind, seed: shiSeed }, function (title) {
+        return '<header class="sheet-head"><div class="sheet-title">' + S.render.parts.esc(title) + '</div>' + S.render.parts.metaHTML() + '</header>'
+      }).join('')
+    $('btn-print').disabled = false
+    $('btn-print').hidden = false
+    $('btn-print').querySelector('.txt').textContent = '打印古诗纸'
+    S.shell.summary(['古诗', { bei: '背一背', tian: '填一填', mo: '默写' }[settings.shiKind], list.length === 1 ? list[0].name : list.length + ' 首'])
+    fitPreview()
+  }
+  $('btn-shi-swap').addEventListener('click', function () {
+    shiSeed++
+    refresh()
+  })
+
   $('btn-ci-swap').addEventListener('click', function () {
     ciSeed++
     refresh()
@@ -918,7 +981,7 @@
 
   function xieStep(delta) {
     return function () {
-      var M = settings.xieKind === 'ci' ? S.shiziCi : S.shiziXie
+      var M = settings.xieKind === 'ci' ? S.shiziCi : S.shiziXie // 古诗跟写字一样一课一课走
       var l = settings.xieKind === 'ci' ? S.shiziCi.pickFor(settings) : xieLessonNow(settings)
       var to = l ? M.neighbor(settings.xieBook, l.i, delta) : 0
       if (!to) return

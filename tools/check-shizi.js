@@ -27,6 +27,8 @@ require('../js/shizi-xie-data.js')
 require('../js/shizi-xie.js')
 require('../js/shizi-ci-data.js')
 require('../js/shizi-ci.js')
+require('../js/shizi-shi-data.js')
+require('../js/shizi-shi.js')
 
 var D = globalThis.SumSum.shiziData
 var Z = globalThis.SumSum.shizi
@@ -1219,6 +1221,83 @@ function checkCi() {
   if (st2.xieKind !== 'zi' || st2.ciRange !== 'one' || st2.ciAns !== false) bad('词语设置：乱值回默认')
 }
 
+/* ---------- 写字页「古诗」（2026-11-30） ---------- */
+function checkShi() {
+  var P = globalThis.SumSum.shiziShi
+  /* 课本里的诗，按书上的顺序重写一遍题目 */
+  var WANT = {
+    rj2a: ['梅花', '小儿垂钓', '登鹳雀楼', '望庐山瀑布', '江雪', '敕勒歌', '夜宿山寺'],
+    rj2b: ['咏柳', '村居', '赋得古原草送别（节选）', '绝句', '晓出净慈寺送林子方', '悯农（其一）']
+  }
+  Object.keys(WANT).forEach(function (book) {
+    var ps = P.poems(book)
+    var names = ps.map(function (p) { return p.name })
+    if (names.join() !== WANT[book].join()) bad('古诗 ' + book + '：应为 ' + WANT[book].join('、') + '，实际 ' + names.join('、'))
+    var lastI = 0
+    ps.forEach(function (p) {
+      if (!p.i) bad('古诗 ' + p.name + '：课号「' + p.at + '」在识字表里没有')
+      if (p.i < lastI) bad('古诗 ' + p.name + '：顺序不对')
+      lastI = p.i
+      if (p.lines.length !== 4) bad('古诗 ' + p.name + '：应为 4 行')
+      p.lines.forEach(function (line, li) {
+        var han = Array.from(line).filter(function (c) { return /[\u4e00-\u9fff]/.test(c) }).length
+        if (!/[，。]$/.test(line)) bad('古诗 ' + p.name + '：第 ' + (li + 1) + ' 行要以逗号或句号结尾')
+        if (p.t !== '敕勒歌' && han !== 5 && han !== 7) bad('古诗 ' + p.name + '：第 ' + (li + 1) + ' 行应是五言或七言，实际 ' + han + ' 字')
+        if (p.py[li].split(' ').length !== han) bad('古诗 ' + p.name + '：第 ' + (li + 1) + ' 行注音个数和字数不一样')
+      })
+    })
+  })
+  /* 每个字都在识字表或写字表里吗——抓转录错字的一道粗筛：不在的列出来，人工看过的写进 OK */
+  var OK = '梅应墙凌暗蓬稚纶侧莓苔借鹳雀依尽欲穷层庐瀑炉紫烟遥挂疑径踪孤蓑笠翁钓敕勒阴穹笼盖苍茫危摘辰恐碧妆绦裁剪莺拂堤醉趁鸢赋离荣烧鹂翠鹭岭泊吴竟莲荷悯粟犹饿'
+  /* （上面这串只用来放过「课本里出现、但两张字表都没收」的字，不参与出题） */
+  ;['rj2a', 'rj2b'].forEach(function (book) {
+    var known = {}
+    Z.learnedChars(book, 0).forEach(function (c) { known[c] = true })
+    Array.from(OK).forEach(function (c) { known[c] = true })
+    P.poems(book).forEach(function (p) {
+      p.lines.join('').replace(/[，。]/g, '').split('').forEach(function (c) {
+        if (!known[c]) bad('古诗 ' + p.name + '：「' + c + '」不在识字表里，核对原图后加进 OK')
+      })
+    })
+  })
+  /* 学过的 */
+  var i18 = Z.lessonsOf('rj2a').filter(function (l) { return l.t === '课文 18' })[0].i
+  var got = P.pickFor({ xieBook: 'rj2a', book: 'rj2a', lesson: i18, xieLesson: i18, shiWhich: 'all' }).map(function (p) { return p.t })
+  if (got.join() !== '梅花,小儿垂钓,登鹳雀楼,望庐山瀑布,江雪,敕勒歌') bad('古诗：学到课文 18，学过的应是前 6 首，实际 ' + got.join('、'))
+  var first = P.pickFor({ xieBook: 'rj2b', book: 'rj2b', lesson: 1, xieLesson: 0, shiWhich: 'all' })
+  if (first.length !== 2) bad('古诗：二下第一课就是两首古诗，学过的应是 2 首，实际 ' + first.length)
+  var one = P.pickFor({ xieBook: 'rj2a', book: 'rj2a', lesson: 1, xieLesson: 1, shiWhich: '夜宿山寺' })
+  if (one.length !== 1 || one[0].t !== '夜宿山寺') bad('古诗：单挑一首（还没学的也行）')
+  if (P.pickFor({ xieBook: 'rj1b', book: 'rj1b', lesson: 1, xieLesson: 0, shiWhich: 'all' }).length) bad('古诗：一年级还没有')
+  /* 填一填：每行空一段，不跨标点、长度对 */
+  P.poems('rj2a').concat(P.poems('rj2b')).forEach(function (p) {
+    for (var seed = 1; seed <= 30; seed++) {
+      P.blanks(p, seed).forEach(function (b, li) {
+        var seg = Array.from(p.lines[li]).slice(b.start, b.start + b.len).join('')
+        if (seg.length !== b.len || /[，。]/.test(seg) || b.len < 1 || b.len > 3) bad('古诗填空：' + p.name + ' 第 ' + (li + 1) + ' 行空的「' + seg + '」不对')
+      })
+    }
+  })
+  var a = JSON.stringify(P.blanks(P.poems('rj2a')[2], 5))
+  if (a !== JSON.stringify(P.blanks(P.poems('rj2a')[2], 5))) bad('古诗填空：同一个 seed 要一样')
+  /* 纸 */
+  var head = function (t) { return '<h>' + t + '</h>' }
+  var six = P.pickFor({ xieBook: 'rj2a', book: 'rj2a', lesson: i18, xieLesson: i18, shiWhich: 'all' })
+  var bei = P.sheets({ copies: 1, ans: true }, { list: six, kind: 'bei' }, head)
+  if (bei.length !== 2) bad('背一背：6 首一页 4 首，应 2 页（背一背不附答案），实际 ' + bei.length)
+  if (bei[0].indexOf('<ruby>墙<rt>qiáng</rt></ruby>') < 0) bad('背一背：二上照课本全文注音')
+  var mo = P.sheets({ copies: 1, ans: true }, { list: six, kind: 'mo' }, head)
+  if (mo.length !== 4 || mo[2].indexOf('（答案）') < 0) bad('默写：6 首一页 3 首，2 页 + 2 页答案，实际 ' + mo.length)
+  if (mo[0].indexOf('sh-given') >= 0) bad('默写：一个字都不给')
+  if ((mo[0].match(/<span class="sh-box"><\/span>/g) || []).length !== 20 + 28 + 20) bad('默写：梅花 20 + 小儿垂钓 28 + 登鹳雀楼 20 个空格')
+  var tian = P.sheets({ copies: 1, ans: false }, { list: [six[0]], kind: 'tian', seed: 3 }, head)
+  var nb = (tian[0].match(/class="sh-box"/g) || []).length
+  if (nb !== 8) bad('填一填：梅花每行空 2 个，共 8 个，实际 ' + nb)
+  var st = T.sanitize({ xieKind: 'shi', shiKind: 'mo', shiWhich: '江雪', shiAns: '1' })
+  if (st.xieKind !== 'shi' || st.shiKind !== 'mo' || st.shiWhich !== '江雪' || !st.shiAns) bad('古诗设置：读得回来')
+  if (T.sanitize({ shiKind: 'x' }).shiKind !== 'bei' || T.sanitize({}).shiWhich !== 'all') bad('古诗设置：乱值回默认')
+}
+
 function main() {
   var t0 = Date.now()
   var steps = [
@@ -1239,7 +1318,8 @@ function main() {
     ['设置钳位', checkSettings],
     ['人教版字表：结构 / 总数 280 / 按进度取字 / 单元检查 / 洪恩不受影响', checkRj],
     ['写字：写字表 100 字 / 笔画名与拼音 / 练哪一课 / 练字纸分页', checkXie],
-    ['词语：词语表 236 + 240 个词 / 拼音 / 练哪一课 / 混着出 / 纸', checkCi]
+    ['词语：词语表 236 + 240 个词 / 拼音 / 练哪一课 / 混着出 / 纸', checkCi],
+    ['古诗：二上 7 首 + 二下 6 首 / 学过的 / 填空 / 三种纸', checkShi]
   ]
   steps.forEach(function (st) {
     var before = problems.length
