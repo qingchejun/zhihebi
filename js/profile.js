@@ -32,7 +32,7 @@
      档案里的那册没做：退回这个板块做好的、不晚于它的最后一册（二年级下册没做、上册做了就用上册；都没做就一年级下册）。
      加一册：先把数据做好，再在这里加上（tools/check-profile.js 核对每一册在数据里真有） */
   var READY = {
-    kousuan: ['rj1a', 'rj1b', 'bsd1a', 'bsd1b', 'bsd2a'],
+    kousuan: ['rj1a', 'rj1b', 'bsd1a', 'bsd1b', 'bsd2a', 'bsd2b'],
     cards: ['rj1a', 'rj1b', 'bsd1a', 'bsd1b'],
     fuxi: ['rj1a', 'bsd1a'], /* 下册复习卷还没做 */
     shizi: ['rj1a', 'rj1b'],

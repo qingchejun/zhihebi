@@ -173,6 +173,31 @@
     chain100: ['100 以内连加连减', 'as', function () {
       return chain(100, function () { return coin() ? ri(2, 9) : twoDigit() })
     }],
+    /* 北师大二下第六单元：整百、整十加减（360 + 400、340 − 90）和三位数加减（课本列竖式，题目范围就是这些） */
+    h100: ['整百、整十加减（1000 以内）', 'as', function () {
+      var k = ri(0, 2)
+      var a, b
+      if (k === 0) { a = ri(1, 9) * 100; b = ri(1, 9) * 100 }
+      else {
+        a = ri(11, 99) * 10
+        if (a % 100 === 0) return null
+        b = k === 1 ? ri(1, 9) * 100 : ri(1, 9) * 10
+      }
+      if (coin()) return a + b <= 1000 ? (coin() || k === 0 ? add(a, b) : add(b, a)) : null
+      return a > b ? sub(a, b) : null
+    }],
+    add3d: ['三位数加法（和在 1000 以内）', 'as', function () {
+      var a = ri(101, 899)
+      var b = coin() ? ri(101, 899) : ri(11, 99)
+      if (a % 10 === 0 || b % 10 === 0 || a + b >= 1000) return null
+      return coin() ? add(a, b) : add(b, a)
+    }],
+    sub3d: ['三位数减法', 'as', function () {
+      var a = coin() ? ri(2, 9) * 100 : ri(201, 999)
+      var b = coin() ? ri(101, a - 1) : ri(11, 99)
+      if (b % 10 === 0 || b >= a || (a % 100 !== 0 && a % 10 === 0)) return null
+      return sub(a, b)
+    }],
     mulP20: ['乘法（积在 20 以内）', 'mul', function () { var a = ri(2, 9); var b = ri(2, 9); return a * b <= 20 ? mul(a, b) : null }],
     mulP50: ['乘法（积在 50 以内）', 'mul', function () { var a = ri(2, 9); var b = ri(2, 9); return a * b <= 50 ? mul(a, b) : null }],
     mulTable: ['表内乘法（九九乘法表）', 'mul', function () { return mul(ri(2, 9), ri(2, 9)) }],
@@ -196,6 +221,15 @@
       var a = ri(2, 5)
       var b = ri(1, 9)
       return coin() ? div(a * b, a) : div(a * b, b)
+    }],
+    /* 北师大二下：有余数的除法（第三单元）；答案写成「商……余数」（js/render.js 认 remainder） */
+    divRem: ['有余数的除法', 'div', function () {
+      var b = ri(2, 9)
+      var k = ri(1, 9)
+      var r = ri(1, b - 1)
+      var o = q(b * k + r, '÷', b, k)
+      o.remainder = r
+      return o
     }],
     divP20: ['除法（被除数在 20 以内）', 'div', function () { var d = ri(2, 9); var k = ri(2, 9); return d * k <= 20 ? div(d * k, d) : null }],
     divP50: ['除法（被除数在 50 以内）', 'div', function () { var d = ri(2, 9); var k = ri(2, 9); return d * k <= 50 ? div(d * k, d) : null }],
@@ -256,6 +290,21 @@
       ['综合实践 参加欢乐购物活动', []],
       ['总复习', []]
     ] },
+    /* 北师大二下：同一平台课本页面图片逐页识别。第一单元连加连减、加减混合；第三单元有余数的除法；
+       第四单元认识万以内的数（拆数，不出口算）；第六单元整百整十加减、三位数加减（竖式） */
+    bsd2b: { name: '北师大版二年级下册', short: '北师大二下', prev: 'bsd2a', drop: ['tens', 'add100n', 'sub100n', 'add2d', 'sub2d'], units: [
+      ['第一单元 100 以内数加与减（三）', ['chain100']],
+      ['第二单元 图形大变身（二）', []],
+      ['第三单元 除法的应用', ['divRem']],
+      ['综合实践 参加趣味运动会', []],
+      ['第四单元 生活中的大数', []],
+      ['第五单元 有趣的平面图形（二）', []],
+      ['数学好玩 有趣的推理', []],
+      ['第六单元 大数加与减（一）', ['h100', 'add3d', 'sub3d']],
+      ['第七单元 分类', []],
+      ['综合实践 发现身体上的尺子', []],
+      ['总复习', []]
+    ] },
     rj1a: { name: '人教版一年级上册', short: '人教一上', units: [
       ['数学游戏', []],
       ['第一单元 5 以内数的认识和加、减法', ['add5', 'sub5']],
@@ -276,7 +325,7 @@
       ['第七单元 复习与关联', []]
     ] }
   }
-  var BOOK_ORDER = ['rj1a', 'rj1b', 'bsd1a', 'bsd1b', 'bsd2a']
+  var BOOK_ORDER = ['rj1a', 'rj1b', 'bsd1a', 'bsd1b', 'bsd2a', 'bsd2b']
 
   function uniq(arr) {
     var seen = {}
@@ -426,7 +475,13 @@
     if (op === '+') return add(a, b)
     if (op === '−') return a >= b ? sub(a, b) : null
     if (op === '×') return mul(a, b)
-    if (op === '÷') return b > 0 && a % b === 0 ? div(a, b) : null
+    if (op === '÷') {
+      if (!(b > 0)) return null
+      if (a % b === 0) return div(a, b)
+      var o = q(a, '÷', b, Math.floor(a / b)) /* 有余数的除法（二下）：错题原样再出 */
+      o.remainder = a % b
+      return o
+    }
     return null
   }
 

@@ -56,7 +56,10 @@
           ? '<b class="filled">' + answerText + '</b>'
           : '<span>' + answerText + '</span>'
     } else if (q.blank === 'ans') {
-      tail = '<span class="blank blank-ans"></span>'
+      /* 有余数的除法：商、余数各一条线，中间印「……」（课本的写法） */
+      tail = q.remainder
+        ? '<span class="blank"></span><span class="op">……</span><span class="blank"></span>'
+        : '<span class="blank blank-ans"></span>'
     } else {
       tail = '<span>' + answerText + '</span>'
     }

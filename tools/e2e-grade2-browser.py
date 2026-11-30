@@ -104,6 +104,21 @@ with sync_playwright() as p:
     check('档案：说清识字写字还在做', '识字、写字的二年级上册还在做' in dlg, dlg[:400])
     pg.screenshot(path='/tmp/g2-profile.png')
 
+    # ---------- 2 月 15 日换二下：有余数的除法 ----------
+    pg.keyboard.press('Escape')
+    pg.clock.set_system_time(datetime.datetime(2028, 2, 15, 10))
+    pg.goto(BASE + '/kousuan')
+    pg.wait_for_timeout(1000)
+    check('2 月 15 日：口算换成北师大二下', pg.inner_text('#k-book-name') == '北师大版二年级下册', pg.inner_text('#k-book-name'))
+    pg.select_option('#k-unit', '2')
+    pg.check('#h-anspage')
+    pg.wait_for_timeout(800)
+    qs = pg.eval_on_selector_all('.sheet .q', 'qs => qs.map(q => q.textContent)')
+    check('学到除法的应用：出有余数的除法', any('÷' in x for x in qs), qs[:6])
+    ans = pg.evaluate("[...document.querySelectorAll('.sheet .filled')].map(e => e.textContent).filter(t => t.includes('……'))")
+    check('答案页写成「商……余数」', len(ans) > 0, ans[:3])
+    pg.screenshot(path='/tmp/g2-kousuan-2b.png', full_page=True)
+
     check('全程没有脚本报错', not errs, errs[:3])
     c.close()
     br.close()

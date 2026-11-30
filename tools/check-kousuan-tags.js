@@ -62,6 +62,10 @@ const RULES = {
   chain100: t => chainOk(t, 100),
   mulP20: ([a, op, b]) => op === '×' && a >= 2 && b >= 2 && a <= 9 && b <= 9 && a * b <= 20,
   mulP50: ([a, op, b]) => op === '×' && a >= 2 && b >= 2 && a <= 9 && b <= 9 && a * b <= 50,
+  h100: ([a, op, b]) => (op === '+' || op === '−') && a % 10 === 0 && b % 10 === 0 && Math.max(a, b) >= 100 && (op === '+' ? a + b <= 1000 : a > b),
+  add3d: ([a, op, b]) => op === '+' && Math.max(a, b) >= 101 && Math.min(a, b) >= 11 && a % 10 !== 0 && b % 10 !== 0 && a + b < 1000,
+  sub3d: ([a, op, b]) => op === '−' && a >= 200 && a <= 999 && b >= 11 && b < a && b % 10 !== 0,
+  divRem: ([a, op, b]) => op === '÷' && b >= 2 && b <= 9 && a % b !== 0 && Math.floor(a / b) >= 1 && Math.floor(a / b) <= 9,
   mulT5: ([a, op, b]) => op === '×' && a >= 1 && b >= 1 && a <= 9 && b <= 9 && Math.min(a, b) <= 5 && a * b > 1,
   divT5: ([a, op, b]) => op === '÷' && b >= 1 && b <= 9 && a % b === 0 && a / b >= 1 && a / b <= 9 && ((b >= 2 && b <= 5) || (a / b >= 2 && a / b <= 5)),
   mulTable: ([a, op, b]) => op === '×' && a >= 2 && b >= 2 && a <= 9 && b <= 9,
@@ -89,7 +93,7 @@ function evalTokens(t) {
 ok('每种题型都有校验规则', K.ORDER.every(id => RULES[id]), K.ORDER.filter(id => !RULES[id]))
 for (const id of K.ORDER) {
   const r = K.generate({ weights: { [id]: 1 }, count: 400, seed: 7 })
-  const bad = r.questions.filter(x => !RULES[id](x.tokens) || evalTokens(x.tokens) !== x.answer)
+  const bad = r.questions.filter(x => !RULES[id](x.tokens) || (x.remainder ? !(x.tokens[2] * x.answer + x.remainder === x.tokens[0] && x.remainder < x.tokens[2]) : evalTokens(x.tokens) !== x.answer))
   ok(id + '（' + K.tagLabel(id) + '）400 道都合格', bad.length === 0, bad.slice(0, 3).map(x => x.key))
   ok(id + ' 题库不够也出满（允许重复）', r.questions.length === 400, r.questions.length)
   const r20 = K.generate({ weights: { [id]: 1 }, count: 20, seed: 7 })
@@ -103,10 +107,14 @@ for (const book of K.BOOK_ORDER) {
   const b = K.BOOKS[book]
   b.units.forEach((u, i) => {
     const learned = K.learnedTags(book, i)
-    let allowed = []
-    for (let p = b.prev; p; p = K.BOOKS[p].prev) K.BOOKS[p].units.forEach(x => { allowed = allowed.concat(x[1]) })
-    b.units.slice(0, i + 1).forEach(x => { allowed = allowed.concat(x[1]) })
-    allowed = allowed.filter(t => !(b.drop || []).includes(t))
+    /* 学过的 = 上一册学过的（各册自己的 drop 已去掉）+ 本册到这一单元，再去掉本册的 drop */
+    const upTo = (bk, n) => {
+      const x = K.BOOKS[bk]
+      let out = x.prev ? upTo(x.prev, K.BOOKS[x.prev].units.length - 1) : []
+      x.units.slice(0, n + 1).forEach(u => { out = out.concat(u[1]) })
+      return out.filter(t => !(x.drop || []).includes(t))
+    }
+    const allowed = upTo(book, i)
     ok(book + ' ' + u[0] + '：学过的题型不超出已学单元', learned.every(t => allowed.includes(t)) && allowed.every(t => learned.includes(t)))
     const w = K.bookWeights(book, i)
     ok(book + ' ' + u[0] + '：权重只给学过的题型', Object.keys(w).every(t => learned.includes(t)))
@@ -210,6 +218,14 @@ ok('分享来的难度：标题按题型起', tt(['divTable'], '分享来的难�
 ok('改过名字：标题用名字', tt(['mulTable'], '周末乘法') === '周末乘法')
 ok('坏数据：单元号越界钳回去', M.cleanMode({ kind: 'book', book: 'bsd1a', unit: 99 }, []).unit <= 5)
 ok('新难度编号不撞', M.newId([{ id: 'c1' }, { id: 'c2' }]) === 'c3')
+
+// 二年级（2026-11-30）：有余数除法的错题能原样再出
+{
+  const m = K.mustQuestion('55 ÷ 6')
+  ok('有余数的错题原样再出：9……1', m && m.answer === 9 && m.remainder === 1 && m.key === '55 ÷ 6', m)
+  const d = K.mustQuestion('54 ÷ 6')
+  ok('整除的照旧没有余数', d && d.answer === 9 && d.remainder === 0, d)
+}
 
 console.log((fail ? '' : '✓ ') + '口算题型引擎：' + pass + ' 通过，' + fail + ' 失败')
 process.exit(fail ? 1 : 0)
