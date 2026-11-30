@@ -68,6 +68,8 @@
 }
 .pfc-page.is-l .pfc-big { font-size: 34pt; }
 .pfc-big.is-zh { font-size: 14pt; font-weight: 600; letter-spacing: 0; }
+.pfc-big.is-long { font-size: 21pt; letter-spacing: 0; }
+.pfc-page.is-l .pfc-big.is-long { font-size: 27pt; }
 .pfc-page.is-l .pfc-big.is-zh { font-size: 17pt; }
 .pfc-front .pfc-big { margin-top: 2mm; }
 .pfc-ask { font-size: 10pt; color: #222; }

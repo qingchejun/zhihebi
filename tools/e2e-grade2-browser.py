@@ -2,7 +2,7 @@
 #   本地预览（:8999）在跑、会员账号 preview@local.test / preview123 存在时运行：
 #   /opt/homebrew/opt/python@3.10/bin/python3.10 tools/e2e-grade2-browser.py
 # 登录时挡掉同步（/api/data），测试数据不进账号的云端记录。
-# 验：二年级北师大的孩子 → 口算按北师大二上出（乘除法），知识点卡还没做 → 退回一下、不改口算的进度；
+# 验：二年级北师大的孩子 → 口算按北师大二上出（乘除法），知识点卡也按二上、不改口算的进度；
 #     识字写字还没做 → 照一下、注明；今天页升年级提醒说清哪几样换了。
 import sys, datetime
 from playwright.sync_api import sync_playwright
@@ -84,11 +84,13 @@ with sync_playwright() as p:
     check('不再出 10 以内加减这类一年级题', not small, small)
     pg.screenshot(path='/tmp/g2-kousuan.png')
 
-    # ---------- 知识点卡：还没做二年级 ----------
+    # ---------- 知识点卡：二年级（2026-11-30 起有北师大二上、二下） ----------
     pg.goto(BASE + '/shuxue/zhishi')
     pg.wait_for_timeout(1200)
     bk = pg.inner_text('#mfc-book') if pg.is_visible('#mfc-book') else ''
-    check('知识点卡：照北师大一下、注明二上正在做', '北师大版一年级下册' in bk and '二年级上册的课本正在做' in bk, bk)
+    check('知识点卡：照北师大二上、不带「正在做」', '北师大版二年级上册' in bk and '正在做' not in bk, bk)
+    pv = pg.inner_text('#preview')
+    check('知识点卡：单元跟口算走（第八单元乘除法的应用），卡角写北师大二上', '北师大二上 · 第八单元' in pv or '北师大二上 ·' in pv, pv[:200])
     m2 = raw(pg, 'sumsum:kousuan:mode:v1')
     check('打开知识点页不改口算的课本和单元', m2['book'] == 'bsd2a' and m2.get('unit') == 9, m2)
 

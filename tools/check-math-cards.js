@@ -67,7 +67,49 @@ for (const b of CARD_BOOKS) {
     }
   })
 }
-ok('乘除没有卡', MC.skillOf('6 × 7') === null && MC.skillOf('42 ÷ 6') === null)
+ok('表内乘除有卡、两位数乘法没有', MC.skillOf('6 × 7') === 'kj6' && MC.skillOf('7 × 6') === 'kj6' && MC.skillOf('3 × 8') === 'kj34' &&
+  MC.skillOf('1 × 7') === 'mul-meaning' && MC.skillOf('42 ÷ 6') === 'div-kj' && MC.skillOf('12 × 3') === null)
+ok('乘法口诀：一十、得', MC.BY_ID.kj2.make(MC.parse('2 × 5')).back.rhyme === '二五一十。' && MC.BY_ID.kj34.make(MC.parse('3 × 3')).back.rhyme === '三三得九。' &&
+  MC.BY_ID.kj9.make(MC.parse('9 × 9')).back.rhyme === '九九八十一。' && MC.BY_ID.kj6.make(MC.parse('7 × 6')).back.rhyme === '六七四十二。')
+ok('除法想口诀', MC.BY_ID['div-kj'].make(MC.parse('42 ÷ 6')).back.rhyme === '六七四十二，所以 42 ÷ 6 = 7。')
+/* 表内乘除：全部 81 道乘法、81 道除法都能用孩子的题当例子，答案对 */
+const mdBad = []
+for (let a = 1; a <= 9; a++) for (let b = 1; b <= 9; b++) {
+  for (const key of [a + ' × ' + b, (a * b) + ' ÷ ' + a]) {
+    const c = MC.BY_ID[MC.skillOf(key)]
+    const m = c && c.make ? c.make(MC.parse(key)) : null
+    const want = key.includes('×') ? a * b : b
+    if (c && c.id === 'mul-meaning') continue
+    if (!m || m.back.big !== String(want) || /undefined|NaN/.test(JSON.stringify(m))) mdBad.push(key)
+  }
+}
+ok('表内乘除的例子都对', mdBad.length === 0, mdBad.slice(0, 5))
+/* 二下：有余数的除法、万以内加减（2026-11-30）——逐题生成例子，答案对、方法里的等式都算得对 */
+const bigBad = []
+for (let b = 2; b <= 9; b++) for (let k = 1; k <= 9; k++) for (let r = 1; r < b; r++) {
+  const key = (b * k + r) + ' ÷ ' + b
+  const m = MC.skillOf(key) === 'div-rem' && MC.BY_ID['div-rem'].make(MC.parse(key))
+  if (!m || m.back.big !== k + '……' + r || /undefined|NaN/.test(JSON.stringify(m))) bigBad.push(key)
+  else checkHow(key, m.back.how, true)
+}
+for (let a = 101; a <= 999; a += 7) for (let b = 11; b <= 899; b += 13) {
+  for (const key of [a + ' + ' + b, a + ' − ' + b]) {
+    const q = MC.parse(key)
+    if (!q || q.ans > 1000) continue
+    const id = MC.skillOf(key)
+    const m = MC.BY_ID[id] && MC.BY_ID[id].make && MC.BY_ID[id].make(q)
+    if (!['add3', 'sub3', 'h100'].includes(id) || !m || m.back.big !== String(q.ans) || /undefined|NaN/.test(JSON.stringify(m))) bigBad.push(key + '→' + id)
+    else checkHow(key, m.back.how, id !== 'h100')
+  }
+}
+for (const key of ['360 + 400', '340 − 90', '700 − 400', '730 + 500']) {
+  const m = MC.skillOf(key) === 'h100' && MC.BY_ID.h100.make(MC.parse(key))
+  if (!m || m.back.big !== String(MC.parse(key).ans)) bigBad.push(key)
+}
+ok('二下：余数除法、三位数加减、整百整十的例子都对', bigBad.length === 0, bigBad.slice(0, 5))
+ok('二下：三位数竖式一位一位写出进位退位', MC.BY_ID.sub3.make(MC.parse('402 − 89')).back.how === '个位 12 − 9 = 3；十位（退了 1）9 − 8 = 1；百位（退了 1）3 − 0 = 3' &&
+  MC.BY_ID.add3.make(MC.parse('146 + 547')).back.how === '个位 6 + 7 = 13，写 3 进 1；十位 4 + 4 + 1 = 9；百位 1 + 5 = 6')
+ok('100 以内的加减照旧（和是 100 的进位加不算三位数）', MC.skillOf('45 + 55') === 'vertical-c' && MC.skillOf('100 − 48') === 'vertical-b')
 ok('凑十', MC.skillOf('9 + 4') === 'make10' && MC.skillOf('4 + 9') === 'make10')
 ok('破十', MC.skillOf('13 − 9') === 'break10' && MC.skillOf('20 − 7') === 'break10')
 ok('两位数退位', MC.skillOf('36 − 8') === 'sub-b' && MC.skillOf('52 − 25') === 'vertical-b')
@@ -154,6 +196,7 @@ ok('一下也复习一上的卡', r1b.some(x => x.why === 'review' && MC.placeIn
 ok('卡角写教材和单元', MC.tagOf(MC.BY_ID.make10, 'rj1a') === '人教一上 · 第五单元 · 凑十法', MC.tagOf(MC.BY_ID.make10, 'rj1a'))
 ok('北师大一下的凑十在第一单元', MC.tagOf(MC.BY_ID.make10, 'bsd1b') === '北师大一下 · 第一单元 · 凑十法')
 ok('别的教材的卡只写名字', MC.tagOf(MC.BY_ID['add-c'], 'bsd1b') === '两位数加一位数（进位）')
+ok('北师大二上：进位加在第一单元、口诀在第四单元', MC.tagOf(MC.BY_ID['add-c'], 'bsd2a') === '北师大二上 · 第一单元 · 两位数加一位数（进位）' && MC.tagOf(MC.BY_ID.kj5, 'bsd2a') === '北师大二上 · 第四单元 · 5 的乘法口诀')
 ok('隔天复习的卡会换', JSON.stringify(MC.pick({ book: 'rj1b', unit: 6, wrong: [], today: '2026-11-28', per: 6 }).map(x => x.card.id)) !==
   JSON.stringify(MC.pick({ book: 'rj1b', unit: 6, wrong: [], today: '2026-11-29', per: 6 }).map(x => x.card.id)) ||
   JSON.stringify(MC.pick({ book: 'rj1b', unit: 6, wrong: [], today: '2026-11-28', per: 6 }).map(x => x.card.id)) !==

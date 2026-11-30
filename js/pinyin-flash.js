@@ -72,7 +72,9 @@
 
   /* 大号那一行：纯拼音用拼音字体、更大；夹着汉字的（「n 读不出来」）字号小一档 */
   function big(text) {
-    return '<div class="pfc-big' + (HAN.test(text) ? ' is-zh' : '') + '">' + esc(text) + '</div>'
+    var zh = HAN.test(text)
+    /* 长算式（如 90 − 45 − 25 = ？）字小一号，免得折行 */
+    return '<div class="pfc-big' + (zh ? ' is-zh' : String(text).length > 15 ? ' is-long' : '') + '">' + esc(text) + '</div>'
   }
 
   function front(card) {
