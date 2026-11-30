@@ -20,8 +20,12 @@ var crypto = require('crypto')
 var ROOT = path.join(__dirname, '..')
 var ASSET_DIRS = ['js', 'css', 'fonts', 'icons', 'img']
 
+/* FLAVOR：发布方式变了（同样的源码、上线的文件内容不同）时改它，让所有指纹一起换。
+   2026-11-30 开始精简发布（tools/build.js）：指纹没变的话，Cloudflare 边缘和浏览器会继续用缓存里的旧版（没精简的）。 */
+var FLAVOR = 'min1'
+
 function hashOf(buf) {
-  return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 10)
+  return crypto.createHash('sha256').update(FLAVOR).update(buf).digest('hex').slice(0, 10)
 }
 
 /* 把引用路径解析成站点内的相对路径（如 "js/x.js"）；不是我们管的静态文件就返回 null */

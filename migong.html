@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="icon" href="icons/favicon.svg?v=31dc11efb7" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=272f952f31" />
+  <link rel="icon" href="icons/favicon.svg?v=cbf98f8929" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=d9c2b4369f" />
   <meta name="theme-color" content="#f6f7f9" />
   <script>try{if(localStorage.getItem("lianxizhi:rail")==="fold")document.documentElement.classList.add("rail-folded")}catch(e){}</script>
   <title>儿童迷宫打印：迷宫生成器，四档大小，附答案 · 纸和笔</title>
@@ -15,9 +15,9 @@
   <meta property="og:title" content="儿童迷宫打印：迷宫生成器，四档大小，附答案 · 纸和笔" />
   <meta property="og:description" content="不用登录，直接打印儿童迷宫：8×8 到 20×20 四档大小，每张只有一条通路，同一张卷子不重复。孩子拿笔从起点画到出口，可附红线答案页。" />
   <meta property="og:url" content="https://zhihebi.com/migong" />
-  <link rel="stylesheet" href="css/app.css?v=d96e909c7e" />
-  <link rel="stylesheet" href="css/sheet.css?v=e9704b3e4e" />
-  <link rel="stylesheet" href="css/migong.css?v=0f3d3a8253" />
+  <link rel="stylesheet" href="css/app.css?v=22b1d4e202" />
+  <link rel="stylesheet" href="css/sheet.css?v=8a75e855fc" />
+  <link rel="stylesheet" href="css/migong.css?v=7608c10603" />
   <!-- 迷宫页固定 A4 纵向 -->
   <style>@page { size: A4 portrait; margin: 15mm; }</style>
 </head>
@@ -26,7 +26,7 @@
 <div class="app">
 <!-- rail:迷宫 -->
 <nav class="rail" aria-label="板块">
-  <div class="rail-top"><a class="rail-brand" href="/" aria-label="纸和笔 · 今天"><img src="icons/mark.svg?v=31dc11efb7" width="28" height="28" alt=""><span>纸和笔<small>少报班，少看屏</small></span></a><button type="button" class="rail-fold" data-rail-fold aria-label="收起侧栏" title="收起侧栏"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15M15.5 10l-2 2 2 2"/></svg></button></div>
+  <div class="rail-top"><a class="rail-brand" href="/" aria-label="纸和笔 · 今天"><img src="icons/mark.svg?v=cbf98f8929" width="28" height="28" alt=""><span>纸和笔<small>少报班，少看屏</small></span></a><button type="button" class="rail-fold" data-rail-fold aria-label="收起侧栏" title="收起侧栏"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15M15.5 10l-2 2 2 2"/></svg></button></div>
   <a class="rail-link" href="/" data-module="今天" title="今天"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><rect class="f" x="7" y="12.5" width="4" height="4" rx="1"/></svg><span>今天</span></a>
   <a class="rail-link" href="/cuoti" data-module="错题本" title="错题本"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.75h10.75a1.5 1.5 0 0 1 1.5 1.5v13.5a1.5 1.5 0 0 1-1.5 1.5H6.5a1.75 1.75 0 0 1-1.75-1.75V5.5A1.75 1.75 0 0 1 6.5 3.75z"/><path d="M8.5 3.75v16.5M11.75 9.5l4 4M15.75 9.5l-4 4"/></svg><span>错题本</span></a>
   <a class="rail-link" href="/fuxi" data-module="复习卷" title="复习卷"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.75" width="14" height="16.5" rx="2"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15.5l1.75 1.75 3.5-3.5"/></svg><span>复习卷</span></a>
@@ -58,7 +58,7 @@
     </div>
   </div>
 </nav>
-<script src="js/sidebar.js?v=b5eda3d60d" defer></script>
+<script src="js/sidebar.js?v=e5d60fcc42" defer></script>
 <!-- /rail -->
 
 <div class="work">
@@ -164,20 +164,20 @@
 </div>
 
 <!-- render.js 只为取 parts 零件与 refreshDates，不会渲染口算内容 -->
-<script src="js/store.js?v=5bfefee146"></script>
-<script src="js/shell.js?v=6972c54f86"></script>
-<script src="js/render.js?v=7ee86eb2c8"></script>
-<script src="js/migong-core.js?v=7ebb4f4f00"></script>
-<script src="js/migong-settings.js?v=e5e141a583"></script>
-<script src="js/migong-render.js?v=9c4803cb24"></script>
-<script src="js/migong-main.js?v=130d905c8d"></script>
-<script src="js/backup.js?v=5af8e1e7ac"></script>
-<script src="js/help.js?v=44b4f2f66e"></script>
-<script src="js/account.js?v=077975201d"></script>
-<script src="js/pay.js?v=e58de24667"></script>
-<script src="js/account-ui.js?v=0f65cc933d"></script>
-<script src="js/sync-core.js?v=5f4122b899"></script>
-<script src="js/sync.js?v=15d09e8698"></script>
+<script src="js/store.js?v=0feccb6a9f"></script>
+<script src="js/shell.js?v=eb99c24c2c"></script>
+<script src="js/render.js?v=6d94b43a76"></script>
+<script src="js/migong-core.js?v=1a911777fa"></script>
+<script src="js/migong-settings.js?v=224e1130e8"></script>
+<script src="js/migong-render.js?v=96c7fd65a4"></script>
+<script src="js/migong-main.js?v=a2a5e3fe7e"></script>
+<script src="js/backup.js?v=dffaccd4e3"></script>
+<script src="js/help.js?v=9dba1e261d"></script>
+<script src="js/account.js?v=1aef6dfa70"></script>
+<script src="js/pay.js?v=2892c9c41f"></script>
+<script src="js/account-ui.js?v=18c71ab672"></script>
+<script src="js/sync-core.js?v=e40f433fda"></script>
+<script src="js/sync.js?v=f95bbf693b"></script>
 <script>
 /* 防护：主脚本没跑完（加载失败或新旧文件混跑）时自动刷新一次，仍不行就在顶部提示，避免页面静默空白 */
 (function () {
@@ -215,6 +215,6 @@
   check()
 })()
 </script>
-<script src="js/guide.js?v=1239ea55ac"></script>
+<script src="js/guide.js?v=ed579b5613"></script>
 </body>
 </html>
