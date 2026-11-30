@@ -11,13 +11,17 @@
   var doc = root.document
   var S = root.SumSum
   var F = S.fuxi
-  var Y = S.fuxiYw /* 语文复习卷（js/fuxi-yw.js，2026-11-29 起期中） */
+  /* 语文复习卷：一年级上册 js/fuxi-yw.js（2026-11-29），二年级上册 js/fuxi-yw2.js（2026-11-30）；Y 是当前选的那本 */
+  var Y1 = S.fuxiYw
+  var Y2 = S.fuxiYw2
+  var Y = Y1 || Y2
+  function ywOf(book) { return book === 'rj2a' && Y2 ? Y2 : Y1 || Y2 }
   var G = S.fuxiG2 /* 二年级数学（js/fuxi-g2.js，2026-11-30 起北师大二上） */
   var KEY = 'sumsum:fuxi:v1'
   /* 数学课本：一年级的在 fuxi-core，二年级的在 fuxi-g2，按课本挑出题的模块 */
   var SCOPES = Object.assign({}, F.SCOPES, G ? G.SCOPES : {})
   function M(book) { return G && G.SCOPES[book] ? G : F }
-  function tagName(t) { return F.TAGS[t] || (G && G.TAGS[t]) || (Y && Y.TAGS[t]) || t }
+  function tagName(t) { return F.TAGS[t] || (G && G.TAGS[t]) || (Y && Y.TAGS[t]) || (Y1 && Y1.TAGS[t]) || (Y2 && Y2.TAGS[t]) || t }
   function $(id) { return doc.getElementById(id) }
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
@@ -38,7 +42,10 @@
     var upTo = typeof s.upTo === 'number' && s.book === book && (s.kind || 'mid') === kind ? s.upTo : defUpTo(book, kind)
     var level = s.level === 'up' || s.level === 'both' ? s.level : 'base'
     var subj = s.subj === 'yw' && Y ? 'yw' : 'math'
-    return { subj: subj, book: book, kind: kind, level: level, upTo: upTo, seed: s.seed || (Date.now() % 100000) + 1, ans: s.ans !== false }
+    /* 语文课本：存过的照旧，没存过按孩子档案（二年级用二上的卷） */
+    var ywBook = s.ywBook === 'rj2a' || s.ywBook === 'tb1a' ? s.ywBook : kid && kid.grade >= 2 ? 'rj2a' : 'tb1a'
+    Y = ywOf(ywBook)
+    return { subj: subj, book: book, ywBook: ywBook, kind: kind, level: level, upTo: upTo, seed: s.seed || (Date.now() % 100000) + 1, ans: s.ans !== false }
   }
   var st = load()
   function save() { if (S.store) S.store.set(KEY, st) }
@@ -64,10 +71,17 @@
     st.kind = wantKind
     fixUpTo()
   }
-  var ONLY = CUOTI ? String(QS.get('tags') || '').split(',').filter(function (t) { return F.TAGS[t] || (G && G.TAGS[t]) || (Y && Y.TAGS[t]) }) : []
+  var ONLY = CUOTI ? String(QS.get('tags') || '').split(',').filter(function (t) { return F.TAGS[t] || (G && G.TAGS[t]) || (Y1 && Y1.TAGS[t]) || (Y2 && Y2.TAGS[t]) }) : []
   /* 语文、数学的题型不混在一张错题卷上：带 yw- 的是语文 */
   if (CUOTI && ONLY.length) {
     setSubj(/^yw-/.test(ONLY[0]) ? 'yw' : 'math')
+    /* 语文错题：题型只有二年级卷有（查字典、写话……）就用二年级的卷，只有一年级卷有就用一年级的 */
+    if (st.subj === 'yw' && Y1 && Y2) {
+      if (ONLY.some(function (t) { return Y2.TAGS[t] && !Y1.TAGS[t] })) st.ywBook = 'rj2a'
+      else if (ONLY.some(function (t) { return Y1.TAGS[t] && !Y2.TAGS[t] })) st.ywBook = 'tb1a'
+      Y = ywOf(st.ywBook)
+      ONLY = ONLY.filter(function (t) { return !/^yw-/.test(t) || Y.TAGS[t] })
+    }
     ONLY = ONLY.filter(function (t) { return /^yw-/.test(t) === (st.subj === 'yw') })
   }
   if (CUOTI && !ONLY.length) CUOTI = false
@@ -107,14 +121,23 @@
   function passageHTML(pre) {
     var paras = pre.paras.map(function (p) {
       var k = 0
-      var out = ''
+      var groups = []
+      var lead = ''
+      var punct = function (c) { return '<span class="fx-zy fx-punct"><i></i><b>' + esc(c) + '</b></span>' }
       for (var i = 0; i < p.text.length; i++) {
         var c = p.text[i]
-        /* 一个字一格：拼音在上、字在下，格宽跟着拼音走（课本的排法），标点跟在前一格后面 */
-        if (/[一-鿿]/.test(c)) { var y = p.py[k++] || ''; out += '<span class="fx-zy"><i>' + esc(y === '_' ? '' : y) + '</i><b>' + esc(c) + '</b></span>' }
-        else out += '<span class="fx-zy fx-punct"><i></i><b>' + esc(c) + '</b></span>'
+        /* 一个字一格：拼音在上、字在下，格宽跟着拼音走（课本的排法），标点跟在前一格后面。
+           字和它后面的标点（前引号和它后面的字）包在一个不换行的组里：换行时标点不会跑到行首（2026-11-30，二年级的课文段落长） */
+        if (/[一-鿿]/.test(c)) {
+          var y = p.py[k++] || ''
+          groups.push(lead + '<span class="fx-zy"><i>' + esc(y === '_' ? '' : y) + '</i><b>' + esc(c) + '</b></span>')
+          lead = ''
+        } else if (/[“‘《（]/.test(c)) lead += punct(c)
+        else if (groups.length) groups[groups.length - 1] += punct(c)
+        else groups.push(punct(c))
       }
-      return '<p>' + out + '</p>'
+      if (lead) groups.push(lead)
+      return '<p>' + groups.map(function (g) { return '<span class="fx-zyg">' + g + '</span>' }).join('') + '</p>'
     }).join('')
     /* 行数多的儿歌分两栏排，省一页 */
     var cols = pre.poem && pre.paras.length > 6 ? ' fx-poem-2' : ''
@@ -194,6 +217,12 @@
   function itemHTML(q, n) {
     var num = '<span class="fx-n">' + n + '.</span>'
     if (q.kind === 'tzg') return tzgHTML(q, n)
+    /* 写话、留言条：题目下面留几行横线写 */
+    if (q.kind === 'xh') {
+      var ls = ''
+      for (var li = 0; li < (q.lines || 6); li++) ls += '<div class="fx-xh-l"></div>'
+      return '<div class="fx-item fx-xh"><div class="fx-stem">' + stemHTML(q.stem) + '</div>' + ls + '</div>'
+    }
     if (q.kind === 'lian') return '<div class="fx-item fx-lian-item">' + figHTML(q.fig) + '</div>'
     if (q.tag && YW_GRID[q.tag]) return '<div class="fx-cell fx-yw-cell"><span class="fx-n">' + n + '.</span>' + stemHTML(q.stem) + '</div>'
     if (q.kind === 'calc') return '<div class="fx-cell">' + esc(q.stem) + '<span class="fx-line"></span></div>'
@@ -211,7 +240,7 @@
   }
 
   /* 语文里排成格子的大题：一行几道（格子里也带题号，打分时好数） */
-  var YW_GRID = { 'yw-sm': 2, 'yw-pin': 3, 'yw-tone': 3, 'yw-pick': 4, 'yw-xie': 4, 'yw-zi': 2, 'yw-bi': 2, 'yw-liang': 4, 'yw-cy': 3, 'yw-fan': 6, 'yw-jia': 3 }
+  var YW_GRID = { 'yw-xing': 4, 'yw-cy4': 4, 'yw-dui': 4, 'yw-se': 4, 'yw-sm': 2, 'yw-pin': 3, 'yw-tone': 3, 'yw-pick': 4, 'yw-xie': 4, 'yw-zi': 2, 'yw-bi': 2, 'yw-liang': 4, 'yw-cy': 3, 'yw-fan': 6, 'yw-jia': 3 }
 
   /* 一个大题拆成可以分页的小块：标题块 + 题目块（表格类的题一行一块） */
   function blocksOf(sec, isBonus) {
@@ -331,7 +360,7 @@
     S.sheets.use({
       module: 'fuxi',
       title: CUOTI ? '错题练习卷' : multi ? name + '（基础 + 提高）' : name + (papers[0].level === 'up' ? '（提高）' : '（基础）'),
-      idParts: JSON.stringify([st.subj === 'yw' ? 'yw' : st.book, st.kind, st.level, st.upTo, CUOTI ? cuotiSeed : st.seed, ONLY, items.map(function (it) { return it.key })]),
+      idParts: JSON.stringify([st.subj === 'yw' ? (Y.BOOK.id === 'tb1a' ? 'yw' : 'yw-' + Y.BOOK.id) : st.book, st.kind, st.level, st.upTo, CUOTI ? cuotiSeed : st.seed, ONLY, items.map(function (it) { return it.key })]),
       units: units,
       items: items,
       ref: { subj: st.subj, kind: CUOTI ? 'cuoti' : st.kind, level: st.level, book: st.subj === 'yw' ? Y.BOOK.id : st.book, upTo: st.upTo, cuoti: CUOTI }
@@ -400,7 +429,9 @@
   function paintPanel() {
     var yw = st.subj === 'yw'
     if (yw) {
-      $('fx-book').innerHTML = '<option value="tb1a" selected>' + esc(Y.BOOK.name) + '</option>'
+      $('fx-book').innerHTML = [Y1, Y2].filter(Boolean).map(function (m) {
+        return '<option value="' + m.BOOK.id + '"' + (m === Y ? ' selected' : '') + '>' + esc(m.BOOK.name) + '</option>'
+      }).join('')
       $('fx-upto').innerHTML = Y.BOOK.choices[st.kind].map(function (i) {
         return '<option value="' + i + '" selected>' + esc(Y.BOOK.units[i].replace(/（.*）/, '')) + (st.kind === 'final' ? '（期末考全册）' : '（期中一般考到这里）') + '</option>'
       }).join('')
@@ -414,14 +445,18 @@
         return i ? '<option value="' + i + '"' + (i === st.upTo ? ' selected' : '') + '>' + esc(u) + hint + '</option>' : ''
       }).join('')
     }
-    $('fx-book').disabled = yw
+    $('fx-book').disabled = yw && !(Y1 && Y2)
     $('fx-upto').disabled = yw
     $('fx-book-label').textContent = yw ? '语文课本' : '数学课本'
-    $('fx-scope-hint').textContent = yw ? '语文全国都用统编版。期中卷考第一到第四单元（识字和全部拼音），期末卷考全册。'
+    var yw2 = yw && Y === Y2
+    $('fx-scope-hint').textContent = yw2 ? '语文全国都用统编版。期中卷考第一到第四单元，期末卷考全册。'
+      : yw ? '语文全国都用统编版。期中卷考第一到第四单元（识字和全部拼音），期末卷考全册。'
       : '期中各校考的范围不一样，按孩子学校实际考到的单元选。'
-    $('fx-level-hint').textContent = yw ? '卷一照学校真卷的难度，看会不会；卷二同样的字和拼音要多想一步（多音字放进词里、一个字变出两个新字、短文多问一层），看掌握得牢不牢。'
+    $('fx-level-hint').textContent = yw2 ? '卷一照学校真卷的难度，看会不会；卷二同样的字词要多想一步（查字典加上音序、句子多一种改法、课文多问一层为什么），看掌握得牢不牢。'
+      : yw ? '卷一照学校真卷的难度，看会不会；卷二同样的字和拼音要多想一步（多音字放进词里、一个字变出两个新字、短文多问一层），看掌握得牢不牢。'
       : '卷一照学校真卷的难度，看会不会；卷二题型一样，要多想一步（倒着想、用符号代替数、两步才算完），看掌握得牢不牢。'
-    $('fx-foot-hint').textContent = yw ? '题型照各地一年级语文期中、期末卷整理：拼音、看拼音写字词、笔画笔顺、加一笔、反义词、量词、连一连、背诵填空、读短文，期末提高卷还有句子练习。字和课文都出自统编课本，短文用课本里的课文和故事。每次「换一张」题目都不一样。'
+    $('fx-foot-hint').textContent = yw2 ? '题型照各地二年级上册语文期末卷整理：看拼音写词语、选读音、部首查字法、选字填空、补全词语、句子练习、古诗和日积月累背诵、读课文、留言条、写话。字词、古诗、课文都出自统编课本；真卷里的课外短文换成课文，看图写话换成课本里的写话题目。每次「换一张」题目都不一样。'
+      : yw ? '题型照各地一年级语文期中、期末卷整理：拼音、看拼音写字词、笔画笔顺、加一笔、反义词、量词、连一连、背诵填空、读短文，期末提高卷还有句子练习。字和课文都出自统编课本，短文用课本里的课文和故事。每次「换一张」题目都不一样。'
       : G && G.SCOPES[st.book] ? '题型照各地北师大版二年级上册新书期末卷整理：直接写得数、列竖式、填一填、比大小、判断、选一选、量一量画一画、解决问题，最后是附加题。「量一量」的线段按真实长度印，打印时选「实际大小」（不要「适合页面」）。对折剪纸要看图，这一版还没有。每次「换一张」题目都不一样。'
       : '题型照近两年各地一年级期中卷整理：直接写得数、填一填、比大小、选一选、看图列式、画一画、解决问题，最后一道附加题。每次「换一张」题目都不一样。'
     Array.prototype.forEach.call(doc.querySelectorAll('[data-fx-subj]'), function (b) {
@@ -446,6 +481,13 @@
   }
 
   $('fx-book').addEventListener('change', function () {
+    if (st.subj === 'yw') {
+      st.ywBook = this.value
+      Y = ywOf(st.ywBook)
+      ywFix()
+      save(); render()
+      return
+    }
     st.book = this.value
     st.upTo = defUpTo(st.book, st.kind)
     save(); render()

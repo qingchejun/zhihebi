@@ -29,7 +29,8 @@ with sync_playwright() as p:
     check('每页不超过 A4', pg.evaluate(A4))
     check('二维码只有一个', pg.locator('#preview .sheet-qr').count() == 1)
     check('附答案页', '答案' in pg.inner_text('#preview .fx-sheet >> nth=-1'))
-    check('课本、范围不能改', pg.locator('#fx-book').is_disabled() and pg.locator('#fx-upto').is_disabled() and pg.inner_text('#fx-book-label') == '语文课本')
+    # 2026-11-30 起语文有一上、二上两本可选；范围（期中第四单元、期末全册）照旧不能改
+    check('语文课本能选一上、二上，范围不能改', pg.locator('#fx-book option').count() == 2 and not pg.locator('#fx-book').is_disabled() and pg.locator('#fx-upto').is_disabled() and pg.inner_text('#fx-book-label') == '语文课本')
     pg.click('[data-fx-kind="mid"]')
     pg.wait_for_timeout(400)
     check('语文下点「期中」：还是考到第四单元、100 分', '考到第四单元' in pg.inner_text('#preview') and '满分 100 分' in pg.inner_text('#preview') and not errs, errs)
