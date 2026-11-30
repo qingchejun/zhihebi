@@ -880,6 +880,41 @@
   }
 
   /*
+   * 二年级起（有 drop 的册）：错题只带出这一册还在练的题型对应的卡。刚升年级的两周里，一年级的错题
+   * （5 的分与合、十几加几）不再挑出来；20 以内进位加、退位减二年级口算还在练，凑十、破十照旧挑。
+   * 做法：把学到这个单元为止的口算题型各抽一批题，看它们落到哪些卡。
+   * 一年级的册返回 null（不筛）。
+   */
+  var LIVE = {}
+  function liveCards(book, unit) {
+    var K = T()
+    var b = K.BOOKS[book]
+    if (!b || !b.drop || !K.generate || !K.learnedTags) return null
+    var k = book + ':' + unit
+    if (LIVE[k]) return LIVE[k]
+    var out = {}
+    /* 这一册学到这个单元为止的卡都算；上一册的卡要在某个还在练的题型里占到一成以上（偶尔落进去的不算，
+       比如两位数减一位数里碰巧出了 15 − 3） */
+    CARDS.forEach(function (c) {
+      var p = placeIn(c, book)
+      if (p && p.book === book && p.unit <= unit) out[c.id] = true
+    })
+    K.learnedTags(book, unit).forEach(function (tag) {
+      var w = {}
+      w[tag] = 1
+      var qs = (K.generate({ weights: w, count: 80, seed: 11 }) || {}).questions || []
+      var n = {}
+      qs.forEach(function (q) {
+        var id = skillOf(q.key)
+        if (id) n[id] = (n[id] || 0) + 1
+      })
+      Object.keys(n).forEach(function (id) { if (n[id] >= qs.length / 10) out[id] = true })
+    })
+    LIVE[k] = out
+    return out
+  }
+
+  /*
    * 一页挑哪些卡。opts：{ book, unit, wrong: [{ key, at }], today 'YYYY-MM-DD', per }
    * 返回 [{ card（resolve 过的）, why: 'wrong' | 'unit' | 'review', n（错了几次） }]，最多 per 张。
    *   1. 错题对应的卡，先放最多半页；2. 这个单元的卡；3. 剩下的错题卡；4. 前面学过的卡，按日子轮着补满。
@@ -895,7 +930,8 @@
       used[c.id] = true
       out.push({ card: resolve(c, book, w && w.q), why: why, n: w ? w.n : 0 })
     }
-    var wrong = wrongCards(opts.wrong)
+    var live = liveCards(book, unit)
+    var wrong = wrongCards(opts.wrong).filter(function (w) { return !live || live[w.id] })
     var half = Math.ceil(per / 2)
     wrong.slice(0, half).forEach(function (w) { add(BY_ID[w.id], 'wrong', w) })
     unitCards(book, unit).forEach(function (c) { add(c, 'unit') })

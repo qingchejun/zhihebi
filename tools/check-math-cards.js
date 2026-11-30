@@ -192,6 +192,12 @@ for (const b of CARD_BOOKS) {
 }
 const r1b = MC.pick({ book: 'rj1b', unit: 1, wrong: [{ key: '13 − 9', at: 1 }], today: '2026-11-28', per: 6 })
 ok('错题卡用孩子的题当例子', r1b[0].card.id === 'break10' && r1b[0].card.from === '13 − 9' && r1b[0].card.front.big === '13 − 9 = ？')
+/* 2026-12-01 站长看到：二年级的孩子带着一年级的错题，挑出了「5 的分与合」「十几加减几」 */
+const g2w = [{ key: '6 + 13', at: 5 }, { key: '5 − 3', at: 4 }, { key: '20 − 1', at: 3 }, { key: '7 × 8', at: 2 }, { key: '38 + 5', at: 1 }]
+const g2 = MC.pick({ book: 'bsd2a', unit: 5, wrong: g2w, today: '2026-12-01', per: 4 }).map(x => x.why + ':' + x.card.id)
+ok('二年级：一年级才练的题型不挑卡、还没学的口诀不挑卡，二年级还在练的照挑', !g2.includes('wrong:teen') && !g2.includes('wrong:split5') && !g2.includes('wrong:kj7') &&
+  g2.includes('wrong:break10') && g2.includes('wrong:add-c') && g2.includes('unit:directions'), g2)
+ok('一年级不受影响：一上的错题照样挑', MC.pick({ book: 'bsd1b', unit: 2, wrong: g2w, today: '2026-12-01', per: 6 }).some(x => x.card.id === 'split5'))
 ok('一下也复习一上的卡', r1b.some(x => x.why === 'review' && MC.placeIn(MC.BY_ID[x.card.id], 'rj1b').book === 'rj1a'))
 ok('卡角写教材和单元', MC.tagOf(MC.BY_ID.make10, 'rj1a') === '人教一上 · 第五单元 · 凑十法', MC.tagOf(MC.BY_ID.make10, 'rj1a'))
 ok('北师大一下的凑十在第一单元', MC.tagOf(MC.BY_ID.make10, 'bsd1b') === '北师大一下 · 第一单元 · 凑十法')
