@@ -19,6 +19,11 @@ function mem(init) {
     set: (k, v) => { data[k] = JSON.parse(JSON.stringify(v)) }
   }
 }
+
+/* 各板块做好了哪几册会随着做二年级变（js/profile.js READY）；测「没做的退回」时先固定成只有一年级 */
+const G1 = { kousuan: ['rj1a', 'rj1b', 'bsd1a', 'bsd1b'], cards: ['rj1a', 'rj1b', 'bsd1a', 'bsd1b'], fuxi: ['rj1a', 'bsd1a'], shizi: ['rj1a', 'rj1b'], xie: ['rj1a', 'rj1b'] }
+const REAL = JSON.parse(JSON.stringify(P.READY))
+function setReady(o) { Object.keys(P.READY).forEach(a => { P.READY[a].length = 0; (o[a] || []).forEach(x => P.READY[a].push(x)) }) }
 const MODE = 'sumsum:kousuan:mode:v1'
 const SZ = 'sumsum:shizi:v1'
 const DAY = 864e5
@@ -134,12 +139,14 @@ const D = (y, m, d) => new Date(y, m - 1, d, 12).getTime()
   s.set(MODE, Object.assign(s.get(MODE), { unit: 2 }))
   P.get(s, D(2027, 3, 1))
   ok('换过以后再打开：不再换、不动单元', s.get(MODE).unit === 2)
+  setReady(G1)
   const g2 = P.get(s, D(2027, 9, 1))
   ok('9 月 1 日：升二年级上学期', g2.grade === 2 && g2.term === 'a', g2)
   ok('二年级课本还没做：照一年级下册出', P.mathBook(g2) === 'rj1b' && P.yuwenBook(g2) === 'rj1b' && /正在做/.test(P.notReadyNote(g2)))
   ok('升到没做的年级：提醒说正在做', /二年级上册的课本正在做/.test(P.notice(s, D(2027, 9, 1)).text), P.notice(s, D(2027, 9, 1)).text)
   P.save(s, g2, D(2027, 9, 2))
   ok('家长保存过档案：提醒没了', !P.notice(s, D(2027, 9, 2)))
+  setReady(REAL)
 }
 {
   const s = mem()
@@ -174,6 +181,7 @@ const D = (y, m, d) => new Date(y, m - 1, d, 12).getTime()
   Object.keys(P.READY).forEach(a => P.READY[a].forEach(id => ok('READY 里的 ' + a + ' ' + id + ' 数据里真有', has[a] && has[a](id))))
 
   const saved = JSON.parse(JSON.stringify(P.READY))
+  setReady(G1)
   P.READY.kousuan.push('bsd2a')
   const k = { grade: 2, term: 'a', math: 'bsd' }
   ok('口算做了北师大二上：口算照二上', P.mathBook(k) === 'bsd2a' && P.readyFor(k, 'kousuan') && P.waitTag(k, 'kousuan') === '')
@@ -181,7 +189,7 @@ const D = (y, m, d) => new Date(y, m - 1, d, 12).getTime()
   ok('复习卷：退回做好的最后一册（一上）', P.mathBook(k, 'fuxi') === 'bsd1a')
   ok('人教版二上口算没做：照人教一下', P.mathBook({ grade: 2, term: 'a', math: 'rj' }) === 'rj1b')
   P.READY.kousuan.push('rj2a')
-  ok('二下没做、二上做了：口算照二上', P.mathBook({ grade: 2, term: 'b', math: 'rj' }) === 'rj2a' && P.mathBook({ grade: 2, term: 'b', math: 'bsd' }) === 'bsd2b')
+  ok('二下没做、二上做了：口算照二上', P.mathBook({ grade: 2, term: 'b', math: 'rj' }) === 'rj2a' && P.mathBook({ grade: 2, term: 'b', math: 'bsd' }) === 'bsd2a')
   P.READY.kousuan.pop()
   ok('有一样做好了：今天页放「去选学到哪」', P.anyReady(k) && !P.anyReady({ grade: 2, term: 'a', math: 'rj' }))
   const note = P.notReadyNote(k)

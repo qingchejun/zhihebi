@@ -35,8 +35,8 @@
     kousuan: ['rj1a', 'rj1b', 'bsd1a', 'bsd1b', 'bsd2a', 'bsd2b'],
     cards: ['rj1a', 'rj1b', 'bsd1a', 'bsd1b'],
     fuxi: ['rj1a', 'bsd1a'], /* 下册复习卷还没做 */
-    shizi: ['rj1a', 'rj1b'],
-    xie: ['rj1a', 'rj1b']
+    shizi: ['rj1a', 'rj1b', 'rj2a'],
+    xie: ['rj1a', 'rj1b', 'rj2a']
   }
   var AREA_NAMES = { kousuan: '口算', cards: '数学知识点', fuxi: '复习卷', shizi: '识字', xie: '写字' }
   var MATH_AREAS = { kousuan: 1, cards: 1, fuxi: 1 }

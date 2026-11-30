@@ -938,6 +938,24 @@ function checkRj() {
   if (Z.learnedChars('rj1b', 0).length !== 280 + 410) bad('一下整册：一上 280 + 一下 410 个生字，实际 ' + Z.learnedChars('rj1b', 0).length)
   if (!Z.seqWhere('rj1b', 1, 8, 1).lesson || Z.seqWhere('rj1b', 1, 8, 1).lesson.t !== '识字 1' || Z.seqWhere('rj1b', 1, 8, 1).ch !== '天') bad('seqWhere：一下的进度里一上的字要能找到所在的课')
 
+  /* 二年级上册（rj2a，2026-11-30）：书后「共 460 个生字」、蓝色多音字 22 个、写字表 250 字；已学的字含一年级两册 */
+  var b3 = B.rj2a
+  if (!b3) return bad('人教版：没有 rj2a')
+  if (b3.prev !== 'rj1b') bad('二上：prev 应指一下')
+  var pos3 = 0, set3 = {}
+  b3.units.forEach(function (u) { u.lessons.forEach(function (l) { Array.from(l[2]).forEach(function (ch) { pos3++; set3[ch] = true }) }) })
+  if (pos3 !== 482) bad('二上：识字表应有 482 个字位（460 + 22 个蓝字），实际 ' + pos3)
+  if (Z.lessonsOf('rj2a').length !== 35) bad('二上：应为 35 课（含语文园地），实际 ' + Z.lessonsOf('rj2a').length)
+  var xie3 = b3.xie.map(function (r) { return r[1] }).join('')
+  if (Array.from(xie3).length !== 250) bad('二上写字表：应为 250 字')
+  var names3 = {}
+  Z.lessonsOf('rj2a').forEach(function (l) { names3[l.t] = true })
+  b3.xie.forEach(function (r) { if (!names3[r[0]]) bad('二上写字表：课名「' + r[0] + '」对不上识字表') })
+  if (XD) Array.from(xie3).forEach(function (ch) { if (!XD.CHARS[ch]) bad('写字：「' + ch + '」没有笔顺图形') })
+  if (Z.learnedChars('rj2a', 0).length !== 280 + 410 + 460) bad('二上整册：一年级 690 + 二上 460 个生字，实际 ' + Z.learnedChars('rj2a', 0).length)
+  var l3 = Z.learnedChars('rj2a', 1)
+  if (l3.slice(0, 4).join('') !== '蝌蚪脑袋' || l3.length !== 690 + 15) bad('二上学到第 1 课：先是课文 1 的 15 个生字（教是蓝字），再是一年级 690 字，实际 ' + l3.length)
+
   if (Z.lessonsOf('rj1a').length !== 38) bad('lessonsOf：应为 38 课')
   if (Z.learnedChars('rj1a', 0).length !== 280) bad('learnedChars：0 = 整册，应为 280 字')
   if (Z.learnedChars('rj1a', 1).join('') !== '天地人你我他') bad('learnedChars：学到第 1 课只有识字 1 的字')

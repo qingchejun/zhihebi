@@ -56,12 +56,12 @@ with sync_playwright() as p:
     pg.goto(BASE + '/')
     pg.wait_for_timeout(1200)
     marks = pg.inner_text('#today-marks') if pg.is_visible('#today-marks') else ''
-    check('今天页：口算按二年级上册、识字写字还在做', '口算从今天起按二年级上册出题' in marks and '识字、写字的二年级上册还在做' in marks, marks)
-    check('口算做好了：放「去选学到哪」', pg.is_visible('#today-marks [data-profile-open]'))
+    check('今天页：口算、识字、写字都按二年级上册', '口算、识字、写字从今天起按二年级上册出题' in marks, marks)
+    check('做好了：放「去选学到哪」', pg.is_visible('#today-marks [data-profile-open]'))
     m = raw(pg, 'sumsum:kousuan:mode:v1')
     check('口算换成北师大二上', m['book'] == 'bsd2a', m)
     sz = raw(pg, 'sumsum:shizi:v1')
-    check('识字写字还照一下', sz['book'] == 'rj1b' and sz['xieBook'] == 'rj1b', sz)
+    check('识字写字换成统编二上', sz['book'] == 'rj2a' and sz['xieBook'] == 'rj2a', sz)
 
     # ---------- 口算页 ----------
     pg.goto(BASE + '/kousuan')
@@ -96,7 +96,15 @@ with sync_playwright() as p:
     pg.goto(BASE + '/xiezi')
     pg.wait_for_timeout(1200)
     xn = pg.inner_text('#xie-book-name') if pg.is_visible('#xie-book-name') else ''
-    check('写字页：照一下、注明二上正在做', '一年级下册' in xn and '正在做' in xn, xn)
+    check('写字页：统编版二年级上册写字表、不带「正在做」', xn == '统编版二年级上册写字表', xn)
+
+    xie_chars = pg.evaluate("[...document.querySelectorAll('.sheet')].map(e => e.textContent).join('')")
+    check('写字纸上是二上写字表的字（换册后从最后一课「狼蛇」起，同一年级的做法）', 'láng' in xie_chars and 'shé' in xie_chars, xie_chars[:80])
+
+    pg.goto(BASE + '/shizi')
+    pg.wait_for_timeout(1500)
+    sz_text = pg.evaluate("[...document.querySelectorAll('.sheet')].map(e => e.textContent).join('')")
+    check('识字页出了纸、没有脚本报错', len(sz_text) > 20 and not errs, (sz_text[:60], errs[:2]))
 
     # ---------- 档案弹框 ----------
     pg.goto(BASE + '/kousuan')
@@ -106,7 +114,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('.profile-dialog[open]', timeout=8000)
     dlg = pg.inner_text('.profile-dialog')
     check('档案：数学学到哪列二上的单元', '乘除法的应用' in dlg, dlg[:300])
-    check('档案：说清识字写字还在做', '识字、写字的二年级上册还在做' in dlg, dlg[:400])
+    check('档案：语文学到哪列二上的课、没有「还在做」', '小蝌蚪找妈妈' in dlg and '还在做' not in dlg, dlg[:400])
     pg.screenshot(path='/tmp/g2-profile.png')
 
     # ---------- 2 月 15 日换二下：有余数的除法 ----------

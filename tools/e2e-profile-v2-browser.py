@@ -54,8 +54,8 @@ with sync_playwright() as p:
     check('数学、语文左右并排', abs(b0['y'] - b1['y']) < 2 and b1['x'] > b0['x'] + 100, (b0, b1))
 
     pg.select_option('[data-pf-enroll]', '2025')
-    check('改入学年份：年级跟着变成二年级、提示课本正在做',
-          pg.get_attribute(dlg + ' [data-pf="grade"] [data-v="2"]', 'class') == 'on' and '二年级上册的课本正在做' in pg.inner_text(dlg))
+    check('改入学年份：年级跟着变成二年级、提示人教版口算的二年级还在做',
+          pg.get_attribute(dlg + ' [data-pf="grade"] [data-v="2"]', 'class') == 'on' and '口算的二年级上册还在做' in pg.inner_text(dlg))
     pg.click(dlg + ' [data-pf="grade"] [data-v="1"]')
     check('点回一年级：入学年份跟着回到 2026', pg.input_value('[data-pf-enroll]') == '2026')
     pg.click(dlg + ' [data-pf="term"] [data-v="b"]')
@@ -116,7 +116,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1000)
     marks = pg.inner_text('#today-marks') if pg.is_visible('#today-marks') else ''
     check('9 月 1 日：今天页说升到二年级、课本正在做、先按一下', '升到二年级' in marks and '一年级下册' in marks, marks)
-    check('课本没做时不放「去选学到哪」', not pg.is_visible('#today-marks [data-profile-open]'))
+    check('识字写字有二上了：放「去选学到哪」', pg.is_visible('#today-marks [data-profile-open]'))
     pg.goto(BASE + '/kousuan')
     pg.wait_for_timeout(800)
     check('口算页：照一年级下册出、注明二年级课本正在做', '一年级下册（二年级上册的课本正在做）' in pg.inner_text('#k-book-name'), pg.inner_text('#k-book-name'))
