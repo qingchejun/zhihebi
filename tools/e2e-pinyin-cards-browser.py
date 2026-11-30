@@ -44,6 +44,8 @@ with sync_playwright() as p:
     pg.wait_for_url(BASE + '/', timeout=30000)
     time.sleep(1.5)
 
+    # 孩子档案先设成一年级（2026-12-01 起二年级默认出二年级语文闪卡，后面单独验）
+    pg.evaluate("() => { localStorage.removeItem('zhb-kid'); SumSum.store.set('sumsum:profile:v1', { v: 1, cur: 0, kids: [{ grade: 1, term: 'a', math: 'rj', enroll: 2026 }] }) }")
     # 2026-11-28 拼音闪卡搬到语文知识点（/yuwen/zhishi），旧网址 301 过去
     pg.goto(BASE + '/pinyin')
     pg.wait_for_selector('#py-tabs', timeout=15000)
@@ -75,6 +77,26 @@ with sync_playwright() as p:
     pg.emulate_media(media='screen')
     # 还原偏好，别影响下次
     pg.click('[data-pfc-size="m"]')
+    # 二年级语文闪卡（2026-12-01）：档案是二年级下学期 → 默认统编二下
+    pg.evaluate("() => SumSum.store.set('sumsum:profile:v1', { v: 1, cur: 0, kids: [{ grade: 2, term: 'b', math: 'rj', enroll: 2025 }] })")
+    pg.goto(BASE + '/yuwen/zhishi')
+    pg.wait_for_selector('#preview .pfc-page', timeout=15000)
+    check('二年级档案：默认统编二下、按单元', '统编二下 · 第一单元' in pg.inner_text('#work-sum') and pg.is_visible('#pfc-u') and '语文闪卡' in pg.inner_text('#panel'), pg.inner_text('#work-sum'))
+    pg.select_option('#pfc-u', '3')
+    time.sleep(0.4)
+    ids = cells(pg)
+    check('第三单元：一页 6 张、本单元 5 张在前、角上写单元', len(ids) == 6 and all(i.startswith('b3-') for i in ids[:5]) and '统编二下 · 第三单元 · ' in pg.inner_text('#preview'), ids)
+    check('语文卡背面有「记住」、不溢出', '记住' in pg.inner_text('#preview') and pg.evaluate("Array.from(document.querySelectorAll('.pfc-face')).every(f => f.scrollHeight <= f.clientHeight + 1)"))
+    pg.select_option('#pfc-b', 'rj2a')
+    time.sleep(0.4)
+    pg.select_option('#pfc-u', 'all')
+    time.sleep(0.4)
+    check('切到二上全套：40 张 7 页', len(cells(pg)) == 40 and pg.locator('#preview .pfc-page').count() == 7)
+    check('全套也不溢出', pg.evaluate("Array.from(document.querySelectorAll('.pfc-face')).every(f => f.scrollHeight <= f.clientHeight + 1)"))
+    pg.goto(BASE + '/yuwen/zhishi?k=6')
+    pg.wait_for_selector('#preview .pfc-page', timeout=15000)
+    check('拼音老网址（?k=）照旧是拼音卡', all(i.startswith('k') or i.startswith('sum') for i in cells(pg)), cells(pg))
+    pg.evaluate("() => SumSum.store.set('sumsum:profile:v1', { v: 1, cur: 0, kids: [{ grade: 1, term: 'a', math: 'rj', enroll: 2026 }] })")
     check('全程没有脚本报错', not errs, errs)
     ctx.close()
     br.close()

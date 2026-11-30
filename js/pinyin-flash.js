@@ -92,6 +92,7 @@
       '<div class="pfc-lines">' +
       (b.list ? '<p><b>全部</b><span class="pfc-py">' + esc(b.list) + '</span></p>' : '') +
       (b.rhyme ? '<p><b>口诀</b>' + esc(b.rhyme) + '</p>' : '') +
+      (b.key ? '<p><b>记住</b>' + esc(b.key) + '</p>' : '') +
       (b.how ? '<p><b>方法</b>' + esc(b.how) + '</p>' : '') +
       (b.words ? '<p><b>例</b><span class="pfc-py">' + esc(b.words) + '</span></p>' : '') +
       (b.pitfall ? '<p><b>易错</b>' + esc(b.pitfall) + '</p>' : '') +
@@ -109,6 +110,7 @@
    * cards → 若干页 HTML（每页一个 section.sheet，屏幕上和别的练习纸一样是一张白纸）。
    * opts：{ size: 'm'（一页 6 张，默认）| 'l'（一页 4 张大卡）, title, kind: 'math'（数学闪卡，数字用普通字体） }
    * 数学闪卡（js/math-cards.js，2026-11-28）也用这套纸样：卡上有 tag 时角上直接写 tag，背面多一行「方法」。
+   * 二年级语文闪卡（js/yuwen-cards.js，2026-12-01）：背面「记住」一行（back.key）。
    */
   function sheets(cards, opts) {
     var o = opts || {}

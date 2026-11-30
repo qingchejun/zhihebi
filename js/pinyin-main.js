@@ -345,7 +345,79 @@
   const CARD_PREF = 'sumsum:pinyin:cards:v1'
   const WHY = { lesson: '本课', due: '该练了', review: '复习', all: '' }
 
+  /* 二年级语文闪卡（2026-12-01，js/yuwen-cards.js）：课本跟孩子档案，二年级起默认统编二上 / 二下；网址 ?b= 可以改 */
+  const YC = S.yuwenCards
+  function cardBook() {
+    const q = new URLSearchParams(root.location.search)
+    const b = q.get('b')
+    if (b === 'py' || (YC && YC.BOOKS[b])) return b
+    if (q.has('k')) return 'py' /* 拼音闪卡的老网址（?k=第几课）照旧是拼音 */
+    const kid = S.profile && S.store && S.profile.get(S.store)
+    return kid && kid.grade >= 2 && YC ? 'rj2' + (kid.term === 'b' ? 'b' : 'a') : 'py'
+  }
+  function bookSelect(book) {
+    if (!YC) return ''
+    const opts = [['py', '一年级上册 · 拼音']].concat(Object.keys(YC.BOOKS).map(id => [id, YC.BOOKS[id].name.replace('统编版', '')]))
+    return '<label class="field"><span>课本</span><select class="input" id="pfc-b">' +
+      opts.map(o => '<option value="' + o[0] + '"' + (o[0] === book ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>'
+  }
+
+  function ywCardsView(book) {
+    const F = S.pinyinFlash
+    const pref = (S.store && S.store.get(CARD_PREF)) || {}
+    const q = new URLSearchParams(root.location.search)
+    const size = (q.get('size') || pref.size) === 'l' ? 'l' : 'm'
+    const per = size === 'l' ? 4 : 6
+    const B = YC.BOOKS[book]
+    let k = q.get('u') || String((pref.unit && pref.unit[book]) || 1)
+    if (k !== 'all' && !(Number(k) >= 1 && Number(k) <= 8)) k = '1'
+    const all = k === 'all'
+    const n = Number(k)
+    const free = FL && !FL.isFull()
+    const locked = free && (all || n > 1)
+    const picked = all ? YC.bookCards(book).map(c => ({ card: YC.resolve(c), why: 'all' })) : YC.pick(book, n, today, per)
+    const pages = Math.ceil(picked.length / per)
+    const label = B.short + ' · ' + (all ? '全套' : YC.UNITS[n])
+    const total = YC.bookCards(book).length
+
+    sumEl.textContent = '闪卡 · ' + label + ' · ' + picked.length + ' 张' + (pages > 1 ? ' · ' + pages + ' 页' : '')
+    const options = YC.UNITS.slice(1).map((u, i) => {
+      const c = YC.unitCards(book, i + 1).length
+      return '<option value="' + (i + 1) + '"' + (k === String(i + 1) ? ' selected' : '') + '>' + u + '（' + c + ' 张）' + (free && i > 0 ? '（会员）' : '') + '</option>'
+    }).join('') + '<option value="all"' + (all ? ' selected' : '') + '>这一册全套 ' + total + ' 张' + (free ? '（会员）' : '') + '</option>'
+    const why = { unit: '本单元', review: '复习', all: '' }
+    host.innerHTML =
+      '<section class="group"><div class="group-title">语文闪卡</div>' +
+        '<p class="hint">一张卡一个知识点：语文园地里的识字、字词句、书写提示、日积月累，还有课文里的古诗。正面是题，背面是答案和要记住的。剪下对折就能用，不用打分。</p>' +
+        bookSelect(book) +
+        '<label class="field"><span>学到哪个单元</span><select class="input" id="pfc-u">' + options + '</select></label>' +
+        '<p class="hint">这个单元的卡排前面，不够一页用前面单元的卡补满' + (book === 'rj2b' ? '（也复习上册）' : '') + '。</p>' +
+        '<div class="field"><span>大小</span><div class="seg-ctl" role="group" aria-label="闪卡大小">' +
+          '<button type="button" data-pfc-size="m" class="' + (size === 'm' ? 'on' : '') + '">一页 6 张</button>' +
+          '<button type="button" data-pfc-size="l" class="' + (size === 'l' ? 'on' : '') + '">一页 4 张大卡</button></div></div>' +
+      '</section>' +
+      (locked ? '' : '<section class="group"><div class="group-title">这' + (pages > 1 ? ' ' + pages + ' 页' : '一页') + '的卡</div><ol class="pfc-list">' +
+        picked.map(x => '<li><span>' + esc(YC.UNITS[x.card.unit] + ' · ' + x.card.title) + '</span>' +
+          (why[x.why] ? '<em class="is-' + (x.why === 'unit' ? 'lesson' : x.why) + '">' + why[x.why] + '</em>' : '') + '</li>').join('') + '</ol></section>') +
+      '<section class="group"><div class="group-title">怎么用</div><p class="hint">' + esc(F.HOW) +
+        '打印时选「实际大小」或 100%，别选「适合页面」。</p></section>'
+
+    printButton.querySelector('.txt').textContent = '打印闪卡'
+    if (locked) {
+      paper.innerHTML = FL.html('二年级语文闪卡第二单元以后是会员功能', '免费版可以印第一单元的闪卡试一试；会员上下册 ' + (YC.CARDS.length) + ' 张全有。')
+      FL.bind(paper)
+      paper.style.zoom = ''
+      printButton.disabled = true
+    } else {
+      paper.innerHTML = F.sheets(picked.map(x => x.card), { size, title: '语文闪卡 · ' + label }).join('')
+      printButton.disabled = false
+      if (S.shell && S.shell.fit) S.shell.fit()
+    }
+  }
+
   function cardsView() {
+    const book = cardBook()
+    if (book !== 'py') return ywCardsView(book)
     const F = S.pinyinFlash
     const CARDS = S.pinyinCards.CARDS
     const state = pyFree ? Object.create(null) : P.derive(data.sheets, data.marks, today) /* 免费版不按「该练了」挑卡 */
@@ -371,6 +443,7 @@
     host.innerHTML =
       '<section class="group"><div class="group-title">拼音闪卡</div>' +
         '<p class="hint">一张卡一个知识点：正面是孩子要认、要读的，背面是答案、口诀、例词和易错。剪下对折就能用，不用打分。</p>' +
+        bookSelect('py') +
         '<label class="field"><span>印哪一课</span><select class="input" id="pfc-k">' + options + '</select></label>' +
         '<p class="hint">按课印：这一课的卡排前面，再放前面课里「该练了」的，不够用前面的卡补满一页。</p>' +
         '<div class="field"><span>大小</span><div class="seg-ctl" role="group" aria-label="闪卡大小">' +
@@ -406,6 +479,15 @@
   if (tab === 'cards') {
     host.addEventListener('change', event => {
       if (event.target.id === 'pfc-k') cardsGo({ k: event.target.value })
+      if (event.target.id === 'pfc-b') cardsGo({ b: event.target.value })
+      if (event.target.id === 'pfc-u') {
+        const book = cardBook()
+        if (event.target.value !== 'all') {
+          const pref = S.store.get(CARD_PREF) || {}
+          S.store.set(CARD_PREF, Object.assign({}, pref, { unit: Object.assign({}, pref.unit, { [book]: Number(event.target.value) }) }))
+        }
+        cardsGo({ u: event.target.value })
+      }
     })
     host.addEventListener('click', event => {
       const b = event.target.closest('[data-pfc-size]')
