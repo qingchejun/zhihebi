@@ -65,13 +65,25 @@
 
   var PF = S.profile
 
+  var local = null /* 知识点卡退回上一册时这页自己的课本、单元（见 render） */
+
   function render() {
     var mode = KM.init(S.store).mode
     /* 课本照孩子档案（js/profile.js）；还没档案时用口算那边存的 */
     var kid = PF && PF.get(S.store)
-    if (kid && KT.BOOKS[PF.mathBook(kid)] && mode.book !== PF.mathBook(kid)) {
-      saveMode({ book: PF.mathBook(kid), unit: undefined })
-      mode = KM.init(S.store).mode
+    var cb = kid ? PF.mathBook(kid, 'cards') : ''
+    var kb = kid ? PF.mathBook(kid) : ''
+    /* 口算已经有这一册、知识点卡还没有（二年级先做口算，2026-11-30）：卡片照做好的那册整本看，
+       不改口算存的课本和单元（两边共用一份进度），这页改单元也只在这页记着 */
+    if (kid && KT.BOOKS[cb] && cb !== kb) {
+      if (!local || local.book !== cb) local = { book: cb, unit: KT.BOOKS[cb].units.length - 1 }
+      mode = Object.assign({}, mode, local)
+    } else {
+      local = null
+      if (kid && KT.BOOKS[cb] && mode.book !== cb) {
+        saveMode({ book: cb, unit: undefined })
+        mode = KM.init(S.store).mode
+      }
     }
     var book = mode.book
     var unit = mode.unit
@@ -113,7 +125,7 @@
     host.innerHTML =
       '<div class="group-title">数学知识点闪卡</div>' +
       '<p class="hint">一张卡一个知识点：正面是题和家长念的问题，背面是答案、口诀和方法。剪下对折就能用，不用打分。</p>' +
-      '<div class="field"><span>教材</span><div class="pf-line"><b id="mfc-book">' + esc(B.name + (kid && PF.waitTag ? PF.waitTag(kid) : '')) + '</b>' +
+      '<div class="field"><span>教材</span><div class="pf-line"><b id="mfc-book">' + esc(B.name + (kid && PF.waitTag ? PF.waitTag(kid, 'cards') : '')) + '</b>' +
         '<button type="button" class="link-btn" data-profile-open="math">改</button></div></div>' +
       '<label class="field"><span>学校学到</span><select class="input" id="mfc-unit">' + unitOpts + '</select></label>' +
       '<p class="hint">课本来自孩子档案。「学校学到」和口算页「按教材」是同一个，改一处两处都变；只出学到这个单元为止教过的内容。</p>' +
@@ -167,6 +179,7 @@
     var t = e.target
     if (t.id === 'mfc-unit') {
       if (t.value === 'all') return go({ k: 'all' })
+      if (local) { local.unit = Number(t.value); go({ k: null }); return }
       saveMode({ unit: Number(t.value) })
       if (PF) PF.touch(S.store, 'math')
       go({ k: null })

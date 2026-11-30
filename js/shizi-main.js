@@ -67,7 +67,7 @@
     $('book-pf').hidden = false
     els.xieBook.closest('.field').hidden = true
     $('xie-book-line').hidden = false
-    $('xie-book-name').textContent = PF.yuwenName(kid) + '写字表' + PF.waitTag(kid)
+    $('xie-book-name').textContent = PF.yuwenName(kid, 'xie') + '写字表' + PF.waitTag(kid, 'xie')
   }
   S.shizi.useBook(settings.book, settings.lesson, settings.order)
 

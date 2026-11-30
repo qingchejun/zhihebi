@@ -25,9 +25,21 @@
   var LATER_KEY = 'sumsum-profile-later' /* sessionStorage，不同步 */
   var STALE_DAYS = 21
 
-  /* 能选的年级。二年级 2027-09 前做齐（READY 里加上 2）；三年级以上不列，免得家长以为有内容 */
+  /* 能选的年级。三年级以上不列，免得家长以为有内容 */
   var GRADES = [[1, '一年级'], [2, '二年级']]
-  var READY = { 1: true }
+  /* 各板块做好了哪几册（2026-11-30 起按板块分：二年级口算、识字写字先做，奥数、知识点、复习卷后补）。
+     课本编号同 js/kousuan-tags.js、js/shizi-rj-data.js（bsd2a = 北师大二上）。
+     档案里的那册没做：退回这个板块做好的、不晚于它的最后一册（二年级下册没做、上册做了就用上册；都没做就一年级下册）。
+     加一册：先把数据做好，再在这里加上（tools/check-profile.js 核对每一册在数据里真有） */
+  var READY = {
+    kousuan: ['rj1a', 'rj1b', 'bsd1a', 'bsd1b', 'bsd2a'],
+    cards: ['rj1a', 'rj1b', 'bsd1a', 'bsd1b'],
+    fuxi: ['rj1a', 'bsd1a'], /* 下册复习卷还没做 */
+    shizi: ['rj1a', 'rj1b'],
+    xie: ['rj1a', 'rj1b']
+  }
+  var AREA_NAMES = { kousuan: '口算', cards: '数学知识点', fuxi: '复习卷', shizi: '识字', xie: '写字' }
+  var MATH_AREAS = { kousuan: 1, cards: 1, fuxi: 1 }
   var GRADE_NAMES = ['', '一年级', '二年级', '三年级', '四年级', '五年级', '六年级']
   var TERMS = [['a', '上学期', '上册'], ['b', '下学期', '下册']]
   var MATH = [['rj', '人教版'], ['bsd', '北师大版']]
@@ -304,10 +316,14 @@
   }
   function noticeText(k) {
     var name = gradeName(k.grade) + termBook(k.term)
-    var s = '已经换到' + name + '了：口算、识字、写字从今天起按' + (READY[k.grade] ? name : '一年级下册') + '出题。数学、语文学到哪，要重新选一下。'
-    if (!READY[k.grade]) s = '孩子升到' + gradeName(k.grade) + '了。' + gradeName(k.grade) + '的课本正在做，先接着按一年级下册出题。'
-    return s
+    var ok = ['kousuan', 'shizi', 'xie'].filter(function (a) { return readyFor(k, a) })
+    if (ok.length === 3) return '已经换到' + name + '了：口算、识字、写字从今天起按' + name + '出题。数学、语文学到哪，要重新选一下。'
+    var lead = k.term === 'a' ? '孩子升到' + gradeName(k.grade) + '了。' : '已经换到' + name + '了。'
+    if (!ok.length) return lead + name + '的课本正在做，先接着按' + fallbackName(k, 'kousuan') + '出题。'
+    var redo = ok.indexOf('kousuan') >= 0 ? (ok.length > 1 ? '数学、语文' : '数学') : '语文'
+    return lead + areaList(ok) + '从今天起按' + name + '出题，' + redo + '学到哪要重新选一下。' + notReadyNote(k)
   }
+  function areaList(areas) { return areas.map(function (a) { return AREA_NAMES[a] }).join('、') }
   function dismiss(store) {
     var raw = readRaw(store)
     var idx = raw ? indexOf(raw, curId(store)) : -1
@@ -317,23 +333,49 @@
     writeKid(store, k)
   }
 
-  /* 还没做的年级：照一年级下册出（年级本身照记），给人看的地方提示一句 */
-  function contentOf(k) {
-    return READY[k.grade] ? { grade: k.grade, term: k.term } : { grade: 1, term: 'b' }
+  /* 这个板块照哪一册出：档案那册做好了就是它，没做好退回做好的、不晚于它的最后一册（年级本身照记）。
+     area 不写：数学按口算、语文按识字 */
+  function verOf(k, area) { return MATH_AREAS[area] ? k.math : 'rj' }
+  function contentOf(k, area) {
+    area = area || 'kousuan'
+    var ver = verOf(k, area)
+    var want = k.grade * 2 + (k.term === 'b' ? 1 : 0)
+    var best = null
+    ;(READY[area] || []).forEach(function (id) {
+      var m = BOOK_RE.exec(id)
+      if (!m || m[1] !== ver) return
+      var n = Number(m[2]) * 2 + (m[3] === 'b' ? 1 : 0)
+      if (n <= want && (!best || n > best.n)) best = { n: n, grade: Number(m[2]), term: m[3] }
+    })
+    return best ? { grade: best.grade, term: best.term } : { grade: 1, term: 'b' }
   }
+  function readyFor(k, area) {
+    if (!k) return false
+    var c = contentOf(k, area)
+    return c.grade === k.grade && c.term === k.term
+  }
+  function fallbackName(k, area) { var c = contentOf(k, area); return gradeName(c.grade) + termBook(c.term) }
   /* 页面上课本名后面跟的一句（二年级的课本正在做） */
-  function waitTag(k) {
-    return k && !READY[k.grade] ? '（' + gradeName(k.grade) + '的课本正在做）' : ''
+  function waitTag(k, area) {
+    return k && !readyFor(k, area) ? '（' + gradeName(k.grade) + termBook(k.term) + '的课本正在做）' : ''
   }
+  /* 口算、识字、写字里还没做的那几样（今天页、档案弹框里说一句）；都做好了返回空 */
   function notReadyNote(k) {
-    return k && !READY[k.grade] ? gradeName(k.grade) + '的课本正在做，先按一年级下册出题。' : ''
+    if (!k) return ''
+    var name = gradeName(k.grade) + termBook(k.term)
+    var miss = ['kousuan', 'shizi', 'xie'].filter(function (a) { return !readyFor(k, a) })
+    if (!miss.length) return ''
+    if (miss.length === 3) return name + '的课本正在做，先按' + fallbackName(k, 'kousuan') + '出题。'
+    return areaList(miss) + '的' + name + '还在做，先按' + fallbackName(k, miss[0]) + '出题。'
   }
+  /* 档案这一册，口算、识字、写字至少有一样做好了（今天页才放「去选学到哪」） */
+  function anyReady(k) { return ['kousuan', 'shizi', 'xie'].some(function (a) { return readyFor(k, a) }) }
 
   /* 课本编号：和 js/kousuan-tags.js、js/shizi-rj-data.js 的 BOOKS 一致（rj1a = 人教 / 统编一上） */
-  function mathBook(k) { if (!k) return ''; var c = contentOf(k); return k.math + c.grade + c.term }
-  function yuwenBook(k) { if (!k) return ''; var c = contentOf(k); return 'rj' + c.grade + c.term }
-  function mathName(k) { if (!k) return ''; var c = contentOf(k); return label(MATH, k.math) + gradeName(c.grade) + termBook(c.term) }
-  function yuwenName(k) { if (!k) return ''; var c = contentOf(k); return '统编版' + gradeName(c.grade) + termBook(c.term) }
+  function mathBook(k, area) { if (!k) return ''; var c = contentOf(k, area || 'kousuan'); return k.math + c.grade + c.term }
+  function yuwenBook(k, area) { if (!k) return ''; var c = contentOf(k, area || 'shizi'); return 'rj' + c.grade + c.term }
+  function mathName(k, area) { if (!k) return ''; var c = contentOf(k, area || 'kousuan'); return label(MATH, k.math) + gradeName(c.grade) + termBook(c.term) }
+  function yuwenName(k, area) { if (!k) return ''; var c = contentOf(k, area || 'shizi'); return '统编版' + gradeName(c.grade) + termBook(c.term) }
   function summary(k) { return k ? gradeName(k.grade) + termName(k.term) + ' · 数学' + label(MATH, k.math) : '' }
 
   var BOOK_RE = /^(rj|bsd)(\d)([ab])$/
@@ -382,8 +424,9 @@
         if (progress.yuwenLesson != null) s.lesson = Number(progress.yuwenLesson)
       }
       /* 写字一律跟档案的课本 */
-      if (s.xieBook !== yb) {
-        s.xieBook = yb
+      var xb = yuwenBook(k, 'xie')
+      if (s.xieBook !== xb) {
+        s.xieBook = xb
         s.xieLesson = 0
       }
       store.set(SHIZI_KEY, s)
@@ -824,6 +867,9 @@
     dismiss: dismiss,
     notReadyNote: notReadyNote,
     waitTag: waitTag,
+    readyFor: readyFor,
+    anyReady: anyReady,
+    READY: READY,
     gradeName: gradeName,
     clean: clean,
     infer: infer,

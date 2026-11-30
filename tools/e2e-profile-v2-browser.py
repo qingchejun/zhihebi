@@ -55,7 +55,7 @@ with sync_playwright() as p:
 
     pg.select_option('[data-pf-enroll]', '2025')
     check('改入学年份：年级跟着变成二年级、提示课本正在做',
-          pg.get_attribute(dlg + ' [data-pf="grade"] [data-v="2"]', 'class') == 'on' and '二年级的课本正在做' in pg.inner_text(dlg))
+          pg.get_attribute(dlg + ' [data-pf="grade"] [data-v="2"]', 'class') == 'on' and '二年级上册的课本正在做' in pg.inner_text(dlg))
     pg.click(dlg + ' [data-pf="grade"] [data-v="1"]')
     check('点回一年级：入学年份跟着回到 2026', pg.input_value('[data-pf-enroll]') == '2026')
     pg.click(dlg + ' [data-pf="term"] [data-v="b"]')
@@ -119,7 +119,7 @@ with sync_playwright() as p:
     check('课本没做时不放「去选学到哪」', not pg.is_visible('#today-marks [data-profile-open]'))
     pg.goto(BASE + '/kousuan')
     pg.wait_for_timeout(800)
-    check('口算页：照一年级下册出、注明二年级课本正在做', '一年级下册（二年级的课本正在做）' in pg.inner_text('#k-book-name'), pg.inner_text('#k-book-name'))
+    check('口算页：照一年级下册出、注明二年级课本正在做', '一年级下册（二年级上册的课本正在做）' in pg.inner_text('#k-book-name'), pg.inner_text('#k-book-name'))
     pg.evaluate("document.querySelector('[data-profile-open]').click()")
     pg.wait_for_selector('.profile-dialog[open]', timeout=5000)
     check('档案里是二年级上学期', pg.get_attribute('.profile-dialog [data-pf="grade"] [data-v="2"]', 'class') == 'on' and

@@ -185,6 +185,18 @@
       var b = ri(11, 99)
       return a % 10 === 0 && b % 10 === 0 ? null : mul(a, b)
     }],
+    /* 二年级（2026-11-30）：北师大二上先学 1～5 的口诀（第四单元）、用它求商（第五单元），再学 6～9（第七单元） */
+    mulT5: ['1～5 的乘法口诀', 'mul', function () {
+      var a = ri(1, 5)
+      var b = ri(1, 9)
+      if (a === 1 && b === 1) return null
+      return coin() ? mul(a, b) : mul(b, a)
+    }],
+    divT5: ['用 1～5 的口诀求商', 'div', function () {
+      var a = ri(2, 5)
+      var b = ri(1, 9)
+      return coin() ? div(a * b, a) : div(a * b, b)
+    }],
     divP20: ['除法（被除数在 20 以内）', 'div', function () { var d = ri(2, 9); var k = ri(2, 9); return d * k <= 20 ? div(d * k, d) : null }],
     divP50: ['除法（被除数在 50 以内）', 'div', function () { var d = ri(2, 9); var k = ri(2, 9); return d * k <= 50 ? div(d * k, d) : null }],
     divTable: ['表内除法', 'div', function () { var d = ri(2, 9); return div(d * ri(2, 9), d) }],
@@ -226,6 +238,24 @@
       ['第五单元 100 以内数加与减（一）', ['tens', 'add100n', 'sub100n', 'add2d', 'sub2d']],
       ['第六单元 有趣的平面图形（一）', []]
     ] },
+    /* 北师大二上：智慧教育平台 2025 年 7 月第 1 版（2026 年 7 月印）课本页面图片，逐页文字识别后对着每单元的算式定。
+       第一单元起列竖式（两位数加减两位数进位退位、加减一位数进位退位）；第三单元学乘法的意思（连加改写，不出口算）；
+       第八单元用 6～9 的口诀求商，「括号里最大能填几」不出。
+       drop：二年级不再出的一年级题型（太容易，混进来浪费题量） */
+    bsd2a: { name: '北师大版二年级上册', short: '北师大二上', prev: 'bsd1b', drop: ['add5', 'sub5', 'add10', 'sub10', 'chain10', 'add20n', 'sub20n', 'tens1'], units: [
+      ['第一单元 100 以内数加与减（二）', ['add100c', 'sub100b', 'add2dc', 'sub2db']],
+      ['数学好玩 猜数游戏', []],
+      ['第二单元 测量（一）', []],
+      ['第三单元 数一数与乘法', []],
+      ['第四单元 乘法口诀（一）', ['mulT5']],
+      ['综合实践 画校园路线图', []],
+      ['第五单元 分一分与除法', ['divT5']],
+      ['第六单元 图形的运动（一）', []],
+      ['第七单元 乘法口诀（二）', ['mulTable']],
+      ['第八单元 乘除法的应用（一）', ['divTable']],
+      ['综合实践 参加欢乐购物活动', []],
+      ['总复习', []]
+    ] },
     rj1a: { name: '人教版一年级上册', short: '人教一上', units: [
       ['数学游戏', []],
       ['第一单元 5 以内数的认识和加、减法', ['add5', 'sub5']],
@@ -246,7 +276,7 @@
       ['第七单元 复习与关联', []]
     ] }
   }
-  var BOOK_ORDER = ['rj1a', 'rj1b', 'bsd1a', 'bsd1b']
+  var BOOK_ORDER = ['rj1a', 'rj1b', 'bsd1a', 'bsd1b', 'bsd2a']
 
   function uniq(arr) {
     var seen = {}
@@ -260,7 +290,8 @@
     var out = []
     if (b.prev) out = out.concat(learnedTags(b.prev, BOOKS[b.prev].units.length - 1))
     b.units.slice(0, unit + 1).forEach(function (u) { out = out.concat(u[1]) })
-    return uniq(out)
+    var drop = b.drop || []
+    return uniq(out).filter(function (t) { return drop.indexOf(t) < 0 })
   }
 
   /*
@@ -275,7 +306,17 @@
     var all = learnedTags(book, unit)
     var before = all.filter(function (t) { return cur.indexOf(t) < 0 })
     var w = {}
-    if (cur.length && before.length) {
+    /* 二年级起（有 drop 的册）：之前学过的四成里，本册前面单元占两成半、以前各册占一成半——
+       不然学到第八单元时，几个星期前刚学的口诀和十几种一年级题型平分，一张纸只轮到一两道 */
+    var mine = []
+    if (b.drop) b.units.slice(0, unit).forEach(function (u) { mine = mine.concat(u[1]) })
+    var fresh = before.filter(function (t) { return mine.indexOf(t) >= 0 })
+    var old = before.filter(function (t) { return mine.indexOf(t) < 0 })
+    if (cur.length && fresh.length && old.length) {
+      cur.forEach(function (t) { w[t] = 0.6 / cur.length })
+      fresh.forEach(function (t) { w[t] = 0.25 / fresh.length })
+      old.forEach(function (t) { w[t] = 0.15 / old.length })
+    } else if (cur.length && before.length) {
       cur.forEach(function (t) { w[t] = 0.6 / cur.length })
       before.forEach(function (t) { w[t] = 0.4 / before.length })
     } else {

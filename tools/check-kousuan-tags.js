@@ -62,6 +62,8 @@ const RULES = {
   chain100: t => chainOk(t, 100),
   mulP20: ([a, op, b]) => op === '×' && a >= 2 && b >= 2 && a <= 9 && b <= 9 && a * b <= 20,
   mulP50: ([a, op, b]) => op === '×' && a >= 2 && b >= 2 && a <= 9 && b <= 9 && a * b <= 50,
+  mulT5: ([a, op, b]) => op === '×' && a >= 1 && b >= 1 && a <= 9 && b <= 9 && Math.min(a, b) <= 5 && a * b > 1,
+  divT5: ([a, op, b]) => op === '÷' && b >= 1 && b <= 9 && a % b === 0 && a / b >= 1 && a / b <= 9 && ((b >= 2 && b <= 5) || (a / b >= 2 && a / b <= 5)),
   mulTable: ([a, op, b]) => op === '×' && a >= 2 && b >= 2 && a <= 9 && b <= 9,
   mulTens: ([a, op, b]) => op === '×' && ((isTens(a) && b >= 2 && b <= 9) || (isTens(b) && a >= 2 && a <= 9)),
   mul2x1: ([a, op, b]) => op === '×' && two(a) && b >= 2 && b <= 9 && a * b <= 200,
@@ -102,8 +104,9 @@ for (const book of K.BOOK_ORDER) {
   b.units.forEach((u, i) => {
     const learned = K.learnedTags(book, i)
     let allowed = []
-    if (b.prev) K.BOOKS[b.prev].units.forEach(x => { allowed = allowed.concat(x[1]) })
+    for (let p = b.prev; p; p = K.BOOKS[p].prev) K.BOOKS[p].units.forEach(x => { allowed = allowed.concat(x[1]) })
     b.units.slice(0, i + 1).forEach(x => { allowed = allowed.concat(x[1]) })
+    allowed = allowed.filter(t => !(b.drop || []).includes(t))
     ok(book + ' ' + u[0] + '：学过的题型不超出已学单元', learned.every(t => allowed.includes(t)) && allowed.every(t => learned.includes(t)))
     const w = K.bookWeights(book, i)
     ok(book + ' ' + u[0] + '：权重只给学过的题型', Object.keys(w).every(t => learned.includes(t)))

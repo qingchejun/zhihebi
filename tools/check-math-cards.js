@@ -11,6 +11,9 @@
 require('../js/kousuan-tags.js')
 require('../js/math-cards.js')
 require('../js/pinyin-flash.js')
+/* 知识点卡做了哪几册以孩子档案的 READY.cards 为准（2026-11-30：二年级口算先做，卡片暑假补） */
+require('../js/profile.js')
+const CARD_BOOKS = globalThis.SumSum.profile.READY.cards
 const S = globalThis.SumSum
 const MC = S.mathCards
 const KT = S.kousuanTags
@@ -38,7 +41,7 @@ for (const c of MC.CARDS) {
   ok(c.id + '：背面有答案', !!c.back.big)
   ok(c.id + '：背面至少两行说明', ['rhyme', 'words', 'how', 'pitfall'].filter(k => c.back[k]).length >= 2)
 }
-for (const b of KT.BOOK_ORDER) {
+for (const b of CARD_BOOKS) {
   ok(b + '：全套至少 10 张', MC.bookCards(b).length >= 10, MC.bookCards(b).length)
   KT.BOOKS[b].units.forEach((u, i) => {
     if (u[1].length) ok(b + ' ' + u[0] + '：有算式的单元有卡', MC.unitCards(b, i).length >= 1)
@@ -47,7 +50,7 @@ for (const b of KT.BOOK_ORDER) {
 ok('免费的一上前两个单元有卡', MC.unitCards('rj1a', 1).length >= 2 && MC.unitCards('bsd1a', 1).length >= 2)
 
 // 2. 不超纲：按教材每个单元抽的题 → 错了带出的卡在这个单元为止教过
-for (const b of KT.BOOK_ORDER) {
+for (const b of CARD_BOOKS) {
   KT.BOOKS[b].units.forEach((u, i) => {
     for (const tag of u[1]) {
       const qs = KT.generate({ weights: { [tag]: 1 }, count: 200, seed: 7 }).questions || []
@@ -125,7 +128,7 @@ const wrong = [
 const wc = MC.wrongCards(wrong)
 ok('错题归卡：错得多的在前', wc[0].n === 2 && wc[1].n === 2 && wc[2].n === 1 && wc[2].id === 'chain', wc)
 ok('错题归卡：例子用最近一次错的', wc.find(w => w.id === 'make10').q.tokens.join(' ') === '8 + 5')
-for (const b of KT.BOOK_ORDER) {
+for (const b of CARD_BOOKS) {
   KT.BOOKS[b].units.forEach((u, i) => {
     for (const per of [4, 6]) {
       const p = MC.pick({ book: b, unit: i, wrong, today: '2026-11-28', per })

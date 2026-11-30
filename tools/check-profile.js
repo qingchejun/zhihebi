@@ -137,7 +137,7 @@ const D = (y, m, d) => new Date(y, m - 1, d, 12).getTime()
   const g2 = P.get(s, D(2027, 9, 1))
   ok('9 月 1 日：升二年级上学期', g2.grade === 2 && g2.term === 'a', g2)
   ok('二年级课本还没做：照一年级下册出', P.mathBook(g2) === 'rj1b' && P.yuwenBook(g2) === 'rj1b' && /正在做/.test(P.notReadyNote(g2)))
-  ok('升到没做的年级：提醒说正在做', /二年级的课本正在做/.test(P.notice(s, D(2027, 9, 1)).text))
+  ok('升到没做的年级：提醒说正在做', /二年级上册的课本正在做/.test(P.notice(s, D(2027, 9, 1)).text), P.notice(s, D(2027, 9, 1)).text)
   P.save(s, g2, D(2027, 9, 2))
   ok('家长保存过档案：提醒没了', !P.notice(s, D(2027, 9, 2)))
 }
@@ -158,6 +158,40 @@ const D = (y, m, d) => new Date(y, m - 1, d, 12).getTime()
   const t = mem({ 'sumsum:profile:v1': { v: 1, cur: 0, kids: [{ grade: 1, term: 'b', math: 'rj' }] } })
   const k2 = P.get(t, D(2026, 11, 29))
   ok('老档案 11 月就选了下学期：算手动改、照旧是下学期', k2.term === 'b' && k2.manual && k2.manual.until === '2027-02-15', k2)
+}
+
+/* --- 按板块分做好了哪几册（2026-11-30：二年级口算、识字写字先做） --- */
+{
+  require('../js/kousuan-tags.js'); require('../js/shizi-rj-data.js'); require('../js/math-cards.js'); require('../js/fuxi-core.js')
+  const S = globalThis.SumSum
+  const has = {
+    kousuan: id => !!S.kousuanTags.BOOKS[id],
+    cards: id => !!S.kousuanTags.BOOKS[id] && S.mathCards.bookCards(id).length > 0,
+    fuxi: id => !!S.fuxi.SCOPES[id],
+    shizi: id => !!S.shiziRjData.BOOKS[id],
+    xie: id => !!(S.shiziRjData.BOOKS[id] && S.shiziRjData.BOOKS[id].xie)
+  }
+  Object.keys(P.READY).forEach(a => P.READY[a].forEach(id => ok('READY 里的 ' + a + ' ' + id + ' 数据里真有', has[a] && has[a](id))))
+
+  const saved = JSON.parse(JSON.stringify(P.READY))
+  P.READY.kousuan.push('bsd2a')
+  const k = { grade: 2, term: 'a', math: 'bsd' }
+  ok('口算做了北师大二上：口算照二上', P.mathBook(k) === 'bsd2a' && P.readyFor(k, 'kousuan') && P.waitTag(k, 'kousuan') === '')
+  ok('知识点卡还没做：退回北师大一下、注明', P.mathBook(k, 'cards') === 'bsd1b' && /二年级上册的课本正在做/.test(P.waitTag(k, 'cards')))
+  ok('复习卷：退回做好的最后一册（一上）', P.mathBook(k, 'fuxi') === 'bsd1a')
+  ok('人教版二上口算没做：照人教一下', P.mathBook({ grade: 2, term: 'a', math: 'rj' }) === 'rj1b')
+  ok('二下没做、二上做了：口算照二上', P.mathBook({ grade: 2, term: 'b', math: 'bsd' }) === 'bsd2a')
+  ok('有一样做好了：今天页放「去选学到哪」', P.anyReady(k) && !P.anyReady({ grade: 2, term: 'a', math: 'rj' }))
+  const note = P.notReadyNote(k)
+  ok('还差识字写字：说清哪几样在做', /^识字、写字的二年级上册还在做，先按一年级下册出题/.test(note), note)
+  const s = mem({ 'sumsum:profile:v1': { v: 1, cur: 0, kids: [{ grade: 1, term: 'b', math: 'bsd', enroll: 2026, at: '1b' }] }, [MODE]: { kind: 'book', book: 'bsd1b', unit: 5 }, [SZ]: { book: 'rj1b', lesson: 20, xieBook: 'rj1b', xieLesson: 3 } })
+  P.get(s, D(2027, 9, 1))
+  ok('9 月 1 日升二年级：口算换成北师大二上、识字写字照一下', s.get(MODE).book === 'bsd2a' && s.get(SZ).book === 'rj1b' && s.get(SZ).xieBook === 'rj1b', [s.get(MODE), s.get(SZ)])
+  const t = P.notice(s, D(2027, 9, 1)).text
+  ok('提醒：口算按二上、识字写字还在做', /口算从今天起按二年级上册出题/.test(t) && /识字、写字的二年级上册还在做/.test(t), t)
+  P.READY.shizi.push('rj2a'); P.READY.xie.push('rj2a')
+  ok('三样都做好：没有「正在做」', P.notReadyNote(k) === '' && P.yuwenBook(k) === 'rj2a' && P.yuwenBook(k, 'xie') === 'rj2a')
+  Object.keys(saved).forEach(a => { P.READY[a].length = 0; saved[a].forEach(x => P.READY[a].push(x)) })
 }
 
 console.log(fail ? '\n' + fail + ' 处问题' : '✓ 孩子档案 ' + pass + ' 项全部通过')

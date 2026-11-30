@@ -1,0 +1,112 @@
+# 二年级（2026-11-30 起按板块做）浏览器验收。
+#   本地预览（:8999）在跑、会员账号 preview@local.test / preview123 存在时运行：
+#   /opt/homebrew/opt/python@3.10/bin/python3.10 tools/e2e-grade2-browser.py
+# 登录时挡掉同步（/api/data），测试数据不进账号的云端记录。
+# 验：二年级北师大的孩子 → 口算按北师大二上出（乘除法），知识点卡还没做 → 退回一下、不改口算的进度；
+#     识字写字还没做 → 照一下、注明；今天页升年级提醒说清哪几样换了。
+import sys, datetime
+from playwright.sync_api import sync_playwright
+
+BASE = 'http://localhost:8999'
+EMAIL, PASSWORD = 'preview@local.test', 'preview123'
+ok_n = 0
+bad = []
+
+
+def check(name, cond, info=''):
+    global ok_n
+    if cond:
+        ok_n += 1
+        print('✓ ' + name)
+    else:
+        bad.append(name)
+        print('✗ ' + name + ('  ' + str(info) if info != '' else ''))
+
+
+def raw(pg, k):
+    return pg.evaluate('k => JSON.parse(localStorage.getItem(k))', k)
+
+
+with sync_playwright() as p:
+    br = p.chromium.launch()
+    errs = []
+    c = br.new_context(viewport={'width': 1440, 'height': 900})
+    c.clock.install(time=datetime.datetime(2027, 8, 30, 10))
+    c.route('**/api/data**', lambda r: r.abort())
+    pg = c.new_page()
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(BASE + '/')
+    if not pg.is_visible('form[data-view="login"]'):
+        pg.click('.sh-act a')
+    pg.fill('form[data-view="login"] input[name="email"]', EMAIL)
+    pg.fill('form[data-view="login"] input[name="password"]', PASSWORD)
+    pg.click('form[data-view="login"] [data-act="submit"]')
+    pg.wait_for_timeout(3000)
+    pg.goto(BASE + '/kousuan')
+    pg.wait_for_timeout(800)
+    pg.evaluate("""() => {
+      localStorage.removeItem('zhb-kid')
+      SumSum.store.set('sumsum:profile:v1', { v: 1, cur: 0, kids: [{ grade: 1, term: 'b', math: 'bsd', enroll: 2026, at: '1b' }] })
+      SumSum.store.set('sumsum:kousuan:mode:v1', { kind: 'book', book: 'bsd1b', unit: 5 })
+      SumSum.store.set('sumsum:shizi:v1', { book: 'rj1b', lesson: 20, xieBook: 'rj1b', xieLesson: 3 })
+    }""")
+
+    # ---------- 9 月 1 日升二年级 ----------
+    pg.clock.set_system_time(datetime.datetime(2027, 9, 1, 10))
+    pg.goto(BASE + '/')
+    pg.wait_for_timeout(1200)
+    marks = pg.inner_text('#today-marks') if pg.is_visible('#today-marks') else ''
+    check('今天页：口算按二年级上册、识字写字还在做', '口算从今天起按二年级上册出题' in marks and '识字、写字的二年级上册还在做' in marks, marks)
+    check('口算做好了：放「去选学到哪」', pg.is_visible('#today-marks [data-profile-open]'))
+    m = raw(pg, 'sumsum:kousuan:mode:v1')
+    check('口算换成北师大二上', m['book'] == 'bsd2a', m)
+    sz = raw(pg, 'sumsum:shizi:v1')
+    check('识字写字还照一下', sz['book'] == 'rj1b' and sz['xieBook'] == 'rj1b', sz)
+
+    # ---------- 口算页 ----------
+    pg.goto(BASE + '/kousuan')
+    pg.wait_for_timeout(1000)
+    name = pg.inner_text('#k-book-name')
+    check('口算页课本：北师大版二年级上册、不带「正在做」', name == '北师大版二年级上册', name)
+    opts = pg.eval_on_selector_all('#k-unit option', 'os => os.map(o => o.textContent)')
+    check('单元列表是二上的 12 项', len(opts) == 12 and '乘法口诀' in ''.join(opts), opts)
+    pg.select_option('#k-unit', '9')
+    pg.wait_for_timeout(800)
+    qs = pg.eval_on_selector_all('.sheet .q', 'qs => qs.map(q => q.textContent)')
+    divs = [x for x in qs if '÷' in x]
+    check('学到第八单元：一半以上是除法', len(qs) > 0 and len(divs) * 2 >= len(qs), qs[:8])
+    small = [x for x in qs if ('+' in x or '−' in x) and all(int(n) < 10 for n in __import__('re').findall(r'\d+', x.split('=')[0]))]
+    check('不再出 10 以内加减这类一年级题', not small, small)
+    pg.screenshot(path='/tmp/g2-kousuan.png')
+
+    # ---------- 知识点卡：还没做二年级 ----------
+    pg.goto(BASE + '/shuxue/zhishi')
+    pg.wait_for_timeout(1200)
+    bk = pg.inner_text('#mfc-book') if pg.is_visible('#mfc-book') else ''
+    check('知识点卡：照北师大一下、注明二上正在做', '北师大版一年级下册' in bk and '二年级上册的课本正在做' in bk, bk)
+    m2 = raw(pg, 'sumsum:kousuan:mode:v1')
+    check('打开知识点页不改口算的课本和单元', m2['book'] == 'bsd2a' and m2.get('unit') == 9, m2)
+
+    # ---------- 写字页 ----------
+    pg.goto(BASE + '/xiezi')
+    pg.wait_for_timeout(1200)
+    xn = pg.inner_text('#xie-book-name') if pg.is_visible('#xie-book-name') else ''
+    check('写字页：照一下、注明二上正在做', '一年级下册' in xn and '正在做' in xn, xn)
+
+    # ---------- 档案弹框 ----------
+    pg.goto(BASE + '/kousuan')
+    pg.wait_for_timeout(800)
+    pg.click('.rail-user')
+    pg.click('.rail-menu [data-profile]')
+    pg.wait_for_selector('.profile-dialog[open]', timeout=8000)
+    dlg = pg.inner_text('.profile-dialog')
+    check('档案：数学学到哪列二上的单元', '乘除法的应用' in dlg, dlg[:300])
+    check('档案：说清识字写字还在做', '识字、写字的二年级上册还在做' in dlg, dlg[:400])
+    pg.screenshot(path='/tmp/g2-profile.png')
+
+    check('全程没有脚本报错', not errs, errs[:3])
+    c.close()
+    br.close()
+
+print('\n%d / %d 通过' % (ok_n, ok_n + len(bad)))
+sys.exit(1 if bad else 0)

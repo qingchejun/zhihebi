@@ -296,7 +296,7 @@
     var nt = PF && PF.notice ? PF.notice(S.store) : null
     if (nt) {
       rows.push('<p><span>' + esc(nt.text) + '</span>' +
-        (PF.notReadyNote(nt.kid) ? '' : '<button type="button" class="btn btn-sm" data-profile-open>去选学到哪</button>') +
+        (PF.anyReady(nt.kid) ? '<button type="button" class="btn btn-sm" data-profile-open>去选学到哪</button>' : '') +
         '<button type="button" class="btn btn-sm" data-pf-seen>知道了</button></p>')
     }
     ;(PF ? PF.stale(S.store, Date.now()) : []).forEach(function (sub) {

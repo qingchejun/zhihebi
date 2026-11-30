@@ -28,7 +28,7 @@
     var s = (S.store && S.store.get(KEY)) || {}
     var PF = S.profile
     var kid = PF && PF.get ? PF.get(S.store) : null
-    var fromKid = kid && PF.mathBook ? PF.mathBook(kid) : ''
+    var fromKid = kid && PF.mathBook ? PF.mathBook(kid, 'fuxi') : ''
     var book = F.SCOPES[s.book] ? s.book : F.SCOPES[fromKid] ? fromKid : 'bsd1a'
     var kind = s.kind === 'final' ? 'final' : 'mid'
     var upTo = typeof s.upTo === 'number' && s.book === book && (s.kind || 'mid') === kind ? s.upTo : defUpTo(book, kind)
