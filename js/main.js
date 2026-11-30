@@ -31,6 +31,7 @@
     carry: $('f-carry'),
     count: $('f-count'),
     columns: $('f-columns'),
+    vertical: $('f-vertical'),
     blank: $('f-blank'),
     paper: $('f-paper'),
     nonneg: $('f-nonneg'),
@@ -126,6 +127,9 @@
     els.anspage.checked = s.answerPage
     if (headAns) headAns.checked = s.answerPage
     els.stephint.checked = s.stepHint
+    els.vertical.value = s.vertical ? '1' : '0'
+    /* 竖式的列数是固定的（js/render.js V_COLS），列数选项藏起来 */
+    $('f-columns-field').hidden = !!s.vertical
     els.title.value = s.title
   }
 
@@ -180,6 +184,7 @@
       noDuplicates: els.nodup.checked,
       answerPage: els.anspage.checked,
       stepHint: els.stephint.checked,
+      vertical: els.vertical.value === '1',
       seed: settings.seed, // 种子不是表单项，改参数时沿用，只有「重新生成」才换
       title: els.title.value.trim()
     })

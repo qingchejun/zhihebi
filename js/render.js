@@ -113,7 +113,37 @@
     return ''
   }
 
-  function cellHTML(q, idx, showAnswer, withHint) {
+  /* 竖式（2026-11-30 二年级）：两个数的加减、答案在末尾的才列竖式；乘除、连加连减、空在中间的照旧横着写 */
+  function isVertical(q) {
+    var t = q.tokens
+    return t.length === 3 && (t[1] === '+' || t[1] === '−') && q.blank === 'ans' &&
+      typeof t[0] === 'number' && typeof t[2] === 'number'
+  }
+
+  /* 数字右对齐、一位一格；运算符在第二行最左边，下面一条横线，横线下留写得数的一行（答案页填上） */
+  function verticalHTML(q, showAnswer) {
+    var a = String(q.tokens[0])
+    var b = String(q.tokens[2])
+    var ans = String(q.answer)
+    var w = Math.max(a.length, b.length, ans.length)
+    function row(op, digits, cls) {
+      var pad = w - digits.length
+      var cells = '<span class="vt-c vt-op">' + op + '</span>'
+      for (var i = 0; i < w; i++) cells += '<span class="vt-c">' + (i < pad ? '' : digits[i - pad]) + '</span>'
+      return '<span class="vt-row' + (cls ? ' ' + cls : '') + '">' + cells + '</span>'
+    }
+    return '<span class="vt" style="--w:' + (w + 1) + '">' +
+      row('', a) + row(q.tokens[1], b) +
+      '<span class="vt-line"></span>' +
+      row('', showAnswer ? ans : '', 'vt-ans') +
+      '</span>'
+  }
+
+  function cellHTML(q, idx, showAnswer, withHint, vertical) {
+    if (vertical && isVertical(q)) {
+      return '<div class="q q-v"><span class="q-num">' + numLabel(idx) + '</span>' +
+        '<span class="q-body"><span class="q-expr">' + verticalHTML(q, showAnswer) + '</span></span></div>'
+    }
     var hint = withHint && showAnswer ? stepHint(q) : ''
     return (
       '<div class="q' + (hint ? ' has-hint' : '') + '"><span class="q-num">' +
@@ -151,13 +181,13 @@
         tracks.push('repeat(' + Math.ceil(seg.length / opts.cols) + ',' + rowMM + ')')
         return seg
           .map(function (q) {
-            return cellHTML(q, idx++, opts.showAnswer, opts.stepHint)
+            return cellHTML(q, idx++, opts.showAnswer, opts.stepHint, opts.vertical)
           })
           .join('')
       })
       .join('<div class="group-rule"></div>')
     return (
-      '<section class="sheet" data-cols="' + opts.cols + '">' +
+      '<section class="sheet' + (opts.vertical ? ' sheet-v' : '') + '" data-cols="' + opts.cols + '">' +
       '<header class="sheet-head">' +
       '<div class="sheet-title">' + esc(opts.title) + '</div>' +
       metaHTML() +
@@ -201,15 +231,22 @@
   var ROW_MAX = 24
   var AREA_MM = { portrait: 225, landscape: 135 } // 与打印段 min-height 对应
 
-  function rowHeightMM(segments, cols, paper) {
+  function rowHeightMM(segments, cols, paper, vertical) {
     var rows = segments.reduce(function (n, seg) {
       return n + Math.ceil(seg.length / cols)
     }, 0) || 1
     var h = AREA_MM[paper] / rows
     /* 向下取到 0.1mm：四舍五入会让 行高×行数 超出内容区，多挤出一张空白页 */
     h = Math.floor(h * 10) / 10
+    if (vertical) return Math.max(V_ROW_MIN, Math.min(V_ROW_MAX, h))
     return Math.max(ROW_MIN, Math.min(ROW_MAX, h))
   }
+
+  /* 竖式：一格要写三行数和一行得数，还要留打草稿（进位点）的地方。
+     纵向 4 列、每页 6 行（两组 20 题）；横向 5 列、每页 3 行（一组 10 题）；列数选项不管用 */
+  var V_ROW_MIN = 37
+  var V_ROW_MAX = 50
+  var V_COLS = { portrait: 4, landscape: 5 }
 
   /*
    * 长算式防溢出：先把每格缩到刚好放下，再取整张纸的最小字号统一应用，
@@ -244,7 +281,10 @@
   /* 主入口：把一批题目渲染成若干张练习纸（可选追加同排版的答案页） */
   function render(container, s, questions) {
     var title = s.title || root.SumSum.generator.titleFor(s)
-    var pages = paginate(questions, ROWS[s.paper], s.columns)
+    var vertical = !!s.vertical && questions.some(isVertical)
+    var cols = vertical ? V_COLS[s.paper] : s.columns
+    var rowsPerPage = vertical ? Math.floor(AREA_MM[s.paper] / V_ROW_MIN) : ROWS[s.paper]
+    var pages = paginate(questions, rowsPerPage, cols)
     var html = []
     /* 各页起始题号：均分后每页题数可能不同，不能再用 p × perPage 推算 */
     var startIdx = []
@@ -263,8 +303,9 @@
             title: title + suffix,
             segments: page,
             startIdx: startIdx[p],
-            cols: s.columns,
-            rowMM: rowHeightMM(page, s.columns, s.paper),
+            cols: cols,
+            vertical: vertical,
+            rowMM: rowHeightMM(page, cols, s.paper, vertical),
             stepHint: s.stepHint,
             pageNo: p + 1,
             pageTotal: pages.length,

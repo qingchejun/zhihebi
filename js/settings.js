@@ -23,6 +23,7 @@
     blankMode: 'end',
     answerPage: false,
     stepHint: true, // 答案页给进退位题附凑十/破十提示
+    vertical: false, // 加减法列竖式（2026-11-30 二年级；js/render.js）
     paper: 'portrait',
     parens: false,
     seed: 0, // 0 = 未指定；load() 会补一个随机种子，见 newSeed()
@@ -100,6 +101,7 @@
       blankMode: oneOf(s.blankMode, BLANK, DEFAULTS.blankMode),
       answerPage: toBool(s.answerPage, DEFAULTS.answerPage),
       stepHint: toBool(s.stepHint, DEFAULTS.stepHint),
+      vertical: toBool(s.vertical, DEFAULTS.vertical),
       paper: oneOf(s.paper, PAPER, DEFAULTS.paper),
       parens: toBool(s.parens, DEFAULTS.parens),
       seed: clampInt(s.seed, 0, 999999999, DEFAULTS.seed),

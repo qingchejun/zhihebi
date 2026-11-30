@@ -75,7 +75,12 @@ with sync_playwright() as p:
     qs = pg.eval_on_selector_all('.sheet .q', 'qs => qs.map(q => q.textContent)')
     divs = [x for x in qs if '÷' in x]
     check('学到第八单元：一半以上是除法', len(qs) > 0 and len(divs) * 2 >= len(qs), qs[:8])
-    small = [x for x in qs if ('+' in x or '−' in x) and all(int(n) < 10 for n in __import__('re').findall(r'\d+', x.split('=')[0]))]
+    def tiny(x):
+        m = __import__('re').match(r'\s*(\d+)\s*([+−])\s*(\d+)\s*=', x)
+        if not m: return False
+        a, op, b = int(m.group(1)), m.group(2), int(m.group(3))
+        return a <= 10 and b <= 10 and (a + b if op == '+' else a - b) <= 10
+    small = [x for x in qs if tiny(x)]
     check('不再出 10 以内加减这类一年级题', not small, small)
     pg.screenshot(path='/tmp/g2-kousuan.png')
 
@@ -118,6 +123,15 @@ with sync_playwright() as p:
     ans = pg.evaluate("[...document.querySelectorAll('.sheet .filled')].map(e => e.textContent).filter(t => t.includes('……'))")
     check('答案页写成「商……余数」', len(ans) > 0, ans[:3])
     pg.screenshot(path='/tmp/g2-kousuan-2b.png', full_page=True)
+
+    # ---------- 竖式 ----------
+    pg.click('#f-vertical + .seg-ctl [data-v="1"]')
+    pg.wait_for_timeout(800)
+    nv = pg.evaluate("document.querySelectorAll('.sheet .q-v').length")
+    nall = pg.evaluate("document.querySelectorAll('.sheet .q').length")
+    check('切到竖式：加减题列竖式、乘除照旧横着', nv > 0 and nv < nall, (nv, nall))
+    check('竖式时藏起列数', not pg.is_visible('#f-columns-field'))
+    pg.screenshot(path='/tmp/g2-vertical.png', full_page=True)
 
     check('全程没有脚本报错', not errs, errs[:3])
     c.close()

@@ -139,6 +139,47 @@ body.landscape .sheet {
   padding: 0 0.06em;
 }
 
+/* 竖式（二年级，js/render.js verticalHTML）：数字一位一格右对齐，横线下面一行写得数 */
+.q.q-v {
+  align-items: flex-start;
+  padding-top: 3mm;
+}
+
+.sheet-v .q-expr {
+  font-size: 24px;
+  letter-spacing: 0;
+}
+
+.vt {
+  display: inline-grid;
+  grid-template-columns: 0.9em repeat(calc(var(--w) - 1), 0.75em);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.vt-row {
+  display: contents;
+}
+
+.vt-c {
+  text-align: center;
+}
+
+.vt-op {
+  text-align: left;
+}
+
+.vt-line {
+  grid-column: 1 / -1;
+  border-top: 2px solid #000;
+  margin: 1mm 0 1.5mm;
+}
+
+.vt-ans .vt-c {
+  min-height: 1.3em;
+  font-weight: 700;
+}
+
 /* 挖空下划线 */
 .q-expr .blank {
   display: inline-block;
