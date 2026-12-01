@@ -1,7 +1,7 @@
 # 人教版二年级口算（2026-12-01）浏览器验收。本地预览（:8999）在跑、会员账号 preview@local.test / preview123 存在时运行：
 #   /opt/homebrew/opt/python@3.10/bin/python3.10 tools/e2e-grade2-rj-browser.py
 # 登录时挡掉同步（/api/data）。验：档案二年级人教 → 口算按人教二上出、单元列表对、不带「还在做」；
-#     第二单元只有 1～6 的乘法和乘加乘减、第三单元出除法；二下第四单元三位数加减能列竖式；知识点卡照旧退回一年级下册。
+#     第二单元只有 1～6 的乘法和乘加乘减、第三单元出除法；二下第四单元三位数加减能列竖式；知识点卡按人教二下。
 import sys, re, datetime
 from playwright.sync_api import sync_playwright
 
@@ -84,7 +84,8 @@ with sync_playwright() as p:
     pg.goto(BASE + '/shuxue/zhishi')
     pg.wait_for_timeout(1200)
     bk = pg.inner_text('#mfc-book') if pg.is_visible('#mfc-book') else ''
-    check('知识点卡：人教二年级还没做，照一年级下册并写明', '一年级下册' in bk, bk)
+    pv = pg.inner_text('#preview')
+    check('知识点卡：人教版二年级下册、卡角写人教二下第四单元', '人教版二年级下册' in bk and '正在做' not in bk and '人教二下 · 第四单元' in pv, (bk, pv[:200]))
 
     check('全程没有脚本报错', not errs, errs[:3])
     # 还原账号本机的档案和口算设置

@@ -57,7 +57,7 @@ for (const b of CARD_BOOKS) {
       let none = 0
       const beyond = new Set()
       for (const q of qs) {
-        const id = MC.skillOf(q.key)
+        const id = MC.skillOf(q.key, b)
         if (!id) { none++; continue }
         if (!MC.learned(MC.BY_ID[id], b, i)) beyond.add(q.key + '→' + id)
       }
@@ -202,6 +202,22 @@ ok('一下也复习一上的卡', r1b.some(x => x.why === 'review' && MC.placeIn
 ok('卡角写教材和单元', MC.tagOf(MC.BY_ID.make10, 'rj1a') === '人教一上 · 第五单元 · 凑十法', MC.tagOf(MC.BY_ID.make10, 'rj1a'))
 ok('北师大一下的凑十在第一单元', MC.tagOf(MC.BY_ID.make10, 'bsd1b') === '北师大一下 · 第一单元 · 凑十法')
 ok('别的教材的卡只写名字', MC.tagOf(MC.BY_ID['add-c'], 'bsd1b') === '两位数加一位数（进位）')
+// 人教二年级（2026-12-01）：口诀按大的乘数归卡；乘加乘减有卡；角上写人教二上
+ok('人教二上：3 × 5 → 1～5 的口诀，4 × 6 → 6 的口诀，2 × 8 → 8 的口诀，56 ÷ 7 → 7～9 求商，18 ÷ 3 → 用口诀求商',
+  MC.skillOf('3 × 5', 'rj2a') === 'rj-kj15' && MC.skillOf('4 × 6', 'rj2a') === 'rj-kj6' && MC.skillOf('2 × 8', 'rj2a') === 'kj8' &&
+  MC.skillOf('56 ÷ 7', 'rj2a') === 'rj-div9' && MC.skillOf('18 ÷ 3', 'rj2a') === 'div-kj')
+ok('北师大照旧按小的乘数：2 × 8 → 2 的口诀', MC.skillOf('2 × 8', 'bsd2a') === 'kj2' && MC.skillOf('2 × 8') === 'kj2')
+ok('乘加乘减：3 × 4 − 1 → 乘加、乘减卡，答案 11', MC.skillOf('3 × 4 − 1', 'rj2a') === 'mul-add' && MC.parse('3 × 4 − 1').ans === 11 && MC.parse('5 + 3 × 2') === null)
+ok('人教二上：乘加乘减卡在第二单元，角上写人教二上', MC.tagOf(MC.BY_ID['mul-add'], 'rj2a') === '人教二上 · 第二单元 · 乘加、乘减')
+ok('人教二上第二单元没有 7～9 的口诀卡、没有几倍', MC.unitCards('rj2a', 1).every(c => !/[789] 的乘法口诀|倍/.test(c.title + JSON.stringify(c.front) + JSON.stringify(c.back))))
+ok('人教二上没有几倍的卡，二下第二单元才有', !MC.bookCards('rj2a').some(c => /倍/.test(c.title)) && MC.unitCards('rj2b', 2).some(c => c.id === 'times'))
+{
+  const wr = [{ key: '7 × 8', at: 3 }, { key: '3 × 4 + 2', at: 2 }]
+  const pr = MC.pick({ book: 'rj2a', unit: 6, wrong: wr, today: '2026-12-01', per: 6 })
+  const w8 = pr.find(x => x.card.id === 'kj8')
+  ok('人教错题 7 × 8 带出 8 的口诀卡、用错题当例子', w8 && w8.why === 'wrong' && w8.card.back.big === '56', pr.map(x => x.why + ':' + x.card.id))
+  ok('人教错题 3 × 4 + 2 带出乘加、乘减卡', pr.some(x => x.card.id === 'mul-add' && x.why === 'wrong'))
+}
 ok('北师大二上：进位加在第一单元、口诀在第四单元', MC.tagOf(MC.BY_ID['add-c'], 'bsd2a') === '北师大二上 · 第一单元 · 两位数加一位数（进位）' && MC.tagOf(MC.BY_ID.kj5, 'bsd2a') === '北师大二上 · 第四单元 · 5 的乘法口诀')
 ok('隔天复习的卡会换', JSON.stringify(MC.pick({ book: 'rj1b', unit: 6, wrong: [], today: '2026-11-28', per: 6 }).map(x => x.card.id)) !==
   JSON.stringify(MC.pick({ book: 'rj1b', unit: 6, wrong: [], today: '2026-11-29', per: 6 }).map(x => x.card.id)) ||

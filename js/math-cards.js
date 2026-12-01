@@ -508,7 +508,7 @@
       { big: '「比 50 大吗？」', rhyme: '从中间的数猜起，每次排除大约一半，范围越来越小。',
         words: '1～100 里任意一个数，这样猜 7 次之内就能猜中', pitfall: '一个一个地猜，要猜很多次。' }),
 
-    card('cm', ['bsd2a:2'], '认识厘米',
+    card('cm', ['bsd2a:2', 'rj2a:4'], '认识厘米',
       { big: '用尺子量铅笔', ask: '铅笔的一头要对准尺子上的哪里？' },
       { big: '对准 0', rhyme: '一头对准 0 刻度，另一头对着几，就是几厘米。',
         words: '厘米是常用的长度单位，也可以写作 cm', pitfall: '没有对准 0 时，用两头的数相减：从 2 量到 7 是 5 厘米。' }),
@@ -516,12 +516,12 @@
       { big: '1 米 = □ 厘米', ask: '1 米里有多少个 1 厘米？' },
       { big: '100 厘米', rhyme: '1 米 = 100 厘米，米也可以写作 m。',
         words: '100 根 1 厘米的小棒接起来，才够 1 米', pitfall: '米和厘米差 100 倍，不是 10 倍。' }),
-    card('unit-pick', ['bsd2a:2'], '填厘米还是米',
+    card('unit-pick', ['bsd2a:2', 'rj2a:4'], '填厘米还是米',
       { big: '树高约 10 □　橡皮长约 3 □', ask: '分别填厘米还是米？' },
       { big: '米　厘米', rhyme: '比较短的东西用厘米，比较长、比较高的用米。',
         words: '门高约 2 米，黄瓜长约 20 厘米，一拃长约 15 厘米', pitfall: '填完读一读：「橡皮长约 3 米」就不对了。' }),
 
-    card('mul-meaning', ['bsd2a:3'], '乘法的意思',
+    card('mul-meaning', ['bsd2a:3', 'rj2a:1'], '乘法的意思',
       { big: '2 + 2 + 2 = 6', ask: '3 个 2 相加，用乘法怎么写？' },
       { big: '2 × 3 = 6', rhyme: '几个相同的数相加，可以用乘法表示。',
         words: '2 × 3 读作 2 乘 3；2 和 3 是乘数，6 是积', pitfall: '加的数不一样（如 6 + 4），不能直接写成乘法。' }),
@@ -529,7 +529,7 @@
       { big: '4 × 7', ask: '它可以表示什么？' },
       { big: '4 个 7 相加，或 7 个 4 相加', rhyme: '横着看、竖着看，结果一样。',
         words: '点子图每行 5 个，有 4 行：5 × 4 = 20 或 4 × 5 = 20', pitfall: '交换两个乘数的位置，积不变。' }),
-    card('times', ['bsd2a:3'], '认识倍',
+    card('times', ['bsd2a:3', 'rj2b:2'], '认识倍',
       { big: '猴子 3 只，鹅有 2 个 3 只', ask: '鹅的只数是猴子的几倍？' },
       { big: '2 倍', rhyme: '有几个几，就是几的几倍。',
         words: '鹅有 3 × 2 = 6 只', pitfall: '「倍」不是「多几」：6 是 3 的 2 倍，6 比 3 多 3。' }),
@@ -547,24 +547,24 @@
       { big: '16', rhyme: '四四十六。',
         words: '根据三四十二，再加 1 个 4，就是四四十六', pitfall: '3 的口诀每句多 3，4 的口诀每句多 4。' }, makeKj),
 
-    card('directions', ['bsd2a:5'], '东、南、西、北',
+    card('directions', ['bsd2a:5', 'rj2a:3'], '东、南、西、北',
       { big: '面向北站好', ask: '后面、左边、右边各是什么方向？' },
       { big: '后南、左西、右东', rhyme: '东和西相对，南和北相对。',
         words: '指南针能帮助我们辨认方向', pitfall: '人转了身，前后左右变了，东南西北不变。' }),
 
-    card('share', ['bsd2a:6'], '平均分',
+    card('share', ['bsd2a:6', 'rj2a:2'], '平均分',
       { big: '12 个桃子平均分给 3 只猴子', ask: '每只分到的一样多，每只分到几个？' },
       { big: '4 个', rhyme: '每份分得一样多，就是平均分。',
         words: '可以 1 个 1 个地分，也可以 2 个 2 个地分', pitfall: '分完检查：每份一样多，没有剩下的。' }),
-    card('div-groups', ['bsd2a:6'], '每几个一份',
+    card('div-groups', ['bsd2a:6', 'rj2a:2'], '每几个一份',
       { big: '12 根香蕉，每 2 根一份', ask: '能分成几份？' },
       { big: '6 份', rhyme: '看 12 里面有几个 2，用除法：12 ÷ 2 = 6。',
         words: '12 ÷ 2 读作 12 除以 2', pitfall: '12 指 12 根香蕉，2 指每 2 根一份，6 是分成的份数。' }),
-    card('div-kj', ['bsd2a:6'], '用口诀求商',
+    card('div-kj', ['bsd2a:6', 'rj2a:2'], '用口诀求商',
       { big: '20 ÷ 5 = ？', ask: '想哪一句口诀？' },
       { big: '4', rhyme: '四五二十，所以 20 ÷ 5 = 4。',
         words: '想：5 乘几得 20？', pitfall: '用 5 去乘 4，正好等于 20，就算对了。' }, makeDivKj),
-    card('times-div', ['bsd2a:6'], '求几倍',
+    card('times-div', ['bsd2a:6', 'rj2b:2'], '求几倍',
       { big: '蜻蜓 12 只，蝴蝶 4 只', ask: '蜻蜓的只数是蝴蝶的几倍？' },
       { big: '3 倍', rhyme: '求一个数是另一个数的几倍，看它里面有几个另一个数，用除法。',
         words: '12 ÷ 4 = 3', pitfall: '是 12 除以 4，不是 12 减 4。' }),
@@ -578,15 +578,15 @@
       { big: '6 × 7 = ？', ask: '想哪一句口诀？' },
       { big: '42', rhyme: '六七四十二。',
         words: '6 × 7 = 6 × 5 + 6 × 2，30 + 12 = 42', pitfall: '后一句口诀的得数，总比前一句多 6。' }, makeKj),
-    card('kj7', ['bsd2a:8'], '7 的乘法口诀',
+    card('kj7', ['bsd2a:8', 'rj2a:6'], '7 的乘法口诀',
       { big: '7 × 7 = ？', ask: '想哪一句口诀？' },
       { big: '49', rhyme: '七七四十九。',
         words: '《西游记》里孙悟空在炼丹炉里炼了七七四十九天', pitfall: '记不住时往前推：六七四十二，再加 1 个 7 就是四十九。' }, makeKj),
-    card('kj8', ['bsd2a:8'], '8 的乘法口诀',
+    card('kj8', ['bsd2a:8', 'rj2a:6'], '8 的乘法口诀',
       { big: '7 × 8 = ？', ask: '想哪一句口诀？' },
       { big: '56', rhyme: '七八五十六。',
         words: '后一句口诀的得数，总比前一句多 8', pitfall: '五十六，不是五十四：六九才是五十四。' }, makeKj),
-    card('kj9', ['bsd2a:8'], '9 的乘法口诀',
+    card('kj9', ['bsd2a:8', 'rj2a:6'], '9 的乘法口诀',
       { big: '9 × 4 = ？', ask: '想哪一句口诀？' },
       { big: '36', rhyme: '四九三十六。',
         words: '9 × 4 = 40 − 4：几个 9，就是几个 10 再减几', pitfall: '9 的口诀，得数十位和个位上的数加起来都是 9。' }, makeKj),
@@ -619,37 +619,37 @@
       { big: '6 个面', rhyme: '长方体有 6 个面，相对的两个面一样大。',
         words: '拆开画好图案，再折回盒子', pitfall: '沿着边拆，别剪断，不然折不回去。' }),
 
-    card('div-rem', ['bsd2b:2'], '有余数的除法',
+    card('div-rem', ['bsd2b:2', 'rj2b:1'], '有余数的除法',
       { big: '13 根小棒，每 4 根搭一个正方形', ask: '能搭几个？还剩几根？' },
       { big: '3 个，还剩 1 根', rhyme: '剩下的不够再分一份，就是余数。',
         how: '三四十二，13 − 12 = 1，写成 13 ÷ 4 = 3……1', pitfall: '四四十六比 13 大，商不能是 4。' }, makeDivRem),
-    card('rem-less', ['bsd2b:2'], '余数比除数小',
+    card('rem-less', ['bsd2b:2', 'rj2b:1'], '余数比除数小',
       { big: '□ ÷ 6 = 2……□', ask: '余数可能是几？' },
       { big: '1、2、3、4、5', rhyme: '余数一定比除数小。',
         words: '除数是 6，余数最大是 5', pitfall: '余数是 6 的话，还能再分一份，就不是余数了。' }),
-    card('round-up', ['bsd2b:2'], '至少要几条船',
+    card('round-up', ['bsd2b:2', 'rj2b:1'], '至少要几条船',
       { big: '22 人租船，每条船最多坐 4 人', ask: '至少要租几条船？' },
       { big: '6 条', rhyme: '剩下的人也要坐船，所以商再加 1。',
         words: '22 ÷ 4 = 5（条）……2（人），剩下 2 人再租 1 条', pitfall: '问「最多能买几个」时，剩下的钱不够买一个，就不加 1。' }),
 
-    card('second', ['bsd2b:3'], '认识秒',
+    card('second', ['bsd2b:3', 'rj2b:0'], '认识秒',
       { big: '1 分 = □ 秒', ask: '1 分里有多少秒？' },
       { big: '60 秒', rhyme: '1 分 = 60 秒。',
         words: '90 秒就是 1 分 30 秒', pitfall: '跑 50 米、跳一会儿绳，用秒计时；时间长一些的用分。' }),
 
-    card('thousand', ['bsd2b:4'], '认识千和万',
+    card('thousand', ['bsd2b:4', 'rj2b:3'], '认识千和万',
       { big: '999 + 1 = ？', ask: '九百九十九再添 1 是多少？' },
       { big: '1000', rhyme: '10 个一百是一千，10 个一千是一万。',
         words: '9999 + 1 = 10000', pitfall: '一千写 1000（3 个 0），一万写 10000（4 个 0）。' }),
-    card('place4', ['bsd2b:4'], '万以内数的组成',
+    card('place4', ['bsd2b:4', 'rj2b:3'], '万以内数的组成',
       { big: '2436', ask: '2、4、3、6 各表示多少？' },
       { big: '2 个千、4 个百、3 个十、6 个一', rhyme: '从右边起：个位、十位、百位、千位、万位。',
         words: '2436 = 2000 + 400 + 30 + 6', pitfall: '6009 里的两个 0 要占着位置：不能写成 69。' }),
-    card('read-big', ['bsd2b:4'], '读数和写数',
+    card('read-big', ['bsd2b:4', 'rj2b:3'], '读数和写数',
       { big: '六千零九　一千零七十二', ask: '写出来是多少？' },
       { big: '6009　1072', rhyme: '从高位起读、起写；中间不管有几个 0，只读一个「零」；末尾的 0 不读。',
         words: '1503 读作一千五百零三，2800 读作二千八百', pitfall: '六千零九写 6009，不是 609。' }),
-    card('compare-big', ['bsd2b:4'], '万以内比大小',
+    card('compare-big', ['bsd2b:4', 'rj2b:3'], '万以内比大小',
       { big: '957 ○ 1057', ask: '圈里填 > 还是 <？' },
       { big: '957 < 1057', rhyme: '数位多的数大；数位一样，从最高位比起。',
         words: '1533 > 1057：千位一样，百位 5 比 0 大', pitfall: '先数有几位，别只看第一个数字：957 的 9 大，但它只有三位。' }),
@@ -668,19 +668,19 @@
       { big: '先从能确定的那一条想', rhyme: '先确定一个，再排除，剩下的就好推了。',
         words: '可以画一张表：确定的打 √，不是的打 ×', pitfall: '推完回头对一对，每一条信息都要符合。' }),
 
-    card('h100', ['bsd2b:7'], '整百、整十加减',
+    card('h100', ['bsd2b:7', 'rj2b:3'], '整百、整十加减',
       { big: '360 + 400 = ？', ask: '400 是几个百？要和 360 的哪一位加？' },
       { big: '760', rhyme: '整百、整十加减，看成几个百、几个十来算。',
         how: '36 个十 + 40 个十 = 76 个十，就是 760', pitfall: '3 个百 + 4 个百 = 7 个百，十位上的 6 不动。' }, makeH100),
-    card('add3', ['bsd2b:7'], '三位数加法',
+    card('add3', ['bsd2b:7', 'rj2b:4'], '三位数加法',
       { big: '146 + 547 = ？', ask: '竖式怎么写？从哪一位加起？' },
       { big: '693', rhyme: '相同数位对齐，从个位加起；哪一位满十，就向前一位进 1。',
         how: '个位 6 + 7 = 13，写 3 进 1；十位 4 + 4 + 1 = 9；百位 1 + 5 = 6', pitfall: '进上去的 1 别忘了加。' }, makeV3),
-    card('sub3', ['bsd2b:7'], '三位数减法',
+    card('sub3', ['bsd2b:7', 'rj2b:4'], '三位数减法',
       { big: '402 − 89 = ？', ask: '个位不够减，十位又是 0，怎么办？' },
       { big: '313', rhyme: '相同数位对齐，从个位减起；哪一位不够减，就从前一位退 1 当十。',
         how: '个位 12 − 9 = 3；十位（退了 1）9 − 8 = 1；百位（退了 1）3 − 0 = 3', pitfall: '十位是 0 时，要先从百位退 1，十位变成 10，再借给个位。' }, makeV3),
-    card('verify', ['bsd2b:7'], '验算',
+    card('verify', ['bsd2b:7', 'rj2b:4'], '验算',
       { big: '234 + 256 = 480', ask: '对吗？怎么检查？' },
       { big: '不对，是 490', rhyme: '加法用减法验算，减法用加法验算；也可以再细心算一遍。',
         how: '490 − 256 = 234，对上了', pitfall: '个位 4 + 6 满十，十位要多加 1。' }),
@@ -697,6 +697,69 @@
       { big: '圆扣子、方扣子，2 个眼、4 个眼', ask: '这一盒扣子，可以怎样分？' },
       { big: '先按形状分，再按扣眼数分', rhyme: '先按一种标准分，再按另一种标准分下去。',
         words: '分的顺序不同，最后分出的结果可以一样', pitfall: '每一次分，只能按一种标准。' }),
+
+    /* ---------- 人教二上、二下（2026-12-01，对着 2024 版课本页面文字识别核过；和北师大讲法一样的卡直接共用，上面加了 rj2a / rj2b 的位置） ---------- */
+    card('rj-classify', ['rj2a:0'], '分类',
+      { big: '一堆气球，有圆的、心形的，有红的、黄的', ask: '可以按什么分？' },
+      { big: '按形状分，或按颜色分', rhyme: '先想好按什么分，再分一分、数一数。',
+        words: '按形状分：每种气球各有几个？哪种最多？哪种最少？', pitfall: '分一次只按一种标准，不然有的气球分不进去。' }),
+    card('rj-show', ['rj2a:0'], '表示分的结果',
+      { big: '圆气球 3 个，心形 4 个，长气球 5 个', ask: '分完以后，怎样把结果表示出来？' },
+      { big: '画一画，或写数', rhyme: '可以先分再数，也可以边数边画。',
+        words: '每种画一列 ○，一个 ○ 表示一个，一眼看出哪种最多', pitfall: '画的时候一个对一个，别多画、别漏画。' }),
+    card('rj-mul-two', ['rj2a:1'], '一个乘法算式，两种意思',
+      { big: '4 × 6', ask: '它可以表示什么？' },
+      { big: '4 个 6 相加，或 6 个 4 相加', rhyme: '6 + 6 + 6 + 6 = 24，4 + 4 + 4 + 4 + 4 + 4 = 24，都能写成乘法。',
+        words: '4 × 6 = 24，6 × 4 = 24', pitfall: '3 个 4 相加和 4 个 3 相加，结果一样，都是 12。' }),
+    card('rj-kj15', ['rj2a:1'], '1～5 的乘法口诀',
+      { big: '3 × 5 = ？', ask: '想哪一句口诀？' },
+      { big: '15', rhyme: '三五十五。',
+        words: '2 × 5 和 5 × 2 都用「二五一十」', pitfall: '后一句口诀的得数比前一句多一个乘数：三四十二，再加 3 就是三五十五。' }, makeKj),
+    card('rj-kj6', ['rj2a:1'], '6 的乘法口诀',
+      { big: '6 × 4 = ？', ask: '想哪一句口诀？' },
+      { big: '24', rhyme: '四六二十四。',
+        words: '6 的口诀这时学到六六三十六', pitfall: '后一句口诀的得数，总比前一句多 6：三六十八，四六二十四。' }, makeKj),
+    card('mul-add', ['rj2a:1'], '乘加、乘减',
+      { big: '3 × 4 − 1 = ？', ask: '先算什么？' },
+      { big: '11', rhyme: '乘加、乘减，要先算乘法。',
+        how: '3 × 4 = 12，12 − 1 = 11', pitfall: '3 个 3 再加 2 是 3 × 3 + 2；4 组都坐满少 1 人是 3 × 4 − 1。两种都等于 11。' }),
+    card('rj-meter', ['rj2a:4'], '认识米',
+      { big: '1 米 = □ 厘米', ask: '1 米里面有多少个 1 厘米？' },
+      { big: '100 厘米', rhyme: '1 米 = 100 厘米。',
+        words: '跳绳比 1 米长，小猫比 1 米矮', pitfall: '1 米里有 100 个 1 厘米，不是 10 个。' }),
+    card('rj-segment', ['rj2a:4'], '线段',
+      { big: '拉直的一根线', ask: '可以看作什么？' },
+      { big: '一条线段', rhyme: '线段是直的，可以量出长度。',
+        words: '黑板的边、桌子的边、书的边，都可以看作线段', pitfall: '弯的线不是线段，量不出它有几厘米。' }),
+    card('rj-body', ['rj2a:5'], '身体尺',
+      { big: '1 拃　1 庹　1 步', ask: '这些是什么？' },
+      { big: '身体尺', rhyme: '拃、步是古代用过的长度单位，又叫「身体尺」。',
+        words: '1 拃：手指用力张开，大拇指指尖到中指指尖；1 庹：两臂左右平伸，两个中指指尖之间', pitfall: '每个人的身体尺不一样长，量之前先用尺子量一量自己的。' }),
+    card('rj-div9', ['rj2a:6'], '用 7～9 的口诀求商',
+      { big: '56 ÷ 7 = ？', ask: '想哪一句口诀？' },
+      { big: '8', rhyme: '七八五十六，所以 56 ÷ 7 = 8。',
+        words: '一句口诀能算两道乘法、两道除法：7 × 8、8 × 7、56 ÷ 8、56 ÷ 7', pitfall: '用 7 乘 8，正好等于 56，就算对了。' }, makeDivKj),
+
+    card('rj-clock', ['rj2b:0'], '时、分、秒',
+      { big: '1 时 = □ 分', ask: '分针转 1 圈，过了多少分？' },
+      { big: '60 分', rhyme: '时针转 1 大格是 1 时，分针转 1 小格是 1 分，秒针转 1 小格是 1 秒。',
+        words: '钟面上有 12 个大格，每个大格有 5 个小格，一共 60 个小格；1 分 = 60 秒', pitfall: '分针转 1 圈是 60 分，也就是 1 时；时针这时只走 1 大格。' }),
+    card('rj-div-parts', ['rj2b:1'], '被除数、除数、商、余数',
+      { big: '13 ÷ 4 = 3……1', ask: '13、4、3、1 各叫什么？' },
+      { big: '被除数、除数、商、余数', rhyme: '被除数 = 除数 × 商 + 余数。',
+        how: '13 = 4 × 3 + 1', pitfall: '竖式里商写在被除数上面，4 × 3 的积 12 写在被除数下面，再减。' }),
+    card('rj-rem-pattern', ['rj2b:1'], '按规律排，第几个是什么',
+      { big: '小旗按 1 黄 2 红排下去', ask: '第 16 面小旗是什么颜色？' },
+      { big: '黄色', rhyme: '3 面一组，看 16 里有几组，余几就是下一组的第几面。',
+        how: '16 ÷ 3 = 5（组）……1（面），余 1 就是第 6 组的第 1 面', pitfall: '没有余数时，是一组里的最后一面。' }),
+    card('rj-times-mul', ['rj2b:2'], '求一个数的几倍',
+      { big: '小丽 6 岁，爸爸的年龄是她的 6 倍', ask: '爸爸今年多少岁？' },
+      { big: '36 岁', rhyme: '求一个数的几倍是多少，就是求几个几，用乘法。',
+        how: '6 × 6 = 36（岁）', pitfall: '可以画线段图：小丽是 1 份，爸爸有这样的 6 份。' }),
+    card('rj-approx', ['rj2b:3'], '近似数',
+      { big: '本月出生 6988 人', ask: '大约是多少人？' },
+      { big: '大约 7000 人', rhyme: '6988 很接近 7000，7000 是 6988 的近似数。',
+        words: '记作 6988 ≈ 7000，「≈」读作约等于', pitfall: '6988 是准确数，7000 是近似数：不需要很准时用近似数，好记。' }),
 
     card('body-ruler', ['bsd2b:9'], '身体上的尺子',
       { big: '没有尺子，想量教室有多宽', ask: '可以用身体上的哪把「尺子」？' },
@@ -717,12 +780,18 @@
     for (var i = 0; i < t.length; i++) {
       if (i % 2) {
         var op = t[i] === '-' ? '−' : t[i] === '*' || t[i] === 'x' ? '×' : t[i] === '/' ? '÷' : t[i]
-        if (op !== '+' && op !== '−' && !((op === '×' || op === '÷') && t.length === 3)) return null
+        /* 乘加、乘减（a × b ± c，人教二上）：× 只能在第一个 */
+        var mulAdd = t.length === 5 && i === 1 && op === '×'
+        if (op !== '+' && op !== '−' && !((op === '×' || op === '÷') && t.length === 3) && !mulAdd) return null
         tokens.push(op)
       } else {
         if (!/^\d+$/.test(t[i])) return null
         tokens.push(Number(t[i]))
       }
+    }
+    if (tokens[1] === '×' && tokens.length === 5) {
+      var v = calc(tokens[0] * tokens[2], tokens[3], tokens[4])
+      return v < 0 ? null : { tokens: tokens, a: tokens[0], op: '×', b: tokens[2], ans: v, mulAdd: true }
     }
     if (tokens[1] === '×') return { tokens: tokens, a: tokens[0], op: '×', b: tokens[2], ans: tokens[0] * tokens[2] }
     if (tokens[1] === '÷') {
@@ -735,21 +804,27 @@
     return { tokens: tokens, a: tokens[0], op: tokens[1], b: tokens[2], ans: ans }
   }
 
-  function skillOf(key) {
+  /* 人教二年级（rj2a、rj2b）的口诀按大的乘数编：1～5 的口诀、6 的口诀（第二单元），7、8、9 的口诀（第五单元）；
+     北师大按小的乘数编（2、5、3、4 的口诀，每句编到 × 9）。book 不传时按北师大 */
+  function rjKj(book) { return /^rj[2-9]/.test(String(book || '')) }
+  function skillOf(key, book) {
     var q = parse(key)
     if (!q) return null
-    if (q.tokens.length === 5) return 'chain'
+    if (q.tokens.length === 5) return q.mulAdd ? 'mul-add' : 'chain'
     var a = q.a
     var b = q.b
     /* 二年级：表内乘除（乘数、除数、商都在 1～9） */
     if (q.op === '×') {
       if (a < 1 || b < 1 || a > 9 || b > 9) return null
       var f = Math.min(a, b)
-      return f === 1 ? 'mul-meaning' : f === 2 ? 'kj2' : f <= 4 ? 'kj34' : 'kj' + f
+      if (f === 1) return 'mul-meaning'
+      if (rjKj(book)) { var g = Math.max(a, b); return g <= 5 ? 'rj-kj15' : g === 6 ? 'rj-kj6' : 'kj' + g }
+      return f === 2 ? 'kj2' : f <= 4 ? 'kj34' : 'kj' + f
     }
     if (q.op === '÷') {
       if (b < 1 || b > 9 || q.ans < 1 || q.ans > 9) return null
-      return q.rem ? 'div-rem' : 'div-kj'
+      if (q.rem) return 'div-rem'
+      return rjKj(book) && Math.max(b, q.ans) >= 7 ? 'rj-div9' : 'div-kj'
     }
     /* 二下：万以内加减（得数或算式里有超过 100 的数） */
     if (a > 100 || b > 100 || (q.op === '+' && a + b > 100)) {
@@ -864,11 +939,11 @@
    * 错题：[{ key, at }]（at 是打分时间，新的在前也行、乱序也行）→ [{ id, n, q }]，按错的次数多到少，
    * q 是最近一次错的那道题。
    */
-  function wrongCards(wrong) {
+  function wrongCards(wrong, book) {
     var map = {}
     var list = []
     ;(wrong || []).slice().sort(function (x, y) { return (y.at || 0) - (x.at || 0) }).forEach(function (w) {
-      var id = skillOf(w.key)
+      var id = skillOf(w.key, book)
       if (!id || !BY_ID[id]) return
       if (!map[id]) {
         map[id] = { id: id, n: 0, q: parse(w.key) }
@@ -905,7 +980,7 @@
       var qs = (K.generate({ weights: w, count: 80, seed: 11 }) || {}).questions || []
       var n = {}
       qs.forEach(function (q) {
-        var id = skillOf(q.key)
+        var id = skillOf(q.key, book)
         if (id) n[id] = (n[id] || 0) + 1
       })
       Object.keys(n).forEach(function (id) { if (n[id] >= qs.length / 10) out[id] = true })
@@ -931,7 +1006,7 @@
       out.push({ card: resolve(c, book, w && w.q), why: why, n: w ? w.n : 0 })
     }
     var live = liveCards(book, unit)
-    var wrong = wrongCards(opts.wrong).filter(function (w) { return !live || live[w.id] })
+    var wrong = wrongCards(opts.wrong, book).filter(function (w) { return !live || live[w.id] })
     var half = Math.ceil(per / 2)
     wrong.slice(0, half).forEach(function (w) { add(BY_ID[w.id], 'wrong', w) })
     unitCards(book, unit).forEach(function (c) { add(c, 'unit') })
