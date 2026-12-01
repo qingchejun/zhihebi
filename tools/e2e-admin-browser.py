@@ -102,7 +102,7 @@ with sync_playwright() as p:
     d1(f"UPDATE users SET admin=1 WHERE id='{boss}'")
     page.goto(BASE + '/admin')
     page.wait_for_selector('.admin-tabs', timeout=15000)
-    check('标题叫「后台」', page.inner_text('.work-title') == '后台' and '后台' in page.title(), page.title())
+    check('标题叫「管理员后台」', page.inner_text('.work-title') == '管理员后台' and '管理员后台' in page.title(), page.title())
     tabs = page.eval_on_selector_all('.admin-tabs button', 'els => els.map(e => e.textContent)')
     check('五个页签', tabs == ['概览', '用户', '视频', '邀请码', '订单'], tabs)
     tiles = page.eval_on_selector_all('.admin-tile span', 'els => els.map(e => e.textContent)')

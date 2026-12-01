@@ -107,7 +107,7 @@ FOLD_BOOT = ('<script>try{if(localStorage.getItem("lianxizhi:rail")==="fold")'
 PAGES = {
     'index.html': '今天', 'kousuan.html': '口算', 'aoshu.html': '奥数',
     'shizi.html': '识字', 'shudu.html': '数独', 'mima.html': '密码', 'zhizhi.html': '数织',
-    'migong.html': '迷宫', 'huochai.html': '火柴', 'pinyin.html': '拼音', 'help.html': '使用说明', 'admin.html': '后台', 'mark.html': '打分',
+    'migong.html': '迷宫', 'huochai.html': '火柴', 'pinyin.html': '拼音', 'help.html': '使用说明', 'admin.html': '管理员后台', 'mark.html': '打分',
     'locked.html': '上锁', 'huiyuan.html': '会员', 'coushifa.html': '口算', 'poshifa.html': '口算',
     'xiezi.html': '写字', 'shuxue-zhishi.html': '数学知识点', 'yuwen-zhishi.html': '语文知识点',
     'cuoti.html': '错题本', 'fuxi.html': '复习卷',
