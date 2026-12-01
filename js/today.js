@@ -232,7 +232,6 @@
   var LOCKED_LIST = [
     ['/huiyuan', '打分和错题复习', '点出孩子做错的题，后面的纸把错题再出几遍，做对了才算会'],
     ['/cuoti', '错题本', '数学、语文各一本，看每道错题过关没有，能印错题卷'],
-    ['/fuxi', '复习卷', '数学、语文复习卷，照学校真卷的题型出，基础、提高两套'],
     ['/aoshu', '奥数', '前三课免费，全部 54 课和讲解视频开通会员'],
     ['/shizi', '识字 · 单元检查与错字集', '单元检查卷、错字集整页打印'],
     ['/pinyin?view=lessons', '拼音 · 课程与专题', '照课本一课一课讲，难点分类集中练']
@@ -278,10 +277,10 @@
     var n = S.today.markNotes(S.store, todayKey())
     var rows = []
     if (trial && trial.left) {
-      rows.push('<p><span>会员体验还剩 <b>' + trial.left + '</b> 天。到期后识字每日一卷、写字、拼音今日卷、口算和游戏照常免费；' +
+      rows.push('<p><span>会员体验还剩 <b>' + trial.left + '</b> 天。到期后识字每日一卷、写字、复习卷、拼音今日卷、口算和游戏照常免费；' +
         '奥数第 4 课以后、单元检查、拼音课程和专题要开通会员。孩子的记录都会留着。</span></p>')
     } else if (trial && trial.ended) {
-      rows.push('<p><span>7 天会员体验已结束。识字每日一卷、写字、拼音今日卷、口算和游戏照常免费，孩子的记录都在；' +
+      rows.push('<p><span>7 天会员体验已结束。识字每日一卷、写字、复习卷、拼音今日卷、口算和游戏照常免费，孩子的记录都在；' +
         '有邀请码可以在账号里填，开通后马上接着用。</span></p>')
     }
     /* 孩子档案（js/profile.js）：「学到哪」三周没改，问一声还在不在这儿 */
@@ -315,11 +314,11 @@
       rows.push('<p><span>' + where + '三周没改过「学校学到」了，跟上学校进度，纸上的题才不超纲也不太简单。</span>' +
         '<a class="btn btn-sm" href="' + go + '">去改</a><button type="button" class="btn btn-sm" data-pf-keep="' + sub + '">还在这儿</button></p>')
     })
-    /* 快考试了：提一句复习卷（会员；最近 14 天印过就不提） */
-    if (root.__SUMSUM_PLAN === 'full' && S.today.examNote && PF && S.sheetsCore) {
+    /* 快考试了：提一句复习卷（2026-12-01 起免费版也提；最近 14 天印过就不提） */
+    if (S.today.examNote && PF && S.sheetsCore) {
       var ex = S.today.examNote(PF.get(S.store), todayKey(), S.sheetsCore.records(S.store))
       if (ex) {
-        rows.push('<p><span>' + ex.name + '快到了，打一张复习卷看看孩子掌握得怎么样：照学校真卷的题型出，满分 100 分，有基础、提高两套，做完扫码打分，错的题记进错题本。</span>' +
+        rows.push('<p><span>' + ex.name + '快到了，打一张复习卷看看孩子掌握得怎么样：照学校真卷的题型出，满分 100 分，有基础、提高两套。</span>' +
           '<a class="btn btn-sm" href="' + ex.href + '">去出复习卷</a></p>')
       }
     }

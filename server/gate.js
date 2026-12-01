@@ -21,6 +21,7 @@ export const INNER_PAGES = { '/kousuan/coushifa': '/coushifa', '/kousuan/poshifa
 const FREE_PAGES = ['/', '/index', '/kousuan', '/shudu', '/huochai', '/mima', '/migong', '/zhizhi', '/mark', '/help', '/privacy', '/terms', '/huiyuan', '/404', '/kousuan/coushifa', '/kousuan/poshifa', '/aoshu',
   '/shizi', '/pinyin', /* 2026-11-27：识字、拼音对免费版开放（每日一卷 / 今日卷），单元检查、专题、课程在页面里锁；写字 2026-12-01 起免费版全开 */
   '/xiezi', '/shuxue/zhishi', '/yuwen/zhishi', /* 2026-11-28 从识字、口算、拼音页搬出来的，照旧在页面里锁 */
+  '/fuxi', /* 2026-12-01 复习卷对免费版开放（打分仍是会员功能，免费版纸上没有二维码） */
   '/cuoti'] /* 2026-11-29 错题本：免费版能打开，只看得到体验期记了多少道（页面里锁明细） */
 /* 会员板块（2026-11-25 整站结构）：没登录的人打开时不再带回首页，在原网址显示「会员」说明页（不收录），
    侧栏、首页都能点进来看这个板块是什么。开放给没登录的人时，从这里挪到 GUEST_PAGES / FREE_PAGES */

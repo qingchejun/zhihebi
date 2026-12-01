@@ -398,7 +398,7 @@
       var blocks = []
       paper.sections.forEach(function (s) { blocks = blocks.concat(blocksOf(s)) })
       if (paper.bonus) blocks = blocks.concat(blocksOf(paper.bonus, true))
-      pages = pages.concat(paginate(box, blocks, paper.title, paper.sub, metaHTML(paper), false, pi === 0))
+      pages = pages.concat(paginate(box, blocks, paper.title, paper.sub, metaHTML(paper), false, pi === 0 && root.__SUMSUM_PLAN !== 'free')) /* 免费版（12-01 起能用复习卷）纸上不印二维码，不留空 */
     })
     var ansPages = []
     if (st.ans) papers.forEach(function (paper) { ansPages = ansPages.concat(paginate(box, answerHTML(paper), paper.title + ' · 答案', '', '', true)) })

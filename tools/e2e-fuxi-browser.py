@@ -1,6 +1,6 @@
 # 复习卷（2026-11-29）浏览器验收：会员能出卷、按课本走、换一张、附答案页；错题本里的口算混进来；
 # 侧栏「今天」组有入口、今天页期中前提醒；满分 100、纸角二维码、扫码打分后口算错题进口算、别的按题型进错题本；
-# 错题本点「打印错题练习卷」只出那几种题型；免费版和没登录看到会员说明页。
+# 错题本点「打印错题练习卷」只出那几种题型；免费版能用（12-01 起，不印二维码），没登录看到说明页。
 # 用法同 tools/e2e-cuoti-browser.py
 import json, os, subprocess, time
 exec(open(os.path.join(os.path.dirname(__file__), 'e2e-cuoti-browser.py')).read().split("SEED = ")[0])
@@ -113,8 +113,8 @@ with sync_playwright() as p:
     pg.emulate_media(media='screen')
     d1("UPDATE users SET full_until = %d WHERE email = '%s'" % (int(time.time() * 1000) - 86400000, email))
     pg.goto(BASE + '/fuxi')
-    pg.wait_for_selector('#lk-title', timeout=15000)
-    check('免费版：会员说明页', pg.inner_text('#lk-title') == '复习卷', pg.inner_text('#lk-title'))
+    pg.wait_for_selector('#preview .fx-sheet', timeout=15000)
+    check('免费版（12-01 起）：能出复习卷，纸上没有二维码', pg.query_selector('#lk-title') is None and pg.query_selector('#preview .has-qr') is None)
     g = br.new_context().new_page()
     g.goto(BASE + '/fuxi')
     g.wait_for_selector('#lk-title', timeout=15000)
