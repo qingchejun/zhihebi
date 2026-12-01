@@ -25,12 +25,19 @@ function evalCalc(stem) {
   return Function('return (' + e + ')')()
 }
 
+const scR = G.scopeOf('rj2a', 3)
+ok('人教二上期中默认考到 1～6 的表内除法：口诀到 6、有除法、没有几倍和元角', G.SCOPES.rj2a.units[G.SCOPES.rj2a.midterm] === '第三单元 1～6 的表内除法' && scR.mulMax === 6 && scR.div && !scR.times && !scR.money && !scR.measure)
+const scRF = G.scopeOf('rj2a', 8)
+ok('人教二上期末全册：口诀到 9、东南西北、厘米和米、分类', scRF.mulMax === 9 && scRF.dir && scRF.measure && scRF.classify && !scRF.app && !scRF.flip)
+
 let bad = []
+const RANGES = { bsd2a: [1, 3, 4, 5, 7, 9, 10, 12], rj2a: [1, 2, 3, 4, 5, 7, 8] }
+for (const book of Object.keys(RANGES)) {
 for (let seed = 1; seed <= 300; seed++) {
   for (const kind of ['mid', 'final']) {
     for (const level of ['base', 'up']) {
-      for (const upTo of [1, 3, 4, 5, 7, 9, 10, 12]) {
-        const p = G.build({ book: 'bsd2a', kind, level, seed, upTo })
+      for (const upTo of RANGES[book]) {
+        const p = G.build({ book, kind, level, seed, upTo })
         const sc = p.scope
         if (p.total !== 100) bad.push(['总分', p.total, kind, level, upTo])
         p.sections.forEach(sec => sec.items.forEach(q => {
@@ -43,6 +50,9 @@ for (let seed = 1; seed <= 300; seed++) {
             const m = /(\d+) × (\d+)/.exec(q.stem)
             if (m && Math.min(+m[1], +m[2]) > sc.mulMax) bad.push(['口诀超范围', upTo, q.stem])
             if (/[+−]/.test(q.stem) && v > 100) bad.push(['超过 100', q.stem])
+            if (m && !sc.kjFull && Math.max(+m[1], +m[2]) > sc.mulMax) bad.push(['人教：另一个乘数超过学过的口诀', upTo, q.stem])
+            const d = /(\d+) ÷ (\d+)/.exec(q.stem)
+            if (d && !sc.kjFull && (+d[2] > sc.mulMax || +d[1] / +d[2] > sc.mulMax)) bad.push(['人教：除法超过学过的口诀', upTo, q.stem])
           }
           if (sec.id === 'shu') {
             const v = evalCalc(q.stem)
@@ -63,6 +73,9 @@ for (let seed = 1; seed <= 300; seed++) {
             if ((q.stem.match(/\{\}/g) || []).length !== 1) bad.push(['选择题括号', q.stem])
           }
           if (/……/.test(all)) bad.push(['出现了余数', q.stem])
+          if (!sc.times && /倍/.test(all)) bad.push(['没学几倍就出了几倍', book, upTo, q.stem])
+          if (!sc.money && /\d 元|\d 角/.test(all)) bad.push(['没学元角就出了元角', book, upTo, q.stem])
+          if (!sc.mulMax && /×|÷/.test(q.stem)) bad.push(['没学乘法就出了乘除', book, upTo, q.stem])
           if (q.fig && q.fig.type === 'seg' && !(q.fig.cm >= 3 && q.fig.cm <= 9 && String(q.answer) === q.fig.cm + ' 厘米')) bad.push(['线段', q.fig])
         }))
         const judge = p.sections.filter(s => s.id === 'judge')[0]
@@ -72,13 +85,17 @@ for (let seed = 1; seed <= 300; seed++) {
           if (yes === 0 || yes === judge.items.length) bad.push(['判断全对或全错', upTo])
         }
         if (!p.sections.some(s => s.id === 'shu')) bad.push(['没有竖式'])
-        if (upTo >= 3 && !p.sections.some(s => s.id === 'draw')) bad.push(['学了测量没有量一量'])
+        if (sc.measure && !p.sections.some(s => s.id === 'draw')) bad.push(['学了测量没有量一量'])
         if (!p.bonus || p.bonus.items.length !== 2) bad.push(['附加题'])
       }
     }
   }
 }
-ok('300 个种子 × 期中期末 × 两套 × 8 个范围：满分 100、答案都对、不超范围', bad.length === 0, bad.slice(0, 5))
+}
+ok('北师大、人教二上 × 300 个种子 × 期中期末 × 两套 × 各范围：满分 100、答案都对、不超范围', bad.length === 0, bad.slice(0, 5))
+const mr = G.build({ book: 'rj2a', kind: 'mid', seed: 5, must: ['7 × 8', '3 × 6', '18 ÷ 3', '3 × 9'] })
+const kr = mr.sections[0].items.filter(q => q.review).map(q => q.key)
+ok('人教期中：3 × 6、18 ÷ 3 混进来，7 × 8、3 × 9 超范围不放', kr.indexOf('3 × 6') >= 0 && kr.indexOf('18 ÷ 3') >= 0 && kr.indexOf('7 × 8') < 0 && kr.indexOf('3 × 9') < 0, kr)
 
 /* 同一个种子出同一张；不同种子不一样 */
 const a1 = JSON.stringify(G.build({ book: 'bsd2a', kind: 'final', seed: 42 }))

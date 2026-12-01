@@ -1,7 +1,7 @@
 # 二年级数学复习卷（2026-11-30，北师大二上）浏览器验收：档案是二年级上学期北师大 → 复习卷用二上；期末基础卷、提高卷满分 100；
 # 大题齐全（列竖式、量一量）；量一量的线段按真实厘米印；每页不超过 A4；两套一起打；一年级课本还能切回去。
 # 用法同 tools/e2e-cuoti-browser.py（本地预览 :8999 开着；/opt/homebrew/opt/python@3.10/bin/python3.10 跑）
-import json, os, subprocess, time
+import json, os, re, subprocess, time
 exec(open(os.path.join(os.path.dirname(__file__), 'e2e-cuoti-browser.py')).read().split("SEED = ")[0])
 
 with sync_playwright() as p:
@@ -61,6 +61,23 @@ with sync_playwright() as p:
     pg.select_option('#fx-book', 'tb1a')
     pg.wait_for_timeout(500)
     check('语文切回一年级上册照旧能出', '一年级' in pg.inner_text('#preview .fx-sheet >> nth=0'))
+    # 人教二上（2026-12-01）：档案换成人教二年级 → 数学卷用人教二上
+    pg.evaluate("""() => { SumSum.store.set('sumsum:profile:v1', { v: 1, cur: 0, kids: [{ grade: 2, term: 'a', math: 'rj', enroll: 2025 }] }); SumSum.store.set('sumsum:fuxi:v1', {}) }""")
+    goto(pg, '/fuxi?subj=math', '#preview .fx-sheet')
+    pg.wait_for_timeout(500)
+    tr = pg.inner_text('#preview')
+    check('人教：按档案用人教二上、期中默认考到第三单元', '人教版二年级上册' in tr and '1～6 的表内除法' in tr and '二年级数学上册 · 期中复习卷' in tr, tr[:160])
+    check('人教期中：满分 100、没有几倍、没有 7～9 的口诀、没有花括号', '满分 100 分' in tr and '倍' not in tr and '{' not in tr and 'undefined' not in tr and not re.search(r'\b[7-9] [×]|[×÷] [7-9]\b', tr.split('答案')[0]), tr[:200])
+    check('人教：每页不超过 A4', pg.evaluate("() => [...document.querySelectorAll('#preview .fx-sheet')].every(s => s.offsetHeight <= 1124)"))
+    pg.locator('#preview .fx-sheet >> nth=0').screenshot(path='/tmp/fx-rj2-mid.png')
+    pg.click('[data-fx-kind="final"]')
+    pg.click('[data-fx-level="both"]')
+    pg.wait_for_timeout(600)
+    tf = pg.inner_text('#preview')
+    check('人教期末两套：考全册、量一量、东南西北、满分 100', tf.count('满分 100 分') == 2 and '复习与关联' in tf and '量一量' in tf and '倍' not in tf, tf[:200])
+    check('人教期末两套每页不超过 A4', pg.evaluate("() => [...document.querySelectorAll('#preview .fx-sheet')].every(s => s.offsetHeight <= 1124)"))
+    pg.locator('#preview .fx-sheet >> nth=0').screenshot(path='/tmp/fx-rj2-final.png')
+    check('人教说明写明没有几倍和元角', '没有「几倍」和元角' in pg.inner_text('body'))
     check('没有页面报错', not errs, errs)
     br.close()
 print('%d / %d 通过' % (sum(results), len(results)))

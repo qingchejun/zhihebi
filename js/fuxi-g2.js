@@ -50,9 +50,21 @@
         '第四单元 乘法口诀（一）', '综合实践 画校园路线图', '第五单元 分一分与除法', '第六单元 图形的运动（一）',
         '第七单元 乘法口诀（二）', '第八单元 乘除法的应用（一）', '综合实践 参加欢乐购物活动', '总复习'],
       add2: 1, guess: 2, measure: 3, mul: 4, mul5: 5, dir: 6, div: 7, flip: 8, mul9: 9, app: 10, money: 11,
-      midterm: 5, final: 12
+      times: 4, mulAdd: 9, kjFull: true, midterm: 5, final: 12
+    },
+    /* 人教二上（2024 年 7 月第 1 版，智慧教育平台课本逐页看过，2026-12-01）：两位数加减一年级下册学完，这册复习（第一单元练习、
+       复习与关联里都有，竖式照出）；1～6 的口诀两个乘数都不超过 6（六六三十六为止），第二单元起就有乘加乘减；
+       校园小导游学东南西北；厘米和米含线段；没有几倍、元角分、有余数的除法。 */
+    rj2a: {
+      name: '人教版二年级上册',
+      units: ['', '第一单元 分类与整理', '第二单元 1～6 的表内乘法', '第三单元 1～6 的表内除法', '校园小导游',
+        '第四单元 厘米和米', '身体上的尺子', '第五单元 7～9 的表内乘、除法', '第六单元 复习与关联'],
+      add2: 1, classify: 1, mul: 2, mulT: 6, mulAdd: 2, div: 3, dir: 4, measure: 5, mul9: 7,
+      midterm: 3, final: 8
     }
   }
+  /* 另一个乘数最大到几：北师大每句口诀都编到 × 9（kjFull），人教 1～6 的口诀只到 6（build 里按课本设） */
+  var otherMax = 9
 
   function scopeOf(book, upTo) {
     var s = SCOPES[book]
@@ -62,9 +74,10 @@
     return {
       book: book, upTo: u, name: s.name, unitName: s.units[u],
       add2: on('add2'), guess: on('guess'), measure: on('measure'), mul: on('mul'), dir: on('dir'), div: on('div'),
-      flip: on('flip'), app: on('app'), money: on('money'),
-      /* 口诀学到几：第三单元只讲乘法的意义（几个几相加），算式里的数也不超过 5 */
-      mulMax: on('mul9') ? 9 : on('mul') ? 5 : 0
+      flip: on('flip'), app: on('app'), money: on('money'), times: on('times'), mulAdd: on('mulAdd'), classify: on('classify'),
+      /* 口诀学到几：北师大第三单元只讲乘法的意义（几个几相加），算式里的数也不超过 5；人教第二单元学到 6 */
+      mulMax: on('mul9') ? 9 : on('mul') ? (s.mulT || 5) : 0,
+      kjFull: !!s.kjFull
     }
   }
 
@@ -87,7 +100,7 @@
   /* 一道表内乘法：一个乘数 2～max，另一个 1～9（课本每句口诀都编到 ×9，例：五九四十五在第四单元） */
   function mulPair(max) {
     var a = ri(2, max)
-    var b = ri(2, 9)
+    var b = ri(2, Math.max(max, otherMax))
     return rnd() < 0.5 ? [a, b] : [b, a]
   }
   function hasCarry(a, b) { return (a % 10) + (b % 10) >= 10 }
@@ -131,8 +144,9 @@
   function inScope(sc, a, op, b) {
     if (op === '+') return a + b <= 100
     if (op === '−') return a >= b && a <= 100
-    if (op === '×') return sc.mulMax > 0 && Math.min(a, b) >= 1 && Math.min(a, b) <= sc.mulMax && Math.max(a, b) <= 9
-    if (op === '÷') return sc.div && b >= 1 && b <= sc.mulMax && a % b === 0 && a / b <= 9
+    var other = sc.kjFull ? 9 : sc.mulMax
+    if (op === '×') return sc.mulMax > 0 && Math.min(a, b) >= 1 && Math.min(a, b) <= sc.mulMax && Math.max(a, b) <= other
+    if (op === '÷') return sc.div && b >= 1 && b <= sc.mulMax && a % b === 0 && a / b <= other
     return false
   }
 
@@ -162,9 +176,9 @@
       } else if (sc.div && r < 0.62) {
         var d = mulPair(sc.mulMax)
         q = calcItem({ a: d[0] * d[1], op: '÷', b: d[0], ans: d[1] })
-      } else if (up && sc.mulMax === 9 && r < 0.74) {
-        /* 乘加、乘减（第七单元「能解决吗」）：4 × 6 + 4 */
-        var m = mulPair(9)
+      } else if (up && sc.mulAdd && r < 0.74) {
+        /* 乘加、乘减（北师大第七单元「能解决吗」、人教第二单元起）：4 × 6 + 4 */
+        var m = mulPair(sc.mulMax)
         var plus = rnd() < 0.5
         var k = m[0] + ' × ' + m[1] + (plus ? ' + ' : ' − ') + m[0]
         q = { kind: 'calc', stem: k + ' =', answer: String(m[0] * m[1] + (plus ? m[0] : -m[0])), key: k }
@@ -262,11 +276,29 @@
         var p = mulPair(sc.mulMax || 5)
         return { stem: p[0] + ' × ' + p[1] + ' = ' + p[0] * p[1] + '，' + p[0] + ' 和 ' + p[1] + ' 都叫作 {}，' + p[0] * p[1] + ' 叫作 {}。', blanks: 2, answer: '乘数、积' }
       })
-      mk.push(function () {
-        var a = ri(2, 5)
-        var n = ri(2, 5)
-        return { stem: n + ' 个 ' + a + ' 是 ' + a + ' 的 {} 倍；' + a + ' 的 ' + n + ' 倍是 {}。', blanks: 2, answer: n + '、' + a * n }
-      })
+      if (sc.times) {
+        mk.push(function () {
+          var a = ri(2, 5)
+          var n = ri(2, 5)
+          return { stem: n + ' 个 ' + a + ' 是 ' + a + ' 的 {} 倍；' + a + ' 的 ' + n + ' 倍是 {}。', blanks: 2, answer: n + '、' + a * n }
+        })
+      } else {
+        /* 人教：比几个几多（少）几（单元卷常考），和乘加乘减改写 */
+        mk.push(function () {
+          var a = ri(2, sc.mulMax)
+          var n = ri(2, sc.mulMax)
+          var d = ri(1, 3)
+          return { stem: '比 ' + n + ' 个 ' + a + ' 多 ' + d + ' 的数是 {}；比 ' + n + ' 个 ' + a + ' 少 ' + d + ' 的数是 {}。', blanks: 2, answer: (n * a + d) + '、' + (n * a - d) }
+        })
+        mk.push(function () {
+          var a = ri(3, sc.mulMax)
+          var n = ri(3, 5)
+          var adds = []
+          for (var i = 0; i < n; i++) adds.push(a)
+          return { stem: adds.join(' + ') + ' + 1 写成乘加算式是 {}，写成乘减算式是 {}。', blanks: 2,
+            answer: n + ' × ' + a + ' + 1、' + (n + 1) + ' × ' + a + ' − ' + (a - 1) }
+        })
+      }
     }
     if (sc.mulMax) {
       mk.push(function () {
@@ -306,10 +338,25 @@
         var q = mulPair(sc.mulMax)
         return { stem: '{} × ' + p[1] + ' = ' + p[0] * p[1] + '　　' + q[0] * q[1] + ' ÷ {} = ' + q[1], blanks: 2, answer: p[0] + '、' + q[0] }
       })
+      if (sc.times) {
+        mk.push(function () {
+          var a = ri(2, sc.mulMax)
+          var n = ri(2, 9)
+          return { stem: a * n + ' 是 ' + a + ' 的 {} 倍；{} 的 ' + n + ' 倍是 ' + a * n + '。', blanks: 2, answer: n + '、' + a }
+        })
+      }
+    }
+    if (sc.classify) {
+      /* 分类与整理（人教第一单元）：数一数，写出每种几个、哪种最多 */
       mk.push(function () {
-        var a = ri(2, sc.mulMax)
-        var n = ri(2, 9)
-        return { stem: a * n + ' 是 ' + a + ' 的 {} 倍；{} 的 ' + n + ' 倍是 ' + a * n + '。', blanks: 2, answer: n + '、' + a }
+        var kinds = shuffle(['苹果', '香蕉', '梨', '橘子']).slice(0, 3)
+        var cnt = shuffle([ri(5, 7), ri(3, 4), ri(1, 2)])
+        var list = []
+        kinds.forEach(function (k, i) { for (var j = 0; j < cnt[i]; j++) list.push(k) })
+        list = shuffle(list)
+        var most = kinds[cnt.indexOf(Math.max.apply(null, cnt))]
+        return { stem: '同学们最喜欢的水果：' + list.join('、') + '。喜欢' + kinds[0] + '的有 {} 人，喜欢的人最多的是 {}。', blanks: 2,
+          answer: cnt[0] + '、' + most }
       })
     }
     if (sc.app) {
@@ -479,11 +526,15 @@
         var n = ri(3, 6)
         return pick([[n + ' 个 ' + a + ' 相加，可以写成 ' + n + ' + ' + a + '。', false], [n + ' 个 ' + a + ' 相加，可以写成 ' + n + ' × ' + a + '。', true]])
       })
-      mk.push(function () {
-        var a = ri(2, 5)
-        var n = ri(2, 4)
-        return pick([[a + ' 的 ' + n + ' 倍是 ' + (a + n) + '。', false], [a + ' 的 ' + n + ' 倍是 ' + a * n + '。', true]])
-      })
+      if (sc.times) {
+        mk.push(function () {
+          var a = ri(2, 5)
+          var n = ri(2, 4)
+          return pick([[a + ' 的 ' + n + ' 倍是 ' + (a + n) + '。', false], [a + ' 的 ' + n + ' 倍是 ' + a * n + '。', true]])
+        })
+      } else {
+        mk.push(function () { return pick([['一个乘数是 1，另一个乘数是 9，积是 10。', false], ['2 × 3 和 3 × 2 用同一句口诀「二三得六」计算。', true]]) })
+      }
     }
     if (sc.mulMax) {
       mk.push(function () {
@@ -630,7 +681,7 @@
       var e = ri(4, 9)
       out.push({ kind: 'draw', stem: '画一条长 ' + e + ' 厘米的线段。', answer: '画一条 ' + e + ' 厘米长的线段', score: 3 })
     }
-    if (sc.mul) {
+    if (sc.mul && sc.times) {
       var n = ri(2, 4)
       var m = up ? ri(3, 4) : 2
       out.push({ kind: 'draw', stem: '先画 ' + n + ' 个 ○，再画 △，△ 的个数是 ○ 的 ' + m + ' 倍。', answer: '画 ' + n * m + ' 个 △', score: 3 })
@@ -672,7 +723,17 @@
         return w('每' + th[0] + '有 ' + p[0] + ' ' + th[1] + th[2] + '，' + p[1] + ' ' + th[0] + '一共有多少' + th[1] + '？', p[0] + ' × ' + p[1] + ' = ' + p[0] * p[1] + '（' + th[1] + '）')
       })
     }
-    if (sc.mul) {
+    if (sc.mulAdd && !sc.times) {
+      /* 人教：乘加两步（课本第二单元「解决问题」：先算几个几，再加上多出来的） */
+      mk.push(function () {
+        var a = ri(3, sc.mulMax)
+        var n = ri(2, sc.mulMax)
+        var c = ri(2, a - 1)
+        return w('小丽买了 ' + n + ' 盒彩笔，每盒 ' + a + ' 支，她原来还有 ' + c + ' 支。现在一共有多少支彩笔？',
+          n + ' × ' + a + ' + ' + c + ' = ' + (n * a + c) + '（支）')
+      })
+    }
+    if (sc.times) {
       mk.push(function () {
         var a = ri(2, sc.mulMax === 9 ? 9 : 5)
         var n = ri(2, 5)
@@ -688,7 +749,7 @@
         var p = mulPair(sc.mulMax)
         return w('有 ' + p[0] * p[1] + ' 名同学去划船，每条船坐 ' + p[0] + ' 人，要几条船？', p[0] * p[1] + ' ÷ ' + p[0] + ' = ' + p[1] + '（条）')
       })
-      mk.push(function () {
+      if (sc.times) mk.push(function () {
         var a = ri(2, sc.mulMax)
         var n = ri(2, 9)
         return w('白兔有 ' + a * n + ' 只，灰兔有 ' + a + ' 只。白兔的只数是灰兔的几倍？', a * n + ' ÷ ' + a + ' = ' + n)
@@ -772,7 +833,7 @@
 
   function secBonus(sc, up) {
     var out = []
-    if (sc.mulMax === 9 && up) {
+    if (sc.mulMax === 9 && up && sc.times) {
       var b = ri(2, 4)
       var k = ri(4, 8)
       out.push({ kind: 'word', stem: '白天鹅比黑天鹅多 ' + b * (k - 1) + ' 只，白天鹅的只数是黑天鹅的 ' + k + ' 倍。黑天鹅、白天鹅各有几只？',
@@ -817,6 +878,7 @@
     var up = opts.level === 'up'
     var sc = scopeOf(book, opts.upTo == null ? (kind === 'final' ? S0.final : S0.midterm) : opts.upTo)
     rnd = opts.seed ? makeRandom(opts.seed) : Math.random
+    otherMax = sc.kjFull ? 9 : Math.max(sc.mulMax, 2)
     var only = Array.isArray(opts.only) && opts.only.length ? opts.only : null
     var want = function (id) { return !only || only.indexOf(id) >= 0 }
     var secs = []
