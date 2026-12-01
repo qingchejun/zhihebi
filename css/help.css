@@ -120,6 +120,18 @@
   color: var(--ink);
 }
 
+.help-article .help-vip { /* 整节是会员功能（js/help.js MEMBER_ONLY） */
+  display: inline-block;
+  margin-left: 10px;
+  padding: 2px 7px;
+  border: 1px solid var(--blue);
+  border-radius: 4px;
+  font: 600 12px/1.4 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; /* 标题是楷体，标签用正文字体 */
+  letter-spacing: 1px;
+  color: var(--blue-deep);
+  vertical-align: 4px;
+}
+
 .help-article .help-member {
   margin-top: 14px;
   padding: 10px 14px;

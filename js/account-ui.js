@@ -253,16 +253,16 @@
       var trialLike = until - Date.now() <= 8 * 86400 * 1000
       /* 剩不到 8 天的多半是注册送的体验（年卡买完至少一年），照原来的说法 */
       return '<div class="account-plan"><p><b>' + (trialLike ? '会员体验' : '会员') + '</b> · ' + (trialLike ? '到 ' + md(until) : '用到 ' + ymd(until)) + '，所有板块都能用。' +
-        '到期后回免费版：口算、游戏、识字每日一卷、拼音今日卷照常，孩子的记录都留着。</p>' +
+        '到期后回免费版：口算、游戏、识字每日一卷、写字、拼音今日卷照常，孩子的记录都留着。</p>' +
         buy + (buy ? '<p class="account-or">朋友给了邀请码，也可以填码开通（不再到期）：</p>' : '') + redeemForm() + '</div>'
     }
     if (A.state.plan === 'free') {
-      return '<div class="account-plan"><p><b>免费版</b> · 可以用口算、数独和游戏，识字每日一卷、拼音今日卷，扫码打分、错题自动复习都有。' +
-        '奥数第 4 课以后、写字、单元检查、拼音课程和专题要开通会员。</p>' +
+      return '<div class="account-plan"><p><b>免费版</b> · 可以用口算、数独和游戏，识字每日一卷、写字、拼音今日卷。' +
+        '扫码打分、错题复习、奥数第 4 课以后、单元检查、拼音课程和专题要开通会员。</p>' +
         buy + (buy ? '<p class="account-or">朋友给了邀请码，填码开通：</p>' : '') + redeemForm() + '</div>'
     }
     /* 测试环境只有管理员看得到购买（中间层控制 __SUMSUM_PAY.on）：管理员是永久会员，也给一个按钮走测试付款 */
-    return '<div class="account-plan"><p><b>会员</b> · 九个板块都能用。</p>' +
+    return '<div class="account-plan"><p><b>会员</b> · 所有内容都能用。</p>' +
       (buy && A.state.admin ? '<p class="account-or">管理员测试付款（测试环境，用测试卡）：</p>' + buy : '') + '</div>'
   }
   function redeemForm() {

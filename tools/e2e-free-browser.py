@@ -1,7 +1,7 @@
 # 放开注册 · 免费版 / 会员（2026-11-24；11-27 改：注册送 7 天会员，识字、拼音对免费版开放每日一张）浏览器验收：
 #   1. 不填邀请码注册 → 7 天体验期：账号里写「会员体验」，能看奥数视频；
 #   2. 把体验改成已结束（本机 D1）→ 免费版：今天页摆识字、口算、拼音和游戏，会员功能列在下面；侧栏不挂锁；
-#      识字每日一卷能用，单元检查 / 错字集 / 写字显示「会员功能」；拼音今日卷能用，专题 / 课程上锁；/admin 是上锁页；
+#      识字每日一卷能用，单元检查 / 错字集显示「会员功能」，写字（12-01 起免费）能出练字纸；拼音今日卷能用，专题 / 课程上锁；/admin 是上锁页；
 #   3. 免费版看奥数视频 → 403；账号里补填错码报错，好码开通后识字单元检查能用、视频能播（含拖动进度条的分段请求）；
 #   4. 带邀请码注册 → 直接会员；已注册的邮箱再注册 → 页面不暴露「注册过」；
 #   5. 删除账号。
@@ -111,7 +111,7 @@ with sync_playwright() as p:
     shelves = page.inner_text('#today-cards')
     check('今天页：免费版摆识字、口算、拼音和五个游戏', all(k in shelves for k in ['识字', '口算', '拼音', '数独', '火柴', '密码', '迷宫', '数织']), shelves[:300])
     locked_list = page.eval_on_selector_all('.dk-lock-list a b', 'els => els.map(e => e.textContent)')
-    check('今天页：会员功能列在下面', locked_list == ['打分和错题复习', '错题本', '复习卷', '奥数', '写字', '识字 · 单元检查与错字集', '拼音 · 课程与专题'], locked_list)
+    check('今天页：会员功能列在下面', locked_list == ['打分和错题复习', '错题本', '复习卷', '奥数', '识字 · 单元检查与错字集', '拼音 · 课程与专题'], locked_list)
     check('今天页：说体验已结束', '体验已结束' in page.inner_text('#today-marks'))
     locks = page.eval_on_selector_all('.rail-link.is-locked', 'els => els.map(e => e.dataset.module)')
     check('侧栏只给错题本、复习卷挂锁（识字、拼音 11-27 起免费版能进；错题本、复习卷 11-29 起是会员功能）', locks == ['错题本', '复习卷'], locks)
@@ -132,7 +132,10 @@ with sync_playwright() as p:
         page.goto(BASE + '/pinyin?view=cards&k=' + k)
         page.wait_for_selector('#preview .pfc-page, #preview .full-lock', timeout=15000)
         check('免费版拼音闪卡：k=' + k + ' 显示「会员功能」、打印不可用', page.query_selector('#preview .full-lock') is not None and page.is_disabled('#btn-print'))
-    for q, name in [('mode=week', '单元检查'), ('mode=wrong', '错字集'), ('pane=xie', '写字')]:
+    page.goto(BASE + '/xiezi')
+    page.wait_for_selector('#preview .sheet, #preview .full-lock, #preview .empty', timeout=15000)
+    check('免费版写字：能出练字纸、能打印（2026-12-01 起免费）', page.query_selector('#preview .full-lock') is None and page.query_selector('#preview .sheet') is not None and not page.is_disabled('#btn-print'))
+    for q, name in [('mode=week', '单元检查'), ('mode=wrong', '错字集')]:
         page.goto(BASE + '/shizi?' + q)
         page.wait_for_selector('#preview .sheet, #preview .full-lock, #preview .empty', timeout=15000)
         check('免费版识字：' + name + '显示「会员功能」、打印按钮不可用', page.query_selector('#preview .full-lock') is not None and page.is_disabled('#btn-print'))

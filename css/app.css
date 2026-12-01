@@ -2550,6 +2550,10 @@ select.input {
 .hy-table thead th { font-size: 13px; font-weight: 600; color: var(--ink-soft); background: var(--field); }
 .hy-table tbody th { width: 26%; font-weight: 600; color: var(--ink); }
 .hy-table td:last-child { color: var(--ink); }
+.hy-table .hy-grp th { /* 分组行：数学、语文、游戏、跟着错题出题、账号 */
+  width: auto; padding-top: 18px; font-size: 12px; font-weight: 600; letter-spacing: 1px; color: var(--ink-faint); border-bottom: 1px solid var(--card-edge);
+}
+.hy-table .hy-no { color: var(--ink-faint); }
 .hy-faq h4 { margin: 14px 0 4px; font-size: 15px; color: var(--ink); }
 .lk-card .hy-faq p { margin: 0 0 6px; font-size: 14px; line-height: 1.75; }
 .hy-faq a { color: var(--blue); }

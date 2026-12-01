@@ -1,5 +1,5 @@
 /**
- * 会员功能的锁（2026-11-27）：识字、拼音对免费版开放「每日一张」，其余功能（写字、单元检查、错字集整页打印、
+ * 会员功能的锁（2026-11-27）：识字、拼音对免费版开放「每日一张」，其余功能（单元检查、错字集整页打印、
  * 拼音专题和课程）在页面里显示这块说明，代替纸张。真正的版本以服务器为准（__SUMSUM_PLAN 由中间层写进网页，
  * 7 天体验期里算会员）；这里只管显示。
  *
@@ -42,7 +42,7 @@
     return '<div class="empty full-lock" data-pay-scope>' + LOCK_SVG +
       '<b>' + esc(title) + '</b>' +
       '<p>' + esc(desc) + (trialEnded() ? '7 天会员体验已经结束，孩子练过的记录都还在，开通后马上接着用。' : '') + '</p>' +
-      '<p class="full-lock-free">免费版也能用：口算、识字每日一卷、拼音今日卷，每天按设置或课本顺序出题。</p>' +
+      '<p class="full-lock-free">免费版也能用：口算、识字每日一卷、写字、拼音今日卷，每天按设置或课本顺序出题。</p>' +
       '<div class="full-lock-acts">' + (payOn()
         /* 2026-11-28 付费开通上线后：直接买（js/pay.js），邀请码退到第二个 */
         ? '<button type="button" class="btn btn-sm btn-primary" data-pay-buy>开通会员 · ' + esc(S().pay.label()) + '</button>' +

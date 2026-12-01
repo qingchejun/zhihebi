@@ -19,7 +19,7 @@ export const INNER_PAGES = { '/kousuan/coushifa': '/coushifa', '/kousuan/poshifa
 /* 免费版账号能打开的网页（白名单，2026-11-24 放开注册）：其余网页一律显示上锁说明页。
    用白名单而不是「锁哪几个」：以后新加的板块默认就是会员专属，不会忘了锁 */
 const FREE_PAGES = ['/', '/index', '/kousuan', '/shudu', '/huochai', '/mima', '/migong', '/zhizhi', '/mark', '/help', '/privacy', '/terms', '/huiyuan', '/404', '/kousuan/coushifa', '/kousuan/poshifa', '/aoshu',
-  '/shizi', '/pinyin', /* 2026-11-27：识字、拼音对免费版开放（每日一卷 / 今日卷），写字、单元检查、专题、课程在页面里锁 */
+  '/shizi', '/pinyin', /* 2026-11-27：识字、拼音对免费版开放（每日一卷 / 今日卷），单元检查、专题、课程在页面里锁；写字 2026-12-01 起免费版全开 */
   '/xiezi', '/shuxue/zhishi', '/yuwen/zhishi', /* 2026-11-28 从识字、口算、拼音页搬出来的，照旧在页面里锁 */
   '/cuoti'] /* 2026-11-29 错题本：免费版能打开，只看得到体验期记了多少道（页面里锁明细） */
 /* 会员板块（2026-11-25 整站结构）：没登录的人打开时不再带回首页，在原网址显示「会员」说明页（不收录），
