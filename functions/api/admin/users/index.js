@@ -5,5 +5,5 @@ import { requireSession } from '../../../../server/session.js'
 
 export async function onRequestGet(context) {
   const r = await listUsers(repo(context.env.DB), await requireSession(context), Date.now())
-  return json(r.body, r.status)
+  return json(r.body, r.status, { 'Cache-Control': 'private, no-store' }) /* 家长的数据：不许任何缓存（安全审查 12-01） */
 }

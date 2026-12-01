@@ -293,7 +293,26 @@ export function repo(db) {
       return !!(r && r.weekly_off)
     },
     async usersList() {
-      const r = await db.prepare('SELECT id, email, plan, full_until, verified, banned, admin, invite_id, created_at FROM users ORDER BY created_at DESC').all()
+      /* invite_note：邀请码的备注（发给谁），后台「怎么来的」一列用 */
+      const r = await db.prepare('SELECT u.id, u.email, u.plan, u.full_until, u.verified, u.banned, u.admin, u.invite_id, u.created_at, i.note AS invite_note FROM users u LEFT JOIN invites i ON i.id=u.invite_id ORDER BY u.created_at DESC').all()
+      return r.results || []
+    },
+    /* 后台活跃度（2026-12-01）：每个账号最近一次打开（登录设备最多一小时记一次）、最近一次同步数据、付过钱没有 */
+    async lastSeenAll() {
+      const r = await db.prepare('SELECT uid, MAX(last_seen) AS t FROM sessions GROUP BY uid').all()
+      return r.results || []
+    },
+    async lastDataAll() {
+      const r = await db.prepare('SELECT user_id AS uid, MAX(updated_at) AS t FROM data GROUP BY user_id').all()
+      return r.results || []
+    },
+    async paidUids() {
+      const r = await db.prepare("SELECT DISTINCT uid FROM orders WHERE status='paid'").all()
+      return (r.results || []).map(function (x) { return x.uid })
+    },
+    async sheetRowsOf(uid, since) {
+      const r = await db.prepare("SELECT user_id, value FROM data WHERE user_id=? AND key LIKE 'sumsum:sheet:v1:%' AND updated_at>=?")
+        .bind(uid, since).all()
       return r.results || []
     },
     async invitesList() {

@@ -1,28 +1,66 @@
 /**
- * 管理员面板（admin.html）：进门 /api/auth/me——未登录提示回首页登录，
- * 非管理员显示无权访问。真门闩在服务端（requireSession + users.admin），
- * 页面挡的是体验。生成 / 列表 / 作废 / 一键复制。仅站长用，桌面版。
+ * 后台（admin.html，2026-12-01 改版：原「邀请码管理」）：概览 / 用户 / 邀请码 / 订单四个页签。
+ * 进门 /api/auth/me——未登录提示回首页登录，非管理员显示无权访问。真门闩在服务端
+ * （requireSession + users.admin），页面挡的是体验。仅站长用，桌面版。
+ * 「谁在用」的口径见 server/admin-activity.js：只数登录后打印的口算、奥数、识字、拼音、复习卷。
  */
 ;(function (root) {
   'use strict'
   var doc = root.document
   var invites = []
-  var users = null /* { stats, users } */
+  var users = null /* { now, stats, users } */
   var orders = null /* 订单列表（2026-11-28） */
+  var tab = 'overview'
+  var filter = 'all'
+  var openUid = ''
+  var sheetsOf = {} /* uid → 近 30 天的纸（点开时拉） */
+  var DAY = 86400000
+  var STATS_URL = 'https://stats.aship.fun/11' /* Rybbit：没登录的访问只能在这里看 */
+  var HIDE_KEY = 'zhihebi:admin:hidden' /* 不算进统计的账号（测试号），只记在这台电脑 */
+  var MOD = { kousuan: '口算', aoshu: '奥数', shizi: '识字', pinyin: '拼音', fuxi: '复习卷', cuoti: '错题卷',
+    shudu: '数独', huochai: '火柴', mima: '密码', migong: '迷宫', zhizhi: '数织' }
+  var STATUS = { active: ['在用', 'activated'], cooling: ['冷了', 'claimed'], new: ['新来', 'unused'], gone: ['没在用', 'revoked'] }
+  var STATUS_ORDER = { active: 0, cooling: 1, new: 2, gone: 3 }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
     })
   }
+  function p2(n) { return (n < 10 ? '0' : '') + n }
   function fmtTime(ms) {
     if (!ms) return '—'
     var d = new Date(ms)
-    var p = function (n) { return (n < 10 ? '0' : '') + n }
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes())
+    return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes())
+  }
+  /* 「3 天前」「今天 14:05」：看谁冷了比看日期快 */
+  function ago(ms) {
+    if (!ms) return '从没有'
+    var now = (users && users.now) || Date.now()
+    var d = new Date(ms), t = new Date(now)
+    var day0 = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime()
+    if (ms >= day0) return '今天 ' + p2(d.getHours()) + ':' + p2(d.getMinutes())
+    if (ms >= day0 - DAY) return '昨天 ' + p2(d.getHours()) + ':' + p2(d.getMinutes())
+    var n = Math.ceil((day0 - ms) / DAY)
+    return n + ' 天前'
   }
   function displayCode(c) { return c.slice(0, 4) + '-' + c.slice(4) }
   var STATE_LABEL = { unused: '未用', claimed: '已占用', activated: '已激活', revoked: '已作废' }
+
+  function hidden() {
+    try { return JSON.parse(root.localStorage.getItem(HIDE_KEY) || '[]') } catch (e) { return [] }
+  }
+  function setHidden(uid, flag) {
+    var h = hidden().filter(function (x) { return x !== uid })
+    if (flag) h.push(uid)
+    try { root.localStorage.setItem(HIDE_KEY, JSON.stringify(h)) } catch (e) {}
+  }
+  /* 算进统计的家庭：验证过、不是管理员、没被标成测试号 */
+  function families() {
+    if (!users) return []
+    var h = hidden()
+    return users.users.filter(function (u) { return u.verified && !u.admin && h.indexOf(u.id) < 0 })
+  }
 
   async function api(path, body) {
     var r = await root.fetch(path, {
@@ -44,7 +82,7 @@
       '<td>' + fmtTime(v.created_at) + '</td>' +
       '<td>' + (v.claimed_email ? esc(v.claimed_email) + (v.claimed_banned ? ' <span class="badge badge-revoked">已停用</span>' : '') + '<br><small>' + fmtTime(v.claimed_at) + '</small>' : '—') + '</td>' +
       '<td>' + (v.activated_at ? fmtTime(v.activated_at) : '—') + '</td>' +
-      '<td>' + (v.claimed_email ? (v.marked7d || 0) + ' 张' : '—') + '</td>' +
+      '<td>' + (v.claimed_email ? useOf(v.claimed_email) : '—') + '</td>' +
       '<td class="admin-ops">' +
         ((v.state === 'claimed' || v.state === 'activated') ? (v.claimed_banned
           ? '<button type="button" class="admin-btn" data-unban="' + esc(v.id) + '">解除停用</button> '
@@ -55,34 +93,142 @@
     '</tr>'
   }
 
+  var TABS = [['overview', '概览'], ['users', '用户'], ['invites', '邀请码'], ['orders', '订单']]
   function render() {
     var el = doc.getElementById('admin-root')
-    el.innerHTML =
-      '<form class="admin-form" id="admin-create">' +
+    var body = tab === 'users' ? usersHTML() : tab === 'invites' ? invitesHTML() : tab === 'orders' ? ordersHTML() : overviewHTML()
+    el.innerHTML = '<nav class="admin-tabs" role="tablist">' + TABS.map(function (x) {
+      return '<button type="button" role="tab" data-tab="' + x[0] + '" aria-selected="' + (tab === x[0]) + '"' + (tab === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'
+    }).join('') + '</nav>' + body
+    var f = doc.getElementById('admin-create')
+    if (f) f.addEventListener('submit', onCreate)
+  }
+
+  /* ---------- 概览 ---------- */
+  function tile(n, label, sub) {
+    return '<div class="admin-tile"><b>' + n + '</b><span>' + label + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'
+  }
+  function overviewHTML() {
+    if (!users) return '<p class="admin-note">账号列表没拉到，刷新试试。</p>'
+    var fs = families()
+    var now = users.now || Date.now()
+    var full = fs.filter(function (u) { return u.plan === 'full' }).length
+    var trial = fs.filter(function (u) { return u.trial }).length
+    var seen7 = fs.filter(function (u) { return u.last_active >= now - 7 * DAY }).length
+    var print7 = fs.filter(function (u) { return u.sheets7 > 0 }).length
+    var keep = fs.filter(function (u) { return u.days7 >= 3 }).length
+    var sheets7 = fs.reduce(function (s, u) { return s + u.sheets7 }, 0)
+    var marked7 = fs.reduce(function (s, u) { return s + u.marked7d }, 0)
+    var new7 = fs.filter(function (u) { return u.created_at >= now - 7 * DAY }).length
+    var paid = (orders || []).filter(function (o) { return o.status === 'paid' })
+    var gone = fs.filter(function (u) { return u.status === 'gone' || u.status === 'cooling' })
+    return '<div class="admin-tiles">' +
+        tile(fs.length, '家庭', '会员 ' + full + ' · 体验中 ' + trial + ' · 免费 ' + (fs.length - full - trial)) +
+        tile(seen7, '近 7 天打开过', '登录后有动静的') +
+        tile(print7, '近 7 天打印过', '共 ' + sheets7 + ' 张，打分 ' + marked7 + ' 张') +
+        tile(keep, '本周坚持 3 天以上', '7 天里有 3 天以上在打印') +
+        tile(new7, '近 7 天新注册', '') +
+        tile(paid.length, '已付订单', sumText(paid)) +
+      '</div>' +
+      (gone.length ? '<h2 class="admin-h2">该问问的</h2><p class="admin-stats">这些家庭一周以上没打印了：' +
+        gone.slice(0, 12).map(function (u) { return '<button type="button" class="admin-link" data-goto="' + esc(u.id) + '">' + esc(who(u)) + '</button>' }).join('、') + '。</p>' : '') +
+      '<p class="admin-note admin-scope">口径：只数登录后打印的口算、奥数、识字、拼音、复习卷（游戏、写字、知识点卡打印不留记录）；' +
+        '「打开过」看登录设备和数据同步。管理员和标成测试号的账号不算。没登录直接打印的人看' +
+        '<a href="' + STATS_URL + '" target="_blank" rel="noopener">访问统计</a>。</p>'
+  }
+  function who(u) { return u.invite_note || u.email }
+
+  /* ---------- 用户 ---------- */
+  var FILTERS = [['all', '全部'], ['active', '在用'], ['cooling', '冷了'], ['new', '新来'], ['gone', '没在用'], ['hidden', '测试号']]
+  function usersHTML() {
+    if (!users) return '<p class="admin-note">账号列表没拉到，刷新试试。</p>'
+    var h = hidden()
+    var list = users.users.filter(function (u) {
+      var isHidden = h.indexOf(u.id) >= 0 || u.admin
+      if (filter === 'hidden') return isHidden
+      if (isHidden) return false
+      return filter === 'all' || u.status === filter
+    }).sort(function (a, b) {
+      return (STATUS_ORDER[a.status] - STATUS_ORDER[b.status]) || (b.last_active - a.last_active)
+    })
+    var st = users.stats
+    return '<div class="admin-chips">' + FILTERS.map(function (x) {
+        return '<button type="button" data-filter="' + x[0] + '"' + (filter === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'
+      }).join('') + '</div>' +
+      '<table class="admin-table admin-users"><thead><tr>' +
+        '<th>账号</th><th>状态</th><th>怎么来的</th><th>版本</th><th>注册</th><th>最近打开</th>' +
+        '<th title="近 7 天：几天打印过 / 几张 / 打分几张">近 7 天</th><th>近 30 天用过</th><th></th>' +
+      '</tr></thead><tbody>' +
+      (list.length ? list.map(function (u) { return userRow(u, h.indexOf(u.id) >= 0) }).join('') : '<tr><td colspan="9" class="admin-note">没有。</td></tr>') +
+      '</tbody></table>' +
+      '<p class="admin-note">还没验证邮箱的账号 ' + st.unverified + ' 个（48 小时后自动清掉）。点邮箱看这个人近 30 天印过的纸。</p>'
+  }
+  function userRow(u, isHidden) {
+    var s = STATUS[u.status] || ['', 'unused']
+    var src = u.paid ? '付费' : u.invited ? '邀请码' + (u.invite_note ? '<br><small>' + esc(u.invite_note) + '</small>' : '') : '自己注册'
+    var plan = u.plan === 'full' ? '<span class="badge badge-activated">会员</span>' + (u.full_until && !u.invited ? '<br><small>到 ' + fmtTime(u.full_until).slice(0, 10) + '</small>' : '')
+      : u.trial ? '<span class="badge badge-claimed">体验中</span><br><small>到 ' + fmtTime(u.full_until).slice(0, 10) + '</small>'
+      : '<span class="badge badge-unused">免费版</span>' + (u.ended ? '<br><small>体验已结束</small>' : '')
+    var w = u.sheets7 ? '<b>' + u.days7 + '</b> 天 · ' + u.sheets7 + ' 张' + (u.marked7d ? ' · 打分 ' + u.marked7d : '') : '<small>没打印</small>'
+    var mods = (u.modules30 || []).map(function (m) { return esc(MOD[m] || m) }).join('、') || '—'
+    var ops = (u.admin || !u.verified ? '' : u.plan === 'full'
+        ? '<button type="button" class="admin-btn" data-plan="free" data-uid="' + esc(u.id) + '">改回免费版</button> '
+        : '<button type="button" class="admin-btn admin-btn-primary" data-plan="full" data-uid="' + esc(u.id) + '">开通会员</button> ') +
+      (u.admin ? '' : '<button type="button" class="admin-btn" data-hide="' + esc(u.id) + '" data-on="' + (isHidden ? 0 : 1) + '">' + (isHidden ? '算进统计' : '标成测试号') + '</button>')
+    var open = openUid === u.id
+    return '<tr' + (open ? ' class="is-open"' : '') + '><td><button type="button" class="admin-link" data-open="' + esc(u.id) + '">' + esc(u.email) + '</button>' +
+        (u.verified ? '' : ' <small>（没验证）</small>') + (u.banned ? ' <span class="badge badge-revoked">已停用</span>' : '') + '</td>' +
+      '<td><span class="badge badge-' + s[1] + '">' + s[0] + '</span></td>' +
+      '<td>' + src + '</td><td>' + plan + '</td>' +
+      '<td>' + fmtTime(u.created_at).slice(5, 10) + '</td>' +
+      '<td>' + ago(u.last_active) + '</td>' +
+      '<td>' + w + '</td><td>' + mods + '</td>' +
+      '<td class="admin-ops"><div class="admin-ops-col">' + ops + '</div></td></tr>' +
+      (open ? '<tr class="admin-detail"><td colspan="9">' + detailHTML(u.id) + '</td></tr>' : '')
+  }
+  function detailHTML(uid) {
+    var list = sheetsOf[uid]
+    if (!list) return '<p class="admin-note">正在拉这个人的纸…</p>'
+    if (!list.length) return '<p class="admin-note">近 30 天没有登录打印过口算、奥数、识字、拼音、复习卷。</p>'
+    var byDay = {}
+    list.forEach(function (x) { (byDay[x.date] = byDay[x.date] || []).push(x) })
+    return '<div class="admin-days">' + Object.keys(byDay).sort().reverse().map(function (d) {
+      return '<div class="admin-day"><b>' + esc(d.slice(5)) + '</b><span>' + byDay[d].map(function (x) {
+        var m = x.markedAt ? (x.wrong ? '错 ' + x.wrong : '全对') : x.skipped ? '没做' : '没打分'
+        return '<i title="' + esc(fmtTime(x.printedAt)) + '">' + esc(x.title || MOD[x.module] || x.module) + ' <small>' + m + '</small></i>'
+      }).join('') + '</span></div>'
+    }).join('') + '</div>'
+  }
+
+  /* ---------- 邀请码 ---------- */
+  function invitesHTML() {
+    return '<form class="admin-form" id="admin-create">' +
         '<input type="text" name="note" placeholder="备注：发给谁（如 张三妈妈）" maxlength="100">' +
         '<select name="count"><option value="1">1 张</option><option value="2">2 张</option><option value="3">3 张</option><option value="5">5 张</option><option value="10">10 张</option><option value="20">20 张</option></select>' +
         '<button type="submit" class="admin-btn admin-btn-primary">生成</button>' +
       '</form>' +
       '<table class="admin-table"><thead><tr>' +
-        '<th>邀请码</th><th>备注</th><th>状态</th><th>生成时间</th><th>占用（邮箱/时间）</th><th>激活时间</th><th title="近 7 天扫码或在板块页打分了几张纸">近 7 天打分</th><th></th>' +
+        '<th>邀请码</th><th>备注</th><th>状态</th><th>生成时间</th><th>占用（邮箱/时间）</th><th>激活时间</th><th>用得怎么样</th><th></th>' +
       '</tr></thead><tbody>' +
       (invites.length ? invites.map(rowHTML).join('') : '<tr><td colspan="8" class="admin-note">还没有邀请码，先生成几张。</td></tr>') +
-      '</tbody></table>' + ordersHTML() + usersHTML()
-    doc.getElementById('admin-create').addEventListener('submit', onCreate)
+      '</tbody></table>'
+  }
+  /* 领了邀请码的人用得怎么样：从用户列表里找同一个邮箱 */
+  function useOf(email) {
+    var u = users && email ? users.users.find(function (x) { return x.email === email }) : null
+    if (!u) return '—'
+    var s = STATUS[u.status] || ['', 'unused']
+    return '<span class="badge badge-' + s[1] + '">' + s[0] + '</span> <small>最近打开 ' + ago(u.last_active) + '</small>'
   }
 
   /* 订单（2026-11-28 付费开通，server/pay-core.js）：7 天内可以点退款 */
   var ORDER_LABEL = { pending: '待付', paid: '已付', refunded: '已退款', mismatch: '金额不对' }
   function ordersHTML() {
-    if (!orders) return ''
+    if (!orders) return '<p class="admin-note">订单没拉到，刷新试试。</p>'
     var paid = orders.filter(function (o) { return o.status === 'paid' })
     /* 人民币、美元分开合计（2026-11-29 加美元价） */
-    var sums = {}
-    paid.forEach(function (o) { sums[o.currency] = (sums[o.currency] || 0) + o.amount })
-    var sumText = Object.keys(sums).sort().map(function (c) { return c === 'USD' ? '$' + (sums[c] / 100).toFixed(2) : (sums[c] / 100).toFixed(2) + ' ' + (c === 'CNY' ? '元' : esc(c)) }).join(' + ') || '0.00 元'
     var shown = orders.filter(function (o) { return o.status !== 'pending' }).concat(orders.filter(function (o) { return o.status === 'pending' }).slice(0, 10))
-    return '<h2 class="admin-h2">订单</h2>' +
-      '<p class="admin-stats">已付 <b>' + paid.length + '</b> 单，共 <b>' + sumText + '</b>（不含已退款）。付款 7 天内可以退款。</p>' +
+    return '<p class="admin-stats">已付 <b>' + paid.length + '</b> 单，共 <b>' + sumText(paid) + '</b>（不含已退款）。付款 7 天内可以退款。</p>' +
       (shown.length ? '<table class="admin-table"><thead><tr><th>订单号</th><th>邮箱</th><th>金额</th><th>状态</th><th>下单</th><th>付款</th><th></th></tr></thead><tbody>' +
         shown.map(function (o) {
           var canRefund = o.status === 'paid'
@@ -95,40 +241,32 @@
         }).join('') + '</tbody></table>' : '<p class="admin-note">还没有订单。</p>')
   }
 
-  /* 账号：免费版 / 会员统计，手动开通或改回免费版 */
-  function usersHTML() {
-    if (!users) return ''
-    var st = users.stats
-    return '<h2 class="admin-h2">账号</h2>' +
-      '<p class="admin-stats">已验证账号 <b>' + st.total + '</b>：会员 <b>' + st.full + '</b>，免费版 <b>' + st.free + '</b>；' +
-      '近 1 天新注册 <b>' + st.new1d + '</b>，近 7 天 <b>' + st.new7d + '</b>；还没验证邮箱 ' + st.unverified + '（48 小时后自动清掉）。</p>' +
-      '<p class="admin-stats">免费版里：7 天体验中 <b>' + (st.trial || 0) + '</b>，体验已结束 <b>' + (st.ended || 0) + '</b>，' +
-      '其中结束后近 7 天还在打分的 <b>' + (st.endedActive || 0) + '</b>。</p>' +
-      '<table class="admin-table"><thead><tr><th>邮箱</th><th>版本</th><th>注册时间</th><th>来源</th><th title="近 7 天扫码或在板块页打分了几张纸">近 7 天打分</th><th></th></tr></thead><tbody>' +
-      users.users.map(function (u) {
-        return '<tr><td>' + esc(u.email) + (u.verified ? '' : ' <small>（没验证）</small>') + (u.banned ? ' <span class="badge badge-revoked">已停用</span>' : '') + '</td>' +
-          '<td><span class="badge badge-' + (u.plan === 'full' ? 'activated' : 'unused') + '">' + (u.plan === 'full' ? '会员' : '免费版') + '</span>' +
-            (u.trial ? ' <small>到 ' + fmtTime(u.full_until) + '</small>' : u.ended ? ' <small>体验已结束</small>' : '') + '</td>' +
-          '<td>' + fmtTime(u.created_at) + '</td>' +
-          '<td>' + (u.invited ? '邀请码' : '免费注册') + '</td>' +
-          '<td>' + (u.marked7d || 0) + '</td>' +
-          '<td class="admin-ops">' + (u.admin || !u.verified ? '' : u.plan === 'full'
-            ? '<button type="button" class="admin-btn" data-plan="free" data-uid="' + esc(u.id) + '">改回免费版</button>'
-            : '<button type="button" class="admin-btn admin-btn-primary" data-plan="full" data-uid="' + esc(u.id) + '">开通会员</button>') + '</td></tr>'
-      }).join('') + '</tbody></table>'
+  /* 人民币、美元分开合计（2026-11-29 加美元价） */
+  function sumText(paid) {
+    var sums = {}
+    paid.forEach(function (o) { sums[o.currency] = (sums[o.currency] || 0) + o.amount })
+    return Object.keys(sums).sort().map(function (c) { return c === 'USD' ? '$' + (sums[c] / 100).toFixed(2) : (sums[c] / 100).toFixed(2) + ' ' + (c === 'CNY' ? '元' : esc(c)) }).join(' + ') || '0.00 元'
   }
 
   async function load() {
-    var ru = await api('/api/admin/users')
-    users = ru.status === 200 ? ru.body : null
-    var ro = await api('/api/admin/orders')
-    orders = ro.status === 200 ? ro.body.orders || [] : null
-    var r = await api('/api/admin/invites')
-    if (r.status !== 200) {
-      doc.getElementById('admin-root').innerHTML = '<p class="admin-note">' + esc(r.body.error || '列表没拉到，刷新试试。') + '</p>'
+    var res = await Promise.all([api('/api/admin/users'), api('/api/admin/orders'), api('/api/admin/invites')])
+    users = res[0].status === 200 ? res[0].body : null
+    orders = res[1].status === 200 ? res[1].body.orders || [] : null
+    if (res[2].status !== 200) {
+      doc.getElementById('admin-root').innerHTML = '<p class="admin-note">' + esc(res[2].body.error || '列表没拉到，刷新试试。') + '</p>'
       return
     }
-    invites = r.body.invites || []
+    invites = res[2].body.invites || []
+    /* 改了版本、备注后重拉：展开着的那个人先留着旧的纸，后台再刷新，免得闪一下 */
+    var keep = openUid && sheetsOf[openUid]
+    sheetsOf = {}
+    if (keep) sheetsOf[openUid] = keep
+    if (openUid) loadSheets(openUid)
+    render()
+  }
+  async function loadSheets(uid) {
+    var r = await api('/api/admin/users/sheets?id=' + encodeURIComponent(uid))
+    sheetsOf[uid] = r.status === 200 ? r.body.sheets || [] : []
     render()
   }
 
@@ -179,6 +317,16 @@
   }
 
   function onRootClick(e) {
+    var tb = e.target.closest('[data-tab]')
+    if (tb) { tab = tb.dataset.tab; render(); return }
+    var fl = e.target.closest('[data-filter]')
+    if (fl) { filter = fl.dataset.filter; render(); return }
+    var gt = e.target.closest('[data-goto]')
+    if (gt) { tab = 'users'; filter = 'all'; openUser(gt.dataset.goto); return }
+    var op = e.target.closest('[data-open]')
+    if (op) { openUser(openUid === op.dataset.open ? '' : op.dataset.open); return }
+    var hd = e.target.closest('[data-hide]')
+    if (hd) { setHidden(hd.dataset.hide, hd.dataset.on === '1'); render(); return }
     var cp = e.target.closest('[data-copy]')
     if (cp) {
       root.navigator.clipboard.writeText(displayCode(cp.dataset.copy))
@@ -196,7 +344,7 @@
     var pl = e.target.closest('[data-plan]')
     if (pl) {
       var full = pl.dataset.plan === 'full'
-      if (!root.confirm(full ? '给这个账号开通会员？' : '把这个账号改回免费版？奥数、识字、拼音会锁上。')) return
+      if (!root.confirm(full ? '给这个账号开通会员？' : '把这个账号改回免费版？打分、错题本、奥数第 4 课以后会锁上。')) return
       api('/api/admin/users/plan', { id: pl.dataset.uid, plan: pl.dataset.plan }).then(function (r) {
         if (r.status !== 200) root.alert(r.body.error || '操作没成功，稍后再试。')
         load()
@@ -216,6 +364,12 @@
     }
     var rv = e.target.closest('[data-revoke]')
     if (rv && root.confirm('作废后这张码就再也没人能用了，确定？')) doRevoke(rv.dataset.revoke)
+  }
+
+  function openUser(uid) {
+    openUid = uid
+    if (uid && !sheetsOf[uid]) loadSheets(uid)
+    render()
   }
 
   async function boot() {

@@ -287,6 +287,19 @@ Promise.all([import('../server/auth-core.js'), import('../server/admin-core.js')
   check('账号列表：非管理员 403', (await AD.listUsers(U, { uid: 'f1', pwver: 1 }, now)).status === 403)
   var lu = await AD.listUsers(U, adm, now)
   check('账号统计：已验证 2、会员 1、免费版 1、未验证 1', lu.body.stats.total === 2 && lu.body.stats.full === 1 && lu.body.stats.free === 1 && lu.body.stats.unverified === 1, lu.body.stats)
+  /* 2026-12-01 后台改版：每人用得怎么样 + 点开看纸 */
+  U._sheetRows.push({ user_id: 'f1', updated_at: now, value: JSON.stringify({ module: 'kousuan', date: '2026-11-14', printedAt: now - 1000, title: '口算', items: [{ key: '1', label: '8 + 5' }] }) })
+  U.lastSeenAll = async function () { return [{ uid: 'f1', t: now - 5000 }] }
+  U.lastDataAll = async function () { return [{ uid: 'f1', t: now - 100 }] }
+  U.paidUids = async function () { return ['f1'] }
+  U.sheetRowsOf = async function (uid) { return U._sheetRows.filter(function (r) { return r.user_id === uid }) }
+  var lu2 = (await AD.listUsers(U, adm, now)).body.users.find(function (u) { return u.id === 'f1' })
+  check('账号列表带活跃度：近 7 天 1 张、1 天、在用、付过钱、最近动静取晚的', lu2.sheets7 === 1 && lu2.days7 === 1 && lu2.status === 'active' && lu2.paid && lu2.last_active === now - 100, lu2)
+  check('账号列表不带密码字段', !('pw_hash' in lu2) && !('pw_salt' in lu2))
+  check('点开看纸：非管理员 403、没登录 401', (await AD.userSheets(U, { uid: 'f1', pwver: 1 }, now, 'f1')).status === 403 && (await AD.userSheets(U, null, now, 'f1')).status === 401)
+  var us = await AD.userSheets(U, adm, now, 'f1')
+  check('点开看纸：管理员能看，只给板块标题时间，不给题目', us.status === 200 && us.body.sheets.length === 1 && !('items' in us.body.sheets[0]), us.body)
+  check('点开看纸：没有这个账号 404', (await AD.userSheets(U, adm, now, 'nobody')).status === 404)
   check('管理员手动开通会员', (await AD.setUserPlan(U, adm, now, { id: 'f1', plan: 'full' })).status === 200 && U.users[1].plan === 'full')
   check('非管理员不能改版本', (await AD.setUserPlan(U, { uid: 'f1', pwver: 1 }, now, { id: 'f1', plan: 'free' })).status === 403)
   check('版本只认 free / full', (await AD.setUserPlan(U, adm, now, { id: 'f1', plan: 'vip' })).status === 422)

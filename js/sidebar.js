@@ -221,14 +221,14 @@
         })
       }
     }
-    /* 管理员多一项：邀请码管理 */
+    /* 管理员多一项：后台（用户、邀请码、订单） */
     var adminItem = menu.querySelector('[data-admin-link]')
     if (state && state.admin && !adminItem) {
       adminItem = doc.createElement('button')
       adminItem.type = 'button'
       adminItem.setAttribute('role', 'menuitem')
       adminItem.setAttribute('data-admin-link', '')
-      adminItem.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="2.5"/><path d="M8 10.5h5M8 13.5h8"/></svg><span>邀请码管理</span>'
+      adminItem.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="2.5"/><path d="M8 10.5h5M8 13.5h8"/></svg><span>后台</span>'
       adminItem.addEventListener('click', function () { root.location.href = 'admin.html' })
       menu.insertBefore(adminItem, menu.querySelector('[data-logout]'))
     } else if (adminItem && !(state && state.admin)) {

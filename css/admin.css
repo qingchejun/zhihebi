@@ -1,6 +1,6 @@
 /* 管理员面板（admin.html）：仅站长使用，桌面版；不依赖 app.css 布局类，只借它的基础字体。 */
 .admin-scroll { flex: 1; min-height: 0; overflow-y: auto; }
-.admin { max-width: 960px; margin: 0 auto; padding: 32px 32px 60px; }
+.admin { max-width: 1240px; margin: 0 auto; padding: 32px 32px 60px; }
 .admin-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 24px; }
 .admin-head h1 { font-size: 22px; margin: 0; }
 .admin-back { color: #666; text-decoration: none; font-size: 14px; }
@@ -34,3 +34,33 @@
 /* 账号统计与列表（2026-11-24 放开注册） */
 .admin-h2 { margin: 36px 0 8px; font-size: 18px; }
 .admin-stats { margin: 0 0 12px; font-size: 14px; color: #444; line-height: 1.8; }
+
+/* ---------- 2026-12-01 后台改版：页签、概览数字、筛选、点开看纸 ---------- */
+.admin-tabs { display: flex; gap: 4px; margin: 0 0 22px; border-bottom: 1px solid #e3e5e8; }
+.admin-tabs button { border: 0; background: none; padding: 10px 16px; font-size: 15px; color: #666; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.admin-tabs button:hover { color: #111; }
+.admin-tabs button.on { color: #111; font-weight: 600; border-bottom-color: #111; }
+.admin-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
+.admin-tile { display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; border: 1px solid #e3e5e8; border-radius: 8px; background: #fff; }
+.admin-tile b { font-size: 28px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; color: #111; }
+.admin-tile span { font-size: 14px; color: #333; }
+.admin-tile small { font-size: 12px; color: #888; }
+.admin-scope { margin-top: 24px; font-size: 13px; }
+.admin-chips { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+.admin-chips button { border: 1px solid #cfd3d8; background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 13px; color: #444; cursor: pointer; }
+.admin-chips button.on { border-color: #111; color: #111; font-weight: 600; }
+.admin-link { border: 0; background: none; padding: 0; font: inherit; color: #2b6cb0; cursor: pointer; text-align: left; }
+.admin-link:hover { text-decoration: underline; }
+.admin-users td { white-space: nowrap; }
+.admin-users td:first-child { white-space: normal; word-break: break-all; min-width: 160px; }
+.admin-users .admin-ops-col { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.admin-users .admin-ops .admin-btn { padding: 4px 10px; font-size: 12px; }
+.admin-users td:nth-child(8) { white-space: normal; min-width: 120px; }
+.admin-users tr.is-open td { background: #f7f8fa; }
+.admin-detail td { background: #f7f8fa; padding-top: 4px; }
+.admin-days { display: flex; flex-direction: column; gap: 6px; }
+.admin-day { display: flex; gap: 14px; font-size: 13px; }
+.admin-day > b { width: 44px; flex: none; font-weight: 600; color: #333; font-variant-numeric: tabular-nums; }
+.admin-day > span { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.admin-day i { font-style: normal; color: #333; }
+.admin-day i small { color: #888; }

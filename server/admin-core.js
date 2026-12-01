@@ -1,8 +1,9 @@
 /**
- * 邀请码管理端：纯逻辑 + 传入 repo，不碰 fetch/Response。
+ * 后台（用户、邀请码、订单）管理端：纯逻辑 + 传入 repo，不碰 fetch/Response。
  * functions/api/admin/* 只做 HTTP 翻译；可测部分 node 直跑（tools/check-invite-core.js）。
  * 门槛 = requireSession 之后再查 users.admin（页面挡体验，这里挡安全）。
  */
+import { activityByUser, userStatus, sheetList } from './admin-activity.js'
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' /* 31 字符：去 I/L/O/0/1 */
 
@@ -120,22 +121,32 @@ export async function setBan(repo, session, now, body) {
 
 /* ---- 账号（2026-11-24 放开注册）：统计 + 列表 + 手动设免费版 / 会员 ---- */
 const DAY_MS = 86400 * 1000
+/* 账号列表 + 每人用得怎么样（2026-12-01 后台改版，统计口径见 server/admin-activity.js） */
 export async function listUsers(repo, session, now) {
   const gate = await requireAdmin(repo, session)
   if (gate) return gate
   now = now || Date.now()
   const rows = await repo.usersList()
-  const marked = await markedByUser(repo, now)
+  const act = activityByUser(repo.sheetRowsSince ? await repo.sheetRowsSince(now - 30 * DAY_MS) : [], now)
+  const seen = toMap(repo.lastSeenAll ? await repo.lastSeenAll() : [])
+  const synced = toMap(repo.lastDataAll ? await repo.lastDataAll() : [])
+  const paid = new Set(repo.paidUids ? await repo.paidUids() : [])
   const users = rows.map(function (u) {
     const free = u.plan === 'free'
-    const until = free ? Number(u.full_until) || 0 : 0
+    const until = Number(u.full_until) || 0
+    const a = act[u.id] || { sheets7: 0, sheets30: 0, marked7: 0, days7: 0, days30: 0, modules30: [], lastPrint: 0, lastAct: 0 }
     return {
       id: u.id, email: u.email, plan: free ? 'free' : 'full',
       /* 免费账号的 7 天体验（2026-11-27）：trial = 还在体验期，ended = 体验已结束 */
-      full_until: until, trial: until > now, ended: until > 0 && until <= now,
-      marked7d: marked[u.id] || 0,
+      full_until: until, trial: free && until > now, ended: free && until > 0 && until <= now,
+      marked7d: a.marked7,
       verified: !!u.verified, banned: !!u.banned, admin: !!u.admin,
-      invited: !!u.invite_id, created_at: u.created_at
+      invited: !!u.invite_id, invite_note: u.invite_id ? String(u.invite_note || '') : '', paid: paid.has(u.id),
+      created_at: u.created_at,
+      /* 最近一次有动静：登录设备的最后打开时间和数据同步时间取晚的（11-24 前登录的老设备没有 last_seen） */
+      last_active: Math.max(seen[u.id] || 0, synced[u.id] || 0),
+      sheets7: a.sheets7, days7: a.days7, sheets30: a.sheets30, days30: a.days30, modules30: a.modules30, last_print: a.lastPrint,
+      status: userStatus(u.created_at, a.lastAct, now)
     }
   })
   const ok = users.filter(function (u) { return u.verified })
@@ -151,7 +162,26 @@ export async function listUsers(repo, session, now) {
     /* 体验结束后近 7 天还在打分的：4 月决定要不要继续投入时看这个数 */
     endedActive: ok.filter(function (u) { return u.ended && u.marked7d > 0 }).length
   }
-  return { status: 200, body: { ok: true, stats: stats, users: users } }
+  return { status: 200, body: { ok: true, now: now, stats: stats, users: users } }
+}
+
+/* 后台点开一个人：近 30 天的纸（只给板块、标题、时间、打分，不给题目内容） */
+export async function userSheets(repo, session, now, id) {
+  const gate = await requireAdmin(repo, session)
+  if (gate) return gate
+  now = now || Date.now()
+  id = String(id || '')
+  if (!id) return { status: 422, body: { ok: false, error: '缺少账号。' } }
+  const user = await repo.userById(id)
+  if (!user) return { status: 404, body: { ok: false, error: '没有这个账号。' } }
+  const rows = repo.sheetRowsOf ? await repo.sheetRowsOf(id, now - 30 * DAY_MS) : []
+  return { status: 200, body: { ok: true, sheets: sheetList(rows, now) } }
+}
+
+function toMap(list) {
+  const m = {}
+  for (const x of list) m[x.uid] = Number(x.t) || 0
+  return m
 }
 
 export async function setUserPlan(repo, session, now, body) {
