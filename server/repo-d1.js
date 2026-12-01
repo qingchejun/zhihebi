@@ -260,7 +260,8 @@ export function repo(db) {
     },
     async sheetRowsSince(since) {
       /* 纸记录（扫码登记）最近有改动的行；admin-core 再按打分时间细数 */
-      const r = await db.prepare("SELECT user_id, value FROM data WHERE key LIKE 'sumsum:sheet:v1:%' AND updated_at>=?")
+      /* 二宝三宝的纸键名带孩子编号（sumsum:kid2:sheet:v1:…，js/store.js），一起算 */
+      const r = await db.prepare("SELECT user_id, value FROM data WHERE (key LIKE 'sumsum:sheet:v1:%' OR key GLOB 'sumsum:kid[0-9]*:sheet:v1:*') AND updated_at>=?")
         .bind(since).all()
       return r.results || []
     },
@@ -311,8 +312,17 @@ export function repo(db) {
       return (r.results || []).map(function (x) { return x.uid })
     },
     async sheetRowsOf(uid, since) {
-      const r = await db.prepare("SELECT user_id, value FROM data WHERE user_id=? AND key LIKE 'sumsum:sheet:v1:%' AND updated_at>=?")
+      const r = await db.prepare("SELECT user_id, value FROM data WHERE user_id=? AND (key LIKE 'sumsum:sheet:v1:%' OR key GLOB 'sumsum:kid[0-9]*:sheet:v1:*') AND updated_at>=?")
         .bind(uid, since).all()
+      return r.results || []
+    },
+    /* 奥数视频看到哪儿（js/video-log.js，每个孩子一条） */
+    async videoRows() {
+      const r = await db.prepare("SELECT user_id, key, value FROM data WHERE key='sumsum:aoshu:videos:v1' OR key GLOB 'sumsum:kid[0-9]*:aoshu:videos:v1'").all()
+      return r.results || []
+    },
+    async videoRowsOf(uid) {
+      const r = await db.prepare("SELECT user_id, key, value FROM data WHERE user_id=? AND (key='sumsum:aoshu:videos:v1' OR key GLOB 'sumsum:kid[0-9]*:aoshu:videos:v1')").bind(uid).all()
       return r.results || []
     },
     async invitesList() {

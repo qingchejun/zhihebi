@@ -424,6 +424,8 @@
       '<button type="button" class="btn btn-sm" data-act="big">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>' +
         '放大播放（给孩子看）</button>'
+    /* 看到哪儿记进孩子的练习记录（js/video-log.js，2026-12-01），站长在后台看播放情况；没登录不记 */
+    if (LOGGED_IN && S.videoLog) S.videoLog.attach(group.querySelector('video'), s.topic)
   }
 
   $('video-group').addEventListener('click', function (ev) {

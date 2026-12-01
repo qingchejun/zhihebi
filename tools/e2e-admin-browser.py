@@ -3,7 +3,9 @@
 #   2. 管理员：四个页签（概览、用户、邀请码、订单）；概览按家庭数（不算管理员）；
 #   3. 用户页：家长一行写「在用」、来源是邀请码备注、近 7 天几天几张；点邮箱看到当天印的纸；
 #   4. 标成测试号后概览的家庭数减一，再点「算进统计」恢复；
-#   5. 邀请码页「用得怎么样」写状态；全程没有脚本报错；跑完删掉测试账号。
+#   5. 邀请码页「用得怎么样」写状态；
+#   6. 家长在奥数页播放讲解视频 → 本机记下看到哪儿、同步上云 → 后台用户表「看过 1」、视频页签这一课 1 户、点开看到课名；
+#   全程没有脚本报错；跑完删掉测试账号。（本机 R2 要有 lianxizhi-video/aoshu/xulie.mp4）
 # 用法：先起本机预览（npx wrangler pages dev . --port 8999 --binding SESSION_SECRET=dev-secret --binding DEV_SHOW_CODE=1），再
 #   /opt/homebrew/opt/python@3.10/bin/python3.10 tools/e2e-admin-browser.py
 import json, random, subprocess, time
@@ -57,7 +59,7 @@ def register(page, email, invite):
 
 
 with sync_playwright() as p:
-    br = p.chromium.launch()
+    br = p.chromium.launch(channel='chrome')  # 正式版 Chrome：自带的 Chromium 放不了 mp4（H.264）
     errs = []
     boss_mail = f'boss-{STAMP}@test.local'
     kid_mail = f'mom-{STAMP}@test.local'
@@ -71,6 +73,20 @@ with sync_playwright() as p:
     rec = json.dumps({'id': 'e2eadm1', 'module': 'kousuan', 'title': '口算 · e2e 后台', 'date': day, 'printedAt': now - 60000,
                       'units': [], 'items': [], 'rating': None, 'wrong': None}, ensure_ascii=False).replace("'", "''")
     d1(f"INSERT INTO data(user_id,key,value,updated_at) VALUES ('{kid}','sumsum:sheet:v1:e2eadm1','{rec}',{now})")
+    # 家长看奥数视频：静音播放，跳到快结束，等它记下、推上云
+    kp.goto(BASE + '/aoshu?topic=xulie')
+    kp.wait_for_selector('#video-group video', timeout=15000)
+    kp.evaluate("""async () => { const v = document.querySelector('#video-group video'); v.muted = true; await v.play();
+      await new Promise(r => setTimeout(r, 800)); v.currentTime = v.duration * 0.95; await new Promise(r => setTimeout(r, 1500)) }""")
+    vlog = kp.evaluate("() => JSON.parse(localStorage.getItem('sumsum:aoshu:videos:v1') || 'null')")
+    check('奥数页播放视频：本机记下 1 次、看完', bool(vlog) and vlog.get('xulie', {}).get('n') == 1 and vlog['xulie'].get('done'), vlog)
+    synced = []
+    for _ in range(20):
+        synced = d1(f"SELECT value FROM data WHERE user_id='{kid}' AND key='sumsum:aoshu:videos:v1'")
+        if synced:
+            break
+        time.sleep(1)
+    check('看视频的记录同步上云', bool(synced), synced)
     kp.goto(BASE + '/admin')
     kp.wait_for_selector('#admin-root .admin-note', timeout=15000)
     kp.wait_for_function("() => !document.querySelector('#admin-root').innerText.includes('正在检查')", timeout=15000)
@@ -88,9 +104,9 @@ with sync_playwright() as p:
     page.wait_for_selector('.admin-tabs', timeout=15000)
     check('标题叫「后台」', page.inner_text('.work-title') == '后台' and '后台' in page.title(), page.title())
     tabs = page.eval_on_selector_all('.admin-tabs button', 'els => els.map(e => e.textContent)')
-    check('四个页签', tabs == ['概览', '用户', '邀请码', '订单'], tabs)
+    check('五个页签', tabs == ['概览', '用户', '视频', '邀请码', '订单'], tabs)
     tiles = page.eval_on_selector_all('.admin-tile span', 'els => els.map(e => e.textContent)')
-    check('概览有家庭、打开、打印、坚持、新注册、订单', len(tiles) == 6 and tiles[3] == '本周坚持 3 天以上', tiles)
+    check('概览有家庭、打开、打印、坚持、看视频、新注册、订单', len(tiles) == 7 and tiles[3] == '本周坚持 3 天以上' and tiles[4] == '近 7 天看过奥数视频', tiles)
     fam0 = int(page.inner_text('.admin-tile:first-child b'))
     printed = int(page.inner_text('.admin-tile:nth-child(3) b'))
     check('概览：近 7 天打印过的至少 1 家', printed >= 1, printed)
@@ -104,6 +120,8 @@ with sync_playwright() as p:
     page.click(f'[data-open="{kid}"]')
     page.wait_for_selector('.admin-detail .admin-day', timeout=15000)
     check('点邮箱：看到今天印的纸和「没打分」', '口算 · e2e 后台' in page.inner_text('.admin-detail') and '没打分' in page.inner_text('.admin-detail'), page.inner_text('.admin-detail'))
+    check('用户表「视频」写看过 1、看完 1', '看过 1 · 看完 1' in txt, txt)
+    check('点开看到看过的视频课名', '数列找规律' in page.inner_text('.admin-detail') and '看完' in page.inner_text('.admin-detail'), page.inner_text('.admin-detail'))
 
     if SHOTS: page.screenshot(path='/tmp/admin-users.png')
     page.click(f'[data-hide="{kid}"]')
@@ -115,6 +133,10 @@ with sync_playwright() as p:
     page.click('[data-tab="overview"]')
     check('算进统计：家庭数恢复', int(page.inner_text('.admin-tile:first-child b')) == fam0)
 
+    page.click('[data-tab="videos"]')
+    vrow = page.locator('tr', has_text='数列找规律').first.inner_text()
+    check('视频页签：数列找规律至少 1 户看过', vrow.split('\t')[2].strip() not in ('—', '0'), vrow)
+    if SHOTS: page.screenshot(path='/tmp/admin-videos.png')
     page.click('[data-tab="invites"]')
     inv = page.locator('tr', has_text=kid_mail).first.inner_text()
     check('邀请码页：用得怎么样写「在用」', '在用' in inv, inv)

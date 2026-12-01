@@ -3,7 +3,7 @@
  * functions/api/admin/* 只做 HTTP 翻译；可测部分 node 直跑（tools/check-invite-core.js）。
  * 门槛 = requireSession 之后再查 users.admin（页面挡体验，这里挡安全）。
  */
-import { activityByUser, userStatus, sheetList } from './admin-activity.js'
+import { activityByUser, userStatus, sheetList, videoByUser, videoViews, videoList } from './admin-activity.js'
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' /* 31 字符：去 I/L/O/0/1 */
 
@@ -131,6 +131,8 @@ export async function listUsers(repo, session, now) {
   const seen = toMap(repo.lastSeenAll ? await repo.lastSeenAll() : [])
   const synced = toMap(repo.lastDataAll ? await repo.lastDataAll() : [])
   const paid = new Set(repo.paidUids ? await repo.paidUids() : [])
+  const vrows = repo.videoRows ? await repo.videoRows() : []
+  const vids = videoByUser(vrows, now)
   const users = rows.map(function (u) {
     const free = u.plan === 'free'
     const until = Number(u.full_until) || 0
@@ -146,7 +148,9 @@ export async function listUsers(repo, session, now) {
       /* 最近一次有动静：登录设备的最后打开时间和数据同步时间取晚的（11-24 前登录的老设备没有 last_seen） */
       last_active: Math.max(seen[u.id] || 0, synced[u.id] || 0),
       sheets7: a.sheets7, days7: a.days7, sheets30: a.sheets30, days30: a.days30, modules30: a.modules30, last_print: a.lastPrint,
-      status: userStatus(u.created_at, a.lastAct, now)
+      status: userStatus(u.created_at, a.lastAct, now),
+      /* 奥数讲解视频（2026-12-01）：看过几个、看完几个、近 7 天看过几个 */
+      videos: vids[u.id] || { watched: 0, done: 0, watched7: 0, plays: 0, lastWatch: 0 }
     }
   })
   const ok = users.filter(function (u) { return u.verified })
@@ -162,7 +166,8 @@ export async function listUsers(repo, session, now) {
     /* 体验结束后近 7 天还在打分的：4 月决定要不要继续投入时看这个数 */
     endedActive: ok.filter(function (u) { return u.ended && u.marked7d > 0 }).length
   }
-  return { status: 200, body: { ok: true, now: now, stats: stats, users: users } }
+  const admins = new Set(rows.filter(function (u) { return u.admin }).map(function (u) { return u.id }))
+  return { status: 200, body: { ok: true, now: now, stats: stats, users: users, videoViews: videoViews(vrows, now, admins) } }
 }
 
 /* 后台点开一个人：近 30 天的纸（只给板块、标题、时间、打分，不给题目内容） */
@@ -175,7 +180,8 @@ export async function userSheets(repo, session, now, id) {
   const user = await repo.userById(id)
   if (!user) return { status: 404, body: { ok: false, error: '没有这个账号。' } }
   const rows = repo.sheetRowsOf ? await repo.sheetRowsOf(id, now - 30 * DAY_MS) : []
-  return { status: 200, body: { ok: true, sheets: sheetList(rows, now) } }
+  const vrows = repo.videoRowsOf ? await repo.videoRowsOf(id) : []
+  return { status: 200, body: { ok: true, sheets: sheetList(rows, now), videos: videoList(vrows, now) } }
 }
 
 function toMap(list) {

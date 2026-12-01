@@ -93,10 +93,10 @@
     '</tr>'
   }
 
-  var TABS = [['overview', '概览'], ['users', '用户'], ['invites', '邀请码'], ['orders', '订单']]
+  var TABS = [['overview', '概览'], ['users', '用户'], ['videos', '视频'], ['invites', '邀请码'], ['orders', '订单']]
   function render() {
     var el = doc.getElementById('admin-root')
-    var body = tab === 'users' ? usersHTML() : tab === 'invites' ? invitesHTML() : tab === 'orders' ? ordersHTML() : overviewHTML()
+    var body = tab === 'users' ? usersHTML() : tab === 'videos' ? videosHTML() : tab === 'invites' ? invitesHTML() : tab === 'orders' ? ordersHTML() : overviewHTML()
     el.innerHTML = '<nav class="admin-tabs" role="tablist">' + TABS.map(function (x) {
       return '<button type="button" role="tab" data-tab="' + x[0] + '" aria-selected="' + (tab === x[0]) + '"' + (tab === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'
     }).join('') + '</nav>' + body
@@ -122,11 +122,14 @@
     var new7 = fs.filter(function (u) { return u.created_at >= now - 7 * DAY }).length
     var paid = (orders || []).filter(function (o) { return o.status === 'paid' })
     var gone = fs.filter(function (u) { return u.status === 'gone' || u.status === 'cooling' })
+    var vid7 = fs.filter(function (u) { return u.videos && u.videos.watched7 > 0 })
+    var vidN = vid7.reduce(function (s, u) { return s + u.videos.watched7 }, 0)
     return '<div class="admin-tiles">' +
         tile(fs.length, '家庭', '会员 ' + full + ' · 体验中 ' + trial + ' · 免费 ' + (fs.length - full - trial)) +
         tile(seen7, '近 7 天打开过', '登录后有动静的') +
         tile(print7, '近 7 天打印过', '共 ' + sheets7 + ' 张，打分 ' + marked7 + ' 张') +
         tile(keep, '本周坚持 3 天以上', '7 天里有 3 天以上在打印') +
+        tile(vid7.length, '近 7 天看过奥数视频', vid7.length ? '共看了 ' + vidN + ' 个视频' : '') +
         tile(new7, '近 7 天新注册', '') +
         tile(paid.length, '已付订单', sumText(paid)) +
       '</div>' +
@@ -157,9 +160,9 @@
       }).join('') + '</div>' +
       '<table class="admin-table admin-users"><thead><tr>' +
         '<th>账号</th><th>状态</th><th>怎么来的</th><th>版本</th><th>注册</th><th>最近打开</th>' +
-        '<th title="近 7 天：几天打印过 / 几张 / 打分几张">近 7 天</th><th>近 30 天用过</th><th></th>' +
+        '<th title="近 7 天：几天打印过 / 几张 / 打分几张">近 7 天</th><th>近 30 天用过</th><th title="奥数讲解视频：看过几个 / 看到 90% 以上的几个">视频</th><th></th>' +
       '</tr></thead><tbody>' +
-      (list.length ? list.map(function (u) { return userRow(u, h.indexOf(u.id) >= 0) }).join('') : '<tr><td colspan="9" class="admin-note">没有。</td></tr>') +
+      (list.length ? list.map(function (u) { return userRow(u, h.indexOf(u.id) >= 0) }).join('') : '<tr><td colspan="10" class="admin-note">没有。</td></tr>') +
       '</tbody></table>' +
       '<p class="admin-note">还没验证邮箱的账号 ' + st.unverified + ' 个（48 小时后自动清掉）。点邮箱看这个人近 30 天印过的纸。</p>'
   }
@@ -183,12 +186,24 @@
       '<td>' + fmtTime(u.created_at).slice(5, 10) + '</td>' +
       '<td>' + ago(u.last_active) + '</td>' +
       '<td>' + w + '</td><td>' + mods + '</td>' +
+      '<td>' + (u.videos && u.videos.watched ? '看过 ' + u.videos.watched + (u.videos.done ? ' · 看完 ' + u.videos.done : '') : '<small>—</small>') + '</td>' +
       '<td class="admin-ops"><div class="admin-ops-col">' + ops + '</div></td></tr>' +
-      (open ? '<tr class="admin-detail"><td colspan="9">' + detailHTML(u.id) + '</td></tr>' : '')
+      (open ? '<tr class="admin-detail"><td colspan="10">' + detailHTML(u.id) + '</td></tr>' : '')
   }
   function detailHTML(uid) {
-    var list = sheetsOf[uid]
-    if (!list) return '<p class="admin-note">正在拉这个人的纸…</p>'
+    var d = sheetsOf[uid]
+    if (!d) return '<p class="admin-note">正在拉这个人的纸…</p>'
+    return sheetDays(d.sheets) + videoLines(d.videos)
+  }
+  /* 看过的奥数视频：课名、看到哪儿、几遍、最近一次 */
+  function videoLines(list) {
+    if (!list || !list.length) return '<p class="admin-note admin-sub">还没看过奥数讲解视频（12-01 起才开始记）。</p>'
+    return '<p class="admin-sub"><b>奥数视频</b></p><div class="admin-days">' + list.map(function (v) {
+      return '<div class="admin-day"><b>' + esc(ago(v.last)) + '</b><span><i>' + esc(lessonName(v.id)) + ' <small>' +
+        (v.done ? '看完' : '看到 ' + v.max + '%') + ' · ' + v.n + ' 遍</small></i></span></div>'
+    }).join('') + '</div>'
+  }
+  function sheetDays(list) {
     if (!list.length) return '<p class="admin-note">近 30 天没有登录打印过口算、奥数、识字、拼音、复习卷。</p>'
     var byDay = {}
     list.forEach(function (x) { (byDay[x.date] = byDay[x.date] || []).push(x) })
@@ -198,6 +213,48 @@
         return '<i title="' + esc(fmtTime(x.printedAt)) + '">' + esc(x.title || MOD[x.module] || x.module) + ' <small>' + m + '</small></i>'
       }).join('') + '</span></div>'
     }).join('') + '</div>'
+  }
+
+  /* ---------- 视频（2026-12-01）：每个讲解视频几户看过、看到哪儿 ---------- */
+  function lessonName(id) {
+    var A = root.SumSum && root.SumSum.aoshu
+    var o = A && A.OUTLINE ? A.OUTLINE.find(function (x) { return x.id === id }) : null
+    return o ? o.no + ' ' + o.name : id
+  }
+  function lessonNo(id) {
+    var A = root.SumSum && root.SumSum.aoshu
+    var i = A && A.OUTLINE ? A.OUTLINE.findIndex(function (x) { return x.id === id }) : -1
+    return i < 0 ? 999 : i
+  }
+  function videosHTML() {
+    if (!users) return '<p class="admin-note">账号列表没拉到，刷新试试。</p>'
+    var keep = {}
+    families().forEach(function (u) { keep[u.id] = true })
+    var by = {}
+    var V = root.SumSum && root.SumSum.aoshuVideos
+    Object.keys((V && V.list) || {}).forEach(function (id) { by[id] = { id: id, dur: V.list[id], viewers: {}, done: {}, plays: 0, sum: 0, rows: 0, last: 0 } })
+    ;(users.videoViews || []).forEach(function (x) {
+      if (!keep[x.uid]) return
+      var v = by[x.id] || (by[x.id] = { id: x.id, dur: '', viewers: {}, done: {}, plays: 0, sum: 0, rows: 0, last: 0 })
+      v.viewers[x.uid] = true
+      if (x.done) v.done[x.uid] = true
+      v.plays += x.n
+      v.sum += x.max
+      v.rows++
+      if (x.last > v.last) v.last = x.last
+    })
+    var list = Object.keys(by).map(function (k) { return by[k] }).sort(function (a, b) { return lessonNo(a.id) - lessonNo(b.id) })
+    var any = list.some(function (v) { return v.rows })
+    return '<p class="admin-stats">只记登录后在奥数页播放的（12-01 起）。「平均看到」是每个孩子最远看到的百分比取平均，90% 以上算看完。</p>' +
+      (any ? '' : '<p class="admin-note">还没有人看过。</p>') +
+      '<table class="admin-table"><thead><tr><th>课</th><th>时长</th><th>几户看过</th><th>看完</th><th>播放次数</th><th>平均看到</th><th>最近有人看</th></tr></thead><tbody>' +
+      list.map(function (v) {
+        var n = Object.keys(v.viewers).length
+        return '<tr' + (n ? '' : ' class="admin-dim"') + '><td>' + esc(lessonName(v.id)) + '</td><td>' + esc(v.dur || '—') + '</td>' +
+          '<td>' + (n || '—') + '</td><td>' + (n ? Object.keys(v.done).length : '—') + '</td>' +
+          '<td>' + (v.plays || '—') + '</td><td>' + (v.rows ? Math.round(v.sum / v.rows) + '%' : '—') + '</td>' +
+          '<td>' + (v.last ? esc(ago(v.last)) : '—') + '</td></tr>'
+      }).join('') + '</tbody></table>'
   }
 
   /* ---------- 邀请码 ---------- */
@@ -266,7 +323,7 @@
   }
   async function loadSheets(uid) {
     var r = await api('/api/admin/users/sheets?id=' + encodeURIComponent(uid))
-    sheetsOf[uid] = r.status === 200 ? r.body.sheets || [] : []
+    sheetsOf[uid] = r.status === 200 ? { sheets: r.body.sheets || [], videos: r.body.videos || [] } : { sheets: [], videos: [] }
     render()
   }
 

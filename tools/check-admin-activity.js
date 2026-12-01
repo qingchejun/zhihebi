@@ -44,6 +44,23 @@ import('../server/admin-activity.js').then(function (M) {
   check('单人纸列表：带打分时间和错题数', list[0].markedAt === now - 500 && list[2].wrong === 2 && list[1].markedAt === 0, list)
   check('单人纸列表不带题目内容（只给标题、板块、时间）', Object.keys(list[0]).sort().join(',') === 'date,markedAt,module,printedAt,skipped,title,wrong', Object.keys(list[0]))
 
+  /* ---------- 奥数视频（2026-12-01） ---------- */
+  function vrow(uid, key, log) { return { user_id: uid, key: key, value: JSON.stringify(log) } }
+  var vrows = [
+    vrow('a', 'sumsum:aoshu:videos:v1', { xulie: { n: 2, first: now - 9 * DAY, last: now - DAY, max: 95, done: true }, tuxing: { n: 1, first: now - 10 * DAY, last: now - 10 * DAY, max: 40, done: false } }),
+    vrow('a', 'sumsum:kid2:aoshu:videos:v1', { xulie: { n: 1, first: now - 2 * DAY, last: now - 2 * DAY, max: 30 } }),
+    vrow('b', 'sumsum:aoshu:videos:v1', { '<img src=x>': { n: 9, max: 100, done: true }, dengliang: { n: 1, last: now + 9 * DAY, max: 500 } }),
+    { user_id: 'c', key: 'sumsum:aoshu:videos:v1', value: '坏的' }
+  ]
+  var vu = M.videoByUser(vrows, now)
+  check('每户：看过 3 条（两个孩子各算）、看完 1、近 7 天 2、播放 4 次', vu.a.watched === 3 && vu.a.done === 1 && vu.a.watched7 === 2 && vu.a.plays === 4, vu.a)
+  check('课 id 不合格式的丢掉；时间不超过现在、进度不超过 100', vu.b.watched === 1 && vu.b.lastWatch === now, vu.b)
+  var vv = M.videoViews(vrows, now, new Set(['b']))
+  check('摊平给后台汇总，跳过不算的账号', vv.length === 3 && vv.every(function (x) { return x.uid === 'a' }), vv)
+  check('进度夹在 0～100', M.videoViews(vrows, now).find(function (x) { return x.id === 'dengliang' }).max === 100)
+  var vl = M.videoList([vrows[0]], now)
+  check('点开一个人：最近看的在前', vl.length === 2 && vl[0].id === 'xulie', vl)
+
   console.log('\n' + pass + ' passed, ' + fail + ' failed')
   if (fail) process.exit(1)
 })

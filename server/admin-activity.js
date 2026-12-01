@@ -101,3 +101,54 @@ export function sheetList(rows, now) {
   list.sort(function (a, b) { return b.printedAt - a.printedAt })
   return list.slice(0, 200)
 }
+
+/* ---------- 奥数讲解视频看到哪儿（2026-12-01，数据见 js/video-log.js） ---------- */
+const VIDEO_ID = /^[a-z0-9_-]{1,40}$/ /* 课的 id；家长电脑写上来的，不合格式的丢掉（防后台被塞脚本） */
+
+/* 一行（一个孩子）的记录 → [{ id, n, first, last, max, done }] */
+function videoEntries(row, now) {
+  const log = parse(row)
+  if (!log) return []
+  const out = []
+  for (const id of Object.keys(log)) {
+    const e = log[id]
+    if (!VIDEO_ID.test(id) || !e || typeof e !== 'object') continue
+    out.push({ id: id, n: Math.max(0, Number(e.n) || 0), first: Math.min(Number(e.first) || 0, now), last: Math.min(Number(e.last) || 0, now),
+      max: Math.max(0, Math.min(100, Number(e.max) || 0)), done: !!e.done })
+  }
+  return out
+}
+
+/* 每个账号：看过几个视频、看完几个、近 7 天看过几个、最近一次看 */
+export function videoByUser(rows, now) {
+  const since7 = now - 7 * DAY_MS
+  const res = {}
+  for (const row of rows) {
+    const u = res[row.user_id] || (res[row.user_id] = { watched: 0, done: 0, watched7: 0, plays: 0, lastWatch: 0 })
+    for (const e of videoEntries(row, now)) {
+      u.watched++
+      u.plays += e.n
+      if (e.done) u.done++
+      if (e.last >= since7) u.watched7++
+      if (e.last > u.lastWatch) u.lastWatch = e.last
+    }
+  }
+  return res
+}
+
+/* 摊平成 [{ uid, id, n, max, done, last }]：后台按视频汇总（在页面里汇总，好跳过本机标成测试号的账号） */
+export function videoViews(rows, now, skip) {
+  const out = []
+  for (const row of rows) {
+    if (skip && skip.has(row.user_id)) continue
+    for (const e of videoEntries(row, now)) out.push({ uid: row.user_id, id: e.id, n: e.n, max: e.max, done: e.done, last: e.last })
+  }
+  return out
+}
+
+/* 后台点开一个人：他看过的视频，最近的在前 */
+export function videoList(rows, now) {
+  const all = []
+  for (const row of rows) all.push.apply(all, videoEntries(row, now))
+  return all.sort(function (a, b) { return b.last - a.last }).slice(0, 100)
+}
