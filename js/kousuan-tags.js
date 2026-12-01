@@ -77,6 +77,15 @@
     }
     return { tokens: tokens, answer: v, remainder: 0, blank: 'ans', key: tokens.join(' ') }
   }
+  /* 乘加、乘减：a × b ± c，先乘后加减（从左往右算正好对）；c 不超过 40，得数在 1～100 */
+  function mulAdd(max) {
+    var a = ri(2, max)
+    var b = ri(2, max)
+    var p = a * b
+    var c = coin() ? ri(1, 9) : ri(10, 40)
+    if (coin()) return p + c <= 100 ? { tokens: [a, '×', b, '+', c], answer: p + c, remainder: 0, blank: 'ans', key: [a, '×', b, '+', c].join(' ') } : null
+    return c < p ? { tokens: [a, '×', b, '−', c], answer: p - c, remainder: 0, blank: 'ans', key: [a, '×', b, '−', c].join(' ') } : null
+  }
   function noCarryStep(v, op, b) { return op === '+' ? !carry(v, b) : !borrow(v, b) }
 
   /*
@@ -198,6 +207,30 @@
       if (b % 10 === 0 || b >= a || (a % 100 !== 0 && a % 10 === 0)) return null
       return sub(a, b)
     }],
+    /* 人教二下第三单元：整十、整百、整千加减（180 + 50、1500 − 600、3000 + 6000）；第四单元：三位数加减，和可以过千（459 + 635、1000 − 439） */
+    h10k: ['整十、整百、整千加减（万以内）', 'as', function () {
+      var k = ri(0, 2)
+      var unit = [10, 100, 1000][k]
+      var a = k === 0 ? ri(11, 99) * 10 : ri(1, 9) * unit
+      var b = ri(1, 9) * unit
+      if (k === 0 && a % 100 === 0) return null
+      if (coin()) return a + b <= 10000 ? add(a, b) : null
+      var s = a + b /* 减法照课本「1500 − 600」：从和里减回去 */
+      return k === 2 && a === b ? null : sub(k === 2 ? Math.max(a, b) : s, k === 2 ? Math.min(a, b) : b)
+    }],
+    addW: ['三位数加法（和可以过千）', 'as', function () {
+      var a = ri(101, 999)
+      var b = rnd() < 0.75 ? ri(101, 999) : ri(11, 99)
+      if (a % 10 === 0 || b % 10 === 0) return null
+      return coin() ? add(a, b) : add(b, a)
+    }],
+    subW: ['三位数减法（含整百、1000 减几）', 'as', function () {
+      var k = ri(0, 3)
+      var a = k === 0 ? 1000 : k === 1 ? ri(2, 9) * 100 : ri(201, 999)
+      var b = rnd() < 0.75 ? ri(101, a - 1) : ri(11, 99)
+      if (b % 10 === 0 || b >= a || (k > 1 && a % 10 === 0)) return null
+      return sub(a, b)
+    }],
     mulP20: ['乘法（积在 20 以内）', 'mul', function () { var a = ri(2, 9); var b = ri(2, 9); return a * b <= 20 ? mul(a, b) : null }],
     mulP50: ['乘法（积在 50 以内）', 'mul', function () { var a = ri(2, 9); var b = ri(2, 9); return a * b <= 50 ? mul(a, b) : null }],
     mulTable: ['表内乘法（九九乘法表）', 'mul', function () { return mul(ri(2, 9), ri(2, 9)) }],
@@ -222,6 +255,20 @@
       var b = ri(1, 9)
       return coin() ? div(a * b, a) : div(a * b, b)
     }],
+    /* 人教二上（2024 版）：1～6 的表内乘法（第二单元，6 的口诀只到六六三十六）、用它求商（第三单元）；
+       乘加、乘减（3 × 4 − 1、5 × 4 + 30）课本每个口诀单元都有口算练习 */
+    mulT6: ['1～6 的表内乘法', 'mul', function () {
+      var a = ri(2, 6) /* × 1 是送分题，不出 */
+      var b = ri(2, 6)
+      return coin() ? mul(a, b) : mul(b, a)
+    }],
+    divT6: ['用 1～6 的口诀求商', 'div', function () {
+      var a = ri(2, 6)
+      var b = ri(2, 6) /* ÷ 1、自己除自己是送分题，不出 */
+      return coin() ? div(a * b, a) : div(a * b, b)
+    }],
+    mulAdd6: ['乘加、乘减（1～6 的口诀）', 'mul', function () { return mulAdd(6) }],
+    mulAdd: ['乘加、乘减', 'mul', function () { return mulAdd(9) }],
     /* 北师大二下：有余数的除法（第三单元）；答案写成「商……余数」（js/render.js 认 remainder） */
     divRem: ['有余数的除法', 'div', function () {
       var b = ri(2, 9)
@@ -323,9 +370,33 @@
       ['第六单元 数量间的加减关系', []],
       ['欢乐购物街', []],
       ['第七单元 复习与关联', []]
+    ] },
+    /* 人教二上（2024 年 7 月第 1 版，智慧教育平台课本页面图片逐页识别，2026-12-01）：两位数加减一年级下册已学完，
+       这一册的口算只有表内乘除。第二单元 1～6 的口诀（两个乘数都不超过 6）和乘加乘减；第三单元用它求商；
+       第五单元 7～9 的口诀、表内除法、乘加乘减。「校园小导游」「身体上的尺子」是主题活动。 */
+    rj2a: { name: '人教版二年级上册', short: '人教二上', prev: 'rj1b', drop: ['add5', 'sub5', 'add10', 'sub10', 'chain10', 'add20n', 'sub20n', 'chain20n', 'tens1'], units: [
+      ['第一单元 分类与整理', []],
+      ['第二单元 1～6 的表内乘法', ['mulT6', 'mulAdd6']],
+      ['第三单元 1～6 的表内除法', ['divT6']],
+      ['校园小导游', []],
+      ['第四单元 厘米和米', []],
+      ['身体上的尺子', []],
+      ['第五单元 7～9 的表内乘、除法', ['mulTable', 'divTable', 'mulAdd']],
+      ['第六单元 复习与关联', []]
+    ] },
+    /* 人教二下：第一单元有余数的除法；第三单元整十、整百、整千加减；第四单元三位数加减（课本列竖式，和可以过千）。
+       「时间在哪里」「数学连环画」是主题活动。 */
+    rj2b: { name: '人教版二年级下册', short: '人教二下', prev: 'rj2a', drop: ['tens', 'add100n', 'sub100n', 'add2d', 'sub2d', 'mulT6', 'divT6', 'mulAdd6'], units: [
+      ['时间在哪里', []],
+      ['第一单元 有余数的除法', ['divRem']],
+      ['第二单元 数量间的乘除关系', []],
+      ['第三单元 万以内数的认识', ['h10k']],
+      ['第四单元 万以内的加法和减法', ['addW', 'subW']],
+      ['数学连环画', []],
+      ['第五单元 复习与关联', []]
     ] }
   }
-  var BOOK_ORDER = ['rj1a', 'rj1b', 'bsd1a', 'bsd1b', 'bsd2a', 'bsd2b']
+  var BOOK_ORDER = ['rj1a', 'rj1b', 'bsd1a', 'bsd1b', 'rj2a', 'rj2b', 'bsd2a', 'bsd2b']
 
   function uniq(arr) {
     var seen = {}

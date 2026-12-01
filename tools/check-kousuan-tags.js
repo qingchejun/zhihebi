@@ -67,6 +67,13 @@ const RULES = {
   sub3d: ([a, op, b]) => op === '−' && a >= 200 && a <= 999 && b >= 11 && b < a && b % 10 !== 0,
   divRem: ([a, op, b]) => op === '÷' && b >= 2 && b <= 9 && a % b !== 0 && Math.floor(a / b) >= 1 && Math.floor(a / b) <= 9,
   mulT5: ([a, op, b]) => op === '×' && a >= 1 && b >= 1 && a <= 9 && b <= 9 && Math.min(a, b) <= 5 && a * b > 1,
+  mulT6: ([a, op, b]) => op === '×' && a >= 2 && b >= 2 && a <= 6 && b <= 6,
+  divT6: ([a, op, b]) => op === '÷' && b >= 2 && b <= 6 && a % b === 0 && a / b >= 2 && a / b <= 6,
+  mulAdd6: ([a, o1, b, o2, c]) => o1 === '×' && (o2 === '+' || o2 === '−') && a >= 2 && a <= 6 && b >= 2 && b <= 6 && c >= 1 && c <= 40 && (o2 === '+' ? a * b + c <= 100 : c < a * b),
+  mulAdd: ([a, o1, b, o2, c]) => o1 === '×' && (o2 === '+' || o2 === '−') && a >= 2 && a <= 9 && b >= 2 && b <= 9 && c >= 1 && c <= 40 && (o2 === '+' ? a * b + c <= 100 : c < a * b),
+  h10k: ([a, op, b]) => (op === '+' || op === '−') && a % 10 === 0 && b % 10 === 0 && (op === '+' ? a + b <= 10000 : a > b) && Math.max(a, b) >= 100,
+  addW: ([a, op, b]) => op === '+' && Math.max(a, b) >= 101 && Math.max(a, b) <= 999 && Math.min(a, b) >= 11 && a % 10 !== 0 && b % 10 !== 0,
+  subW: ([a, op, b]) => op === '−' && a >= 200 && a <= 1000 && b >= 11 && b < a && b % 10 !== 0 && (a === 1000 || a % 100 === 0 || a % 10 !== 0),
   divT5: ([a, op, b]) => op === '÷' && b >= 1 && b <= 9 && a % b === 0 && a / b >= 1 && a / b <= 9 && ((b >= 2 && b <= 5) || (a / b >= 2 && a / b <= 5)),
   mulTable: ([a, op, b]) => op === '×' && a >= 2 && b >= 2 && a <= 9 && b <= 9,
   mulTens: ([a, op, b]) => op === '×' && ((isTens(a) && b >= 2 && b <= 9) || (isTens(b) && a >= 2 && a <= 9)),
@@ -125,6 +132,20 @@ for (const book of K.BOOK_ORDER) {
   })
 }
 ok('所有教材用到的题型都存在', K.BOOK_ORDER.every(bk => K.BOOKS[bk].units.every(u => u[1].every(t => K.TAGS[t]))))
+// 人教二年级（2026-12-01，课本逐页识别）
+{
+  const r = K.generate({ weights: K.bookWeights('rj2a', 1), count: 300, seed: 11 }).questions
+  ok('人教二上第二单元：乘数都不超过 6、还没有除法', r.every(x => !x.tokens.includes('÷') && (x.tokens[1] !== '×' || (x.tokens[0] <= 6 && x.tokens[2] <= 6))), r.filter(x => x.tokens[1] === '×' && (x.tokens[0] > 6 || x.tokens[2] > 6)).slice(0, 3).map(x => x.key))
+  ok('人教二上第二单元：有乘加乘减', r.some(x => x.tokens.length === 5 && x.tokens[1] === '×'))
+  ok('人教二上：不出 10 以内加减这类一年级题', !K.learnedTags('rj2a', 7).some(t => ['add10', 'sub10', 'add20n', 'chain20n'].includes(t)))
+  const r3 = K.generate({ weights: K.bookWeights('rj2a', 2), count: 300, seed: 11 }).questions
+  ok('人教二上第三单元：除法除数、商都不超过 6', r3.filter(x => x.tokens[1] === '÷').every(x => x.tokens[2] <= 6 && x.answer <= 6) && r3.some(x => x.tokens[1] === '÷'))
+  ok('人教二上第五单元才有 7～9 的口诀', K.learnedTags('rj2a', 5).indexOf('mulTable') < 0 && K.learnedTags('rj2a', 6).indexOf('mulTable') >= 0)
+  ok('人教二下第一单元才有有余数的除法', K.learnedTags('rj2b', 0).indexOf('divRem') < 0 && K.learnedTags('rj2b', 1).indexOf('divRem') >= 0)
+  const r4 = K.generate({ weights: K.bookWeights('rj2b', 4), count: 300, seed: 11 }).questions
+  ok('人教二下第四单元：三位数加法有过千的', r4.some(x => x.tokens[1] === '+' && x.answer > 1000))
+  ok('人教二下第三单元：有整千加减', K.generate({ weights: K.bookWeights('rj2b', 3), count: 300, seed: 11 }).questions.some(x => x.tokens[0] % 1000 === 0 && x.tokens[2] % 1000 === 0))
+}
 const w4 = K.bookWeights('rj1b', 3)
 const cur4 = ['add100n', 'sub100n', 'add100c', 'sub100b', 'add2d', 'sub2d']
 const sumCur = cur4.reduce((s, t) => s + (w4[t] || 0), 0)
