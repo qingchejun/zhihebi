@@ -651,7 +651,7 @@
           ? '<div class="trial-way" data-pay-scope><span>付费开通 · ' + S.pay.label() + '</span>' +
             '<button type="button" class="btn btn-primary" data-pay-buy>开通会员</button>' +
             '<p class="lk-want-msg" data-pay-msg role="status" hidden></p></div>'
-          : '<div class="trial-way"><span>付费开通 2027 年 1 月上线</span>' +
+          : '<div class="trial-way"><span>付费开通马上上线</span>' +
             '<button type="button" class="btn" data-trial-want>' + (guest ? '注册，开通时通知我' : '开通时通知我') + '</button>' +
             '<p class="lk-want-msg" data-trial-want-msg role="status" hidden></p></div>') +
       '</div>'

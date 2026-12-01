@@ -205,6 +205,8 @@ def sitehead():
 
 
 def sitefoot():
+    # 页脚一行：介绍 + 各学科 + 游戏 + 关于（2026-12-01 站长定）。英语上线时加进 GROUPS（排在语文后面），
+    # 同时把 css/app.css .sf-in 的 repeat(4, …) 改成 repeat(5, …)
     cols = []
     for g, items in HEAD_NAMES:
         links = []
@@ -216,7 +218,7 @@ def sitefoot():
     return ('<footer class="sf">\n  <div class="sf-in">\n'
             '    <section class="sf-about">\n'
             '      <a class="sf-brand" href="/"><img src="/icons/mark.svg" width="22" height="22" alt=""><span>纸和笔</span></a>\n'
-            '      <p>一位一年级家长给自己孩子做的练习纸网站：能在家练好的不送去报班，能在纸上做的不让孩子盯屏幕。口算、奥数前三课和纸笔游戏打开就能打印；做完扫一下纸角，下一张专练错的。</p>\n'
+            '      <p>一位小学生家长给自己孩子做的练习纸。能在家练的就不报班，能在纸上做的就不看屏幕。</p>\n'
             '      <p>意见反馈：<a href="mailto:hi@zhihebi.com">hi@zhihebi.com</a>，一般一两天内回复。</p>\n'
             '    </section>\n' + ''.join(cols) +
             '    <nav class="sf-col" aria-label="关于"><div class="sf-h">关于</div><a href="/">纸和笔首页</a><a href="/help">使用说明</a><a href="/help#print">打印与存 PDF</a><a href="/huiyuan">会员</a><a href="/privacy">隐私说明</a><a href="/terms">服务条款</a><a href="mailto:hi@zhihebi.com">意见反馈</a></nav>\n'
