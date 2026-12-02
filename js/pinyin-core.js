@@ -90,19 +90,30 @@
       application = group('blend', '拼一拼', choose('blend', [], !state.blend?.observed), 'independent', true)
     }
 
+    /* 题量（2026-12-02 站长定）：没有要复习的出 8 道，有要复习的最多 10 道（复习算在里面）；
+       卡住才做的「换题再试」不算。凑数不重复已经会的：先排到期的复习，再用「试一试」快速摸没练过的方向，
+       摸不到了才用还在练（没过关、没到期）的方向补 */
     if (!leadsWithTeaching) {
       const included = new Set(groups.map(entry => entry.direction))
+      const total = () => groups.reduce((n, g) => n + g.items.length, 0)
+      let reviewed = due.includes(focus)
       for (const next of due) {
         if (included.has(next)) continue
         const samples = choose(next)
-        if (normalCount + samples.length > 10) continue
+        if (total() + samples.length > 10) continue
         group(next, '复习 · ' + D.directions[next].label, samples, 'independent', true)
         included.add(next)
-        if (groups.length >= 3) break
+        reviewed = true
       }
-      if (groups.length < 4 && normalCount < 10) {
-        const next = unseen.find(id => id !== 'letters' && !included.has(id))
-        if (next) group(next, '试一试 · ' + D.directions[next].label, choose(next).slice(0, 2), 'observe')
+      const target = reviewed ? 10 : 8
+      const probing = unseen.filter(id => id !== 'letters')
+        .concat(D.order.filter(id => state[id]?.observed && (state[id].streak || 0) < 2 && !(state[id].due && state[id].due <= date)))
+      for (const next of probing) {
+        const room = target - total()
+        if (room <= 0) break
+        if (included.has(next)) continue
+        group(next, '试一试 · ' + D.directions[next].label, choose(next).slice(0, Math.min(2, room)), 'observe')
+        included.add(next)
       }
     }
 

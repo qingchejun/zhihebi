@@ -302,12 +302,51 @@ check(C.pinyinResults(py, ['7'])['7'] === 'miss', '换题再试自己点了错�
   var a1 = rec('aoshu', '2026-12-01', [{ key: '1', unit: 'coushi' }, { key: '2', unit: 'coushi' }, { key: '3', unit: 'daxiao' }], ['2'])
   var ast = C2.reviewState([a1], 'aoshu')
   check(ast.length === 1 && ast[0].key === 'coushi', '奥数按课：一课里有一道错就算这课错 ' + JSON.stringify(ast))
-  check(C2.reviewQuota('kousuan', 20) === 5 && C2.reviewQuota('kousuan', 10) === 2 && C2.reviewQuota('aoshu', 5) === 2 && C2.reviewQuota('aoshu', 2) === 0, '复习题上限')
+  check(C2.reviewQuota('kousuan', 20) === 5 && C2.reviewQuota('kousuan', 10) === 2 && C2.reviewQuota('aoshu', 5) === 3 && C2.reviewQuota('aoshu', 10) === 6 && C2.reviewQuota('aoshu', 2) === 1, '复习题上限')
   check(C2.reviewState([r1], 'aoshu').length === 0, '别的板块的纸不算')
   var old1 = rec('kousuan', '2026-11-20', it(['1+9', '2+9']), ['1+9', '2+9'])
   var fresh1 = rec('kousuan', '2026-12-09', it(['7+7']), ['7+7'])
   var got = C2.reviewDue([old1, fresh1], 'kousuan', '2026-12-10', 2)
   check(got[0] === '7+7' && got.length === 2, '昨天刚错的先占位，积压的往后排 ' + JSON.stringify(got))
+})()
+
+/* ---------- 奥数按课 + 题型复习（2026-12-02 综合复习卷） ---------- */
+;(function () {
+  var C4 = globalThis.SumSum.sheetsCore
+  var V = C4.AOSHU_V
+  var n = 0
+  function sheet(date, items, wrong, extra) {
+    n++
+    return Object.assign({ id: 'v' + n, module: 'aoshu', date: date, items: items, wrong: wrong, rating: wrong ? { all: { level: 'ok', at: n } } : null }, extra || {})
+  }
+  var s1 = sheet('2026-12-01', [{ key: '1', unit: 'cd', v: 'both' }, { key: '2', unit: 'cd', v: 'paper' }, { key: '3', unit: 'pd', v: 'line' }], ['2'])
+  var st = C4.reviewState([s1], V)
+  check(st.length === 1 && st[0].key === 'cd:paper', '按题型：只有错的那种题型进复习 ' + JSON.stringify(st))
+  check(C4.reviewState([s1], 'aoshu')[0].key === 'cd', '错题本照旧按课')
+  var s2 = sheet('2026-12-02', [{ key: '1', unit: 'cd', v: 'paper' }], [])
+  check(C4.reviewState([s1, s2], V)[0].stage === 2, '同题型第二天做对：进复查')
+  var s2b = sheet('2026-12-02', [{ key: '1', unit: 'cd', v: 'both' }], [])
+  check(C4.reviewState([s1, s2b], V)[0].stage === 1, '别的题型做对不算这一种的复查')
+  /* 12-02 以前的老纸没记题型：整课一条，这一课任一题型做对都能推进 */
+  var old = sheet('2026-11-30', [{ key: '1', unit: 'jg' }], ['1'])
+  check(C4.reviewState([old], V)[0].key === 'jg', '老纸按整课')
+  var okNew = sheet('2026-12-01', [{ key: '1', unit: 'jg', v: 'tree' }], [])
+  var lst = C4.reviewState([old, okNew], V)
+  check(lst.length === 1 && lst[0].key === 'jg' && lst[0].stage === 2, '新纸做对推进老的整课记录 ' + JSON.stringify(lst))
+  var badNew = sheet('2026-12-01', [{ key: '1', unit: 'jg', v: 'tree' }], ['1'])
+  lst = C4.reviewState([old, badNew], V)
+  check(lst.length === 1 && lst[0].key === 'jg:tree', '新纸做错：换成按题型那条 ' + JSON.stringify(lst))
+  /* 错题本按课点「不算错」，这课各题型一起清 */
+  var cl = Object.assign({}, s1, { cleared: { cd: 1 } })
+  check(C4.reviewState([cl], V).length === 0, '不算错：题型记录一起清')
+  check(C4.reviewDue([s1], V, '2026-12-02').join() === 'cd:paper', '第二天到期')
+  /* 上纸日期：打印没打分也算，今天的不算 */
+  var printed = sheet('2026-12-03', [{ key: '1', unit: 'pd', v: 'line' }], null)
+  var today = sheet('2026-12-04', [{ key: '1', unit: 'xx', v: 'a' }], null)
+  var seen = C4.aoshuSeen([s1, printed, today], '2026-12-04')
+  check(seen.last['pd:line'] === '2026-12-03' && seen.last.pd === '2026-12-03', '打印没打分也算上过纸')
+  check(!seen.last.xx && seen.first.xx === '2026-12-04', '今天印的不算 last，但算 first')
+  check(seen.first.cd === '2026-12-01', '最早上纸')
 })()
 
 /* ---------- 口算薄弱题型、兄弟题、瘦身（2026-11-29 第 3 期） ---------- */

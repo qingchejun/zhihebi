@@ -340,6 +340,109 @@
     return plan
   }
 
+  /*
+   * 综合复习卷（会员，2026-12-02 站长定）：按「课 + 题型」排每道题出自哪里，错题优先、遗忘曲线。
+   * o = {
+   *   units:   勾选范围里的 [{ topic, variant }]（课按大纲顺序）
+   *   due:     今天到期要复习的 key（sheets-core reviewDue，模块 aoshuv）：'课:题型'，老纸是整课 '课'；今天刚到期的在前
+   *   waiting: 还在复习节奏里、没到期的 key（刚错过或刚做对，等复查）—— 轮换时往后放
+   *   last:    { '课:题型' / '课': 最近一次上纸的日期 }（打印了就算，不含今天）
+   *   newest:  新学的课（最后标「已学」的那课，学后一周内）；没有就 null
+   *   count:   题量
+   * }
+   * 每 5 道：① 到期错题最多 3 道（同题型换数字）② 新课 1 道 ③ 其余最久没上纸的题型先出，等复查的往后。
+   * 返回 [{ topic, variant, kind: 'review' | 'new' | 'rotate' }]，同一课尽量不挨着。
+   */
+  function planComposite(o) {
+    var count = o.count
+    var units = o.units || []
+    if (!units.length || count < 1) return []
+    var last = o.last || {}
+    var inScope = {}
+    var byTopic = {}
+    units.forEach(function (u) {
+      inScope[u.topic + ':' + u.variant] = u
+      ;(byTopic[u.topic] = byTopic[u.topic] || []).push(u)
+    })
+    var waiting = {}
+    ;(o.waiting || []).forEach(function (k) { waiting[k] = 1 })
+    function keyOf(u) { return u.topic + ':' + u.variant }
+    function isWaiting(u) { return !!(waiting[keyOf(u)] || waiting[u.topic]) }
+    /* 越久没上纸越靠前：先看这种题型，再看这一课（老纸只记到课）；从没上过纸的最前 */
+    function staler(a, b) {
+      var x = last[keyOf(a)] || ''
+      var y = last[keyOf(b)] || ''
+      if (x !== y) return x < y ? -1 : 1
+      x = last[a.topic] || ''
+      y = last[b.topic] || ''
+      return x < y ? -1 : x > y ? 1 : 0
+    }
+    /* 同样久的打乱（随机源走 rand，跟着这批题的种子） */
+    function ordered(list) {
+      return shuffled(list).sort(staler)
+    }
+
+    var slots = []
+    var used = {}
+    function take(u, kind) {
+      used[keyOf(u)] = 1
+      slots.push({ topic: u.topic, variant: u.variant, kind: kind })
+    }
+
+    /* ① 到期错题 */
+    var reviewMax = Math.floor(count * 3 / GROUP)
+    ;(o.due || []).forEach(function (k) {
+      if (slots.length >= reviewMax) return
+      var u = inScope[k]
+      if (!u && k.indexOf(':') < 0 && byTopic[k]) {
+        /* 老纸整课一条：挑这课里最久没上纸的题型 */
+        u = ordered(byTopic[k].filter(function (x) { return !used[keyOf(x)] }))[0]
+      }
+      if (u && !used[keyOf(u)]) take(u, 'review')
+    })
+
+    /* ② 新课：每 5 道 1 道，已经有它的复习题就少放 */
+    if (o.newest && byTopic[o.newest]) {
+      var want = Math.ceil(count / GROUP) - slots.filter(function (x) { return x.topic === o.newest }).length
+      ordered(byTopic[o.newest].filter(function (x) { return !used[keyOf(x)] })).slice(0, Math.max(0, want)).forEach(function (u) {
+        if (slots.length < count) take(u, 'new')
+      })
+    }
+
+    /* ③ 其余轮着来：最久没上纸的先出，等复查的往后；每 5 道里同一课尽量只出一次 */
+    var pool = ordered(units.filter(function (u) { return !used[keyOf(u)] && !isWaiting(u) }))
+      .concat(ordered(units.filter(function (u) { return !used[keyOf(u)] && isWaiting(u) })))
+    while (slots.length < count) {
+      if (!pool.length) pool = ordered(units) /* 范围比题量还小：从头再轮一遍 */
+      var g0 = Math.floor(slots.length / GROUP) * GROUP
+      var inGroup = {}
+      slots.slice(g0).forEach(function (x) { inGroup[x.topic] = (inGroup[x.topic] || 0) + 1 })
+      /* 这一组里出得最少的课优先（没出过的最先）；一样少就按池子顺序（最久没练的在前） */
+      var at = 0
+      for (var i = 1; i < pool.length; i++) {
+        if ((inGroup[pool[i].topic] || 0) < (inGroup[pool[at].topic] || 0)) at = i
+      }
+      take(pool.splice(at, 1)[0], 'rotate')
+    }
+
+    /* 排顺序：每 5 道一组打乱，同一课不挨着 */
+    var out = []
+    for (var g = 0; g < slots.length; g += GROUP) {
+      var grp = slots.slice(g, g + GROUP)
+      var prev = out.length ? out[out.length - 1].topic : null
+      var best = grp
+      var bestBad = Infinity
+      for (var t = 0; t < 30; t++) {
+        var a = shuffled(grp)
+        var bad = a[0].topic === prev ? 1 : 0
+        for (var j = 1; j < a.length; j++) if (a[j].topic === a[j - 1].topic) bad++
+        if (bad < bestBad) { best = a; bestBad = bad; if (!bad) break }
+      }
+      out = out.concat(best)
+    }
+    return out
+  }
+
   /* 打乱一组课，尽量让相同的课不挨着、也不和上一组最后一道挨着 */
   function spread(slots, prev) {
     var best = slots
@@ -650,7 +753,8 @@
     GROUP: GROUP,
     moveMin: moveMin,
     generateFrom: generateFrom,
-    planReview: planReview
+    planReview: planReview,
+    planComposite: planComposite
   }
   root.SumSum.aoshu.topics = { yiduobushao: YIDUOBUSHAO }
   root.SumSum.aoshu.topicList = [YIDUOBUSHAO]

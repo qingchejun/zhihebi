@@ -1026,3 +1026,37 @@
 .topic-legend-lock { padding-top: 0 !important; border-top: 0 !important; margin-top: -4px !important; }
 /* 试看时上面已经有试看条讲怎么开通，「不用登录就能出题」那条先收起来 */
 .aoshu-trial [data-guest-note] { display: none !important; }
+
+/* 综合复习范围：选上的课可以展开去掉几种题型（2026-12-02） */
+.scope-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.scope-vbtn {
+  flex: none;
+  margin-top: 3px;
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.scope-vbtn[aria-expanded='true'] {
+  color: var(--ink);
+}
+
+.scope-vs {
+  margin: 0 0 4px 28px;
+}
+
+.scope-vs .tick {
+  font-size: 12px;
+}

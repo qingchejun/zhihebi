@@ -232,6 +232,8 @@
 
   /* ---------- 复习卷范围：混哪几课 ---------- */
 
+  var scopeOpen = {} /* 综合复习范围里哪几课展开了题型（只是看，不记） */
+
   function scopeIds(s) {
     return s.reviewTopics ? s.reviewTopics.split(',') : []
   }
@@ -250,6 +252,8 @@
     scopeIds(s).forEach(function (id) {
       on[id] = 1
     })
+    var off = {}
+    ;(s.reviewOff ? s.reviewOff.split(',') : []).forEach(function (k) { off[k] = 1 })
     var ready = S.aoshu.OUTLINE.filter(function (o) {
       return S.aoshu.topics[o.id]
     })
@@ -261,9 +265,21 @@
       })
       if (!rows.length) return
       html += '<div class="scope-stage">' + STAGE_NAME[stage] + '</div>' + rows.map(function (o) {
-        return '<label class="tick"><input type="checkbox" data-scope="' + o.id + '"' +
+        var vs = S.aoshu.topics[o.id].variants
+        var nOn = vs.filter(function (v) { return !off[o.id + ':' + v.id] }).length
+        /* 题型（2026-12-02）：选上的课可以再去掉几种题型；文字来自注册表常量 */
+        var sub = on[o.id] && vs.length > 1
+          ? '<button type="button" class="scope-vbtn" data-scope-open="' + o.id + '" aria-expanded="' + !!scopeOpen[o.id] + '">题型 ' + nOn + '/' + vs.length + '</button>'
+          : ''
+        var list = on[o.id] && scopeOpen[o.id]
+          ? '<div class="scope-vs">' + vs.map(function (v) {
+            return '<label class="tick"><input type="checkbox" data-off="' + o.id + ':' + v.id + '"' +
+              (off[o.id + ':' + v.id] ? '' : ' checked') + ' /><span>' + v.label + '</span></label>'
+          }).join('') + '</div>'
+          : ''
+        return '<div class="scope-row"><label class="tick"><input type="checkbox" data-scope="' + o.id + '"' +
           (on[o.id] ? ' checked' : '') + ' /><span><span class="scope-no">' + o.no + '</span>' +
-          o.name + '</span></label>'
+          o.name + '</span></label>' + sub + '</div>' + list
       }).join('')
     })
     $('scope-list').innerHTML = html
@@ -271,7 +287,38 @@
     $('scope-n').textContent = n ? '已选 ' + n + ' 课' : '还没选'
   }
 
+  function offList(s) {
+    return s.reviewOff ? s.reviewOff.split(',') : []
+  }
+
+  $('scope-list').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-scope-open]')
+    if (!b) return
+    var id = b.getAttribute('data-scope-open')
+    scopeOpen[id] = !scopeOpen[id]
+    renderScope(settings)
+  })
+
   $('scope-list').addEventListener('change', function (ev) {
+    var vbox = ev.target.closest('[data-off]')
+    if (vbox) {
+      var k = vbox.getAttribute('data-off')
+      var tid = k.split(':')[0]
+      var offs = offList(settings).filter(function (x) { return x !== k })
+      if (!vbox.checked) offs.push(k)
+      var allOff = S.aoshu.topics[tid].variants.every(function (v) { return offs.indexOf(tid + ':' + v.id) >= 0 })
+      if (allOff) {
+        /* 一课的题型全去掉 = 这课不出了：把课也取消，题型恢复成全选，下次勾回来是完整的 */
+        offs = offs.filter(function (x) { return x.split(':')[0] !== tid })
+        settings = S.aoshu.settings.sanitize(Object.assign({}, settings, {
+          reviewOff: offs.join(','),
+          reviewTopics: scopeIds(settings).filter(function (id) { return id !== tid }).join(',')
+        }))
+      } else {
+        settings = S.aoshu.settings.sanitize(Object.assign({}, settings, { reviewOff: offs.join(',') }))
+      }
+      return refresh()
+    }
     var box = ev.target.closest('[data-scope]')
     if (!box) return
     var ids = scopeIds(settings).filter(function (id) {
@@ -531,33 +578,102 @@
     return entry ? entry.no + ' ' + entry.name : id
   }
 
-  /* 错题复习（2026-11-29 会员方案第 2 期）：会员的单课练习卷，末尾换上到期要复习的课各一道同类新题（换数字），
-     5 道里最多 2 道，总题量不变。哪课到期按打分记录推算（sheets-core reviewState：错了第二天、对了隔 3 天、再对过关）。
-     复习题带 topicId，打分时点错算那一课的 */
+  /* 错题复习（2026-12-02 站长定，替换 11-29 的「单课卷末尾挂复习题」）：
+     周末学新课的单课卷只练新课；到期的错题全放到综合复习卷上，按「课 + 题型」排（js/aoshu-topics.js planComposite）。
+     哪种题型到期按打分记录推算（sheets-core 模块 aoshuv：错了第二天、对了隔 3 天、再对过关、30 天抽查）；
+     哪天没打印就是没做，到期的顺延到下一张。只给会员；错题本点进来的错题卷（cuoti=1）还走老的按课混出 */
   function ymd(d) {
     function p(n) { return (n < 10 ? '0' : '') + n }
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())
   }
-  function withReview(s, topic, r) {
-    var SC = S.sheetsCore
-    if (!FULL || s.review || !s.practicePage || inTrial(s) || !SC || !SC.reviewDue || !S.store || !r.questions.length) return r
-    var quota = SC.reviewQuota('aoshu', r.questions.length)
-    var recs = SC.records(S.store)
-    var t = ymd(new Date())
-    /* 今天错题卷（错题本点进来的复习卷）出过的课不再拿来复习（第 3 期） */
-    var ids = SC.reviewDue(recs, 'aoshu', t, 9, SC.cuotiToday ? SC.cuotiToday(recs, 'aoshu', t) : []).filter(function (id) {
-      return id !== topic.id && S.aoshu.topics[id]
-    }).slice(0, quota)
-    var extra = []
-    ids.forEach(function (id) {
-      try {
-        var sub = S.aoshu.settings.sanitize(Object.assign({}, s, { topic: id, count: 1, review: false }))
-        var q = S.aoshu.topics[id].generate(sub).questions[0]
-        if (q) extra.push(Object.assign({}, q, { topicId: id, topicLabel: topicLabel(id), isReview: true }))
-      } catch (e) { /* 这一课出不了题就不放 */ }
+  var NEW_DAYS = 7 /* 新课学后一周内，每张综合卷放 1 道 */
+
+  /* 新学的课：最后标「已学」的那一课（已学清单按标的先后存）；它第一次上纸满一周后就不算新课了 */
+  function newestLesson(seen, today, scope) {
+    var arr = Array.from(learned).filter(function (id) { return S.aoshu.topics[id] })
+    var id = arr[arr.length - 1]
+    if (!id || scope.indexOf(id) < 0) return null
+    var first = seen.first[id]
+    return !first || S.sheetsCore.addDays(first, NEW_DAYS) > today ? id : null
+  }
+
+  function compositeUnits(s) {
+    var off = {}
+    ;(s.reviewOff ? s.reviewOff.split(',') : []).forEach(function (k) { off[k] = 1 })
+    var units = []
+    scopeIds(s).forEach(function (id) {
+      S.aoshu.topics[id].variants.forEach(function (v) {
+        if (!off[id + ':' + v.id]) units.push({ topic: id, variant: v.id })
+      })
     })
-    if (!extra.length) return r
-    return Object.assign({}, r, { questions: r.questions.slice(0, r.questions.length - extra.length).concat(extra), reviewIds: ids })
+    return units
+  }
+
+  function useComposite(s) {
+    var SC = S.sheetsCore
+    return FULL && !CUOTI && s.review && !!(SC && SC.aoshuSeen && S.store)
+  }
+
+  function generateComposite(s) {
+    var ids = scopeIds(s)
+    var units = compositeUnits(s)
+    if (!ids.length || !units.length) return { questions: [], shortfall: s.count, noTopics: true }
+    var SC = S.sheetsCore
+    var U = S.aoshu.util
+    var recs = SC.records(S.store)
+    var today = ymd(new Date())
+    /* 只看今天以前的纸：今天这张打完分再打开，屏幕上还是孩子手里那张 */
+    var before = recs.filter(function (r) { return r && r.date < today })
+    var state = SC.reviewState(before, SC.AOSHU_V)
+    var seen = SC.aoshuSeen(recs, today)
+    var plan = U.planComposite({
+      units: units,
+      due: SC.reviewDue(before, SC.AOSHU_V, today, 99, SC.cuotiToday(recs, SC.AOSHU_V, today)),
+      waiting: state.filter(function (x) { return x.due > today }).map(function (x) { return x.key }),
+      last: seen.last,
+      newest: newestLesson(seen, today, ids),
+      count: s.count
+    })
+    var out = []
+    var got = {}
+    var allowed = {}
+    units.forEach(function (u) { (allowed[u.topic] = allowed[u.topic] || []).push(u.variant) })
+    /* 出一道指定题型的题（只开这一种题型），全卷不重复 */
+    function one(topic, variant) {
+      var t = S.aoshu.topics[topic]
+      var only = {}
+      t.variants.forEach(function (v) { only[v.setting] = v.id === variant })
+      for (var k = 0; k < 4; k++) {
+        var sub = S.aoshu.settings.sanitize(Object.assign({}, s, only, { topic: topic, count: 1 + k, review: false }))
+        var qs = t.generate(sub).questions
+        for (var i = 0; i < qs.length; i++) {
+          var key = topic + '#' + qs[i].key
+          if (!got[key]) {
+            got[key] = 1
+            return Object.assign({}, qs[i], { topicLabel: topicLabel(topic), topicId: topic })
+          }
+        }
+      }
+      return null
+    }
+    /* 这课勾着的题型里随便哪种出一道；家长去掉的题型绝不出 */
+    function anyOf(topic, first) {
+      var vs = (allowed[topic] || []).slice()
+      if (first) vs = [first].concat(vs.filter(function (v) { return v !== first }))
+      for (var i = 0; i < vs.length; i++) {
+        var q = null
+        try { q = one(topic, vs[i]) } catch (e) { q = null }
+        if (q) return q
+      }
+      return null
+    }
+    plan.forEach(function (slot) {
+      /* 出不来（题库小、出完了）就这课别的勾着的题型，再不行换一课顶上 */
+      var q = anyOf(slot.topic, slot.variant)
+      for (var j = 0; !q && j < ids.length; j++) q = anyOf(ids[(ids.indexOf(slot.topic) + j + 1) % ids.length])
+      if (q) out.push(Object.assign(q, { isReview: slot.kind === 'review' }))
+    })
+    return { questions: out, shortfall: s.count - out.length, topicCount: ids.length }
   }
 
   function registerSheet(s, topic, result, seed) {
@@ -570,6 +686,7 @@
       }
       /* 题面和答案也记下（2026-11-29 第 3 期）：错题本里能看到孩子错的原题。带图的题只记文字，标 fig */
       var it = { key: String(i + 1), label: '第 ' + (i + 1) + ' 题', unit: tid }
+      if (q.variant) it.v = String(q.variant) /* 题型：综合复习卷按「课 + 题型」排复习（2026-12-02） */
       if (q.stem) it.stem = String(q.stem).slice(0, 160)
       if (q.answer != null && String(q.answer).length <= 40) it.answer = String(q.answer) + (q.unit ? q.unit : '')
       if (q.stemHTML) it.fig = true
@@ -723,8 +840,13 @@
        改了影响题目的设置或点「重新生成」才滚新种子（见 js/aoshu-batch.js） */
     var batch = S.aoshu.batch
     var seed = batch.seedFor(batch.keyOf(settings), batch.sigOf(settings))
-    var result = S.aoshu.util.withSeed(seed, function () {
-      return settings.review ? generateReview(settings) : withReview(settings, topic, topic.generate(settings))
+    var composite = useComposite(settings)
+    /* 综合复习卷每天按到期的错题重排：种子再掺上日期，同一天不变、第二天自动换一批 */
+    var genSeed = composite ? (String(seed) + '|' + ymd(new Date())).split('').reduce(function (h, c) {
+      return (Math.imul(h ^ c.charCodeAt(0), 16777619)) >>> 0
+    }, 2166136261) || 1 : seed
+    var result = S.aoshu.util.withSeed(genSeed, function () {
+      return composite ? generateComposite(settings) : settings.review ? generateReview(settings) : topic.generate(settings)
     })
     var pages = S.aoshu.render.render($('preview'), settings, result.questions, {
       review: settings.review,
@@ -732,7 +854,7 @@
       trial: trial ? TRIAL_KEEP : 0
     })
     fitPreview()
-    registerSheet(settings, topic, result, seed)
+    registerSheet(settings, topic, result, genSeed)
     renderVideo(settings)
     renderScope(settings)
     paintHead(settings, pages)

@@ -180,3 +180,23 @@ const imported = DB.read(globalThis.localStorage)
 assert.deepEqual(imported, restored)
 assert.deepEqual(P.derive(imported.sheets, imported.marks, d), P.derive(restored.sheets, restored.marks, d))
 console.log('备份恢复保持原卷、题号和复核状态')
+
+// 题量（2026-12-02 站长定）：没有要复习的 8 道，有要复习的最多 10 道；「换题再试」不算；不拿已经过关的凑数
+{
+  const day = '2026-12-02'
+  const done = ids => Object.fromEntries(ids.map(id => [id, { observed: true, streak: 2, due: null }]))
+  const due = { observed: true, streak: 0, due: day, reason: 'x' }
+  const count = sheet => sheet.groups.filter(g => g.phase !== 'check').reduce((n, g) => n + g.items.length, 0)
+  const none = P.makeSheet(day, done(D.order.slice(0, 20)))
+  assert.equal(count(none), 8)
+  assert.equal(P.makeSheet(day, {}).groups.filter(g => g.phase !== 'check').reduce((n, g) => n + g.items.length, 0), 8)
+  const withDue = P.makeSheet(day, { ...done(D.order.slice(0, 12)), 'lesson-3': due, 'lesson-8': due })
+  assert.equal(count(withDue), 10)
+  for (const st of [{ ...done(D.order.slice(0, 20)), gk: due }, { letters: due, blend: due }, { ...done(D.order.slice(0, 30)), whole2: due }]) {
+    const sheet = P.makeSheet(day, st)
+    assert.ok(count(sheet) <= 10 && count(sheet) >= 8, String(count(sheet)))
+    const mastered = new Set(Object.keys(st).filter(id => st[id].streak === 2))
+    assert.ok(sheet.groups.every(g => !mastered.has(g.direction)), '不拿已经过关的凑数')
+  }
+  console.log('拼音题量 8 / 10 通过')
+}

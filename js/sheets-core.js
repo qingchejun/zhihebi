@@ -373,12 +373,18 @@
   /* 复习卷（module fuxi，2026-11-29）：口算题（it.ks）算进口算的复习，别的题按题型（it.unit）算进复习卷自己的复习。
      奥数、复习卷按 unit 记，口算按题（key） */
   function inReview(r, module) {
-    return !!r && (r.module === module || (module === 'kousuan' && r.module === 'fuxi'))
+    return !!r && (r.module === module || (module === 'kousuan' && r.module === 'fuxi') || (module === AOSHU_V && r.module === 'aoshu'))
   }
   function reviewKey(r, it, module) {
     if (r.module === 'fuxi') return module === 'kousuan' ? (it.ks ? it.key : '') : (it.ks ? '' : it.unit || '')
+    if (module === AOSHU_V) return it.unit ? (it.v ? it.unit + ':' + it.v : it.unit) : ''
     return module === 'aoshu' ? it.unit : it.key
   }
+
+  /* 奥数按「课 + 题型」排复习（2026-12-02 站长定，综合复习卷用）：伪模块 aoshuv 重放同一批奥数纸，
+     key = 课:题型（如 chongdie:both）；12-02 以前的纸没记题型，key 就是课（整课算，这一课哪种题型都能抵）。
+     错题本、周报仍按课（module aoshu），不受影响 */
+  var AOSHU_V = 'aoshuv'
 
   /* 按时间顺序重放打过分的纸 → 每个 key 的复习状态。
      stage：1 = 等第二天、2 = 等隔 3 天复查、3 = 过关了等 30 天抽查、0 = 彻底过关（只有 all 时才留着）。
@@ -393,6 +399,7 @@
       ;(Array.isArray(r.wrong) ? r.wrong : []).forEach(function (k) { wrong[k] = 1 })
       var res = {}
       var info = {}
+      var legacy = {} /* aoshuv：带题型的新纸，顺带推进同一课 12-02 以前留下的整课记录 */
       ;(r.items || []).forEach(function (it) {
         var k = reviewKey(r, it, module)
         if (!k) return
@@ -401,6 +408,15 @@
           if (!info[k]) info[k] = []
           info[k].push(it)
         } else if (!res[k]) res[k] = 'ok'
+        if (module === AOSHU_V && it.v && st[it.unit]) {
+          if (wrong[it.key]) legacy[it.unit] = 'wrong'
+          else if (!legacy[it.unit]) legacy[it.unit] = 'ok'
+        }
+      })
+      Object.keys(legacy).forEach(function (u) {
+        /* 错了：错的那种题型自己有记录接着排，整课这条不再要；对了：当作整课做对了一次 */
+        if (legacy[u] === 'wrong') delete st[u]
+        else if (!res[u]) res[u] = 'ok'
       })
       Object.keys(res).forEach(function (k) {
         var s = st[k]
@@ -423,13 +439,17 @@
         }
       })
       if (r.cleared && typeof r.cleared === 'object') {
-        Object.keys(r.cleared).forEach(function (k) {
-          var s = st[k]
-          if (!s || s.last && s.last > r.date) return
-          s.stage = 0
-          s.due = ''
-          s.cleared = true
-          s.passed = r.date
+        Object.keys(r.cleared).forEach(function (ck) {
+          /* 错题本按课点「不算错」：aoshuv 下这一课各题型的记录一起清 */
+          var keys = module === AOSHU_V ? Object.keys(st).filter(function (k) { return k === ck || k.indexOf(ck + ':') === 0 }) : [ck]
+          keys.forEach(function (k) {
+            var s = st[k]
+            if (!s || s.last && s.last > r.date) return
+            s.stage = 0
+            s.due = ''
+            s.cleared = true
+            s.passed = r.date
+          })
         })
       }
     })
@@ -507,6 +527,28 @@
       })
     })
     return out
+  }
+
+  /* 奥数每课、每种题型最近一次上纸是哪天（打印了就算，打没打分都算，2026-12-02 站长定）。
+     只看 before 之前的纸：今天印过的不算，免得印完再打开，今天这张卷自己变了脸。
+     → { first: { 课: 最早那天 }, last: { 课: 最近那天, '课:题型': 最近那天 } } */
+  function aoshuSeen(recs, before) {
+    var first = {}
+    var last = {}
+    function put(m, k, d, early) {
+      if (!m[k] || (early ? d < m[k] : d > m[k])) m[k] = d
+    }
+    ;(recs || []).forEach(function (r) {
+      if (!r || r.module !== 'aoshu' || !r.date) return
+      ;(r.items || []).forEach(function (it) {
+        if (!it.unit) return
+        put(first, it.unit, r.date, true) /* 第一次上纸可以是今天：今天刚学的新课 */
+        if (before && r.date >= before) return
+        put(last, it.unit, r.date)
+        if (it.v) put(last, it.unit + ':' + it.v, r.date)
+      })
+    })
+    return { first: first, last: last }
   }
 
   /* ---------- 口算薄弱题型（2026-11-29 第 3 期） ----------
@@ -595,10 +637,10 @@
     })
   }
 
-  /* 一张纸放几道复习题：口算 20 道里最多 5 道（四分之一），奥数 5 道里最多 2 道 */
+  /* 一张纸放几道复习题：口算 20 道里最多 5 道（四分之一）；奥数综合复习卷每 5 道里最多 3 道（2026-12-02 站长定） */
   function reviewQuota(module, count) {
     var n = Number(count) || 0
-    if (module === 'aoshu') return Math.min(2, Math.floor(n * 2 / 5))
+    if (module === 'aoshu') return Math.floor(n * 3 / 5)
     return Math.min(MUST_MAX, Math.max(n >= 4 ? 1 : 0, Math.floor(n / 4)))
   }
 
@@ -734,6 +776,8 @@
     clearWrong: clearWrong,
     unclearWrong: unclearWrong,
     reviewDue: reviewDue,
+    aoshuSeen: aoshuSeen,
+    AOSHU_V: AOSHU_V,
     cuotiToday: cuotiToday,
     kousuanCatStats: kousuanCatStats,
     kousuanWeak: kousuanWeak,

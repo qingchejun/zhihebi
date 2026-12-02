@@ -36,6 +36,7 @@
     var parts = [s.difficulty, s.count]
     if (s.review) {
       parts.push(s.reviewTopics)
+      if (s.reviewOff) parts.push('off:' + s.reviewOff) /* 没去掉题型时指纹跟以前一样，老种子不作废 */
       A.topicList.forEach(function (t) {
         parts.push(variantSig(t, s))
       })

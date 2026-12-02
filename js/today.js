@@ -337,8 +337,9 @@
         '</span><button type="button" class="btn btn-sm" data-ao-retry="' + esc(n.aoshuRetry.id) + '">再练一张</button></p>')
     }
     if (n.aoshuDue.length >= 3) {
-      rows.push('<p><span>奥数有 <b>' + n.aoshuDue.length + '</b> 课待复习（上次有错题）。' +
-        '</span><a class="btn btn-sm" href="aoshu.html?review=true&reviewTopics=' + encodeURIComponent(n.aoshuDue.join(',')) + '#print">打印复习卷</a></p>')
+      /* 2026-12-02 起综合复习卷自己会先出到期的错题：只打开综合复习卷，不再带 reviewTopics（会冲掉家长勾好的范围） */
+      rows.push('<p><span>奥数有 <b>' + n.aoshuDue.length + '</b> 课待复习（上次有错题），综合复习卷会先出勾选范围里到期的题。' +
+        '</span><a class="btn btn-sm" href="aoshu.html?review=true#print">打印综合复习卷</a></p>')
     }
     marksBox.innerHTML = rows.join('')
     marksBox.hidden = !rows.length

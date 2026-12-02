@@ -22,6 +22,7 @@
     answerPage: true, // 解析是本板块核心，默认开
     review: false, // 综合复习卷：从 reviewTopics 勾选的知识点里混合出题
     reviewTopics: '', // 复习卷混哪几课：逗号分隔的知识点 id，与「已学」标记互不相干
+    reviewOff: '', // 复习卷里去掉的题型（2026-12-02）：逗号分隔的「课:题型」，默认全出；和单课卷的题型勾选互不相干
     title: ''
   })
 
@@ -71,6 +72,21 @@
     }).join(',')
   }
 
+  /* 复习卷去掉的题型：只留存在的「课:题型」，按注册顺序排、去重（同一范围只有一种写法） */
+  function cleanOffList(v) {
+    var want = {}
+    String(v == null ? '' : v).split(',').forEach(function (k) {
+      want[k.trim()] = 1
+    })
+    var out = []
+    root.SumSum.aoshu.topicList.forEach(function (t) {
+      t.variants.forEach(function (x) {
+        if (want[t.id + ':' + x.id] === 1) out.push(t.id + ':' + x.id)
+      })
+    })
+    return out.join(',')
+  }
+
   /* 把任意来源（表单 / localStorage / URL）的原始值清洗成合法设置对象 */
   function sanitize(raw) {
     var s = Object.assign({}, DEFAULTS, raw)
@@ -84,6 +100,7 @@
       answerPage: toBool(s.answerPage, DEFAULTS.answerPage),
       review: toBool(s.review, DEFAULTS.review),
       reviewTopics: cleanTopicList(s.reviewTopics),
+      reviewOff: cleanOffList(s.reviewOff),
       title: String(s.title == null ? '' : s.title).slice(0, 30)
     }
     /* 讲解 / 练习 / 解析至少印一样，否则打印出一张白纸。综合复习卷没有讲解页，那时讲解不算数 */
