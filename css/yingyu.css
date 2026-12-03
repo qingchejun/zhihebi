@@ -1,0 +1,133 @@
+/* 英语单词（/yingyu）：孩子自己在屏幕上点，字大、按钮大、一屏一件事。不打印。 */
+.yy-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 28px 20px 48px;
+  overflow: auto;
+}
+.yy-set {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin-left: 14px;
+}
+.yy-set select { font: inherit; padding: 2px 4px; }
+
+.yy-progress {
+  width: min(720px, 100%);
+  height: 8px;
+  border-radius: 4px;
+  background: var(--card-edge);
+  overflow: hidden;
+}
+.yy-progress span {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  border-radius: 4px;
+  transition: width .25s;
+}
+
+.yy-card {
+  width: min(720px, 100%);
+  background: var(--card);
+  border: 1px solid var(--card-edge);
+  border-radius: 14px;
+  padding: 28px 28px 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.yy-hello { font-size: 28px; font-weight: 700; color: var(--ink); }
+.yy-plan { display: flex; gap: 22px; font-size: 22px; color: var(--ink-2); }
+.yy-note { margin: 0; color: var(--ink-soft); font-size: 15px; }
+.yy-tag {
+  font-size: 13px;
+  color: var(--blue-deep);
+  background: var(--blue-tint);
+  border-radius: 999px;
+  padding: 3px 12px;
+}
+.yy-ask { margin: 0; font-size: 20px; color: var(--ink-2); }
+
+.yy-pic { width: 112px; height: 112px; object-fit: contain; user-select: none; }
+.yy-pic-big { width: 200px; height: 200px; }
+.yy-word { font-size: 34px; font-weight: 700; color: var(--ink); letter-spacing: .01em; }
+.yy-word-big { font-size: 64px; padding: 40px 0 24px; }
+
+.yy-row { display: flex; align-items: center; gap: 12px; }
+.yy-en { font-size: 48px; font-weight: 700; color: var(--ink); letter-spacing: .01em; }
+.yy-sent { display: flex; align-items: center; gap: 8px; font-size: 22px; color: var(--ink-2); }
+
+.yy-speak {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--field);
+  color: var(--blue-deep);
+  cursor: pointer;
+}
+.yy-speak svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.yy-speak:hover { background: var(--blue-tint); }
+.yy-slow { position: relative; }
+.yy-slow::after { content: "慢"; position: absolute; right: -6px; bottom: -4px; font-size: 11px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0 3px; color: var(--ink-soft); }
+.yy-small { width: 34px; height: 34px; }
+.yy-small svg { width: 17px; height: 17px; }
+.yy-speak-big { width: 104px; height: 104px; background: var(--blue-tint); border-color: transparent; }
+.yy-speak-big svg { width: 48px; height: 48px; }
+
+.yy-zh {
+  border: 1px dashed var(--line-strong);
+  background: none;
+  border-radius: 8px;
+  padding: 4px 14px;
+  font-size: 16px;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+.yy-zh.is-open { border-style: solid; color: var(--ink-2); font-size: 20px; cursor: default; }
+
+.yy-rec { display: flex; align-items: center; gap: 10px; }
+.yy-rec-go.is-rec { background: var(--red-tint); border-color: var(--red); color: var(--red-deep); }
+.yy-rec-tip { font-size: 13px; color: var(--ink-soft); }
+
+.yy-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); gap: 14px; }
+.yy-opt {
+  display: grid;
+  place-items: center;
+  min-height: 150px;
+  border: 2px solid var(--card-edge);
+  border-radius: 14px;
+  background: var(--card);
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.yy-grid-words .yy-opt { min-height: 96px; }
+.yy-opt:hover { border-color: var(--blue); }
+.yy-opt.is-right { border-color: var(--green); background: var(--green-tint); }
+.yy-opt.is-wrong { border-color: var(--red); background: var(--red-tint); }
+
+.yy-reveal { display: flex; align-items: baseline; gap: 12px; padding: 6px 16px; border-radius: 10px; }
+.yy-reveal .yy-en { font-size: 32px; }
+.yy-reveal.is-right { background: var(--green-tint); color: var(--green); }
+.yy-reveal.is-wrong { background: var(--amber-tint); color: var(--amber); }
+.yy-mark { font-size: 18px; font-weight: 700; }
+.yy-zh-inline { font-size: 18px; color: var(--ink-2); }
+
+.yy-judge { display: flex; gap: 14px; }
+.yy-yes { border-color: var(--green); color: var(--green); }
+.yy-no { border-color: var(--amber-edge); color: var(--amber); }
+.yy-go { min-width: 180px; }
+
+.yy-big { display: flex; align-items: baseline; gap: 10px; color: var(--ink-2); font-size: 20px; }
+.yy-big b { font-size: 72px; color: var(--blue-deep); line-height: 1; }

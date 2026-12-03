@@ -41,6 +41,9 @@ function movedView(page, search) {
   const rest = q.toString()
   return hit[3] + (rest ? '?' + rest : '')
 }
+/* 只给管理员的页面（2026-12-03 英语单词先自己试用）：别人一律 404，连「要登录」都不提示，不暴露有这一页。
+   比较时不分大小写：/YINGYU 也挡住（静态文件服务器认不认大小写不归这里管） */
+const ADMIN_PAGES = ['/yingyu'] /* 拦下时回 hidden（中间件当 404）；不用 deny：deny 在查登录之前就回 404 了，管理员也进不来 */
 /* 上锁说明页只由中间层在原网址上显示，不单独开网址 */
 const LOCKED = ['/locked', '/locked.html']
 
@@ -88,6 +91,9 @@ export function decide(path, search, me) {
   /* 介绍页只经由首页出现，不单独开一个网址（避免同一内容两个网址被收录） */
   if (WELCOME.includes(path) || LOCKED.includes(path)) return { action: 'redirect', location: '/' }
   const page = pagePath(path)
+  const lp = String(path).toLowerCase() /* 连同 /yingyu/x、/yingyu.htm 这类一起挡：以后加了同名目录也不会漏 */
+  if (ADMIN_PAGES.some(a => lp === a || lp.startsWith(a + '/') || lp.startsWith(a + '.') || lp.startsWith(a + ';') || lp.startsWith(a + '%')) &&
+      !(loggedIn && typeof me === 'object' && me !== null && me.admin === true)) return { action: 'hidden' }
   const canonical = Object.keys(INNER_PAGES).find(k => INNER_PAGES[k] === page)
   if (canonical) return { action: 'moved', location: canonical + (search || '') }
   const moved = movedView(page, search)

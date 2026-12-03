@@ -42,9 +42,10 @@ export async function onRequest(context) {
   const move = moveDecision(url.hostname, url.pathname, url.search, context.request.method === 'GET', session)
   if (move && move.action === 'redirect') return movedTo(move.location)
   if (move && move.action === 'soft') me = Object.assign({}, me, { moveTo: move.to })
-  const r = decide(url.pathname, url.search, { ok: session, plan: session ? me.plan : null })
+  const r = decide(url.pathname, url.search, { ok: session, plan: session ? me.plan : null, admin: session && me.admin === true })
 
   if (r.action === 'moved') return movedTo(r.location)
+  if (r.action === 'hidden') return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' } })
   if (r.file) {
     /* 内页（/kousuan/coushifa）：文件在根目录，按表去取；登录态照常写进网页 */
     const page = await context.env.ASSETS.fetch(new URL(r.file, url))

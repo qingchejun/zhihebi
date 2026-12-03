@@ -36,6 +36,13 @@ Promise.all([import('../server/gate.js'), import('../functions/_middleware.js'),
   check('其余要登录的页面没登录照样拦', ['/index.html', '/mark', '/admin', '/aoshu/x', '/pinyinx'].every(function (p) {
     return d(p, '', false).action === 'redirect'
   }))
+  /* 2026-12-03 英语单词先只给管理员试用：别人（没登录、免费版、会员）一律 404，不暴露有这一页 */
+  check('英语单词：管理员放行', ['/yingyu', '/yingyu.html', '/yingyu/'].every(function (p) { return d(p, '', { ok: true, plan: 'full', admin: true }).action === 'pass' }))
+  check('英语单词：不是管理员一律 404', ['/yingyu', '/yingyu.html', '/YINGYU', '/Yingyu.HTML', '/yingyu/', '/yingyu/index', '/yingyu/index.html', '/yingyu.htm', '/yingyu;x', '/yingyu/x'].every(function (p) {
+    return [false, true, { ok: true, plan: 'full' }, { ok: true, plan: 'free' }, { ok: false, admin: true }].every(function (me) {
+      return d(p, '', me).action === 'hidden'
+    })
+  }))
   check('开放页面不能借大小写或尾斜杠绕到别处', d('/KOUSUAN', '', false).action === 'redirect' && d('/kousuan/../aoshu', '', false).action !== 'pass')
   check('凑十法内页没登录也放行，并带上要取的文件', ['/kousuan/coushifa', '/kousuan/coushifa/', '/kousuan/coushifa.html'].every(function (p) {
     var r = d(p, '', false); return r.action === 'pass' && r.file === '/coushifa'
@@ -84,7 +91,7 @@ Promise.all([import('../server/gate.js'), import('../functions/_middleware.js'),
     if (['coushifa', 'poshifa', 'shuxue-zhishi', 'yuwen-zhishi'].indexOf(base) >= 0) return /* 内页文件：自己的网址 301 到正式网址，上面单独测 */
     ;['/' + base, '/' + base + '/', '/' + base + '.html', '/' + base + '.html/', '/' + base + '//'].forEach(function (p) {
       var a = d(p, '', free).action
-      var want = FREE_OK.indexOf(base) >= 0 ? 'pass' : 'locked'
+      var want = base === 'yingyu' ? 'hidden' /* 只给管理员的页面：比上锁更严，直接 404 */ : FREE_OK.indexOf(base) >= 0 ? 'pass' : 'locked'
       if (a !== want && !(a === 'deny' && /\/\/$/.test(p))) leaks.push(p + ' → ' + a) /* 双斜杠被更早的可疑路径规则直接拒，更严 */
     })
   })
@@ -122,7 +129,8 @@ Promise.all([import('../server/gate.js'), import('../functions/_middleware.js'),
 
   /* --- 中间件整链 --- */
   var SECRET = 'gate-secret'
-  var users = { u1: { id: 'u1', pwver: 2, banned: 0 }, u2: { id: 'u2', pwver: 1, banned: 1 }, u3: { id: 'u3', pwver: 1, banned: 0, plan: 'free', email: 'f@x.co', verified: 1 } }
+  var users = { u1: { id: 'u1', pwver: 2, banned: 0 }, u2: { id: 'u2', pwver: 1, banned: 1 }, u3: { id: 'u3', pwver: 1, banned: 0, plan: 'free', email: 'f@x.co', verified: 1 },
+    u4: { id: 'u4', pwver: 1, banned: 0, admin: 1, email: 'a@x.co', verified: 1 } }
   var dbDown = false
   function ctx(path, cookie, host) {
     var calls = { next: 0, assets: [] }
@@ -148,7 +156,8 @@ Promise.all([import('../server/gate.js'), import('../functions/_middleware.js'),
   var sessions = {
     s1: { id: 's1', uid: 'u1', last_seen: now, ended_at: null },
     s2: { id: 's2', uid: 'u2', last_seen: now, ended_at: null },
-    sk: { id: 'sk', uid: 'u1', last_seen: now, ended_at: now, ended_reason: 'kicked' }
+    sk: { id: 'sk', uid: 'u1', last_seen: now, ended_at: now, ended_reason: 'kicked' },
+    s4: { id: 's4', uid: 'u4', last_seen: now, ended_at: null }
   }
   var good = S.COOKIE + '=' + await S.sign({ uid: 'u1', pwver: 2, sid: 's1', exp: now + 60000 }, SECRET)
   var oldPw = S.COOKIE + '=' + await S.sign({ uid: 'u1', pwver: 1, sid: 's1', exp: now + 60000 }, SECRET)
@@ -158,8 +167,19 @@ Promise.all([import('../server/gate.js'), import('../functions/_middleware.js'),
   var noSid = S.COOKIE + '=' + await S.sign({ uid: 'u1', pwver: 2, exp: now + 60000 }, SECRET)
   var otherSid = S.COOKIE + '=' + await S.sign({ uid: 'u1', pwver: 2, sid: 's2', exp: now + 60000 }, SECRET)
 
-  var c = ctx('/pinyin')
+  var adminCookie = S.COOKIE + '=' + await S.sign({ uid: 'u4', pwver: 1, sid: 's4', exp: now + 60000 }, SECRET)
+  var c = ctx('/yingyu', adminCookie)
   var res = await M.onRequest(c)
+  check('中间件：管理员打开英语单词 → 放行', res.status === 200 && c.calls.next === 1)
+  c = ctx('/yingyu', good)
+  res = await M.onRequest(c)
+  check('中间件：会员（不是管理员）打开英语单词 → 404', res.status === 404 && c.calls.next === 0)
+  c = ctx('/yingyu')
+  res = await M.onRequest(c)
+  check('中间件：没登录打开英语单词 → 404（不跳登录、不暴露）', res.status === 404 && c.calls.next === 0)
+
+  c = ctx('/pinyin')
+  res = await M.onRequest(c)
   check('无 cookie 访问没开放的板块 → 原网址显示会员说明页、不收录', res.status === 200 && c.calls.next === 0 &&
     c.calls.assets.some(function (u) { return /\/locked$/.test(u) }) && res.headers.get('X-Robots-Tag') === 'noindex')
   c = ctx('/mark')

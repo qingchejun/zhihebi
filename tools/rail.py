@@ -111,6 +111,8 @@ PAGES = {
     'locked.html': '上锁', 'huiyuan.html': '会员', 'coushifa.html': '口算', 'poshifa.html': '口算',
     'xiezi.html': '写字', 'shuxue-zhishi.html': '数学知识点', 'yuwen-zhishi.html': '语文知识点',
     'cuoti.html': '错题本', 'fuxi.html': '复习卷',
+    # 2026-12-03 英语单词只给管理员：侧栏里没有它的入口（js/sidebar.js 给管理员另插），这里只为让页面带上侧栏
+    'yingyu.html': '英语单词',
 }
 
 

@@ -159,7 +159,8 @@
     if (sub && !out) sub.textContent = free ? '免费版' : '练习进度自动同步'
     Array.prototype.forEach.call(doc.querySelectorAll('.rail-link[data-module]'), function (a) {
       var m = a.getAttribute('data-module')
-      var lock = out ? GUEST_MODULES.indexOf(m) < 0 : free && FREE_MODULES.indexOf(m) < 0
+      /* 只给管理员的入口（英语单词）不挂锁：能看到它的人就能进 */
+      var lock = !a.closest('[data-admin-en]') && (out ? GUEST_MODULES.indexOf(m) < 0 : free && FREE_MODULES.indexOf(m) < 0)
       a.classList.toggle('is-locked', lock)
       var icon = a.querySelector('.rail-lock')
       if (lock && !icon) {
@@ -233,6 +234,22 @@
       menu.insertBefore(adminItem, menu.querySelector('[data-logout]'))
     } else if (adminItem && !(state && state.admin)) {
       adminItem.remove()
+    }
+    /* 2026-12-03 英语单词先只给管理员试用（server/gate.js ADMIN_PAGES 挡别人）：在「游戏」前插一组「英语 · 单词」 */
+    var rail = doc.querySelector('.rail')
+    var en = rail && rail.querySelector('[data-admin-en]')
+    if (rail && state && state.admin && !en) {
+      var games = Array.prototype.filter.call(rail.querySelectorAll('.rail-label'), function (l) { return l.textContent === '游戏' })[0]
+      var here = /^\/yingyu(\.html)?\/?$/.test(root.location.pathname)
+      var wrap = doc.createElement('span')
+      wrap.setAttribute('data-admin-en', '')
+      wrap.style.display = 'contents'
+      wrap.innerHTML = '<span class="rail-label">英语</span>' +
+        '<a class="rail-link' + (here ? ' active' : '') + '" href="/yingyu" data-module="英语单词" title="英语单词"' + (here ? ' aria-current="page"' : '') + '>' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M8 15.5l2.25-7 2.25 7M8.75 13.25h3M15 9v6.5"/></svg><span>单词</span></a>'
+      rail.insertBefore(wrap, games || rail.querySelector('.rail-gap'))
+    } else if (en && !(state && state.admin)) {
+      en.remove()
     }
   }
   if (A) {
