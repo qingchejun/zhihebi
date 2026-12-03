@@ -1,0 +1,35 @@
+#!/bin/sh
+# 准备一期视频的工作文件夹（2026-12-04）：引擎、字体、背景音乐、这一课已有的分镜一次拷好。
+# 用法：sh tools/video/new.sh <课 id> [工作文件夹，默认 ~/v-<id>]
+#
+# 字体：没有就先跑 get-fonts.sh 下载到 tools/video/fonts/，再整个拷进工作文件夹
+#   （工作文件夹没有 fonts 时 shoot.py 不报错、静默用回退字体，B03 第一轮预览就这样，所以这里拷完会核对）。
+# 背景音乐：从 https://video.zhihebi.com/assets/bgm.mp3 下载再转成 bgm_full.wav；
+#   下载不了（云端网络白名单没放行 video.zhihebi.com）就提示从用户电脑 ~/Movies/练习纸视频/ 拉。
+set -e
+ID="$1"
+[ -n "$ID" ] || { echo "用法：sh tools/video/new.sh <课 id> [工作文件夹]"; exit 1; }
+SRC="$(cd "$(dirname "$0")" && pwd)"
+W="${2:-$HOME/v-$ID}"
+mkdir -p "$W/clips" "$W/logs" "$W/prev"
+cp "$SRC"/*.py "$SRC"/render.html "$W"/
+[ -f "$SRC/fonts/LXGWWenKai-Medium.ttf" ] || sh "$SRC/get-fonts.sh"
+rm -rf "$W/fonts" && cp -r "$SRC/fonts" "$W/fonts"
+for f in LXGWWenKai-Medium.ttf ZCOOLKuaiLe.ttf Fredoka.ttf; do
+  [ -s "$W/fonts/$f" ] || { echo "✗ 缺字体 $f"; exit 1; }
+done
+if [ -f "$SRC/lessons/$ID/scenes.js" ] && [ ! -f "$W/scenes.js" ]; then
+  cp "$SRC/lessons/$ID/scenes.js" "$W/scenes.js"
+  echo "已拷入这一课的分镜 lessons/$ID/scenes.js"
+fi
+if [ ! -f "$W/bgm_full.wav" ]; then
+  if curl -fsSL -o "$W/bgm.mp3" "https://video.zhihebi.com/assets/bgm.mp3" 2>/dev/null; then
+    ffmpeg -v error -y -i "$W/bgm.mp3" "$W/bgm_full.wav" && rm -f "$W/bgm.mp3"
+    echo "背景音乐已下载"
+  else
+    rm -f "$W/bgm.mp3"
+    echo "⚠ 背景音乐下载不了（video.zhihebi.com 不在网络白名单？）：从用户电脑 ~/Movies/练习纸视频/ 拉 bgm.mp3，转成 $W/bgm_full.wav"
+  fi
+fi
+echo "工作文件夹：$W"
+echo "下一步：写 scenes.js → cd $W && python3 make.py check"

@@ -17,7 +17,26 @@
 | `assemble.py` | 拼画面 + 配音 + BGM（按旁白自动压低）+ 音效 + 字幕（`**数字**` 标红）→ `final.mp4`（-16 LUFS，faststart） |
 | `build_draft.py` | 可选：生成剪映草稿 |
 
-## 做一期
+## 做一期（2026-12-04 起用脚本）
+
+```sh
+sh tools/video/new.sh <id>            # 工作文件夹 ~/v-<id>：引擎、字体（会核对）、背景音乐、已有分镜
+cd ~/v-<id>                           # 写 scenes.js
+python3 make.py check                 # 字幕宽度 → 多音字拦截（polylint.py）→ 估时长 → 版面自检
+python3 make.py preview               # 每场念完时一帧 → prev/grid-*.png；封面 cover.jpg
+python3 make.py tts                   # 配音（云端自动带代理证书）→ 真实时长 → 版面自检
+python3 make.py render [场景号…]      # 两路并行渲染，渲完核对每场时长
+python3 make.py final                 # 音效 → final.mp4（-16 LUFS）→ prev/contact.png 总览 → 封面
+cd <仓库> && node tools/video/register.js <id> ~/v-<id>   # 登记（重做用 --redo，旧视频补章节用 --chapters-only）
+```
+
+- 多音字拦截：「数 长 量 差 当」配音前没被 POLY 处理的一律拦下，见 `polylint.py` 开头。
+- 登记脚本改 `js/aoshu-videos.js`（LIST / POSTER / FILE / CHAPTERS）、`tools/check-today.js`、拷分镜、盖指纹、跑自检；自检不过就退出，别提交。更新记录 `js/changelog.js` 手写。
+- 章节：登记时由 timing.json + 场景 tag 生成（「第一招 | 例题」取「第一招」，知识地图过场「| 学到哪了」并进上一章），奥数页播放器下面一排按钮。
+- 背景音乐：`https://video.zhihebi.com/assets/bgm.mp3`（publish/assets 分支传的）；云端下载要网络白名单放行 video.zhihebi.com。
+
+下面是脚本背后的单步命令，排查时用：
+
 
 ```sh
 # 0. 工作文件夹：复制引擎 + 这一课的分镜；字体、背景音乐 bgm_full.wav 放进来

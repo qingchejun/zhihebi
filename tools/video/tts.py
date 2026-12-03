@@ -1,7 +1,7 @@
 # 逐句生成配音（edge-tts 晓晓）+ 逐字时间戳。在本文件所在文件夹运行：python3 tts.py
 # - 多音字：送去配音前按 POLY 表替换成同音字（只影响读音，不影响字幕）
 # - 每句同时保存 audio/sXX_bYY.json：[{t: 秒, d: 秒, w: 词}]，画面按关键词对齐配音
-import json, asyncio, os, sys, subprocess
+import sys, json, asyncio, os, subprocess
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 try:
     import edge_tts
@@ -60,6 +60,13 @@ def fix(text):
     return text
 
 beats = json.load(open('beats.json'))
+# 多音字拦截（polylint.py）：「数 长 量 差 当」没定读音的不许配音
+import polylint
+_bad = polylint.check(beats)
+if _bad:
+    for si, bi, c, ctx in _bad:
+        print(f'场景{si} 第{bi}句：「{c}」没定读音 …{ctx}…')
+    sys.exit(f'{len(_bad)} 处多音字没处理，见 polylint.py 开头的说明')
 os.makedirs('audio', exist_ok=True)
 
 async def one(si, bi, b):

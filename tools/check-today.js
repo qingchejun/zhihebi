@@ -259,6 +259,16 @@ Object.keys(V.files).forEach(function (id) {
   check(Object.prototype.hasOwnProperty.call(V.list, id) && new RegExp('^' + id + '-\\d+$').test(f), '重做视频文件名不对：' + id + ' → ' + f)
   check(V.of(id).src === '/v/aoshu/' + f + '.mp4' && (!V.of(id).poster || V.of(id).poster === 'https://video.zhihebi.com/aoshu/' + f + '.jpg'), '重做视频地址没跟着换：' + id)
 })
+/* 章节（CHAPTERS，键是文件名）：从 0 开始、往后递增、不超过时长；只能登记在用的文件名 */
+Object.keys(V.chapters).forEach(function (f) {
+  var id = Object.keys(V.list).filter(function (k) { return (V.files[k] || k) === f })[0]
+  var ch = V.chapters[f]
+  check(!!id, '章节登记在没在用的文件名上：' + f)
+  if (!id) return
+  var p = V.list[id].split(':'), total = p[0] * 60 + Number(p[1])
+  check(ch.length >= 2 && ch[0][0] === 0 && ch.every(function (c, i) { return typeof c[1] === 'string' && c[1] && c[0] < total && (!i || c[0] > ch[i - 1][0]) }), '章节不对：' + f)
+  check(V.of(id).chapters === ch, '章节没跟着文件名走：' + id)
+})
 check(V.of('daxiao') === null, '没视频的课应返回 null')
 check(V.of('__proto__') === null && V.of('toString') === null, '原型链上的名字不能当成有视频')
 Object.keys(V.list).forEach(function (id) {

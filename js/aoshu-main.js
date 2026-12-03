@@ -418,6 +418,34 @@
     return Number(p[0]) + ' 分 ' + Number(p[1]) + ' 秒'
   }
 
+  /* 章节（2026-12-04）：视频下面一排按钮，点了跳到那一段接着放；正在放的那段高亮。章节来自视频登记表，没有用户输入 */
+  function mmss(t) {
+    return Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')
+  }
+  function chaptersHTML(ch) {
+    if (!ch || ch.length < 2) return ''
+    return '<div class="video-ch" role="group" aria-label="章节">' + ch.map(function (c) {
+      return '<button type="button" class="video-ch-btn" data-t="' + c[0] + '"><span>' + mmss(c[0]) + '</span>' + c[1] + '</button>'
+    }).join('') + '</div>'
+  }
+  function attachChapters(group) {
+    var video = group.querySelector('video')
+    var btns = group.querySelectorAll('.video-ch-btn')
+    if (!video || !btns.length) return
+    Array.prototype.forEach.call(btns, function (b) {
+      b.addEventListener('click', function () {
+        video.currentTime = Number(b.getAttribute('data-t'))
+        var p = video.play()
+        if (p && p.catch) p.catch(function () {})
+      })
+    })
+    video.addEventListener('timeupdate', function () {
+      var on = -1
+      Array.prototype.forEach.call(btns, function (b, i) { if (video.currentTime + 0.3 >= Number(b.getAttribute('data-t'))) on = i })
+      Array.prototype.forEach.call(btns, function (b, i) { b.classList.toggle('is-on', i === on) })
+    })
+  }
+
   function setBig(on) {
     var box = $('video-box')
     if (!box) return
@@ -466,6 +494,7 @@
         '<div class="video-top"><span>第 ' + o.no + ' 课 · ' + o.name + ' · 讲解视频</span>' +
           '<button type="button" class="btn" data-act="small">收起（Esc）</button></div>' +
         '<video controls preload="metadata" playsinline' + (v.poster ? ' poster="' + v.poster + '"' : '') + ' src="' + v.src + '"></video>' +
+        chaptersHTML(v.chapters) +
         '<p class="video-foot">视频只在屏幕上播放，不会打印。</p>' +
       '</div>' +
       '<button type="button" class="btn btn-sm" data-act="big">' +
@@ -473,6 +502,7 @@
         '放大播放（给孩子看）</button>'
     /* 看到哪儿记进孩子的练习记录（js/video-log.js，2026-12-01），站长在后台看播放情况；没登录不记 */
     if (LOGGED_IN && S.videoLog) S.videoLog.attach(group.querySelector('video'), s.topic)
+    attachChapters(group)
   }
 
   $('video-group').addEventListener('click', function (ev) {

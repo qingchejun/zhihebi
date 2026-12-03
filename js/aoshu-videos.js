@@ -51,27 +51,61 @@
     renxian: '4:55', // B11 线角初步：认识线（L1 补充）
     renjiao: '4:27', // B12 线角初步：认识角（L1 补充）
     sanjiao: '4:54', // B13 平面图形：认识三角形（L1 补充）
-    sibian: '4:33' // B14 平面图形：认识四边形（L1 补充）
+    sibian: '4:33', // B14 平面图形：认识四边形（L1 补充）
   })
 
   /* 重做过的视频：知识点 id → 文件名（不带 .mp4 / .jpg），没登记的就是 id 本身 */
-  var FILE = Object.freeze({})
+  var FILE = Object.freeze({
+  })
+
+  /* 章节（2026-12-04）：文件名 → [[第几秒, 标题], …]，播放器下面一排按钮跳过去。
+     由 tools/video/register.js 从这一版视频的 timing.json + 场景标题生成；视频重做换了文件名，章节跟着新文件名登记 */
+  var CHAPTERS = Object.freeze({
+    sibian: [[0, '开场'], [6, '先想一想'], [20.5, '认识四边形'], [29.4, '第一招 · 和圆比一比'], [86.1, '第二招 · 找对边平行'], [161.7, '第三招 · 平移比方向'], [216.5, '挑战'], [239.3, '记住口诀'], [262, '今天学会了']],
+    sanjiao: [[0, '开场'], [6, '先想一想'], [20.9, '认识三角形'], [29.6, '第一招 · 数一样长的边'], [101.5, '第二招 · 看角'], [179.2, '第三招 · 边和角一起看'], [238.4, '挑战'], [259.5, '记住口诀'], [282.1, '今天学会了']],
+  })
 
   /* 有封面图的课（aoshu/<文件名>.jpg） */
-  var POSTER = Object.freeze({ dengliang: true, chongdie: true, meiju: true, fendui: true, kongping: true, huochai: true, jiange: true, paidui: true, xianjing: true, fenzu: true, hebubian: true, bichang: true, bizhong: true, zhongbiao: true, zhongbiao2: true, duichen: true, jingzi: true, diefang: true, fanzhuan: true, woniu: true, jiangebc: true, renxian: true, renjiao: true, sanjiao: true, sibian: true })
+  var POSTER = Object.freeze({
+    dengliang: true,
+    chongdie: true,
+    meiju: true,
+    fendui: true,
+    kongping: true,
+    huochai: true,
+    jiange: true,
+    paidui: true,
+    xianjing: true,
+    fenzu: true,
+    hebubian: true,
+    bichang: true,
+    bizhong: true,
+    zhongbiao: true,
+    zhongbiao2: true,
+    duichen: true,
+    jingzi: true,
+    diefang: true,
+    fanzhuan: true,
+    woniu: true,
+    jiangebc: true,
+    renxian: true,
+    renjiao: true,
+    sanjiao: true,
+    sibian: true,
+  })
 
   function has(obj, id) {
     return Object.prototype.hasOwnProperty.call(obj, id)
   }
 
-  /* 有视频返回 { src, dur, poster }（没封面时 poster 为空串），没有返回 null。
+  /* 有视频返回 { src, dur, poster, chapters }（没封面时 poster 为空串、没章节时 chapters 为空数组），没有返回 null。
      hasOwnProperty：别让 'toString' 这类名字查到原型链上 */
   function of(id) {
     if (!has(LIST, id)) return null
     var f = has(FILE, id) ? FILE[id] : id
-    return { src: MP4 + f + '.mp4', dur: LIST[id], poster: has(POSTER, id) ? BASE + f + '.jpg' : '' }
+    return { src: MP4 + f + '.mp4', dur: LIST[id], poster: has(POSTER, id) ? BASE + f + '.jpg' : '', chapters: has(CHAPTERS, f) ? CHAPTERS[f] : [] }
   }
 
   root.SumSum = root.SumSum || {}
-  root.SumSum.aoshuVideos = { list: LIST, posters: POSTER, files: FILE, of: of }
+  root.SumSum.aoshuVideos = { list: LIST, posters: POSTER, files: FILE, chapters: CHAPTERS, of: of }
 })(typeof window !== 'undefined' ? window : globalThis)
