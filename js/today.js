@@ -112,8 +112,8 @@
         (rj
           ? '<p class="dk-note">' + esc(z.bookShort) + ' · 学到 ' + esc(z.lessonLabel) + '</p>' +
             (z.xie ? '<p class="dk-note dk-xie">写字：<a href="' + z.xie.href + '">' + esc(z.xie.label) + ' · ' + esc(z.xie.chars) + '</a></p>' : '')
-          /* 某恩字序 16 周跑完一遍后进入全量滚动复习（2026-12-03 站长），周进度条没意义了，换成一句话 */
-          : z.week >= z.weeks ? '<p class="dk-note">' + z.to + ' 字已学完一遍 · 滚动复习</p>'
+          /* 某恩字序 16 周跑完一遍后进入全量滚动复习（2026-12-03 站长）：周进度条没意义了，什么都不写 */
+          : z.week >= z.weeks ? ''
           : '<div class="dk-prog"><div class="weeks">' + weeks + '</div><span>第 ' + z.week + ' / ' + z.weeks + ' 周</span></div>'),
       printText: isWeek ? (rj ? '打印检查卷' : '打印本周卷') : isDaily ? '打印今日卷' : '打印错字卷',
       more: '标记错字'
