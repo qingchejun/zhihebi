@@ -1,3 +1,4 @@
+/* 2026-12-03 换指纹：边缘缓存曾存到旧内容 */
 /* 英语单词（/yingyu）页面：孩子自己在电脑上点。规则在 yingyu-core.js，这里只管显示、声音、存取。
  * 存储（SumSum.store：自动按孩子分开、同步、进备份）：
  *   sumsum:yingyu:words:v1     词 → { ting, shuo }
