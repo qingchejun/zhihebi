@@ -398,6 +398,27 @@ Object.keys(V.list).forEach(function (id) {
   check(!!T.examNote(kid, '2026-11-28', [{ module: 'fuxi', date: '2026-11-12' }]), '印过的超过 14 天又提')
 })()
 
+/* 数学按星期轮（2026-12-03）：一三五奥数综合卷、二四口算、周末学新课；已学不到 3 课一三五照样接着学 */
+;(function () {
+  var L = JSON.stringify(globalThis.SumSum.aoshu.OUTLINE.slice(0, 17).map(function (o) { return o.id }))
+  var st = fakeStorage({ 'sumsum:aoshu:learned:v1': L })
+  // 2026-11-30 是周一
+  var day = function (n) { return new Date(2026, 10, 30 + n, 8) }
+  var mon = T.build(st, day(0))
+  check(mon.math.turn === 'aoshu' && mon.aoshu.review && mon.aoshu.href === 'aoshu.html?review=true', '周一奥数综合卷：' + JSON.stringify(mon.math) + mon.aoshu.href)
+  check(mon.math.next === '明天', '周一口算明天打：' + mon.math.next)
+  var tue = T.build(st, day(1))
+  check(tue.math.turn === 'kousuan' && !tue.aoshu.review && tue.math.next === '明天', '周二轮口算、奥数明天：' + JSON.stringify(tue.math))
+  check(T.build(st, day(2)).aoshu.review && T.build(st, day(4)).aoshu.review, '周三、周五综合卷')
+  check(T.build(st, day(3)).math.turn === 'kousuan', '周四轮口算')
+  var fri = T.build(st, day(4)), sat = T.build(st, day(5)), sun = T.build(st, day(6))
+  check(fri.math.next === '周二' && sat.math.next === '周二' && sun.math.next === '周二', '周五到周日口算下次是周二')
+  check(sat.math.turn === 'aoshu' && !sat.aoshu.review && sat.aoshu.href.indexOf('topic=') > 0, '周六接着学单课：' + sat.aoshu.href)
+  check(!sun.aoshu.review, '周日接着学单课')
+  var few = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(['daxiao', 'coushi']) }), day(0))
+  check(!few.aoshu.review && few.aoshu.href.indexOf('topic=') > 0, '只学了 2 课，周一也接着学')
+})()
+
 if (problems.length) {
   console.log('✗ ' + problems.length + ' 处问题：')
   problems.forEach(function (p) { console.log('  - ' + p) })

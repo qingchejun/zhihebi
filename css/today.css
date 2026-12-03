@@ -397,6 +397,15 @@
   color: var(--ink-faint);
 }
 
+/* 数学按星期轮：今天没轮到的那门排最后，纸面淡一点，写一句下次哪天打 */
+.dk-off .dk-paper { opacity: 0.55; }
+.dk-off .dk-paper:hover { opacity: 1; }
+.dk-turn {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
 .dk-vid {
   display: inline-flex;
   align-items: center;

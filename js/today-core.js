@@ -286,10 +286,40 @@
     }
   }
 
+  /* ---------- 数学按星期轮（2026-12-03 站长定） ----------
+     一三五奥数综合复习卷、二四口算、周末学新课（奥数单课卷）。不藏卡片（不止一家在用）：
+     今天轮到的那门排在最前，没轮到的挪到最后并写一句下次哪天打。
+     综合卷要有几课可混：已学不到 3 课的，一三五也照样接着学。 */
+  var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+  function mathTurn(d) { return d === 2 || d === 4 ? 'kousuan' : 'aoshu' }
+  function nextTurn(d, who) {
+    for (var i = 1; i <= 7; i++) {
+      if (mathTurn((d + i) % 7) === who) return i === 1 ? '明天' : WEEK[(d + i) % 7]
+    }
+    return ''
+  }
+  function mathPlan(now, learned) {
+    var d = now.getDay()
+    var turn = mathTurn(d)
+    return {
+      turn: turn,
+      aoshuReview: (d === 1 || d === 3 || d === 5) && learned >= 3,
+      next: nextTurn(d, turn === 'aoshu' ? 'kousuan' : 'aoshu')
+    }
+  }
+
   function build(storage, now) {
+    var ao = aoshuCard(storage)
+    var plan = mathPlan(now, ao.learned)
+    if (plan.aoshuReview && ao.next) {
+      ao.review = true
+      ao.href = 'aoshu.html?review=true'
+      ao.printHref = ao.href + '#print'
+    }
     return {
       date: dateText(now),
-      aoshu: aoshuCard(storage),
+      math: plan,
+      aoshu: ao,
       shizi: shiziCard(storage),
       kousuan: kousuanCard(storage),
       shudu: shuduCard(storage),
@@ -401,5 +431,5 @@
     return done ? null : { name: hit.name, href: '/fuxi?kind=' + (hit.name === '期末' ? 'final' : 'mid') }
   }
 
-  root.SumSum.today = { build: build, markNotes: markNotes, trialNote: trialNote, examNote: examNote, rollAoshu: rollAoshu, pinyinCard: pinyinCard, GAME_LEVELS: GAME_LEVELS, minutes: minutes }
+  root.SumSum.today = { build: build, markNotes: markNotes, trialNote: trialNote, examNote: examNote, rollAoshu: rollAoshu, mathPlan: mathPlan, pinyinCard: pinyinCard, GAME_LEVELS: GAME_LEVELS, minutes: minutes }
 })(typeof window !== 'undefined' ? window : globalThis)

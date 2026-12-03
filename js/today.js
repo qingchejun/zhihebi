@@ -37,7 +37,7 @@
   }
 
   function paper(o) {
-    return '<article class="dk-item">' +
+    return '<article class="dk-item' + (o.off ? ' dk-off' : '') + '">' +
       '<a class="dk-paper" href="' + o.href + '" aria-label="进入' + o.name + '">' +
         '<div class="pp ' + (o.cls || '') + '" aria-hidden="true">' +
           '<div class="pp-head"><b>' + esc(o.sheetTitle) + '</b><span>' + (o.sheetMeta || '姓名＿＿＿') + '</span></div>' +
@@ -49,6 +49,7 @@
           (o.mins ? '<em class="dk-min">约 ' + o.mins + ' 分钟</em>' : '') + '</p>' +
         '<h3><a href="' + o.href + '">' + esc(o.title) + '</a></h3>' +
         (o.lines || '') +
+        (o.off ? '<p class="dk-turn">' + esc(o.off) + '</p>' : '') +
         '<div class="dk-act">' +
           '<a class="btn btn-primary btn-sm" href="' + o.printHref + '">' + o.printText + '</a>' +
           '<a class="dk-more" href="' + o.href + '">' + o.more + '</a>' +
@@ -63,23 +64,28 @@
     return out
   }
 
-  function aoshuCard(a) {
+  function aoshuCard(a, off) {
+    /* 一三五（today-core mathPlan）：卡片换成综合复习卷，还没学完也一样 */
+    var lesson = a.next && !a.review
     var lines = '<p class="dk-meta">' +
-      (a.next ? (a.video ? '<span class="dk-vid">' + PLAY_SVG + '讲解视频 ' + a.video.dur + '</span>' : '') + esc(a.parts)
+      (a.review ? '学过的课混合出题，到期的错题先出' : a.next ? (a.video ? '<span class="dk-vid">' + PLAY_SVG + '讲解视频 ' + a.video.dur + '</span>' : '') + esc(a.parts)
         : '从学过的课里混合出题') + '</p>' +
       '<div class="dk-prog"><div class="progress"><i style="width:' + (a.learned / a.total) * 100 + '%"></i></div>' +
-      '<span>已学 ' + a.learned + ' / ' + a.total + '</span></div>'
+      '<span>已学 ' + a.learned + ' / ' + a.total + '</span></div>' +
+      /* 周末有事、改在一三五学新课（站长 12-03）：综合卷卡片上留一条直达下一课的链接 */
+      (a.review ? '<p class="dk-note">今天要学新课：<a href="aoshu.html?topic=' + encodeURIComponent(a.next.id) + '&review=false#print">第 ' +
+        esc(a.next.no) + ' 课 · ' + esc(a.next.name) + '</a></p>' : '')
     var face = '<div class="pp-sec">讲解</div>' + rows(3, 'pp-ln') +
       '<div class="pp-figs"><span></span><span></span><span></span></div>' +
       '<div class="pp-sec">练习</div>' + rows(2, 'pp-ln') + '<div class="pp-figs pp-figs-sm"><span></span><span></span></div>' + rows(2, 'pp-ln')
     return paper({
-      name: '奥数', mins: a.minutes, kind: a.next ? '接着学' : '全部学完',
-      href: a.href, printHref: a.printHref, cls: 'pp-aoshu',
-      sheetTitle: a.next ? '第 ' + a.next.no + ' 课 · ' + a.next.name : '综合复习',
+      name: '奥数', mins: a.minutes, kind: a.review ? '综合复习' : a.next ? '接着学' : '全部学完',
+      href: a.href, printHref: a.printHref, cls: 'pp-aoshu', off: off,
+      sheetTitle: lesson ? '第 ' + a.next.no + ' 课 · ' + a.next.name : '综合复习',
       face: face,
-      title: a.next ? '第 ' + a.next.no + ' 课 · ' + a.next.name : '出一张综合复习卷',
+      title: lesson ? '第 ' + a.next.no + ' 课 · ' + a.next.name : a.review ? '综合复习卷' : '出一张综合复习卷',
       lines: lines,
-      printText: a.next ? '打印本课' : '打印复习卷',
+      printText: lesson ? '打印本课' : '打印复习卷',
       more: '换一课'
     })
   }
@@ -106,6 +112,8 @@
         (rj
           ? '<p class="dk-note">' + esc(z.bookShort) + ' · 学到 ' + esc(z.lessonLabel) + '</p>' +
             (z.xie ? '<p class="dk-note dk-xie">写字：<a href="' + z.xie.href + '">' + esc(z.xie.label) + ' · ' + esc(z.xie.chars) + '</a></p>' : '')
+          /* 某恩字序 16 周跑完一遍后进入全量滚动复习（2026-12-03 站长），周进度条没意义了，换成一句话 */
+          : z.week >= z.weeks ? '<p class="dk-note">' + z.to + ' 字已学完一遍 · 滚动复习</p>'
           : '<div class="dk-prog"><div class="weeks">' + weeks + '</div><span>第 ' + z.week + ' / ' + z.weeks + ' 周</span></div>'),
       printText: isWeek ? (rj ? '打印检查卷' : '打印本周卷') : isDaily ? '打印今日卷' : '打印错字卷',
       more: '标记错字'
@@ -114,11 +122,11 @@
 
   /* 口算缩略图上的算式只是示意（真题每次打印都换），按 20 以内排得像一张真卷 */
   var KS = ['8 + 5', '13 − 6', '7 + 9', '15 − 8', '6 + 6', '12 − 4', '9 + 3', '17 − 9', '4 + 8', '11 − 5', '5 + 7', '16 − 7', '8 + 8', '14 − 6', '3 + 9', '18 − 9']
-  function kousuanCard(k) {
+  function kousuanCard(k, off) {
     var face = '<ol class="pp-calc">' + KS.map(function (q) { return '<li>' + q + ' =<i></i></li>' }).join('') + '</ol>'
     return paper({
       name: '口算', mins: k.minutes, kind: '上次的设置',
-      href: k.href, printHref: k.printHref, cls: 'pp-kousuan',
+      href: k.href, printHref: k.printHref, cls: 'pp-kousuan', off: off,
       sheetTitle: k.title, sheetMeta: '得分＿＿',
       face: face,
       title: k.title,
@@ -242,9 +250,17 @@
         return '<a href="' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></a>'
       }).join('') + '</div></section>'
   }
+  /* 数学按星期轮（today-core mathPlan）：今天轮到的排最前，另一门挪到最后、写下次哪天打 */
+  function mathShelf() {
+    var m = data.math
+    var mid = [shiziCard(data.shizi), pinyinCard(data.pinyin)]
+    return m.turn === 'kousuan'
+      ? [kousuanCard(data.kousuan)].concat(mid, aoshuCard(data.aoshu, '今天轮口算，奥数' + m.next + '再打'))
+      : [aoshuCard(data.aoshu)].concat(mid, kousuanCard(data.kousuan, '今天轮奥数，口算' + m.next + '再打'))
+  }
   doc.getElementById('today-cards').innerHTML = root.__SUMSUM_PLAN === 'free'
     ? shelf('练习', [shiziCard(data.shizi), kousuanCard(data.kousuan), pinyinCard(data.pinyin)]) + shelf('游戏', [shuduCard(data.shudu)].concat(data.games.map(gameCard))) + lockedShelf()
-    : shelf('练习', [aoshuCard(data.aoshu), shiziCard(data.shizi), kousuanCard(data.kousuan), pinyinCard(data.pinyin)]) +
+    : shelf('练习', mathShelf()) +
       shelf('游戏', [shuduCard(data.shudu)].concat(data.games.map(gameCard)))
 
   /* 打分带来的提醒：各板块没打分的纸、口算升档、奥数再练 / 复习卷 */
@@ -336,7 +352,8 @@
       rows.push('<p><span>奥数「' + esc(n.aoshuRetry.label) + '」上次错了一半以上，可以换一批题再练一张。' +
         '</span><button type="button" class="btn btn-sm" data-ao-retry="' + esc(n.aoshuRetry.id) + '">再练一张</button></p>')
     }
-    if (n.aoshuDue.length >= 3) {
+    /* 一三五卡片本身就是综合复习卷，不再重复提醒 */
+    if (n.aoshuDue.length >= 3 && !data.aoshu.review) {
       /* 2026-12-02 起综合复习卷自己会先出到期的错题：只打开综合复习卷，不再带 reviewTopics（会冲掉家长勾好的范围） */
       rows.push('<p><span>奥数有 <b>' + n.aoshuDue.length + '</b> 课待复习（上次有错题），综合复习卷会先出勾选范围里到期的题。' +
         '</span><a class="btn btn-sm" href="aoshu.html?review=true#print">打印综合复习卷</a></p>')
