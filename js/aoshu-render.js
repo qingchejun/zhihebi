@@ -151,6 +151,20 @@
    * 每张招式卡、每道例题各自成块，装页时才切得动。
    */
   var NUM_CN = ['一', '二', '三', '四', '五', '六']
+  var CIRC_CN = ['①', '②', '③', '④', '⑤', '⑥']
+
+  /*
+   * 课型（lesson.type，2026-12-04）：讲解页和视频按课型用不同的说法，别把什么都叫「招」。
+   *   method（默认）：同一种题有几种真解法 → 「第一招、第二招」，最后「用哪一招？」
+   *   concept：认识几样东西 / 几种分法（图形、钟表、线角）→ 编号「①②③」，最后「容易混的放一起比」
+   *   trap：一个方法加几个陷阱 → 方法卡「方法」、move.role === 'trap' 的卡「陷阱一、二」，最后「看到什么，想到什么」
+   * 已上线视频的课（视频里说了「第几招」）保持 method，不改标签，免得页面和视频对不上。
+   */
+  var LESSON_TYPE = {
+    method: { badge: function (i) { return '第' + NUM_CN[i] + '招' }, pick: '用哪一招？', col: '用' },
+    concept: { badge: function (i) { return CIRC_CN[i] }, pick: '容易混的放一起比', col: '看哪一条' },
+    trap: { badge: null, pick: '看到什么，想到什么', col: '想到' }
+  }
 
   function lessonBlocksV2(topic, s) {
     var p = P()
@@ -183,7 +197,9 @@
     /* 必须是 .lesson-sec：装页按 .lesson-sec 量高，漏一块后面的分页全错位（口诀会被挤丢） */
     if (L.goal) blocks.push('<section class="lesson-sec"><div class="lx-goal"><b>今天学会</b>' + p.esc(L.goal) + '</div></section>')
 
+    var TY = LESSON_TYPE[L.type || 'method'] || LESSON_TYPE.method
     var moveNo = 0
+    var trapNo = 0
     var moveNames = {}
     L.sections.forEach(function (sc) {
       if (sc.kind === 'hook') {
@@ -200,11 +216,11 @@
       } else if (sc.kind === 'move') {
         var vs = sc.variants.filter(function (id) { return on[id] })
         if (!vs.length) return
-        var no = NUM_CN[moveNo++]
-        moveNames[sc.name] = '第' + no + '招'
+        var badge = TY.badge ? TY.badge(moveNo++) : sc.role === 'trap' ? '陷阱' + NUM_CN[trapNo++] : '方法'
+        moveNames[sc.name] = badge
         var steps = sc.steps.map(function (t) { return '<li>' + p.esc(t) + '</li>' }).join('')
         blocks.push(
-          '<section class="lesson-sec lx-move"><div class="lx-move-h"><span class="lx-badge">第' + no + '招</span>' +
+          '<section class="lesson-sec lx-move' + (sc.role === 'trap' ? ' lx-trap' : '') + '"><div class="lx-move-h"><span class="lx-badge">' + badge + '</span>' +
           '<span class="lx-move-n">' + p.esc(sc.name) + '</span></div>' +
           '<div class="lx-row"><div class="lx-text">' +
           (sc.tip ? '<p class="lx-tip">' + p.esc(sc.tip) + '</p>' : '') +
@@ -224,8 +240,8 @@
         var trs = rows.map(function (r) {
           return '<tr><td>' + p.esc(r[0]) + '</td><td>' + p.esc((moveNames[r[1]] || '') + ' ' + r[1]) + '</td></tr>'
         }).join('')
-        blocks.push(sec('lx-pick', sc.heading || '用哪一招？',
-          '<table class="lx-table"><thead><tr><th>题目里看到</th><th>用</th></tr></thead><tbody>' + trs + '</tbody></table>'))
+        blocks.push(sec('lx-pick', sc.heading || TY.pick,
+          '<table class="lx-table"><thead><tr><th>题目里看到</th><th>' + TY.col + '</th></tr></thead><tbody>' + trs + '</tbody></table>'))
       } else if (sc.kind === 'chant') {
         blocks.push(sec('lx-chant-sec', '记住口诀', '<div class="lx-chant">' + p.esc(sc.chant) + '</div>'))
       }
@@ -389,8 +405,17 @@
    * 跟题目页那套 packPages 不同，这里【不给内联高度、不摊分余量】：
    * 讲解页是散文排版，硬塞块高会把段落吹得东一块西一块。只定哪几块归哪一页。
    */
+  /* 想一想（lesson.think = { q, a }，2026-12-04）：视频结尾留的拓展题。答案倒过来印，孩子想好了再把纸转过来看 */
+  function thinkBlock(t) {
+    var p = P()
+    return '<section class="lesson-sec lx-think-sec"><h3 class="lesson-h">想一想</h3>' +
+      '<p class="lesson-p lx-think-q">' + p.esc(t.q) + '</p>' +
+      '<p class="lx-think-a"><b>答案</b>' + p.esc(t.a) + '</p></section>'
+  }
+
   function lessonPages(container, topic, s, title) {
     var blocks = lessonBlocks(topic, s)
+    if (topic.lesson.think) blocks.push(thinkBlock(topic.lesson.think))
     var heights = measureMM(container, 'lesson-flow', blocks.join(''))
     var cuts = balanceCuts(heights, minPages(heights))
     var pages = cuts.map(function (c) {

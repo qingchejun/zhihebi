@@ -498,6 +498,24 @@
   font-weight: 700;
 }
 
+/* 想一想：答案倒着印（2026-12-04），孩子想好了把纸转过来看 */
+.lx-think-q {
+  margin-bottom: 1.5mm;
+}
+
+.lx-think-a {
+  margin: 0;
+  font-size: 0.85em;
+  color: var(--ink-soft, #646a75);
+  transform: rotate(180deg);
+  text-align: right;
+}
+
+.lx-think-a b {
+  margin-right: 1.5mm;
+  font-weight: 600;
+}
+
 .lx-chant {
   padding: 3mm 4mm;
   font-size: 18px;
