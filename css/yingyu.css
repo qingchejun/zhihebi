@@ -17,6 +17,7 @@
   margin-left: 14px;
 }
 .yy-set select { font: inherit; padding: 2px 4px; }
+.yy-reset { margin-left: 14px; }
 
 .yy-progress {
   width: min(720px, 100%);

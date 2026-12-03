@@ -356,6 +356,16 @@
       /* 今天还没开始做就按新的数量重组 */
       if (day.pos === 0) { store.remove(K_DAY); day = loadDay(); render() }
     })
+    /* 重置：清空这个孩子的单词记录、今天重新组（设置保留）。
+       不用 remove：删除不会同步，云端的旧记录下次会被拉回来；写一个空记录（新的时间）才能盖过去 */
+    doc.getElementById('yy-reset').addEventListener('click', function () {
+      if (!root.confirm('清空这个孩子的英语单词记录，从第一个词重新开始？\n（每天新词数、慢速发音这些设置保留）')) return
+      store.set(K_WORDS, {})
+      day = C.buildDay(D, {}, settings(), C.today())
+      store.set(K_DAY, day)
+      renderStart.seen = false
+      render()
+    })
     slow.addEventListener('change', function () {
       var v = store.get(K_SET) || {}
       v.slow = slow.checked

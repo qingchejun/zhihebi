@@ -134,14 +134,21 @@
     return { day: d, words: w }
   }
 
-  /* 四个选项：答案 + 三个同类（有图配有图、没图配没图），优先同主题、再优先学过的；顺序由种子定 */
+  /* 四个选项：答案 + 三个同类（有图配有图、没图配没图）。挑干扰项的先后：
+   * 同主题优先（颜色配颜色，逼孩子分清）；再优先学过的、学过的前面的词；没学过的挑离得近的
+   * （2026-12-03 站长试用：第一天考 to，选项里冒出 Unit 4 的 worry，孩子根本没见过）。顺序由种子定 */
   function options(data, words, id, seed) {
     var idx = byId(data)
     var me = idx[id].w
+    var n = data.words.length
+    var front = idx[id].k
+    Object.keys(words || {}).forEach(function (k) { if (idx[k] && idx[k].k > front) front = idx[k].k })
     var pool = data.words.filter(function (w) { return w.id !== id && w.pic === me.pic && w.en !== me.en })
     var r = rng(seed + ':' + id)
     function rank(w) {
-      return (w.topic === me.topic ? 0 : 2) + (words && words[w.id] ? 0 : 1) + r()
+      var k = idx[w.id].k
+      var seen = words && words[w.id] ? 0 : k <= front ? 0.5 : 1 + (k - front) / n
+      return (w.topic === me.topic ? 0 : 2) + seen + r() * 0.3
     }
     var picked = pool.map(function (w) { return { id: w.id, s: rank(w) } })
       .sort(function (a, b) { return a.s - b.s }).slice(0, 3).map(function (x) { return x.id })

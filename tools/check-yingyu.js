@@ -122,6 +122,9 @@ check('没图的词：四个选项都是没图的词', opt2.length === 4 && opt2
 check('同一个种子选项一样（刷新不变脸）', C.options(D, {}, 'hello', 'seed1').join() === opt.join())
 var opt3 = C.options(D, {}, 'red', 'x')
 check('优先同主题（颜色配颜色）', opt3.filter(function (id) { return D.words.find(function (w) { return w.id === id }).topic === 'colour' }).length === 4, opt3)
+var opt4 = C.options(D, {}, 'to', 'x')
+check('没学过几个词时，干扰项挑离得近的（第一天考 to 不出 Unit 4 的 worry）', opt4.every(function (id) {
+  return D.units[0].words.indexOf(id) >= 0 || D.units[1].words.indexOf(id) >= 0 }), opt4)
 var spread = {}
 for (var k = 0; k < 40; k++) spread[C.options(D, {}, 'red', 's' + k).indexOf('red')] = 1
 check('答案位置不固定', Object.keys(spread).length >= 3)

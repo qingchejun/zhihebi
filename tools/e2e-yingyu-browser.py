@@ -142,6 +142,16 @@ with sync_playwright() as p:
         page.dblclick('.yy-new .yy-go')
         page.wait_for_timeout(300)
         check('快速双击「记住了」只前进一张', day(page)['pos'] == 1, day(page)['pos'])
+        # 重置进度：确认后记录清空、回到开始页（新词 4 个）
+        page.once('dialog', lambda dg: dg.accept())
+        page.click('#yy-reset')
+        page.wait_for_selector('.yy-start', timeout=5000)
+        check('重置进度：记录清空、回到开始页从第一个词学', page.evaluate("() => JSON.stringify(SumSum.store.get('sumsum:yingyu:words:v1'))") == '{}' and
+              '新词 4 个' in page.inner_text('.yy-start') and day(page)['items'][0]['id'] == 'hello')
+        page.wait_for_timeout(1500)
+        page.reload()
+        page.wait_for_selector('.yy-start', timeout=8000)
+        check('重置后刷新（同步过一轮）不会把旧记录拉回来', page.evaluate("() => JSON.stringify(SumSum.store.get('sumsum:yingyu:words:v1'))") == '{}')
         check('图和声音没有 404', not bad_media, bad_media[:5])
         check('全程没有脚本报错', not errs, errs[:3])
     finally:
