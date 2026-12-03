@@ -97,7 +97,7 @@ with sync_playwright() as p:
                 page.click('.yy-zh')
                 check('点「中文？」显示中文', page.inner_text('.yy-zh') == '你好')
             if k == 1:
-                check('没图的词（nice）显示大字单词', page.locator('.yy-new .yy-word-big').count() == 1)
+                check('没图的词（nice）只写一遍、用大字', page.locator('.yy-new .yy-row-big .yy-en').count() == 1 and page.locator('.yy-new .yy-word-big').count() == 0)
             page.wait_for_timeout(450)  # 新画面 0.4 秒内的点击不算（防连点跳卡）
             page.click('.yy-new .yy-go')
 

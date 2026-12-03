@@ -73,6 +73,19 @@
     }
     return el('span', big ? 'yy-word yy-word-big' : 'yy-word', w.en)
   }
+  /* 例句里把这个词加粗（a (an) 找 a；不分大小写；整词匹配） */
+  function sentence(w) {
+    var span = el('span')
+    var key = w.en.replace(/\s*\(.*\)$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]")
+    var re = new RegExp('(^|[^A-Za-z\'’])(' + key + '(?:e?s)?)(?![A-Za-z])', 'i')
+    var m = re.exec(w.s)
+    if (!m) { span.textContent = w.s; return span }
+    var at = m.index + m[1].length
+    span.appendChild(doc.createTextNode(w.s.slice(0, at)))
+    span.appendChild(el('b', 'yy-hit', m[2]))
+    span.appendChild(doc.createTextNode(w.s.slice(at + m[2].length)))
+    return span
+  }
   function speakBtn(label, onClick, cls) {
     var b = el('button', 'yy-speak' + (cls ? ' ' + cls : ''))
     b.type = 'button'
@@ -181,7 +194,7 @@
     stage.innerHTML = ''
     sumEl.textContent = '认得 ' + known() + ' 个词'
     if (day.pos >= day.items.length) return renderDone()
-    if (day.pos === 0 && !renderStart.seen) return renderStart()
+    if (!renderStart.seen) return renderStart() /* 打开页面先点一下：浏览器要有一次点击才肯自动放声音（做到一半刷新也一样） */
     var it = day.items[day.pos]
     var w = byId[it.id]
     if (!w) { next(true); return }
@@ -194,16 +207,18 @@
   function renderStart() {
     var c = counts(day)
     var card = el('div', 'yy-card yy-start')
-    card.appendChild(el('div', 'yy-hello', '今天的英语单词'))
+    var resume = day.pos > 0
+    card.appendChild(el('div', 'yy-hello', resume ? '接着学今天的单词' : '今天的英语单词'))
     var line = el('div', 'yy-plan')
     if (c.rev) line.appendChild(el('span', '', '复习 ' + c.rev + ' 个'))
     if (c.fresh) line.appendChild(el('span', '', '新词 ' + c.fresh + ' 个'))
     if (!c.rev && !c.fresh) line.appendChild(el('span', '', '今天没有要学的'))
     card.appendChild(line)
     if (day.onlyReview) card.appendChild(el('p', 'yy-note', '要复习的词比较多，今天只复习，不学新词。'))
-    var go = el('button', 'btn btn-primary btn-lg yy-go', '开始')
+    if (resume) { line.innerHTML = ''; line.appendChild(el('span', '', '还剩 ' + (day.items.length - day.pos) + ' 题')) }
+    var go = el('button', 'btn btn-primary btn-lg yy-go', resume ? '接着做' : '开始')
     go.type = 'button'
-    go.addEventListener('click', function () { renderStart.seen = true; play('zh-start'); render() })
+    go.addEventListener('click', function () { renderStart.seen = true; if (!resume) play('zh-start'); render() })
     card.appendChild(go)
     stage.appendChild(card)
     if (!day.items.length) go.hidden = true
@@ -212,14 +227,14 @@
   function renderNew(w) {
     var card = el('div', 'yy-card yy-new')
     card.appendChild(el('span', 'yy-tag', '新单词 · ' + (unitTitle[w.unit] || '')))
-    card.appendChild(picOrWord(w, true))
-    var row = el('div', 'yy-row')
+    if (w.pic) card.appendChild(picOrWord(w, true)) /* 没图的词不再单独放一个大字（原来同一个词上下写了两遍） */
+    var row = el('div', 'yy-row' + (w.pic ? '' : ' yy-row-big'))
     row.appendChild(el('span', 'yy-en', w.en))
     row.appendChild(speakBtn('听单词', function () { sayWord(w, false) }))
     row.appendChild(speakBtn('慢慢读', function () { sayWord(w, true) }, 'yy-slow'))
     card.appendChild(row)
     var sent = el('div', 'yy-sent')
-    sent.appendChild(el('span', '', w.s))
+    sent.appendChild(sentence(w))
     sent.appendChild(speakBtn('听句子', function () { play(w.sa) }, 'yy-small'))
     card.appendChild(sent)
     var zh = el('button', 'yy-zh', '中文？')
@@ -309,7 +324,8 @@
     go.type = 'button'
     go.addEventListener('click', function () { if (fresh()) return; render() })
     card.appendChild(go)
-    go.focus()
+    try { go.focus({ preventScroll: true }) } catch (e) {}
+    go.scrollIntoView({ block: 'nearest' })
   }
 
   /* 新画面刚出来 0.4 秒内的点击不算：连点两下「下一个」不会把下一张卡跳过去 */

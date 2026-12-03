@@ -64,6 +64,8 @@
 .yy-word-big { font-size: 64px; padding: 40px 0 24px; }
 
 .yy-row { display: flex; align-items: center; gap: 12px; }
+.yy-row-big .yy-en { font-size: 72px; }
+.yy-hit { color: var(--blue-deep); font-weight: 700; }
 .yy-en { font-size: 48px; font-weight: 700; color: var(--ink); letter-spacing: .01em; }
 .yy-sent { display: flex; align-items: center; gap: 8px; font-size: 22px; color: var(--ink-2); }
 
@@ -132,3 +134,17 @@
 
 .yy-big { display: flex; align-items: baseline; gap: 10px; color: var(--ink-2); font-size: 20px; }
 .yy-big b { font-size: 72px; color: var(--blue-deep); line-height: 1; }
+
+/* 矮屏幕（1280×720 的笔记本）：答完题「下一个」不掉到屏幕外 */
+@media (max-height: 820px) {
+  .yy-stage { padding-top: 16px; gap: 12px; }
+  .yy-card { padding: 20px 24px 22px; gap: 12px; }
+  .yy-pic { width: 88px; height: 88px; }
+  .yy-pic-big { width: 150px; height: 150px; }
+  .yy-opt { min-height: 116px; }
+  .yy-grid-words .yy-opt { min-height: 80px; }
+  .yy-speak-big { width: 80px; height: 80px; }
+  .yy-speak-big svg { width: 38px; height: 38px; }
+  .yy-en { font-size: 40px; }
+  .yy-row-big .yy-en { font-size: 60px; }
+}
