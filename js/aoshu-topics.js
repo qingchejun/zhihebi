@@ -595,35 +595,98 @@
   }
 
   /*
-   * 知识点讲解页内容（手工编写的固定内容，不随机）。
-   * 渲染成练习纸的第一页：概念 → 思路（配圆点图）→ 例题示范 → 口诀。
-   * section 支持的字段：paras 段落数组 / diagram 圆点图 / example 例题 / chant 口诀。
+   * 新版讲解页（2026-12-04，lesson.v2，课型 trap）：第 03 课对所有人公开，是新家长看到的第一课，按新标准重做。
+   * 这一课只有一个道理「移 1 个，差缩小 2 个 → 差的一半」，三种问法里两种是在同一个坑上换着考（以为只差 n），
+   * 所以是「一个方法 + 两个陷阱」，不硬凑「两招」。旧版讲解页（这是什么问题 → 怎么想 → 例题 → 口诀）已删，要看去 git 历史。
    */
-  var YIDUOBUSHAO_LESSON = {
+  function ydDots(rows, w, k) {
+    /* rows: [{ label, solid, hollow, give, get }]：solid 实心（一样多的部分）、hollow 空心（多出来的）、
+       give 多的那边要移走的个数（画虚线圈）、get 少的那边收到的（画虚线圆点） */
+    var R = 8, G = 20, X0 = 34, H = rows.length * 28 + 6
+    var out = []
+    rows.forEach(function (r, i) {
+      var y = 16 + i * 28
+      out.push('<text x="2" y="' + (y + 4) + '" font-size="11">' + r.label + '</text>')
+      var k = 0
+      for (var a = 0; a < r.solid; a++, k++) out.push('<circle cx="' + (X0 + k * G) + '" cy="' + y + '" r="' + R + '" fill="#000"/>')
+      for (var b = 0; b < (r.hollow || 0); b++, k++) {
+        var moved = b >= (r.hollow || 0) - (r.give || 0)
+        out.push('<circle cx="' + (X0 + k * G) + '" cy="' + y + '" r="' + R + '" fill="#fff" stroke="#000" stroke-width="1.6"' + (moved ? ' stroke-dasharray="3 2"' : '') + '/>')
+      }
+      for (var c = 0; c < (r.get || 0); c++, k++) out.push('<circle cx="' + (X0 + k * G) + '" cy="' + y + '" r="' + R + '" fill="#fff" stroke="#000" stroke-width="1.6" stroke-dasharray="3 2"/>')
+    })
+    k = k || 1.2
+    return '<svg viewBox="0 0 ' + w + ' ' + H + '" width="' + w * k + '" height="' + H * k + '">' + out.join('') + '</svg>'
+  }
+  var YD_HOOK = ydDots([{ label: '小明', solid: 6, hollow: 4 }, { label: '小红', solid: 6 }], 236)
+  var YD_M1 = ydDots([{ label: '多的', solid: 6, hollow: 4, give: 2 }, { label: '少的', solid: 6, get: 2 }], 236, 1)
+  var YD_T1 = ydDots([{ label: '多的', solid: 3, hollow: 6, give: 3 }, { label: '少的', solid: 3, get: 3 }], 216, 1)
+  var YD_T2 = ydDots([{ label: '多的', solid: 2, hollow: 10, give: 3 }, { label: '少的', solid: 2, get: 3 }], 276, 0.85)
+
+  var YIDUOBUSHAO_LESSON_V2 = {
+    v2: true,
+    type: 'trap',
+    think: { q: '小明有 9 颗糖，小红有 6 颗糖。能不能只移整颗的糖，让两人一样多？', a: '不能。差 3 颗，3 分不成两个一样的一半；除非把一颗糖掰成两半。' },
     title: '移多补少 · 方法讲解',
+    goal: '两个人不一样多，会算移几个就一样多；还会倒过来想，不掉进「只差 n 个」的坑。',
     sections: [
       {
-        heading: '这是什么问题？',
+        kind: 'hook',
+        heading: '先想一想',
         paras: [
-          '两个人的东西不一样多，从多的一方拿一些给少的一方，让两人变得一样多——这就是「移多补少」。'
+          '小明有 10 颗糖，小红有 6 颗，小明多 4 颗。',
+          '小明给小红 4 颗，两人就一样多了吗？给完一数：小明 6 颗，小红 10 颗，反过来了！'
+        ],
+        figHTML: YD_HOOK
+      },
+      {
+        kind: 'move',
+        name: '差的一半',
+        tip: '移 1 个，多的少 1 个、少的多 1 个，差一下子缩小 2 个。',
+        steps: [
+          '先算差多少：多的 − 少的。',
+          '把差分成一样的两半。',
+          '移走一半，两人就一样多（差 ÷ 2）。'
+        ],
+        pitfall: '差是 4，只要移 2 个，不是移 4 个。',
+        figHTML: YD_M1,
+        variants: ['move']
+      },
+      {
+        kind: 'move',
+        role: 'trap',
+        name: '倒过来问：原来差几个？',
+        tip: '「给了 3 个以后一样多」，原来差的不是 3 个。',
+        steps: [
+          '给了 n 个才一样多，n 就是差的一半。',
+          '原来的差是两个 n：n + n。'
+        ],
+        pitfall: '给了 3 个，原来差 3 + 3 = 6 个。',
+        figHTML: YD_T1,
+        variants: ['origDiff']
+      },
+      {
+        kind: 'move',
+        role: 'trap',
+        name: '给了还没平：还差几个？',
+        tip: '给了 n 个，差少的也是两个 n，不是 n。',
+        steps: [
+          '先算差少了多少：n + n。',
+          '原来的差减去它，就是现在还差的。'
+        ],
+        pitfall: '差 10，给了 3 个，还差 10 − 3 − 3 = 4，不是 7。',
+        figHTML: YD_T2,
+        variants: ['afterDiff']
+      },
+      {
+        kind: 'pick',
+        rows: [
+          ['给几个就一样多？', '差的一半', ['move']],
+          ['给了几个以后一样多，原来差几个？', '倒过来问：原来差几个？', ['origDiff']],
+          ['给了几个，现在还多几个？', '给了还没平：还差几个？', ['afterDiff']]
         ]
       },
-      {
-        heading: '怎么想？',
-        perVariantIdea: true,
-        paras: [
-          '关键在「差的一半」：每移过去 1 个，多的人少 1 个、少的人同时多 1 个，差距一下子缩小 2 个。所以只要先算出两人相差多少，再把差分成两半，移走一半，正好补平。'
-        ],
-        diagram: moveDiagram('小明', '小红', 6, 4, 2, '颗')
-      },
-      {
-        heading: '例题示范',
-        perVariant: true
-      },
-      {
-        heading: '记住口诀',
-        chant: '先算差多少，再分一半移；一减一加后，两人一样多。'
-      }
+      { kind: 'chant', chant: '先算差多少，再分一半移；一减一加后，两人一样多。' }
     ]
   }
 
@@ -632,7 +695,7 @@
     no: '03',
     stage: 'L1',
     name: '移多补少（基础篇）',
-    lesson: YIDUOBUSHAO_LESSON,
+    lesson: YIDUOBUSHAO_LESSON_V2,
     variants: [
       {
         id: 'move',

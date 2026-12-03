@@ -128,7 +128,7 @@ def final():
     print(f'成片 final.mp4：{m}:{s:02d}（登记时长写这个），响度 {lufs}；总览 prev/contact.png，封面 cover.jpg')
 
 
-if __name__ == '__main__':
+def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     if cmd == 'check':
         check()
@@ -144,3 +144,10 @@ if __name__ == '__main__':
         tts(); render([]); final()
     else:
         print(open(__file__, encoding='utf-8').read().split('import ')[0])
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except subprocess.CalledProcessError as e:
+        sys.exit(f'✗ 这一步没过：{" ".join(e.cmd) if isinstance(e.cmd, list) else e.cmd}（看上面的输出）')

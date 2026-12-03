@@ -187,8 +187,8 @@ try {
 var V = globalThis.SumSum.aoshuVideos
 check(V.of('xulie').src === '/v/aoshu/xulie.mp4', '视频地址：' + JSON.stringify(V.of('xulie')))
 check(V.of('shuzimi').dur === '3:09', '数字谜基础篇视频时长：' + JSON.stringify(V.of('shuzimi')))
-check(V.of('yiduobushao').src === '/v/aoshu/yiduobushao.mp4' && V.of('yiduobushao').dur === '3:42',
-  '移多补少基础篇视频：' + JSON.stringify(V.of('yiduobushao')))
+check(V.of('yiduobushao').src === '/v/aoshu/yiduobushao-2.mp4' && V.of('yiduobushao').dur === '4:13' &&
+  V.of('yiduobushao').poster === 'https://video.zhihebi.com/aoshu/yiduobushao-2.jpg', '移多补少（基础篇）视频：' + JSON.stringify(V.of('yiduobushao')))
 check(V.of('yiduobushao2').src === '/v/aoshu/yiduobushao2.mp4' && V.of('yiduobushao2').dur === '4:06',
   '移多补少提高篇视频：' + JSON.stringify(V.of('yiduobushao2')))
 check(V.of('shuzimi2').src === '/v/aoshu/shuzimi2.mp4' && V.of('shuzimi2').dur === '4:49',
