@@ -253,6 +253,8 @@ check(V.of('sanjiao').src === '/v/aoshu/sanjiao-2.mp4' && V.of('sanjiao').dur ==
   V.of('sanjiao').poster === 'https://video.zhihebi.com/aoshu/sanjiao-2.jpg', '认识三角形视频：' + JSON.stringify(V.of('sanjiao')))
 check(V.of('sibian').src === '/v/aoshu/sibian-2.mp4' && V.of('sibian').dur === '4:33' &&
   V.of('sibian').poster === 'https://video.zhihebi.com/aoshu/sibian-2.jpg', '认识四边形视频：' + JSON.stringify(V.of('sibian')))
+check(V.of('shudufa').src === '/v/aoshu/shudufa.mp4' && V.of('shudufa').dur === '4:49' &&
+  V.of('shudufa').poster === 'https://video.zhihebi.com/aoshu/shudufa.jpg', '数独视频：' + JSON.stringify(V.of('shudufa')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
