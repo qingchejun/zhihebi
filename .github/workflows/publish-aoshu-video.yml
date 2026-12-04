@@ -30,6 +30,8 @@ concurrency:
 
 jobs:
   publish:
+    # publish/watermark-* 归 watermark-aoshu-video.yml 管
+    if: ${{ !startsWith(github.ref_name, 'publish/watermark-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

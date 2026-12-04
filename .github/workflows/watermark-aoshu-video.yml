@@ -1,4 +1,4 @@
-# 给已上线的奥数讲解视频补水印（2026-12-04）：推送 watermark/<名字> 分支即触发。
+# 给已上线的奥数讲解视频补水印（2026-12-04）：推送 publish/watermark-<名字> 分支即触发（单独的 watermark/** 分支推上去不触发，原因不明，所以借用 publish/ 前缀）。
 #
 # 水印图是 tools/video/watermark.png（右下角「纸和笔」台标 + 纸上三处很淡的暗纹），新视频由 assemble.py 合成时自动盖。
 # 旧视频在 R2 私有桶里，云端会话拿不到，所以在这里做：从桶里取 → ffmpeg 盖水印 → 用新文件名传回去（不覆盖，见 aoshu-videos.js 文件头）。
@@ -13,7 +13,7 @@ name: 旧视频补水印
 
 on:
   push:
-    branches: ['watermark/**']
+    branches: ['publish/watermark-**']
 
 permissions:
   contents: write
@@ -132,7 +132,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          NAME="${GITHUB_REF_NAME#watermark/}"
+          NAME="${GITHUB_REF_NAME#publish/watermark-}"
           if [ "$MODE" = check ]; then
             git checkout --orphan report
             git rm -rfq .

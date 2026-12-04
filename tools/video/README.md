@@ -88,4 +88,4 @@ git push origin publish/<id>
 所有讲解视频全程带水印：右下角「纸和笔 · zhihebi.com」台标 + 纸上三处很淡的斜向暗纹（防盗用、认出处）。
 - 样子在 `watermark.html`，改完 `python3 watermark.py png` 重出 `watermark.png`（进仓库，`new.sh` 会拷进工作目录）。
 - 新视频：`assemble.py` 合成时自动盖（先盖水印再压字幕），不用管。字幕右端别超过约 x 1740（一行 ≤ 约 24 个汉字宽）。
-- 旧视频：`.github/workflows/watermark-aoshu-video.yml`，推 `watermark/<名字>` 分支，在 Actions 里从 R2 取、盖、用新文件名传回（`mode check` 先出右下角冲突报告到 `watermark-report/<名字>` 分支）。
+- 旧视频：`.github/workflows/watermark-aoshu-video.yml`，推 `publish/watermark-<名字>` 分支，在 Actions 里从 R2 取、盖、用新文件名传回（`mode check` 先出右下角冲突报告到 `watermark-report/<名字>` 分支）。
