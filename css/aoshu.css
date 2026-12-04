@@ -69,6 +69,19 @@
   max-height: 26mm;
 }
 
+/* B15 数独的盘：卷子上一格约 11mm 好写数；讲解页、解析里缩小，免得一个例题占半页 */
+.aq-stem svg.fig-sd {
+  max-height: 44mm;
+}
+
+.sol-stem svg.fig-sd {
+  max-height: 24mm;
+}
+
+.lesson-stem svg.fig-sd {
+  max-height: 26mm;
+}
+
 /* 两条路线上下叠放，每格要大到能用手指点着数 */
 .aq-stem svg.fig-route {
   max-height: 56mm;
@@ -1130,4 +1143,20 @@
 
 .scope-vs .tick {
   font-size: 12px;
+}
+
+/* 讲解页末尾的引导（B15 数独 → 数独板块）：打印时只留那句话，链接不印 */
+.lx-outro .lesson-p {
+  color: #444;
+}
+
+.lx-outro-a {
+  margin-left: 4px;
+  white-space: nowrap;
+}
+
+@media print {
+  .lx-outro-a {
+    display: none;
+  }
 }

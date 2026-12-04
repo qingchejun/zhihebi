@@ -1574,6 +1574,142 @@ function checkFloors() {
   })
 }
 
+/*
+ * B15 数独：不用出题器的代码，从 key 读回题面、区域 / 斜线 / 加法框和标记格，
+ * 枚举全部 576 个四阶拉丁方，数出满足条件的解【只有 1 个】、★ 的数 = 答案；
+ * 再查单步题的说法（缺几填几真缺 1 个、先填哪一格只有答案那格剩一个数），最后读题干 SVG 的数字和 key 对上。
+ */
+function checkShudufa() {
+  if (!A.topics.shudufa) return
+  var LS = []
+  ;(function rec(g) {
+    if (g.length === 16) { LS.push(g.slice()); return }
+    var r = Math.floor(g.length / 4), c = g.length % 4
+    for (var v = 1; v <= 4; v++) {
+      var ok = true
+      for (var k = 0; k < c; k++) if (g[r * 4 + k] === v) ok = false
+      for (var k2 = 0; k2 < r; k2++) if (g[k2 * 4 + c] === v) ok = false
+      if (!ok) continue
+      g.push(v); rec(g); g.pop()
+    }
+  })([])
+  if (LS.length !== 576) bad('B15：四阶拉丁方应有 576 个，枚举出 ' + LS.length)
+  var BOX = [0, 0, 1, 1, 0, 0, 1, 1, 2, 2, 3, 3, 2, 2, 3, 3]
+  function groupsOk(g, reg) {
+    for (var a = 0; a < 16; a++) for (var b = a + 1; b < 16; b++) if (reg[a] === reg[b] && g[a] === g[b]) return false
+    return true
+  }
+  function solutions(puz, reg, diag, cages) {
+    return LS.filter(function (g) {
+      for (var i = 0; i < 16; i++) if (puz && puz[i] && puz[i] !== g[i]) return false
+      if (reg && !groupsOk(g, reg)) return false
+      if (diag) {
+        var d1 = [g[0], g[5], g[10], g[15]], d2 = [g[3], g[6], g[9], g[12]]
+        if (new Set(d1).size < 4 || new Set(d2).size < 4) return false
+      }
+      if (cages) for (var k = 0; k < cages.length; k++) {
+        if (cages[k].cells.reduce(function (t, x) { return t + g[x] }, 0) !== cages[k].sum) return false
+      }
+      return true
+    })
+  }
+  function svgNums(html, cls) {
+    var o = {}
+    html.replace(new RegExp('<text class="' + cls + '" data-i="(\\d+)"[^>]*>([^<]*)</text>', 'g'), function (m, i, v) { o[i] = v })
+    return o
+  }
+  function std(puz) { return puz } // 行、列在拉丁方里已经保证，宫用 BOX
+  function unitsOf(i) {
+    var r = Math.floor(i / 4), c = i % 4, out = []
+    out.push([0, 1, 2, 3].map(function (k) { return r * 4 + k }))
+    out.push([0, 1, 2, 3].map(function (k) { return k * 4 + c }))
+    out.push([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].filter(function (x) { return BOX[x] === BOX[i] }))
+    return out
+  }
+  function cand(puz, i) {
+    var seen = {}
+    unitsOf(i).forEach(function (u) { u.forEach(function (x) { if (puz[x]) seen[puz[x]] = 1 }) })
+    return [1, 2, 3, 4].filter(function (v) { return !seen[v] })
+  }
+  function oneEmpty(puz, i) { return unitsOf(i).map(function (u) { return u.filter(function (x) { return !puz[x] }).length === 1 }) }
+  function digits(str) { return str.split('').map(Number) }
+
+  ;['queji', 'paichu', 'bianxing', 'jiafa'].forEach(function (vid) {
+    DIFFS.forEach(function (d) {
+      sample(A.topics.shudufa, vid, d, 40).forEach(function (q) {
+        var k = q.key.split(':')
+        var tag = 'B15 ' + vid + ' ' + d + ' ' + q.key
+        if (k[1] !== d) bad(tag + '：key 的难度不对')
+        var puz = null, reg = BOX, diag = false, cages = null, star
+        if (vid === 'queji' || vid === 'paichu' || vid === 'bianxing') {
+          puz = digits(k[2])
+          var gv = svgNums(q.stemHTML, 'd')
+          for (var i = 0; i < 16; i++) if (String(puz[i] || '') !== (gv[i] || '')) bad(tag + '：题干图上第 ' + i + ' 格的数和 key 不一样')
+        }
+        if (vid === 'queji') star = +k[3]
+        if (vid === 'bianxing') {
+          star = +k[4]
+          if (k[3] === 'diag') diag = true
+          else {
+            reg = digits(k[3])
+            if (reg.join() === BOX.join()) bad(tag + '：变形数独的区域就是田字格')
+            for (var id = 0; id < 4; id++) if (reg.filter(function (x) { return x === id }).length !== 4) bad(tag + '：区域不是 4 格一块')
+          }
+        }
+        if (vid === 'jiafa') {
+          reg = null
+          var ids = k[2].split('.').map(Number), sums = k[3].split('.').map(Number)
+          cages = sums.map(function (sm, c) { return { sum: sm, cells: ids.map(function (x, i) { return x === c ? i : -1 }).filter(function (i) { return i >= 0 }) } })
+          star = +k[4]
+          if ((q.stemHTML.match(/class="cs"/g) || []).length !== cages.length) bad(tag + '：图上的和与框数对不上')
+          if (svgNums(q.stemHTML, 'd') && Object.keys(svgNums(q.stemHTML, 'd')).length) bad(tag + '：加法框数独不该给数')
+          var singles = cages.filter(function (c) { return c.cells.length === 1 }).length
+          if (d === 'L1' && singles < 5) bad(tag + '：入门档单格框太少')
+          if (d === 'L3' && singles > 1) bad(tag + '：挑战档单格框太多')
+        }
+        var sols = solutions(puz, reg, diag, cages)
+        if (sols.length !== 1) { bad(tag + '：解有 ' + sols.length + ' 个'); return }
+        var S = sols[0]
+        if (vid === 'paichu') {
+          var cells = k[3].split(',').map(Number), gi = +k[4]
+          var mk = svgNums(q.stemHTML, 'mk')
+          cells.forEach(function (x, j) { if (mk[x] !== 'ABC'[j]) bad(tag + '：字母格画错了') })
+          cells.forEach(function (x) {
+            if (puz[x]) bad(tag + '：字母格不是空格')
+            if (oneEmpty(puz, x).some(Boolean)) bad(tag + '：' + x + ' 号格缺几填几就能填，不用排除法')
+            var cs = cand(puz, x)
+            if (x === gi && (cs.length !== 1 || cs[0] !== S[x])) bad(tag + '：答案格排除以后不是只剩一个')
+            if (x !== gi && cs.length < 2) bad(tag + '：非答案格也只剩一个数')
+          })
+          var want = 'ABC'[cells.indexOf(gi)] + ' 格，填 ' + S[gi]
+          if (q.answer !== want) bad(tag + '：答案「' + q.answer + '」应为「' + want + '」')
+          return
+        }
+        var mk2 = svgNums(q.stemHTML, 'mk')
+        if (mk2[star] !== '★' || Object.keys(mk2).length !== 1) bad(tag + '：★ 画的位置不对')
+        if (q.answer !== S[star]) bad(tag + '：答案 ' + q.answer + '，应为 ' + S[star])
+        if (vid === 'queji') {
+          var oe = oneEmpty(puz, star)
+          if (d === 'L1' && !oe[0]) bad(tag + '：入门档 ★ 的行不是只缺 1 个')
+          if (d === 'L2' && (oe[0] || !(oe[1] || oe[2]))) bad(tag + '：提高档应是列或宫只缺 1 个、行缺 2 个以上')
+          if (d === 'L3') {
+            if (oe.some(Boolean)) bad(tag + '：挑战档 ★ 一步就能缺几填几')
+            /* 同一行（列、宫）里另一格先缺几填几，填上以后 ★ 只缺 1 个 */
+            var two = unitsOf(star).some(function (u) {
+              var em = u.filter(function (x) { return !puz[x] })
+              if (em.length !== 2) return false
+              var j = em[0] === star ? em[1] : em[0]
+              if (!oneEmpty(puz, j).some(Boolean)) return false
+              return true
+            })
+            if (!two) bad(tag + '：挑战档不是「先填一格再缺几填几」')
+          }
+        }
+      })
+    })
+  })
+}
+
 /* ---------- 3. 题库够不够：默认勾选至少出满一组 5 道 ---------- */
 
 /*
@@ -1612,6 +1748,7 @@ checkRenxian()
 checkRenjiao()
 checkSanjiao()
 checkSibian()
+checkShudufa()
 checkSupply()
 
 if (problems.length) {

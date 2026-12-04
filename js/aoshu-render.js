@@ -413,9 +413,17 @@
       '<p class="lx-think-a"><b>答案</b>' + p.esc(t.a) + '</p></section>'
   }
 
+  /* 讲解页最后一句引导（lesson.outro = { text, href, label }，B15 数独引去数独板块玩）：打印出来是一句话，屏幕上多一个链接 */
+  function outroBlock(o) {
+    var p = P()
+    return '<section class="lesson-sec lx-outro"><p class="lesson-p">' + p.esc(o.text) +
+      (o.href ? ' <a class="lx-outro-a" href="' + p.esc(o.href) + '">' + p.esc(o.label || '去看看') + ' →</a>' : '') + '</p></section>'
+  }
+
   function lessonPages(container, topic, s, title) {
     var blocks = lessonBlocks(topic, s)
     if (topic.lesson.think) blocks.push(thinkBlock(topic.lesson.think))
+    if (topic.lesson.outro) blocks.push(outroBlock(topic.lesson.outro))
     var heights = measureMM(container, 'lesson-flow', blocks.join(''))
     var cuts = balanceCuts(heights, minPages(heights))
     var pages = cuts.map(function (c) {
