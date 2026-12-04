@@ -40,17 +40,15 @@ var SCENES = (function () {
 
   /* 0 开场 */
   var e0 = [
-    { t: 'txt', x: 960, y: 230, s: '奥数 · 第 19 课', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+    { t: 'txt', x: 960, y: 230, s: '奥数 · 计数与枚举', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
     { t: 'tape', x: 960, y: 360, s: '合理分组问题', size: 120, at: [0, 0.2] },
-    lbl(960, 560, '上一课：问啥就答啥', BLUE, [1, '上一课'], { font: 'kl', size: 50, out: [2, 0] })
   ]
-  for (var i0 = 0; i0 < 6; i0++) e0.push(item('orange', 700 + i0 * 104, 650, 84, [2, '分组', i0 * 0.08]))
-  circles(e0, function (i) { return 700 + i * 104 }, 650, 3, 2, 120, function (j) { return [2, '分组', 0.6 + j * 0.3] })
+  for (var i0 = 0; i0 < 6; i0++) e0.push(item('orange', 700 + i0 * 104, 650, 84, [1, '分组', i0 * 0.08]))
+  circles(e0, function (i) { return 700 + i * 104 }, 650, 3, 2, 120, function (j) { return [1, '分组', 0.6 + j * 0.3] })
   S.push({
     tag: null,
     beats: [
       { sub: '小朋友，你好！', say: '小朋友，你好！', pitch: '+5Hz' },
-      { sub: '上一课，我们学了趣味陷阱题：问啥就答啥。', say: '上一课，我们学了趣味陷阱题：问啥就答啥。' },
       { sub: '今天，我们来认识合理分组问题！', say: '今天，我们来认识合理分组问题！' }
     ],
     els: e0
@@ -265,26 +263,24 @@ var SCENES = (function () {
     els: e8
   })
 
-  /* 9 结尾 + 下一课预告 */
+  /* 9 结尾 */
   S.push({
     tag: '今天学会了',
     beats: [
       { sub: '今天，我们学会了两招：', say: '今天，我们学会了两招：' },
       { sub: '几个一份圈一圈；配对就看少的。', say: '几个一份，圈一圈；配对，就看少的。' },
-      { sub: '下一课，我们来认识「和不变与差不变」！', say: '下一课，我们来认识，和不变与差不变！', pitch: '+4Hz' },
       { sub: '快去练习纸上试试吧！', say: '快去练习纸上，试试吧！' }
     ],
     els: [
       { t: 'card', x: 760, y: 420, title: '第一招', sub: '圈一圈', color: BLUE, at: 0, glow: [1, '圈一圈'] },
       { t: 'card', x: 1160, y: 420, title: '第二招', sub: '配一配', color: RED, at: [0, 0.3], glow: [1, '配对'] },
-      { t: 'card', x: 960, y: 690, title: '下一课 · 第 20 课', sub: '和不变与差不变', color: ORANGE, at: [2, '下一课'], glow: [2, '差不变'], out: 3 },
-      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [3, '练习纸'] }
+      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [2, '练习纸'] }
     ]
   })
 
   /* 封面 */
   var cv = [
-    { t: 'txt', x: 960, y: 140, s: '奥数 · 第 19 课 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+    { t: 'txt', x: 960, y: 140, s: '奥数 · 计数与枚举 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
     { t: 'tape', x: 960, y: 290, s: '合理分组问题', size: 140, at: 0 },
     { t: 'txt', x: 960, y: 440, s: '几个一份圈一圈', size: 58, color: RED, font: 'kl', at: 0 }
   ]

@@ -71,19 +71,17 @@ var SCENES = (function () {
 
   /* 0 开场 */
   var e0 = [
-    { t: 'txt', x: 960, y: 230, s: '奥数 · 第 14 课', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+    { t: 'txt', x: 960, y: 230, s: '奥数 · 生活中的数学', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
     { t: 'tape', x: 960, y: 360, s: '空瓶换水', size: 130, at: [0, 0.2] },
-    lbl(960, 640, '上一课：列到一半停 · 从小到大排', BLUE, [1, '列到一半'], { font: 'kl', size: 50, out: [2, 0] })
   ]
-  e0.push(item('empty', 720, 650, 120, [2, '瓶子']))
-  e0.push(item('empty', 790, 650, 120, [2, '瓶子', 0.12]))
-  e0.push({ t: 'harrow', x1: 880, x2: 1040, y: 610, color: ORANGE, s: '换', at: [2, '还能换'] })
-  e0.push(item('bottle', 1150, 650, 120, [2, '汽水']))
+  e0.push(item('empty', 720, 650, 120, [1, '瓶子']))
+  e0.push(item('empty', 790, 650, 120, [1, '瓶子', 0.12]))
+  e0.push({ t: 'harrow', x1: 880, x2: 1040, y: 610, color: ORANGE, s: '换', at: [1, '还能换'] })
+  e0.push(item('bottle', 1150, 650, 120, [1, '汽水']))
   S.push({
     tag: null,
     beats: [
       { sub: '小朋友，你好！', say: '小朋友，你好！', pitch: '+5Hz' },
-      { sub: '上一课，我们学了分堆：列到一半停，从小到大排。', say: '上一课，我们学了分堆：列到一半停，从小到大排。' },
       { sub: '今天学「空瓶换水」：喝完的瓶子，还能换汽水！', say: '今天，来学空瓶换水：喝完的瓶子，还能换汽水！' }
     ],
     els: e0
@@ -294,26 +292,24 @@ var SCENES = (function () {
     els: e7
   })
 
-  /* 8 结尾 + 下一课预告 */
+  /* 8 结尾 */
   S.push({
     tag: '今天学会了',
     beats: [
       { sub: '今天，我们学会了两招：', say: '今天，我们学会了两招：' },
       { sub: '一轮一轮换，别漏新空瓶；买的先喝掉，最后加上它。', say: '一轮一轮换，别漏了新空瓶；买的先喝掉，最后别忘了加上它。' },
-      { sub: '下一课，我们来认识「火柴棒游戏」！', say: '下一课，我们来认识，火柴棒游戏！', pitch: '+4Hz' },
       { sub: '快去练习纸上试试吧！', say: '快去练习纸上，试试吧！' }
     ],
     els: [
       { t: 'card', x: 760, y: 420, title: '第一招', sub: '一轮一轮换', color: BLUE, at: 0, glow: [1, '一轮一轮'] },
       { t: 'card', x: 1160, y: 420, title: '第二招', sub: '买的先喝掉', color: RED, at: [0, 0.3], glow: [1, '买的'] },
-      { t: 'card', x: 960, y: 690, title: '下一课 · 第 15 课', sub: '火柴棒游戏', color: ORANGE, at: [2, '下一课'], glow: [2, '火柴'], out: 3 },
-      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [3, '练习纸'] }
+      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [2, '练习纸'] }
     ]
   })
 
   /* 封面 */
   var cv = [
-    { t: 'txt', x: 960, y: 140, s: '奥数 · 第 14 课 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+    { t: 'txt', x: 960, y: 140, s: '奥数 · 生活中的数学 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
     { t: 'tape', x: 960, y: 300, s: '空瓶换水', size: 150, at: 0 },
     { t: 'txt', x: 960, y: 455, s: '一轮一轮换 · 买的先喝掉', size: 54, color: RED, font: 'kl', at: 0 }
   ]

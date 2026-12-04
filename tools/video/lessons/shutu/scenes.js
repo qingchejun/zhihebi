@@ -103,7 +103,7 @@ var SCENES = (function () {
       { sub: '今天，我们来数图形！', say: '今天，我们来数图形！', tts: '今天，我们来蜀图形！' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 200, s: '奥数 · L1 补充 · B19', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 200, s: '奥数 · 线与图形', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 330, s: '图形计数：线段、三角形和长方形', size: 88, at: [0, 0.2] },
       lbl(960, 560, '不重复 · 不漏掉', RED, [1, '数图形'], { size: 64 })
     ]
@@ -410,7 +410,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B19 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 线与图形 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 960, y: 270, s: '图形计数：线段、三角形和长方形', size: 88, at: 0 },
       { t: 'txt', x: 960, y: 410, s: '线段打枪法，套在一起先编号', size: 56, color: RED, font: 'kl', at: 0 },
       seg(200, 700, 800, 700, 0), seg(200, 678, 200, 722, 0, { sw: 7 }), seg(400, 678, 400, 722, 0, { sw: 7 }), seg(560, 678, 560, 722, 0, { sw: 7 }), seg(800, 678, 800, 722, 0, { sw: 7 }),

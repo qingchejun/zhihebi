@@ -34,16 +34,14 @@ var SCENES = (function () {
 
   /* 0 开场 */
   var e0 = [
-    { t: 'txt', x: 960, y: 230, s: '奥数 · 第 17 课', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+    { t: 'txt', x: 960, y: 230, s: '奥数 · 生活中的数学', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
     { t: 'tape', x: 960, y: 360, s: '排队问题', size: 130, at: [0, 0.2] },
-    lbl(960, 560, '上一课：段数次数差个一', BLUE, [1, '上一课'], { font: 'kl', size: 50, out: [2, 0] })
   ]
-  for (var i0 = 0; i0 < 6; i0++) e0.push(kid(KIDS[i0], 610 + i0 * 140, 640, 110, [2, '排队', i0 * 0.12]))
+  for (var i0 = 0; i0 < 6; i0++) e0.push(kid(KIDS[i0], 610 + i0 * 140, 640, 110, [1, '排队', i0 * 0.12]))
   S.push({
     tag: null,
     beats: [
       { sub: '小朋友，你好！', say: '小朋友，你好！', pitch: '+5Hz' },
-      { sub: '上一课，我们学了间隔问题：段数次数差个一。', say: '上一课，我们学了间隔问题：段数次数差个一。' },
       { sub: '今天，我们来认识排队问题！', say: '今天，我们来认识排队问题！' }
     ],
     els: e0
@@ -277,26 +275,24 @@ var SCENES = (function () {
     els: e8
   })
 
-  /* 9 结尾 + 下一课预告 */
+  /* 9 结尾 */
   S.push({
     tag: '今天学会了',
     beats: [
       { sub: '今天，我们学会了两招：', say: '今天，我们学会了两招：' },
       { sub: '画圈圈数一数；自己只能算一次。', say: '画圈圈，数一数；自己，只能算一次。' },
-      { sub: '下一课，我们来认识「趣味陷阱题」！', say: '下一课，我们来认识，趣味陷阱题！', pitch: '+4Hz' },
       { sub: '快去练习纸上试试吧！', say: '快去练习纸上，试试吧！' }
     ],
     els: [
       { t: 'card', x: 760, y: 420, title: '第一招', sub: '画圈圈', color: BLUE, at: 0, glow: [1, '画圈圈'] },
       { t: 'card', x: 1160, y: 420, title: '第二招', sub: '自己算一次', color: RED, at: [0, 0.3], glow: [1, '自己'] },
-      { t: 'card', x: 960, y: 690, title: '下一课 · 第 18 课', sub: '趣味陷阱题', color: ORANGE, at: [2, '下一课'], glow: [2, '陷阱'], out: 3 },
-      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [3, '练习纸'] }
+      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [2, '练习纸'] }
     ]
   })
 
   /* 封面 */
   var cv = [
-    { t: 'txt', x: 960, y: 140, s: '奥数 · 第 17 课 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+    { t: 'txt', x: 960, y: 140, s: '奥数 · 生活中的数学 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
     { t: 'tape', x: 960, y: 290, s: '排队问题', size: 150, at: 0 },
     { t: 'txt', x: 960, y: 440, s: '自己别忘算，重复减一遍', size: 58, color: RED, font: 'kl', at: 0 }
   ]

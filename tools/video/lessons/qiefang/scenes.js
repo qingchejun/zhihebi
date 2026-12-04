@@ -85,7 +85,7 @@ var SCENES = (function () {
       { sub: '今天玩切方块：把方格切成一块一块的长方形。', say: '今天玩切方块：把方格切成一块一块的长方形。' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 200, s: '奥数 · L1 补充 · B16', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 200, s: '奥数 · 方格游戏', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 330, s: '切方块', size: 120, at: [0, 0.2] },
       lbl(960, 560, '数是几，这一块就有几格', GREY, [1, '方格'], { size: 52 })
     ]
@@ -349,7 +349,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B16 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 方格游戏 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 1260, y: 330, s: '切方块', size: 130, at: 0 },
       { t: 'txt', x: 1260, y: 520, s: '先切数大的 · 两个陷阱', size: 52, color: RED, font: 'kl', at: 0 },
       board(GC, 0),

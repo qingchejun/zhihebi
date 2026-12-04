@@ -68,7 +68,7 @@ var SCENES = (function () {
       { sub: '今天，我们来认识钟表：几时几分！', say: '今天，我们来认识钟表：几时几分！' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 230, s: '奥数 · L1 补充 · B04', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 230, s: '奥数 · 认识钟表', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 370, s: '认识钟表：几时几分', size: 104, at: [0, 0.2] },
       clock(960, 640, 340, [10, 10], [1, '认识钟表'], { turn: [[[1, '几时几分'], 7, 20]] })
     ]
@@ -416,7 +416,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B04 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 认识钟表 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 960, y: 270, s: '认识钟表：几时几分', size: 110, at: 0 },
       { t: 'txt', x: 960, y: 410, s: '分针 5 个 5 个数', size: 58, color: RED, font: 'kl', at: 0 },
       clock(700, 660, 360, [7, 20], 0, { outer: [[0, 1], [0, 2], [0, 3], [0, 4]], sweep: [[0, 20, 0.01]] }),

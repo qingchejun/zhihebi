@@ -103,6 +103,10 @@ if (!ONLY_CH) {
   if (fs.existsSync(path.join(W, 'cover.jpg'))) src = upsert(src, 'POSTER', id, '    ' + id + ': true,\n')
   if (REDO) src = upsert(src, 'FILE', id, '    ' + id + ": '" + file + "',\n")
 }
+if (REDO) { /* 旧文件名的章节不再用了，删掉（不然 check-today 报「章节登记在没在用的文件名上」） */
+  const old = V.files[id] || id
+  src = src.replace(new RegExp('^    ' + (/^[a-z0-9_]+$/.test(old) ? old : "'" + old + "'").replace(/[-']/g, '\\$&') + ': \\[\\[.*\\n', 'm'), '')
+}
 src = upsert(src, 'CHAPTERS', file, chLine)
 fs.writeFileSync(VF, src)
 

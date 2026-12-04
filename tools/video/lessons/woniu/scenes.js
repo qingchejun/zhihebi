@@ -82,7 +82,7 @@ var SCENES = (function () {
       { sub: '今天，我们来学蜗牛爬井！', say: '今天，我们来学蜗牛爬井！' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 200, s: '奥数 · L1 补充 · B09', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 200, s: '奥数 · 生活中的数学', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 330, s: '蜗牛爬井', size: 110, at: [0, 0.2] },
       svg(860, 560, 200, 130, '<g transform="scale(2)">' + snailHTML(false) + '</g>', [1, '蜗牛'])
     ]
@@ -379,7 +379,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B09 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 生活中的数学 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 960, y: 270, s: '蜗牛爬井', size: 120, at: 0 },
       { t: 'txt', x: 960, y: 410, s: '最后一天不下滑', size: 58, color: RED, font: 'kl', at: 0 },
       svg(720, 520, 480, 320, '<g transform="scale(4.6)">' + snailHTML(false) + '</g>', 0),

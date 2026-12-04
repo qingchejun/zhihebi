@@ -25,17 +25,15 @@ var SCENES = (function () {
 
   /* 0 开场 */
   var e0 = [
-    { t: 'txt', x: 960, y: 230, s: '奥数 · 第 18 课', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+    { t: 'txt', x: 960, y: 230, s: '奥数 · 生活中的数学', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
     { t: 'tape', x: 960, y: 360, s: '趣味陷阱题', size: 130, at: [0, 0.2] },
-    lbl(960, 560, '上一课：自己别忘算', BLUE, [1, '上一课'], { font: 'kl', size: 50, out: [2, 0] }),
-    item('candle', 860, 650, 130, [2, '陷阱']),
-    item('candleOut', 1060, 650, 130, [2, '陷阱', 0.2])
+    item('candle', 860, 650, 130, [1, '陷阱']),
+    item('candleOut', 1060, 650, 130, [1, '陷阱', 0.2])
   ]
   S.push({
     tag: null,
     beats: [
       { sub: '小朋友，你好！', say: '小朋友，你好！', pitch: '+5Hz' },
-      { sub: '上一课，我们学了排队问题：自己别忘算。', say: '上一课，我们学了排队问题：自己别忘算。' },
       { sub: '今天，我们来做趣味陷阱题！', say: '今天，我们来做趣味陷阱题！' }
     ],
     els: e0
@@ -242,26 +240,24 @@ var SCENES = (function () {
     els: e7
   })
 
-  /* 8 结尾 + 下一课预告 */
+  /* 8 结尾 */
   S.push({
     tag: '今天学会了',
     beats: [
       { sub: '今天，我们学会了两招：', say: '今天，我们学会了两招：' },
       { sub: '找出捣乱的；问啥就答啥。', say: '找出捣乱的；问啥，就答啥。' },
-      { sub: '下一课，我们来认识「合理分组问题」！', say: '下一课，我们来认识，合理分组问题！', pitch: '+4Hz' },
       { sub: '快去练习纸上试试吧！', say: '快去练习纸上，试试吧！' }
     ],
     els: [
       { t: 'card', x: 760, y: 420, title: '第一招', sub: '找捣乱的', color: BLUE, at: 0, glow: [1, '捣乱'] },
       { t: 'card', x: 1160, y: 420, title: '第二招', sub: '问啥答啥', color: RED, at: [0, 0.3], glow: [1, '答啥'] },
-      { t: 'card', x: 960, y: 690, title: '下一课 · 第 19 课', sub: '合理分组问题', color: ORANGE, at: [2, '下一课'], glow: [2, '分组'], out: 3 },
-      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [3, '练习纸'] }
+      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [2, '练习纸'] }
     ]
   })
 
   /* 封面 */
   var cv = [
-    { t: 'txt', x: 960, y: 140, s: '奥数 · 第 18 课 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+    { t: 'txt', x: 960, y: 140, s: '奥数 · 生活中的数学 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
     { t: 'tape', x: 960, y: 290, s: '趣味陷阱题', size: 150, at: 0 },
     { t: 'txt', x: 960, y: 440, s: '题目读两遍，找出捣乱的', size: 58, color: RED, font: 'kl', at: 0 }
   ]

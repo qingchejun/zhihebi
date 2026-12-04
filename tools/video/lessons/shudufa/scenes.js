@@ -111,7 +111,7 @@ var SCENES = (function () {
       { sub: '今天学数独：方格里填数的推理游戏。', say: '今天学数独：在方格里填数的推理游戏。' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 200, s: '奥数 · L1 补充 · B15', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 200, s: '奥数 · 方格游戏', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 330, s: '数独', size: 120, at: [0, 0.2] },
       lbl(960, 560, '四宫、六宫 · 三招找出下一格', GREY, [1, '方格'], { size: 52 })
     ]
@@ -432,7 +432,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B15 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 方格游戏 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 1260, y: 330, s: '数独', size: 130, at: 0 },
       { t: 'txt', x: 1260, y: 520, s: '缺几填几 · 宫排除 · 唯一余数', size: 52, color: RED, font: 'kl', at: 0 },
       shade(G(280, 260, 130), row(G(280, 260, 130), 0), HL, 0),

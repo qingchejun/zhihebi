@@ -82,7 +82,7 @@ var SCENES = (function () {
       { sub: '今天学数图形的好办法：按大小分类！', say: '今天学数图形的好办法：按大小分类！', tts: '今天学蜀图形的好办法：按大小分类！' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 200, s: '奥数 · L1 补充 · B20', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 200, s: '奥数 · 线与图形', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 330, s: '图形计数：按大小分类', size: 96, at: [0, 0.2] },
       gridEl(G(840, 470, 120, rectCells(2, 2)), [1, '大小'])
     ]
@@ -329,7 +329,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B20 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 线与图形 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 960, y: 270, s: '图形计数：按大小分类', size: 100, at: 0 },
       { t: 'txt', x: 960, y: 410, s: '先数小的再数大，倒着的、叠着的都要数', size: 52, color: RED, font: 'kl', at: 0 },
       gridEl(gc, 0),

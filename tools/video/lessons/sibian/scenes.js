@@ -83,7 +83,7 @@ var SCENES = (function () {
       { sub: '今天，我们来认识四边形！', say: '今天，我们来认识四边形！' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 200, s: '奥数 · L1 补充 · B14', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 200, s: '奥数 · 线与图形', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 330, s: '平面图形：认识四边形', size: 96, at: [0, 0.2] },
       lbl(960, 560, '圆 · 椭圆 · 扇形 · 梯形 · 平行四边形 · 平移', GREY, [1, '四边形'], { size: 50 })
     ]
@@ -211,7 +211,7 @@ var SCENES = (function () {
     els: [
       board(560, 420, 5, 4, 100, Q7a, [0, 0.2], {}),
       board(1360, 420, 5, 4, 100, Q7b, [0, 0.4], {}),
-      lbl(960, 200, '平行（B11 学过）', GREY, [1, '平行'], { size: 44 }),
+      lbl(960, 200, '平行（认识线学过）', GREY, [1, '平行'], { size: 44 }),
       board(560, 420, 5, 4, 100, Q7a, [2, '一组'], { anim: 'fade', sideCol: [RED, null, RED, null], glow: [2, '一组'] }),
       lbl(560, 700, '梯形', RED, [2, '叫梯形'], { size: 60 }),
       board(1360, 420, 5, 4, 100, Q7b, [3, '两组'], { anim: 'fade', sideCol: [RED, BLUE, RED, BLUE], glow: [3, '两组'] }),
@@ -464,7 +464,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B14 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 线与图形 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 960, y: 270, s: '平面图形：认识四边形', size: 104, at: 0 },
       { t: 'txt', x: 960, y: 410, s: '一组对边平行是梯形，两组是平行四边形', size: 54, color: RED, font: 'kl', at: 0 },
       svg(160, 560, 280, 280, ellipseH(140, 140, 120, 75, 0), 0, {}),

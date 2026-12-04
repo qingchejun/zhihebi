@@ -111,7 +111,7 @@ var SCENES = (function () {
       { sub: '今天，我们来研究正方体的展开图！', say: '今天，我们来研究正方体的展开图！' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 200, s: '奥数 · L1 补充 · B18', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 200, s: '奥数 · 对称与空间', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 330, s: '立体图形：正方体展开图', size: 96, at: [0, 0.2] },
       netEl(n0, null, [1, '展开图'])
     ]
@@ -407,7 +407,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B18 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 对称与空间 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 960, y: 270, s: '立体图形：正方体展开图', size: 104, at: 0 },
       { t: 'txt', x: 960, y: 410, s: '一线三格隔一个，两头就是对面', size: 56, color: RED, font: 'kl', at: 0 },
       netEl(nCov, null, 0),

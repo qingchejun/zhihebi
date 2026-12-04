@@ -38,19 +38,17 @@ var SCENES = (function () {
 
   /* 0 开场 */
   var e0 = [
-    { t: 'txt', x: 960, y: 230, s: '奥数 · 第 13 课', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+    { t: 'txt', x: 960, y: 230, s: '奥数 · 计数与枚举', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
     { t: 'tape', x: 960, y: 360, s: '分堆与枚举', size: 130, at: [0, 0.2] },
-    lbl(960, 640, '上一课：排好顺序，不重不漏', BLUE, [1, '排好顺序'], { font: 'kl', size: 50, out: [2, 0] })
   ]
-  ;[640, 740, 840].forEach(function (x, i) { e0.push(item('apple', x, 640, 84, [2, '一堆东西', i * 0.1])) })
-  ;[1000, 1100, 1200, 1300].forEach(function (x, i) { e0.push(item('apple', x, 640, 84, [2, '一堆东西', 0.3 + i * 0.1], { move: [[2, '几堆'], -60, 0] })) })
-  e0.push(loop(740, 640, 320, 130, BLUE, [2, '几堆', 0.5]))
-  e0.push(loop(1150, 640, 420, 130, RED, [2, '几堆', 0.7]))
+  ;[640, 740, 840].forEach(function (x, i) { e0.push(item('apple', x, 640, 84, [1, '一堆东西', i * 0.1])) })
+  ;[1000, 1100, 1200, 1300].forEach(function (x, i) { e0.push(item('apple', x, 640, 84, [1, '一堆东西', 0.3 + i * 0.1], { move: [[1, '几堆'], -60, 0] })) })
+  e0.push(loop(740, 640, 320, 130, BLUE, [1, '几堆', 0.5]))
+  e0.push(loop(1150, 640, 420, 130, RED, [1, '几堆', 0.7]))
   S.push({
     tag: null,
     beats: [
       { sub: '小朋友，你好！', say: '小朋友，你好！', pitch: '+5Hz' },
-      { sub: '上一课，我们学了「枚举法」：排好顺序，不重不漏。', say: '上一课，我们学了枚举法：排好顺序，不重不漏。' },
       { sub: '今天学「分堆」：一堆东西分成几堆，有几种分法？', say: '今天，来学分堆：把一堆东西，分成几堆，有几种分法？' }
     ],
     els: e0
@@ -272,26 +270,24 @@ var SCENES = (function () {
     els: e7
   })
 
-  /* 8 结尾 + 下一课预告 */
+  /* 8 结尾 */
   S.push({
     tag: '今天学会了',
     beats: [
       { sub: '今天，我们学会了两招：', say: '今天，我们学会了两招：' },
       { sub: '分两堆，列到一半停；分三堆，从小到大排。', say: '分两堆，列到一半就停；分三堆，从小到大排。' },
-      { sub: '下一课，我们来认识「空瓶换水」！', say: '下一课，我们来认识，空瓶换水！', pitch: '+4Hz' },
       { sub: '快去练习纸上试试吧！', say: '快去练习纸上，试试吧！' }
     ],
     els: [
       { t: 'card', x: 760, y: 420, title: '第一招', sub: '列到一半停', color: BLUE, at: 0, glow: [1, '列到一半'] },
       { t: 'card', x: 1160, y: 420, title: '第二招', sub: '从小到大排', color: RED, at: [0, 0.3], glow: [1, '从小到大'] },
-      { t: 'card', x: 960, y: 690, title: '下一课 · 第 14 课', sub: '空瓶换水', color: ORANGE, at: [2, '下一课'], glow: [2, '空瓶'], out: 3 },
-      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [3, '练习纸'] }
+      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [2, '练习纸'] }
     ]
   })
 
   /* 封面 */
   var cv = [
-    { t: 'txt', x: 960, y: 140, s: '奥数 · 第 13 课 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+    { t: 'txt', x: 960, y: 140, s: '奥数 · 计数与枚举 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
     { t: 'tape', x: 960, y: 300, s: '分堆与枚举', size: 150, at: 0 },
     { t: 'txt', x: 960, y: 455, s: '列到一半停 · 从小到大排', size: 54, color: RED, font: 'kl', at: 0 }
   ]

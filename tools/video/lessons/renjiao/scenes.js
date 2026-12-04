@@ -121,7 +121,7 @@ var SCENES = (function () {
       { sub: '今天，我们来认识角！', say: '今天，我们来认识角！' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 200, s: '奥数 · L1 补充 · B12', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 200, s: '奥数 · 线与图形', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 330, s: '线角初步：认识角', size: 100, at: [0, 0.2] },
       lbl(960, 560, '顶点 · 边 · 锐角 · 直角 · 钝角', GREY, [1, '角'], { size: 54 })
     ]
@@ -496,7 +496,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B12 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 线与图形 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 960, y: 270, s: '线角初步：认识角', size: 110, at: 0 },
       { t: 'txt', x: 960, y: 410, s: '一个顶点两条边，直直的边才是角', size: 54, color: RED, font: 'kl', at: 0 },
       angle(380, 800, 0, 45, 300, 300, 0, {}), lbl(560, 870, '锐角', BLUE, 0, { size: 52 }),

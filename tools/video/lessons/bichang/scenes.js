@@ -143,14 +143,12 @@ var SCENES = (function () {
     tag: null,
     beats: [
       { sub: '小朋友，你好！', say: '小朋友，你好！', pitch: '+5Hz' },
-      { sub: '上一课，我们学了和不变与差不变。', say: '上一课，我们学了和不变与差不变。' },
-      { sub: '今天学补充课第一课：推理比较，比长短！', say: '今天，我们学补充课的第一课：推理比较，比长短！' }
+      { sub: '今天，我们来学推理比较：比长短！', say: '今天，我们来学推理比较：比长短！' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 230, s: '奥数 · L1 补充 · B01', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 230, s: '奥数 · 比较与代换', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 370, s: '推理比较：比长短', size: 110, at: [0, 0.2] },
-      lbl(960, 560, '上一课：和不变与差不变', BLUE, [1, '上一课'], { size: 48, out: [2, 0] }),
-      arrowLine(760, 1160, 640, false, [2, '比长短'], { anim: 'pop' })
+      arrowLine(760, 1160, 640, false, [1, '比长短'], { anim: 'pop' })
     ]
   })
 
@@ -472,13 +470,12 @@ var SCENES = (function () {
     ]
   })
 
-  /* 11 结尾：回到知识地图 + 拓展想一想 + 下一课 */
+  /* 11 结尾：回到知识地图 + 拓展想一想 */
   var e11 = mapEls(0, true).concat([
-    { t: 'item', k: 'apple', x: 760, y: 780, size: 110, at: [2, '两样东西'], out: [3, '天平'] },
-    { t: 'item', k: 'melon', x: 1160, y: 780, size: 130, at: [2, '两样东西', 0.2], out: [3, '天平'] },
-    lbl(960, 780, '谁重？', RED, [2, '谁重'], { size: 56, out: [3, '天平'] }),
-    { t: 'card', x: 960, y: 790, title: '下一课 · B02', sub: '用天平比轻重', color: ORANGE, at: [3, '天平'], out: 4 },
-    { t: 'tape', x: 960, y: 790, s: '去练习纸上试试吧！', size: 50, at: [4, '练习纸'] }
+    { t: 'item', k: 'apple', x: 760, y: 780, size: 110, at: [2, '两样东西'], out: [3, '练习纸'] },
+    { t: 'item', k: 'melon', x: 1160, y: 780, size: 130, at: [2, '两样东西', 0.2], out: [3, '练习纸'] },
+    lbl(960, 780, '谁重？', RED, [2, '谁重'], { size: 56, out: [3, '练习纸'] }),
+    { t: 'tape', x: 960, y: 790, s: '去练习纸上试试吧！', size: 50, at: [3, '练习纸'] }
   ])
   S.push({
     tag: '今天学会了',
@@ -486,7 +483,6 @@ var SCENES = (function () {
       { sub: '今天学会了三招：', say: '今天，我们学会了三招：' },
       { sub: '绳子数圈看粗细，方格数格子，路线分开数。', say: '绳子缠起来，数圈看粗细；方格里，数格子；路线，分开数。' },
       { sub: '想一想：两样东西拿不到一起，怎么比谁重？', say: '想一想：两样东西拿不到一起，怎么比谁重？', rate: '-6%', pause: 1 },
-      { sub: '下一课，我们用天平来比轻重！', say: '下一课，我们用天平来比轻重！', pitch: '+4Hz' },
       { sub: '快去练习纸上试试吧！', say: '快去练习纸上，试试吧！' }
     ],
     els: e11
@@ -513,7 +509,7 @@ var SCENES = (function () {
 
   /* 封面 */
   var cv = [
-    { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B01 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+    { t: 'txt', x: 960, y: 130, s: '奥数 · 比较与代换 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
     { t: 'tape', x: 960, y: 270, s: '推理比较：比长短', size: 120, at: 0 },
     { t: 'txt', x: 960, y: 420, s: '眼睛会骗人，比长短靠办法', size: 58, color: RED, font: 'kl', at: 0 },
     arrowLine(600, 960, 560, true, 0),

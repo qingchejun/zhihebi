@@ -77,16 +77,14 @@ var SCENES = (function () {
 
   /* 0 开场 */
   var e0 = [
-    { t: 'txt', x: 960, y: 230, s: '奥数 · 第 15 课', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+    { t: 'txt', x: 960, y: 230, s: '奥数 · 线与图形', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
     { t: 'tape', x: 960, y: 360, s: '火柴棒游戏', size: 130, at: [0, 0.2] },
-    lbl(960, 640, '上一课：一轮一轮换 · 买的先喝掉', BLUE, [1, '一轮一轮'], { font: 'kl', size: 50, out: [2, 0] })
   ]
-  sticks(e0, triEdges(1, 880, 730, 160).E, { at: function (k, j) { return [2, '火柴棒', j * 0.25] } })
+  sticks(e0, triEdges(1, 880, 730, 160).E, { at: function (k, j) { return [1, '火柴棒', j * 0.25] } })
   S.push({
     tag: null,
     beats: [
       { sub: '小朋友，你好！', say: '小朋友，你好！', pitch: '+5Hz' },
-      { sub: '上一课，我们学了空瓶换水：一轮一轮换，买的先喝掉。', say: '上一课，我们学了空瓶换水：一轮一轮换，买的先喝掉。' },
       { sub: '今天，用火柴棒摆图形，算一算要几根！', say: '今天，我们用火柴棒摆图形，算一算要几根！' }
     ],
     els: e0
@@ -285,26 +283,24 @@ var SCENES = (function () {
     els: e7
   })
 
-  /* 8 结尾 + 下一课预告 */
+  /* 8 结尾 */
   S.push({
     tag: '今天学会了',
     beats: [
       { sub: '今天，我们学会了两招：', say: '今天，我们学会了两招：' },
       { sub: '头一个整摆，后面靠着添；挨着一处，就省一根。', say: '头一个整个摆，后面靠着添；挨着一处，就省下一根。' },
-      { sub: '下一课，我们来认识「间隔问题」！', say: '下一课，我们来认识，间隔问题！', pitch: '+4Hz' },
       { sub: '快去练习纸上试试吧！', say: '快去练习纸上，试试吧！' }
     ],
     els: [
       { t: 'card', x: 760, y: 420, title: '第一招', sub: '后面靠着添', color: BLUE, at: 0, glow: [1, '头一个'] },
       { t: 'card', x: 1160, y: 420, title: '第二招', sub: '挨着省一根', color: RED, at: [0, 0.3], glow: [1, '挨着'] },
-      { t: 'card', x: 960, y: 690, title: '下一课 · 第 16 课', sub: '间隔问题', color: ORANGE, at: [2, '下一课'], glow: [2, '间隔'], out: 3 },
-      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [3, '练习纸'] }
+      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [2, '练习纸'] }
     ]
   })
 
   /* 封面 */
   var cv = [
-    { t: 'txt', x: 960, y: 140, s: '奥数 · 第 15 课 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+    { t: 'txt', x: 960, y: 140, s: '奥数 · 线与图形 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
     { t: 'tape', x: 960, y: 290, s: '火柴棒游戏', size: 150, at: 0 },
     { t: 'txt', x: 960, y: 440, s: '头一个整摆 · 后面靠着添', size: 54, color: RED, font: 'kl', at: 0 }
   ]

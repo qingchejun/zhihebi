@@ -50,16 +50,14 @@ var SCENES = (function () {
 
   /* 0 开场 */
   var e0 = [
-    { t: 'txt', x: 960, y: 230, s: '奥数 · 第 16 课', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+    { t: 'txt', x: 960, y: 230, s: '奥数 · 生活中的数学', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
     { t: 'tape', x: 960, y: 360, s: '间隔问题', size: 130, at: [0, 0.2] },
-    lbl(960, 560, '上一课：挨着一处，省下一根', BLUE, [1, '挨着'], { font: 'kl', size: 50, out: [2, 0] })
   ]
-  logCut(e0, { x0: 660, y: 640, w: 600, h: 90, n: 4, ring: true, at: [2, '认识'], cutAt: function (j) { return [2, '间隔', j * 0.25] } })
+  logCut(e0, { x0: 660, y: 640, w: 600, h: 90, n: 4, ring: true, at: [1, '认识'], cutAt: function (j) { return [1, '间隔', j * 0.25] } })
   S.push({
     tag: null,
     beats: [
       { sub: '小朋友，你好！', say: '小朋友，你好！', pitch: '+5Hz' },
-      { sub: '上一课，我们学了火柴棒：挨着一处，省下一根。', say: '上一课，我们学了火柴棒：挨着一处，省下一根。' },
       { sub: '今天，我们来认识间隔问题！', say: '今天，我们来认识间隔问题！' }
     ],
     els: e0
@@ -263,26 +261,24 @@ var SCENES = (function () {
     els: e7
   })
 
-  /* 8 结尾 + 下一课预告 */
+  /* 8 结尾 */
   S.push({
     tag: '今天学会了',
     beats: [
       { sub: '今天，我们学会了两招：', say: '今天，我们学会了两招：' },
       { sub: '画个小图数一数；段数次数差个一。', say: '画个小图，数一数；段数次数，差个一。' },
-      { sub: '下一课，我们来认识「排队问题」！', say: '下一课，我们来认识，排队问题！', pitch: '+4Hz' },
       { sub: '快去练习纸上试试吧！', say: '快去练习纸上，试试吧！' }
     ],
     els: [
       { t: 'card', x: 760, y: 420, title: '第一招', sub: '画个小图', color: BLUE, at: 0, glow: [1, '画个'] },
       { t: 'card', x: 1160, y: 420, title: '第二招', sub: '差个一', color: RED, at: [0, 0.3], glow: [1, '次数'] },
-      { t: 'card', x: 960, y: 690, title: '下一课 · 第 17 课', sub: '排队问题', color: ORANGE, at: [2, '下一课'], glow: [2, '排队'], out: 3 },
-      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [3, '练习纸'] }
+      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [2, '练习纸'] }
     ]
   })
 
   /* 封面 */
   var cv = [
-    { t: 'txt', x: 960, y: 140, s: '奥数 · 第 16 课 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+    { t: 'txt', x: 960, y: 140, s: '奥数 · 生活中的数学 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
     { t: 'tape', x: 960, y: 290, s: '间隔问题', size: 150, at: 0 },
     { t: 'txt', x: 960, y: 440, s: '段数次数差个一', size: 58, color: RED, font: 'kl', at: 0 }
   ]

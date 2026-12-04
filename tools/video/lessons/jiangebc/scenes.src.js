@@ -111,7 +111,7 @@ var SCENES = (function () {
       { sub: '今天，我们再学三种间隔问题！', say: '今天，我们再学三种间隔问题！' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 200, s: '奥数 · L1 补充 · B10', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 200, s: '奥数 · 生活中的数学', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 330, s: '间隔问题（补充）', size: 100, at: [0, 0.2] },
       lbl(960, 560, '看了几页 · 晾手帕 · 剪绳子', GREY, [1, '三种'], { size: 54 })
     ]
@@ -351,7 +351,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B10 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 生活中的数学 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 960, y: 270, s: '间隔问题（补充）', size: 110, at: 0 },
       { t: 'txt', x: 960, y: 410, s: '头尾都算加上一', size: 58, color: RED, font: 'kl', at: 0 }
     ].concat(pages(3, 7, 560, 620, 200, 0)).concat([

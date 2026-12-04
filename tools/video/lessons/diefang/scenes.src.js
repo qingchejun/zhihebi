@@ -175,7 +175,7 @@ var SCENES = (function () {
       { sub: '今天，我们来学叠放顺序！', say: '今天，我们来学叠放顺序！' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 200, s: '奥数 · L1 补充 · B07', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 200, s: '奥数 · 对称与空间', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 330, s: '叠加覆盖：叠放顺序', size: 100, at: [0, 0.2] }
     ].concat(stack(HOOK, 3, 820, 430, [1, '叠放']))
   })
@@ -494,7 +494,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B07 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 对称与空间 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 960, y: 270, s: '叠加覆盖：叠放顺序', size: 110, at: 0 },
       { t: 'txt', x: 960, y: 410, s: '完整的在最上面', size: 58, color: RED, font: 'kl', at: 0 }
     ].concat(stack(HOOK, FC1[0], FC1[1], FC1[2], 0)).concat(papers(DATA.try2, FC2[0], FC2[1], FC2[2], 0)).concat([

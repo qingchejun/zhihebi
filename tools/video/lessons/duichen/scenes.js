@@ -92,7 +92,7 @@ var SCENES = (function () {
       { sub: '今天，我们来认识轴对称图形！', say: '今天，我们来认识轴对称图形！' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 200, s: '奥数 · L1 补充 · B05', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 200, s: '奥数 · 对称与空间', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 330, s: '轴对称图形', size: 110, at: [0, 0.2] }
     ].concat(foldFig(BUT, 960, 670, 48, [1, '认识'], { axisAt: [1, '轴对称'], whole: true }))
   })
@@ -470,7 +470,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B05 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 对称与空间 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 960, y: 270, s: '轴对称图形', size: 120, at: 0 },
       { t: 'txt', x: 960, y: 410, s: '对折两边能重合', size: 58, color: RED, font: 'kl', at: 0 }
     ].concat(foldFig(BUT, 960, 670, 46, 0, { axisAt: 0, whole: true })).concat([

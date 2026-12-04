@@ -144,7 +144,7 @@ var SCENES = (function () {
       { sub: '今天，我们来认识三角形！', say: '今天，我们来认识三角形！' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 200, s: '奥数 · L1 补充 · B13', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 200, s: '奥数 · 线与图形', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 330, s: '平面图形：认识三角形', size: 96, at: [0, 0.2] },
       lbl(960, 560, '等腰 · 等边 · 锐角 · 直角 · 钝角三角形', GREY, [1, '三角形'], { size: 52 })
     ]
@@ -307,7 +307,7 @@ var SCENES = (function () {
     tag: '第二招 | 看角',
     beats: [
       { sub: '这些三角形，边上没有数了，怎么分？', say: '这些三角形，边上没有数了，怎么分？', pitch: '+5Hz' },
-      { sub: '看角！锐角、直角、钝角，B12 学过。', say: '看角！锐角、直角、钝角，我们学过。' },
+      { sub: '看角！锐角、直角、钝角，我们学过。', say: '看角！锐角、直角、钝角，我们学过。' },
       { sub: '有直角叫直角三角形，有钝角叫钝角三角形；', say: '有直角，叫直角三角形；有钝角，叫钝角三角形；' },
       { sub: '三个角都是锐角，才叫锐角三角形。', say: '三个角都是锐角，才叫锐角三角形。', pause: 0.6 }
     ],
@@ -551,7 +551,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B13 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 线与图形 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 960, y: 270, s: '平面图形：认识三角形', size: 104, at: 0 },
       { t: 'txt', x: 960, y: 410, s: '两边相等是等腰，看角先找最大的', size: 54, color: RED, font: 'kl', at: 0 },
       sideTri(330, 770, [5, 5, 5], 44, 0, { anchor: 'base', lenCol: [BLUE, BLUE, BLUE], sideCol: [BLUE, BLUE, BLUE] }),

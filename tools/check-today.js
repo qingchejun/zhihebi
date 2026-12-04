@@ -194,86 +194,86 @@ try {
 /* ---------- 视频登记表 ---------- */
 
 var V = globalThis.SumSum.aoshuVideos
-check(V.of('xulie').src === '/v/aoshu/xulie-2.mp4', '视频地址：' + JSON.stringify(V.of('xulie')))
+check(V.of('xulie').src === '/v/aoshu/xulie-3.mp4' && V.of('shuzimi').src === '/v/aoshu/shuzimi-3.mp4', '视频地址：' + JSON.stringify(V.of('xulie')))
 check(V.of('shuzimi').dur === '3:09', '数字谜基础篇视频时长：' + JSON.stringify(V.of('shuzimi')))
-check(V.of('yiduobushao').src === '/v/aoshu/yiduobushao-3.mp4' && V.of('yiduobushao').dur === '4:13' &&
-  V.of('yiduobushao').poster === 'https://video.zhihebi.com/aoshu/yiduobushao-3.jpg', '移多补少（基础篇）视频：' + JSON.stringify(V.of('yiduobushao')))
-check(V.of('yiduobushao2').src === '/v/aoshu/yiduobushao2-2.mp4' && V.of('yiduobushao2').dur === '4:06',
-  '移多补少提高篇视频：' + JSON.stringify(V.of('yiduobushao2')))
-check(V.of('shuzimi2').src === '/v/aoshu/shuzimi2-2.mp4' && V.of('shuzimi2').dur === '4:49',
-  '数字谜提高篇视频：' + JSON.stringify(V.of('shuzimi2')))
-check(V.of('tuxing').src === '/v/aoshu/tuxing-2.mp4' && V.of('tuxing').dur === '3:56',
-  '图形找规律视频：' + JSON.stringify(V.of('tuxing')))
-check(V.of('dengliang').src === '/v/aoshu/dengliang-2.mp4' && V.of('dengliang').dur === '3:18' &&
-  V.of('dengliang').poster === 'https://video.zhihebi.com/aoshu/dengliang-2.jpg', '等量代换视频：' + JSON.stringify(V.of('dengliang')))
+check(V.of('yiduobushao').src === '/v/aoshu/yiduobushao-4.mp4' && V.of('yiduobushao').dur === '4:13' &&
+  V.of('yiduobushao').poster === 'https://video.zhihebi.com/aoshu/yiduobushao-4.jpg', '移多补少（基础篇）视频：' + JSON.stringify(V.of('yiduobushao')))
+check(V.of('yiduobushao2').src === '/v/aoshu/yiduobushao2-3.mp4' && V.of('yiduobushao2').dur === '3:48' &&
+  V.of('yiduobushao2').poster === '', '移多补少（提高篇）视频：' + JSON.stringify(V.of('yiduobushao2')))
+check(V.of('shuzimi2').src === '/v/aoshu/shuzimi2-3.mp4' && V.of('shuzimi2').dur === '4:28' &&
+  V.of('shuzimi2').poster === '', '数字谜问题（提高篇）视频：' + JSON.stringify(V.of('shuzimi2')))
+check(V.of('tuxing').src === '/v/aoshu/tuxing-3.mp4' && V.of('tuxing').dur === '3:39' &&
+  V.of('tuxing').poster === '', '图形找规律视频：' + JSON.stringify(V.of('tuxing')))
+check(V.of('dengliang').src === '/v/aoshu/dengliang-3.mp4' && V.of('dengliang').dur === '3:10' &&
+  V.of('dengliang').poster === 'https://video.zhihebi.com/aoshu/dengliang-3.jpg', '等量代换视频：' + JSON.stringify(V.of('dengliang')))
 check(Object.keys(V.list).every(function (id) { var p = V.of(id).poster, f = V.files[id] || id; return p === '' || p === 'https://video.zhihebi.com/aoshu/' + f + '.jpg' }),
   '封面地址要么为空，要么是 aoshu/<文件名>.jpg（文件名默认是 id，重做过的见 FILE）')
 Object.keys(V.posters).forEach(function (id) { check(Object.prototype.hasOwnProperty.call(V.list, id), '登记了封面却没有视频：' + id) })
-check(V.of('chongdie').src === '/v/aoshu/chongdie-2.mp4' && V.of('chongdie').dur === '4:01' &&
-  V.of('chongdie').poster === 'https://video.zhihebi.com/aoshu/chongdie-2.jpg', '重叠问题视频：' + JSON.stringify(V.of('chongdie')))
-check(V.of('meiju').src === '/v/aoshu/meiju-2.mp4' && V.of('meiju').dur === '3:29' &&
-  V.of('meiju').poster === 'https://video.zhihebi.com/aoshu/meiju-2.jpg', '枚举法初步视频：' + JSON.stringify(V.of('meiju')))
-check(V.of('fendui').src === '/v/aoshu/fendui-2.mp4' && V.of('fendui').dur === '3:29' &&
-  V.of('fendui').poster === 'https://video.zhihebi.com/aoshu/fendui-2.jpg', '分堆与枚举视频：' + JSON.stringify(V.of('fendui')))
-check(V.of('kongping').src === '/v/aoshu/kongping-2.mp4' && V.of('kongping').dur === '3:29' &&
-  V.of('kongping').poster === 'https://video.zhihebi.com/aoshu/kongping-2.jpg', '空瓶换水视频：' + JSON.stringify(V.of('kongping')))
-check(V.of('huochai').src === '/v/aoshu/huochai-2.mp4' && V.of('huochai').dur === '3:01' &&
-  V.of('huochai').poster === 'https://video.zhihebi.com/aoshu/huochai-2.jpg', '火柴棒游戏视频：' + JSON.stringify(V.of('huochai')))
-check(V.of('jiange').src === '/v/aoshu/jiange-2.mp4' && V.of('jiange').dur === '2:47' &&
-  V.of('jiange').poster === 'https://video.zhihebi.com/aoshu/jiange-2.jpg', '间隔问题视频：' + JSON.stringify(V.of('jiange')))
-check(V.of('paidui').src === '/v/aoshu/paidui-2.mp4' && V.of('paidui').dur === '3:02' &&
-  V.of('paidui').poster === 'https://video.zhihebi.com/aoshu/paidui-2.jpg', '排队问题视频：' + JSON.stringify(V.of('paidui')))
-check(V.of('xianjing').src === '/v/aoshu/xianjing-2.mp4' && V.of('xianjing').dur === '3:02' &&
-  V.of('xianjing').poster === 'https://video.zhihebi.com/aoshu/xianjing-2.jpg', '趣味陷阱题视频：' + JSON.stringify(V.of('xianjing')))
-check(V.of('fenzu').src === '/v/aoshu/fenzu-2.mp4' && V.of('fenzu').dur === '2:53' &&
-  V.of('fenzu').poster === 'https://video.zhihebi.com/aoshu/fenzu-2.jpg', '合理分组问题视频：' + JSON.stringify(V.of('fenzu')))
-check(V.of('hebubian').src === '/v/aoshu/hebubian-2.mp4' && V.of('hebubian').dur === '3:00' &&
-  V.of('hebubian').poster === 'https://video.zhihebi.com/aoshu/hebubian-2.jpg', '和不变与差不变视频：' + JSON.stringify(V.of('hebubian')))
+check(V.of('chongdie').src === '/v/aoshu/chongdie-3.mp4' && V.of('chongdie').dur === '3:54' &&
+  V.of('chongdie').poster === 'https://video.zhihebi.com/aoshu/chongdie-3.jpg', '重叠问题视频：' + JSON.stringify(V.of('chongdie')))
+check(V.of('meiju').src === '/v/aoshu/meiju-3.mp4' && V.of('meiju').dur === '3:22' &&
+  V.of('meiju').poster === 'https://video.zhihebi.com/aoshu/meiju-3.jpg', '枚举法初步视频：' + JSON.stringify(V.of('meiju')))
+check(V.of('fendui').src === '/v/aoshu/fendui-3.mp4' && V.of('fendui').dur === '3:20' &&
+  V.of('fendui').poster === 'https://video.zhihebi.com/aoshu/fendui-3.jpg', '分堆与枚举视频：' + JSON.stringify(V.of('fendui')))
+check(V.of('kongping').src === '/v/aoshu/kongping-3.mp4' && V.of('kongping').dur === '3:20' &&
+  V.of('kongping').poster === 'https://video.zhihebi.com/aoshu/kongping-3.jpg', '空瓶换水视频：' + JSON.stringify(V.of('kongping')))
+check(V.of('huochai').src === '/v/aoshu/huochai-3.mp4' && V.of('huochai').dur === '2:52' &&
+  V.of('huochai').poster === 'https://video.zhihebi.com/aoshu/huochai-3.jpg', '火柴棒游戏视频：' + JSON.stringify(V.of('huochai')))
+check(V.of('jiange').src === '/v/aoshu/jiange-3.mp4' && V.of('jiange').dur === '2:38' &&
+  V.of('jiange').poster === 'https://video.zhihebi.com/aoshu/jiange-3.jpg', '间隔问题视频：' + JSON.stringify(V.of('jiange')))
+check(V.of('paidui').src === '/v/aoshu/paidui-3.mp4' && V.of('paidui').dur === '2:53' &&
+  V.of('paidui').poster === 'https://video.zhihebi.com/aoshu/paidui-3.jpg', '排队问题视频：' + JSON.stringify(V.of('paidui')))
+check(V.of('xianjing').src === '/v/aoshu/xianjing-3.mp4' && V.of('xianjing').dur === '2:54' &&
+  V.of('xianjing').poster === 'https://video.zhihebi.com/aoshu/xianjing-3.jpg', '趣味陷阱题视频：' + JSON.stringify(V.of('xianjing')))
+check(V.of('fenzu').src === '/v/aoshu/fenzu-3.mp4' && V.of('fenzu').dur === '2:44' &&
+  V.of('fenzu').poster === 'https://video.zhihebi.com/aoshu/fenzu-3.jpg', '合理分组问题视频：' + JSON.stringify(V.of('fenzu')))
+check(V.of('hebubian').src === '/v/aoshu/hebubian-3.mp4' && V.of('hebubian').dur === '2:51' &&
+  V.of('hebubian').poster === 'https://video.zhihebi.com/aoshu/hebubian-3.jpg', '和不变与差不变视频：' + JSON.stringify(V.of('hebubian')))
 // 大纲、视频登记表改了要马上生效：现在由 tools/stamp-assets.js 按内容盖指纹（不再手写 ?v=课数/最后一课）
 ;(function () {
   var r = require('child_process').spawnSync(process.execPath, [require('path').join(__dirname, 'stamp-assets.js'), '--check'], { encoding: 'utf8' })
   check(r.status === 0, '页面里 js/css 的内容指纹要是最新的（改完运行 node tools/stamp-assets.js）：' + r.stdout)
 })()
-check(V.of('bichang').src === '/v/aoshu/bichang-2.mp4' && V.of('bichang').dur === '4:41' &&
-  V.of('bichang').poster === 'https://video.zhihebi.com/aoshu/bichang-2.jpg', '推理比较比长短视频：' + JSON.stringify(V.of('bichang')))
-check(V.of('bizhong').src === '/v/aoshu/bizhong-2.mp4' && V.of('bizhong').dur === '4:54' &&
-  V.of('bizhong').poster === 'https://video.zhihebi.com/aoshu/bizhong-2.jpg', '推理比较比轻重视频：' + JSON.stringify(V.of('bizhong')))
-check(V.of('zhongbiao').src === '/v/aoshu/zhongbiao-2.mp4' && V.of('zhongbiao').dur === '4:48' &&
-  V.of('zhongbiao').poster === 'https://video.zhihebi.com/aoshu/zhongbiao-2.jpg', '认识钟表整时和半时视频：' + JSON.stringify(V.of('zhongbiao')))
-check(V.of('zhongbiao2').src === '/v/aoshu/zhongbiao2-2.mp4' && V.of('zhongbiao2').dur === '4:53' &&
-  V.of('zhongbiao2').poster === 'https://video.zhihebi.com/aoshu/zhongbiao2-2.jpg', '认识钟表几时几分视频：' + JSON.stringify(V.of('zhongbiao2')))
-check(V.of('duichen').src === '/v/aoshu/duichen-2.mp4' && V.of('duichen').dur === '4:35' &&
-  V.of('duichen').poster === 'https://video.zhihebi.com/aoshu/duichen-2.jpg', '轴对称图形视频：' + JSON.stringify(V.of('duichen')))
-check(V.of('jingzi').src === '/v/aoshu/jingzi-2.mp4' && V.of('jingzi').dur === '3:47' &&
-  V.of('jingzi').poster === 'https://video.zhihebi.com/aoshu/jingzi-2.jpg', '镜子里的对称视频：' + JSON.stringify(V.of('jingzi')))
-check(V.of('diefang').src === '/v/aoshu/diefang-2.mp4' && V.of('diefang').dur === '4:50' &&
-  V.of('diefang').poster === 'https://video.zhihebi.com/aoshu/diefang-2.jpg', '叠放顺序视频：' + JSON.stringify(V.of('diefang')))
-check(V.of('fanzhuan').src === '/v/aoshu/fanzhuan-2.mp4' && V.of('fanzhuan').dur === '3:39' &&
-  V.of('fanzhuan').poster === 'https://video.zhihebi.com/aoshu/fanzhuan-2.jpg', '翻转问题视频：' + JSON.stringify(V.of('fanzhuan')))
-check(V.of('woniu').src === '/v/aoshu/woniu-2.mp4' && V.of('woniu').dur === '3:57' &&
-  V.of('woniu').poster === 'https://video.zhihebi.com/aoshu/woniu-2.jpg', '蜗牛爬井视频：' + JSON.stringify(V.of('woniu')))
-check(V.of('jiangebc').src === '/v/aoshu/jiangebc-2.mp4' && V.of('jiangebc').dur === '3:31' &&
-  V.of('jiangebc').poster === 'https://video.zhihebi.com/aoshu/jiangebc-2.jpg', '间隔问题（补充）视频：' + JSON.stringify(V.of('jiangebc')))
-check(V.of('renxian').src === '/v/aoshu/renxian-2.mp4' && V.of('renxian').dur === '4:55' &&
-  V.of('renxian').poster === 'https://video.zhihebi.com/aoshu/renxian-2.jpg', '认识线视频：' + JSON.stringify(V.of('renxian')))
-check(V.of('renjiao').src === '/v/aoshu/renjiao-2.mp4' && V.of('renjiao').dur === '4:27' &&
-  V.of('renjiao').poster === 'https://video.zhihebi.com/aoshu/renjiao-2.jpg', '认识角视频：' + JSON.stringify(V.of('renjiao')))
-check(V.of('sanjiao').src === '/v/aoshu/sanjiao-2.mp4' && V.of('sanjiao').dur === '4:54' &&
-  V.of('sanjiao').poster === 'https://video.zhihebi.com/aoshu/sanjiao-2.jpg', '认识三角形视频：' + JSON.stringify(V.of('sanjiao')))
-check(V.of('sibian').src === '/v/aoshu/sibian-2.mp4' && V.of('sibian').dur === '4:33' &&
-  V.of('sibian').poster === 'https://video.zhihebi.com/aoshu/sibian-2.jpg', '认识四边形视频：' + JSON.stringify(V.of('sibian')))
-check(V.of('shudufa').src === '/v/aoshu/shudufa.mp4' && V.of('shudufa').dur === '4:49' &&
-  V.of('shudufa').poster === 'https://video.zhihebi.com/aoshu/shudufa.jpg', '数独视频：' + JSON.stringify(V.of('shudufa')))
-check(V.of('qiefang').src === '/v/aoshu/qiefang.mp4' && V.of('qiefang').dur === '4:01' &&
-  V.of('qiefang').poster === 'https://video.zhihebi.com/aoshu/qiefang.jpg', '切方块视频：' + JSON.stringify(V.of('qiefang')))
-check(V.of('zhengfang').src === '/v/aoshu/zhengfang.mp4' && V.of('zhengfang').dur === '4:10' &&
-  V.of('zhengfang').poster === 'https://video.zhihebi.com/aoshu/zhengfang.jpg', '立体图形：正方体展开图视频：' + JSON.stringify(V.of('zhengfang')))
-check(V.of('liti').src === '/v/aoshu/liti.mp4' && V.of('liti').dur === '4:43' &&
-  V.of('liti').poster === 'https://video.zhihebi.com/aoshu/liti.jpg', '立体图形：柱体、锥体和球体视频：' + JSON.stringify(V.of('liti')))
-check(V.of('shutu').src === '/v/aoshu/shutu.mp4' && V.of('shutu').dur === '4:13' &&
-  V.of('shutu').poster === 'https://video.zhihebi.com/aoshu/shutu.jpg', '图形计数：线段、三角形和长方形视频：' + JSON.stringify(V.of('shutu')))
-check(V.of('shutu2').src === '/v/aoshu/shutu2.mp4' && V.of('shutu2').dur === '3:35' &&
-  V.of('shutu2').poster === 'https://video.zhihebi.com/aoshu/shutu2.jpg', '图形计数：按大小分类视频：' + JSON.stringify(V.of('shutu2')))
+check(V.of('bichang').src === '/v/aoshu/bichang-3.mp4' && V.of('bichang').dur === '4:32' &&
+  V.of('bichang').poster === 'https://video.zhihebi.com/aoshu/bichang-3.jpg', '推理比较：比长短视频：' + JSON.stringify(V.of('bichang')))
+check(V.of('bizhong').src === '/v/aoshu/bizhong-3.mp4' && V.of('bizhong').dur === '4:46' &&
+  V.of('bizhong').poster === 'https://video.zhihebi.com/aoshu/bizhong-3.jpg', '推理比较：比轻重视频：' + JSON.stringify(V.of('bizhong')))
+check(V.of('zhongbiao').src === '/v/aoshu/zhongbiao-3.mp4' && V.of('zhongbiao').dur === '4:48' &&
+  V.of('zhongbiao').poster === 'https://video.zhihebi.com/aoshu/zhongbiao-3.jpg', '认识钟表：整时和半时视频：' + JSON.stringify(V.of('zhongbiao')))
+check(V.of('zhongbiao2').src === '/v/aoshu/zhongbiao2-3.mp4' && V.of('zhongbiao2').dur === '4:53' &&
+  V.of('zhongbiao2').poster === 'https://video.zhihebi.com/aoshu/zhongbiao2-3.jpg', '认识钟表：几时几分视频：' + JSON.stringify(V.of('zhongbiao2')))
+check(V.of('duichen').src === '/v/aoshu/duichen-3.mp4' && V.of('duichen').dur === '4:35' &&
+  V.of('duichen').poster === 'https://video.zhihebi.com/aoshu/duichen-3.jpg', '轴对称图形视频：' + JSON.stringify(V.of('duichen')))
+check(V.of('jingzi').src === '/v/aoshu/jingzi-3.mp4' && V.of('jingzi').dur === '3:47' &&
+  V.of('jingzi').poster === 'https://video.zhihebi.com/aoshu/jingzi-3.jpg', '镜子里的对称视频：' + JSON.stringify(V.of('jingzi')))
+check(V.of('diefang').src === '/v/aoshu/diefang-3.mp4' && V.of('diefang').dur === '4:50' &&
+  V.of('diefang').poster === 'https://video.zhihebi.com/aoshu/diefang-3.jpg', '叠加覆盖：叠放顺序视频：' + JSON.stringify(V.of('diefang')))
+check(V.of('fanzhuan').src === '/v/aoshu/fanzhuan-3.mp4' && V.of('fanzhuan').dur === '3:39' &&
+  V.of('fanzhuan').poster === 'https://video.zhihebi.com/aoshu/fanzhuan-3.jpg', '叠加覆盖：翻转问题视频：' + JSON.stringify(V.of('fanzhuan')))
+check(V.of('woniu').src === '/v/aoshu/woniu-3.mp4' && V.of('woniu').dur === '3:57' &&
+  V.of('woniu').poster === 'https://video.zhihebi.com/aoshu/woniu-3.jpg', '蜗牛爬井视频：' + JSON.stringify(V.of('woniu')))
+check(V.of('jiangebc').src === '/v/aoshu/jiangebc-3.mp4' && V.of('jiangebc').dur === '3:31' &&
+  V.of('jiangebc').poster === 'https://video.zhihebi.com/aoshu/jiangebc-3.jpg', '间隔问题（补充）视频：' + JSON.stringify(V.of('jiangebc')))
+check(V.of('renxian').src === '/v/aoshu/renxian-3.mp4' && V.of('renxian').dur === '4:55' &&
+  V.of('renxian').poster === 'https://video.zhihebi.com/aoshu/renxian-3.jpg', '线角初步：认识线视频：' + JSON.stringify(V.of('renxian')))
+check(V.of('renjiao').src === '/v/aoshu/renjiao-3.mp4' && V.of('renjiao').dur === '4:27' &&
+  V.of('renjiao').poster === 'https://video.zhihebi.com/aoshu/renjiao-3.jpg', '线角初步：认识角视频：' + JSON.stringify(V.of('renjiao')))
+check(V.of('sanjiao').src === '/v/aoshu/sanjiao-3.mp4' && V.of('sanjiao').dur === '4:54' &&
+  V.of('sanjiao').poster === 'https://video.zhihebi.com/aoshu/sanjiao-3.jpg', '平面图形：认识三角形视频：' + JSON.stringify(V.of('sanjiao')))
+check(V.of('sibian').src === '/v/aoshu/sibian-3.mp4' && V.of('sibian').dur === '4:33' &&
+  V.of('sibian').poster === 'https://video.zhihebi.com/aoshu/sibian-3.jpg', '平面图形：认识四边形视频：' + JSON.stringify(V.of('sibian')))
+check(V.of('shudufa').src === '/v/aoshu/shudufa-2.mp4' && V.of('shudufa').dur === '4:49' &&
+  V.of('shudufa').poster === 'https://video.zhihebi.com/aoshu/shudufa-2.jpg', '数独视频：' + JSON.stringify(V.of('shudufa')))
+check(V.of('qiefang').src === '/v/aoshu/qiefang-2.mp4' && V.of('qiefang').dur === '4:01' &&
+  V.of('qiefang').poster === 'https://video.zhihebi.com/aoshu/qiefang-2.jpg', '切方块视频：' + JSON.stringify(V.of('qiefang')))
+check(V.of('zhengfang').src === '/v/aoshu/zhengfang-2.mp4' && V.of('zhengfang').dur === '4:10' &&
+  V.of('zhengfang').poster === 'https://video.zhihebi.com/aoshu/zhengfang-2.jpg', '立体图形：正方体展开图视频：' + JSON.stringify(V.of('zhengfang')))
+check(V.of('liti').src === '/v/aoshu/liti-2.mp4' && V.of('liti').dur === '4:43' &&
+  V.of('liti').poster === 'https://video.zhihebi.com/aoshu/liti-2.jpg', '立体图形：柱体、锥体和球体视频：' + JSON.stringify(V.of('liti')))
+check(V.of('shutu').src === '/v/aoshu/shutu-2.mp4' && V.of('shutu').dur === '4:13' &&
+  V.of('shutu').poster === 'https://video.zhihebi.com/aoshu/shutu-2.jpg', '图形计数：线段、三角形和长方形视频：' + JSON.stringify(V.of('shutu')))
+check(V.of('shutu2').src === '/v/aoshu/shutu2-2.mp4' && V.of('shutu2').dur === '3:35' &&
+  V.of('shutu2').poster === 'https://video.zhihebi.com/aoshu/shutu2-2.jpg', '图形计数：按大小分类视频：' + JSON.stringify(V.of('shutu2')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]

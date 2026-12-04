@@ -1,0 +1,327 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Kai; src: url(fonts/LXGWWenKai-Medium.ttf); }
+@font-face { font-family: KL; src: url(fonts/ZCOOLKuaiLe.ttf); }
+@font-face { font-family: Num; src: url(fonts/Fredoka.ttf); font-weight: 300 700; }
+html, body { margin: 0; padding: 0; }
+#stage { isolation: isolate;
+  position: relative; width: 1920px; height: 1080px; overflow: hidden;
+  background-color: #f2ecdf;
+  background-image:
+    radial-gradient(ellipse at 50% 45%, rgba(255,252,244,0.55) 0%, rgba(255,252,244,0) 60%),
+    radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 62%, rgba(120,95,60,0.13) 100%),
+    linear-gradient(rgba(150,128,96,0.17) 1.5px, transparent 1.5px),
+    linear-gradient(90deg, rgba(150,128,96,0.17) 1.5px, transparent 1.5px);
+  background-size: 100% 100%, 100% 100%, 54px 54px, 54px 54px;
+  background-position: 0 0, 0 0, -2px 12px, 6px 0;
+  font-family: Kai;
+  color: #2b2420;
+}
+.el { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; will-change: transform, opacity; white-space: nowrap; }
+.num { font-family: Num; font-weight: 700; }
+.kai { font-family: Kai; }
+.kl { font-family: KL; }
+.tag {
+  position: absolute; left: 70px; top: 58px; height: 70px; padding: 0 40px;
+  border: 4px solid #2b2420; border-radius: 40px; background: #f7f2e7;
+  font-family: KL; font-size: 36px; line-height: 70px; color: #2b2420;
+}
+.tag b { font-weight: normal; color: #d9443a; }
+.sym { display: flex; align-items: center; justify-content: center; }
+.sym .shape { position: absolute; inset: 0; }
+.sym .q, .sym .v { position: relative; font-family: Num; font-weight: 700; }
+.sym .q { color: #2b2420; }
+.sym .v { position: absolute; color: #d9443a; }
+.band { border-radius: 26px; }
+.card {
+  width: 300px; height: 170px; background: #fbf8f1; border: 3px solid #3a332d; border-radius: 6px;
+  box-shadow: 6px 8px 0 rgba(80,60,30,0.14); text-align: center;
+}
+.card .tp { position: absolute; left: 105px; top: -18px; width: 90px; height: 32px; background: rgba(232,190,95,0.85); transform: rotate(-3deg); }
+.card .t1 { font-family: KL; font-size: 34px; margin-top: 30px; }
+.card .t2 { font-family: KL; font-size: 46px; color: #2b2420; margin-top: 12px; }
+.big { text-align: center; }
+.big .t1 { font-family: KL; font-size: 120px; display: inline-block; padding: 6px 50px; background: rgba(232,190,95,0.9); transform: rotate(-2deg); clip-path: polygon(1% 4%, 99% 0, 100% 96%, 0 100%); }
+.big .t2 { font-family: KL; font-size: 52px; margin-top: 26px; }
+.tape { font-family: KL; padding: 14px 60px; background: rgba(232,190,95,0.92); transform: rotate(-2deg);
+  clip-path: polygon(0 6%, 2% 0, 98% 3%, 100% 0, 99% 50%, 100% 97%, 97% 100%, 3% 96%, 0 100%, 1% 50%); }
+.stamp { font-family: KL; border: 4px solid currentColor; border-radius: 14px; padding: 6px 22px; box-shadow: inset 0 0 0 4px #f2ecdf, inset 0 0 0 6px currentColor; background: rgba(255,255,255,0.35); }
+.pilltxt { font-family: KL; font-size: 30px; padding: 4px 20px; border: 3px solid currentColor; border-radius: 30px; background: rgba(255,255,255,0.6); }
+.paper { background: #fbf8f1; border: 3px solid #3a332d; border-radius: 6px; box-shadow: 8px 10px 0 rgba(80,60,30,0.14);
+  background-image: repeating-linear-gradient(transparent 0 74px, rgba(150,128,96,0.18) 74px 76px); background-position: 0 40px; }
+.paper .tp { position: absolute; left: 50%; top: -22px; width: 150px; height: 40px; margin-left: -75px; background: rgba(232,190,95,0.85); transform: rotate(-2deg); }
+.chant { font-family: KL; font-size: 64px; }
+.chant .ul { position: absolute; left: 0; bottom: -10px; height: 6px; border-radius: 3px; background: currentColor; opacity: 0.45; transform-origin: 0 50%; }
+.think { width: 220px; height: 220px; }
+.think .n { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: Num; font-weight: 700; font-size: 96px; }
+.think .d { position: absolute; width: 18px; height: 18px; border-radius: 9px; background: #e8be5f; }
+.think .lb { position: absolute; left: 0; right: 0; top: 230px; text-align: center; font-family: KL; font-size: 34px; color: #8a7f72; }
+.carry { width: 46px; height: 46px; border-radius: 23px; border: 3px solid #d9443a; color: #d9443a; font-family: Num; font-weight: 700; font-size: 30px; display: flex; align-items: center; justify-content: center; background: #fff7f0; }
+
+.name { font-family: KL; font-size: 46px; padding: 6px 26px; border: 4px solid currentColor; border-radius: 34px; background: #fbf8f1; box-shadow: 4px 5px 0 rgba(80,60,30,0.12); }
+.counter { font-family: Num; font-weight: 700; font-size: 76px; color: #2b2420; }
+.counter small { font-family: Kai; font-weight: 400; font-size: 40px; margin-left: 8px; color: #6b6158; }
+.dbox { border: 5px dashed currentColor; border-radius: 22px; background: color-mix(in srgb, currentColor 7%, transparent); }
+.dbox .lb { position: absolute; left: 50%; top: -58px; transform: translateX(-50%); font-family: KL; font-size: 34px; padding: 2px 18px; border: 3px solid currentColor; border-radius: 24px; background: #fbf8f1; white-space: nowrap; }
+.brace .lb { position: absolute; left: 0; right: 0; top: 40px; text-align: center; font-family: Num; font-weight: 700; font-size: 46px; }
+</style></head>
+<body><div id="stage"></div>
+<script src="scenes.js"></script>
+<script>
+var stage = document.getElementById('stage')
+var SCENE, TIMING, ELS = [], FILLS = {}
+
+var INK = '#2b2420'
+var SYM = {
+  sq: { fill: '#f6d3cf' },
+  ci: { fill: '#cfe0f2' },
+  tri: { fill: '#f5e1a4' }
+}
+function shapeSVG(k, size) {
+  var f = SYM[k].fill, s = size
+  if (k === 'sq') return '<svg class="shape" viewBox="0 0 100 100"><rect x="9" y="11" width="82" height="82" rx="10" fill="rgba(80,60,30,0.16)"/><rect x="5" y="5" width="82" height="84" rx="10" fill="' + f + '" stroke="' + INK + '" stroke-width="5.5"/></svg>'
+  if (k === 'ci') return '<svg class="shape" viewBox="0 0 100 100"><circle cx="53" cy="54" r="41" fill="rgba(80,60,30,0.16)"/><path d="M49 8 C75 7 92 26 90 51 C89 76 71 92 47 91 C23 90 8 72 9 48 C10 25 27 9 49 8 Z" fill="' + f + '" stroke="' + INK + '" stroke-width="5.5"/></svg>'
+  return '<svg class="shape" viewBox="0 0 100 100"><path d="M54 14 L95 88 L13 89 Z" fill="rgba(80,60,30,0.16)"/><path d="M50 8 C52 8 53 9 54 11 L92 82 C93 85 92 86 89 86 L10 86 C7 86 6 84 8 81 L46 11 C47 9 48 8 50 8 Z" fill="' + f + '" stroke="' + INK + '" stroke-width="5.5" stroke-linejoin="round"/></svg>'
+}
+
+var ITEM = {
+  candy: itemCandy('#f29bb0', '#e0708c'),
+  candy2: itemCandy('#f5c25a', '#e09a2b'),
+  candy3: itemCandy('#8fc1e8', '#5b9bd0'),
+  card: '<svg viewBox="0 0 100 100"><rect x="22" y="12" width="60" height="80" rx="9" fill="rgba(80,60,30,0.16)"/><rect x="18" y="8" width="60" height="80" rx="9" fill="#cfe0f2" stroke="#2b2420" stroke-width="5"/><path d="M48 28 L53 41 L67 41 L56 50 L60 64 L48 56 L36 64 L40 50 L29 41 L43 41 Z" fill="#f5c25a" stroke="#2b2420" stroke-width="3" stroke-linejoin="round"/></svg>',
+  marble: '<svg viewBox="0 0 100 100"><circle cx="54" cy="55" r="34" fill="rgba(80,60,30,0.16)"/><circle cx="50" cy="51" r="34" fill="#9ed3c6" stroke="#2b2420" stroke-width="5"/><path d="M30 52 C36 32 60 30 66 46 C70 58 56 66 48 58" fill="none" stroke="#3d9a8a" stroke-width="6" stroke-linecap="round"/><circle cx="38" cy="36" r="6" fill="#fff" opacity="0.8"/></svg>',
+  balloon: itemBalloon('#ec6b5e'),
+  balloon2: itemBalloon('#6fa8dc')
+}
+function itemCandy(c, d) {
+  return '<svg viewBox="0 0 100 100"><g transform="translate(3,4)" fill="rgba(80,60,30,0.16)"><path d="M28 50 L8 34 L10 66 Z"/><path d="M72 50 L92 34 L90 66 Z"/><ellipse cx="50" cy="50" rx="25" ry="21"/></g>' +
+    '<path d="M28 50 L8 34 C6 33 5 34 5 36 L7 64 C7 66 8 67 10 66 Z" fill="' + c + '" stroke="#2b2420" stroke-width="4.5" stroke-linejoin="round"/>' +
+    '<path d="M72 50 L92 34 C94 33 95 34 95 36 L93 64 C93 66 92 67 90 66 Z" fill="' + c + '" stroke="#2b2420" stroke-width="4.5" stroke-linejoin="round"/>' +
+    '<ellipse cx="50" cy="50" rx="25" ry="21" fill="' + c + '" stroke="#2b2420" stroke-width="5"/>' +
+    '<path d="M38 33 C34 44 34 56 38 67 M50 29 C46 42 46 58 50 71 M62 33 C58 44 58 56 62 67" fill="none" stroke="' + d + '" stroke-width="4" stroke-linecap="round"/>' +
+    '<ellipse cx="41" cy="40" rx="6" ry="4" fill="#fff" opacity="0.7"/></svg>'
+}
+function itemBalloon(c) {
+  return '<svg viewBox="0 0 100 120"><ellipse cx="54" cy="44" rx="28" ry="34" fill="rgba(80,60,30,0.16)"/><path d="M50 78 C46 92 56 100 50 116" fill="none" stroke="#2b2420" stroke-width="3"/><ellipse cx="50" cy="40" rx="28" ry="34" fill="' + c + '" stroke="#2b2420" stroke-width="5"/><path d="M45 74 L55 74 L50 81 Z" fill="' + c + '" stroke="#2b2420" stroke-width="3.5" stroke-linejoin="round"/><ellipse cx="40" cy="26" rx="6" ry="9" fill="#fff" opacity="0.6"/></svg>'
+}
+var L = SCENES.layout
+function slotPos(r, k, e) {
+  if (r === 'X') return { x: e.x, y: e.y }
+  return { x: L.X0 + k * L.G, y: r === 'A' ? L.YA : L.YB }
+}
+
+function beatTime(spec) {
+  if (spec === undefined || spec === null) return null
+  var b = Array.isArray(spec) ? spec[0] : spec
+  var d = Array.isArray(spec) ? spec[1] : 0
+  return TIMING.beats[b].start + d
+}
+function mk(cls, html) {
+  var d = document.createElement('div')
+  d.className = 'el ' + (cls || '')
+  d.innerHTML = html || ''
+  stage.appendChild(d)
+  return d
+}
+function place(node, x, y) {
+  /* 以 (x, y) 为中心放置 */
+  node.style.left = x + 'px'; node.style.top = y + 'px'
+  node.dataset.cx = 1
+}
+
+function build(sceneIdx, timing) {
+  SCENE = SCENES[sceneIdx]; TIMING = timing
+  stage.innerHTML = ''; ELS = []; FILLS = {}
+  if (SCENE.tag) {
+    var parts = SCENE.tag.split(' | ')
+    var t = document.createElement('div'); t.className = 'tag'
+    t.innerHTML = parts.length > 1 ? parts[0] + ' <span style="color:#b9ad9c">|</span> <b>' + parts[1] + '</b>' : parts[0]
+    stage.appendChild(t)
+  }
+  var byId = {}
+  SCENE.els.forEach(function (e) {
+    if (e.t === 'fill') { (FILLS[e.id] = FILLS[e.id] || []).push(e); return }
+    var n, anim = e.anim || 'pop', w, h
+    switch (e.t) {
+      case 'txt':
+        n = mk(e.font === 'num' ? 'num' : e.font === 'kl' ? 'kl' : 'kai', e.s)
+        n.style.fontSize = e.size + 'px'; n.style.color = e.color || INK
+        if (e.font === 'num') n.innerHTML = e.s.replace(/([□])/g, '<span style="font-family:Kai;font-weight:400">$1</span>')
+        break
+      case 'sym':
+        n = mk('sym', shapeSVG(e.k, e.size) + '<span class="q">?</span><span class="v"></span>')
+        n.style.width = e.size + 'px'; n.style.height = e.size + 'px'
+        var fs = e.size * (e.k === 'tri' ? 0.42 : 0.56)
+        n.querySelector('.q').style.fontSize = fs + 'px'
+        n.querySelector('.v').style.fontSize = (e.size * (e.k === 'tri' ? 0.5 : 0.62)) + 'px'
+        if (e.k === 'tri') { n.querySelector('.q').style.top = (e.size * 0.12) + 'px'; n.querySelector('.v').style.top = (e.size * 0.3) + 'px' }
+        break
+      case 'band':
+        n = mk('band'); n.style.width = e.w + 'px'; n.style.height = e.h + 'px'
+        n.style.background = e.color || 'rgba(232,190,95,0.30)'; n.style.zIndex = -1
+        anim = 'fade'; break
+      case 'line':
+        n = mk(''); n.style.width = e.w + 'px'; n.style.height = '7px'; n.style.borderRadius = '4px'; n.style.background = INK
+        anim = 'draw'; break
+      case 'card':
+        n = mk('card', '<div class="tp"></div><div class="t1" style="color:' + e.color + '">' + e.title + '</div><div class="t2">' + e.sub + '</div>')
+        break
+      case 'big':
+        n = mk('big', '<div class="t1">' + e.title + '</div><div class="t2" style="color:' + e.color + '">' + e.sub + '</div>')
+        break
+      case 'tape':
+        n = mk('tape', e.s); n.style.fontSize = e.size + 'px'
+        break
+      case 'stamp':
+        n = mk('stamp', e.s); n.style.color = e.color; n.style.fontSize = e.size + 'px'
+        anim = 'stamp'; break
+      case 'pilltxt':
+        n = mk('pilltxt', e.s); n.style.color = e.color
+        break
+      case 'check':
+        n = mk('', '<svg width="90" height="80" viewBox="0 0 90 80"><path class="ck" d="M8 42 L32 66 L82 10" fill="none" stroke="#3d9a5c" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>')
+        anim = 'check'; break
+      case 'ring':
+        n = mk('', '<svg width="' + (e.r * 2 + 20) + '" height="' + (e.r * 2 + 20) + '"><circle cx="' + (e.r + 10) + '" cy="' + (e.r + 10) + '" r="' + e.r + '" fill="none" stroke="#d9443a" stroke-width="6" stroke-dasharray="14 10" stroke-linecap="round"/></svg>')
+        break
+      case 'paper':
+        n = mk('paper', '<div class="tp"></div>'); n.style.width = e.w + 'px'; n.style.height = e.h + 'px'
+        break
+      case 'chant':
+        n = mk('chant', e.s + '<div class="ul" style="width:100%"></div>'); n.style.color = e.color; if (e.size) n.style.fontSize = e.size + 'px'
+        anim = 'fade'; break
+      case 'think':
+        var dots = ''
+        for (var i = 0; i < 8; i++) {
+          var a = i / 8 * Math.PI * 2
+          dots += '<div class="d" style="left:' + (101 + Math.cos(a) * 80) + 'px;top:' + (101 + Math.sin(a) * 80) + 'px"></div>'
+        }
+        n = mk('think', dots + '<div class="n"></div><div class="lb">想一想</div>')
+        break
+      case 'item':
+        n = mk('', ITEM[e.k]); var isz = (e.size || 1.18) * 72
+        n.style.width = isz + 'px'; n.style.height = (e.k.indexOf('balloon') === 0 ? isz * 1.2 : isz) + 'px'
+        n.firstChild.style.width = '100%'; n.firstChild.style.height = '100%'
+        break
+      case 'name':
+        n = mk('name', e.s); n.style.color = e.color
+        break
+      case 'counter':
+        n = mk('counter', '<span class="v"></span><small>' + e.unit + '</small>')
+        break
+      case 'dbox':
+        n = mk('dbox', e.label ? '<div class="lb">' + e.label + '</div>' : ''); n.style.color = e.color
+        n.style.width = e.w + 'px'; n.style.height = e.h + 'px'; anim = 'fade'
+        break
+      case 'brace':
+        var bw = e.w
+        n = mk('brace', '<svg width="' + bw + '" height="40" viewBox="0 0 ' + bw + ' 40"><path d="M4 4 Q4 18 18 18 L' + (bw / 2 - 12) + ' 18 Q' + (bw / 2) + ' 18 ' + (bw / 2) + ' 34 Q' + (bw / 2) + ' 18 ' + (bw / 2 + 12) + ' 18 L' + (bw - 18) + ' 18 Q' + (bw - 4) + ' 18 ' + (bw - 4) + ' 4" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="lb">' + e.label + '</div>')
+        n.style.color = e.color; n.style.width = bw + 'px'; n.style.height = '96px'; anim = 'fade'
+        break
+      case 'vline':
+        n = mk(''); n.style.width = '0'; n.style.height = e.h + 'px'; n.style.borderLeft = '5px dashed ' + e.color; anim = 'fade'
+        break
+      case 'carry':
+        n = mk('carry', '1')
+        break
+      case 'mag':
+        n = mk('', '<svg width="120" height="120" viewBox="0 0 120 120"><circle cx="48" cy="48" r="32" fill="rgba(207,224,242,0.6)" stroke="' + INK + '" stroke-width="8"/><path d="M72 72 L106 106" stroke="' + INK + '" stroke-width="13" stroke-linecap="round"/></svg>')
+        break
+    }
+    if (e.t === 'think' && e.small) e.scale = 0.7
+    var rec = { e: e, n: n, anim: anim, t0: beatTime(e.at), t1: beatTime(e.out), td: beatTime(e.dim), rot: e.rot || (e.t === 'stamp' ? -6 : 0) }
+    if (e.glow) rec.tg = beatTime(e.glow)
+    ELS.push(rec)
+    if (e.id) byId[e.id] = rec
+  })
+  /* 量尺寸以便居中 */
+  ELS.forEach(function (r) {
+    r.w = r.n.offsetWidth; r.h = r.n.offsetHeight
+    r.n.style.left = (r.e.x - r.w / 2) + 'px'; r.n.style.top = (r.e.y - r.h / 2) + 'px'
+  })
+  ELS.forEach(function (r) {
+    if (r.e.t === 'item') {
+      r.pts = r.e.path.map(function (p, i) {
+        var pos = slotPos(p[1], p[2], r.e)
+        return { t: i === 0 ? r.t0 : beatTime(p[0]), x: pos.x, y: pos.y }
+      })
+    }
+    if (r.e.t === 'counter') r.seq = r.e.seq.map(function (q) { return { t: beatTime(q[0]), v: q[1] } })
+  })
+  Object.keys(FILLS).forEach(function (id) { byId[id].fills = FILLS[id].map(function (f) { return { t: beatTime(f.at), val: f.val } }) })
+  return document.fonts.ready
+}
+
+function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x }
+function easeOut(x) { return 1 - Math.pow(1 - x, 3) }
+function easeBack(x) { var c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2) }
+
+function render(t) {
+  ELS.forEach(function (r) {
+    var n = r.n, op = 1, sc = 1, extra = ''
+    if (r.t0 === null || t < r.t0) { n.style.opacity = 0; return }
+    var p = clamp((t - r.t0) / 0.45)
+    switch (r.anim) {
+      case 'pop': op = clamp(p * 2.5); sc = 0.55 + 0.45 * easeBack(p); break
+      case 'fade': op = easeOut(p); extra = ' translateY(' + (1 - easeOut(p)) * 18 + 'px)'; break
+      case 'draw': n.style.transformOrigin = '0 50%'; extra = ' scaleX(' + easeOut(clamp((t - r.t0) / 0.5)) + ')'; break
+      case 'stamp': op = clamp(p * 3); sc = 1.6 - 0.6 * easeOut(p); break
+      case 'check':
+        var ck = n.querySelector('.ck'); ck.setAttribute('stroke-dashoffset', 1 - easeOut(clamp((t - r.t0) / 0.4))); break
+    }
+    if (r.e.t === 'chant') {
+      n.querySelector('.ul').style.transform = 'scaleX(' + easeOut(clamp((t - r.t0 - 0.2) / 0.6)) + ')'
+    }
+    if (r.td !== null && t > r.td) op *= 1 - 0.7 * easeOut(clamp((t - r.td) / 0.35))
+    if (r.t1 !== null && t > r.t1) op *= 1 - clamp((t - r.t1) / 0.3)
+    if (r.tg !== undefined && t > r.tg) {
+      var g = clamp((t - r.tg) / 0.3) * (1 - clamp((t - r.tg - 1.0) / 0.4))
+      sc *= 1 + 0.08 * g
+    }
+    /* 轻微呼吸感：题目里的符号未解出前缓慢浮动 */
+    if (r.e.t === 'sym' && !(r.fills && t >= r.fills[0].t)) {
+      extra += ' translateY(' + Math.sin((t + r.e.x * 0.01) * 2.2) * 3 + 'px)'
+    }
+    if (r.e.t === 'think') {
+      var el = t - r.t0, from = r.e.from || 3, dur = (r.t1 || (r.t0 + from)) - r.t0
+      var k = Math.max(1, from - Math.floor(el / (dur / from)))
+      n.querySelector('.n').textContent = k
+      var ds = n.querySelectorAll('.d'), lit = Math.floor(el * 4) % 8
+      ds.forEach(function (d, i) { d.style.opacity = i === lit ? 1 : 0.35; d.style.transform = i === lit ? 'scale(1.4)' : 'scale(1)' })
+    }
+    if (r.fills) {
+      var cur = null
+      r.fills.forEach(function (f) { if (t >= f.t) cur = f })
+      var q = n.querySelector('.q'), v = n.querySelector('.v')
+      if (cur) {
+        var fp = clamp((t - cur.t) / 0.4)
+        q.style.opacity = 1 - clamp(fp * 3)
+        v.textContent = cur.val; v.style.opacity = clamp(fp * 2.5)
+        v.style.transform = 'scale(' + (0.4 + 0.6 * easeBack(fp)) + ')'
+      } else { q.style.opacity = 1; v.style.opacity = 0 }
+    }
+    if (r.pts) {
+      var i = 0
+      for (var q = 0; q < r.pts.length; q++) if (t >= r.pts[q].t) i = q
+      var P = r.pts[i], x = P.x, y = P.y
+      if (i > 0 && t < P.t + 0.7) {
+        var A = r.pts[i - 1], f = clamp((t - P.t) / 0.7), ef = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2
+        x = A.x + (P.x - A.x) * ef; y = A.y + (P.y - A.y) * ef - Math.sin(Math.PI * ef) * 120
+        sc *= 1 + 0.18 * Math.sin(Math.PI * f)
+        n.style.zIndex = 5
+      } else n.style.zIndex = 2
+      n.style.left = (x - r.w / 2) + 'px'; n.style.top = (y - r.h / 2) + 'px'
+    }
+    if (r.seq) {
+      var cv = r.seq[0], ci = 0
+      r.seq.forEach(function (s, k) { if (t >= s.t) { cv = s; ci = k } })
+      n.querySelector('.v').textContent = cv.v
+      if (ci > 0) { var cp = clamp((t - cv.t) / 0.4); sc *= 1 + 0.35 * Math.sin(Math.PI * cp) }
+    }
+    if (r.e.scale) sc *= r.e.scale
+    n.style.opacity = op
+    n.style.transform = 'rotate(' + r.rot + 'deg) scale(' + sc + ')' + extra
+  })
+}
+</script></body></html>

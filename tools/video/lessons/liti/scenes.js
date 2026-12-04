@@ -71,7 +71,7 @@ var SCENES = (function () {
       { sub: '今天，我们来认识立体图形！', say: '今天，我们来认识立体图形！' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 200, s: '奥数 · L1 补充 · B17', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 200, s: '奥数 · 对称与空间', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 330, s: '立体图形：柱体、锥体和球体', size: 92, at: [0, 0.2] },
       solid('cube', 560, 620, 220, [1, '立体'], {}),
       solid('cylinder', 820, 620, 220, [1, '立体', 0.15], {}),
@@ -409,7 +409,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B17 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 对称与空间 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 960, y: 270, s: '立体图形：柱体、锥体和球体', size: 96, at: 0 },
       { t: 'txt', x: 960, y: 410, s: '上下一样粗是柱体，一头尖尖是锥体', size: 54, color: RED, font: 'kl', at: 0 },
       solid('cuboid', 330, 680, 300, 0, {}), lbl(330, 880, '柱体', BLUE, 0, { size: 52 }),

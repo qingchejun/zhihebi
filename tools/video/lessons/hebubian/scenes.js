@@ -41,18 +41,16 @@ var SCENES = (function () {
 
   /* 0 开场 */
   var e0 = [
-    { t: 'txt', x: 960, y: 230, s: '奥数 · 第 20 课', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+    { t: 'txt', x: 960, y: 230, s: '奥数 · 数与计算', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
     { t: 'tape', x: 960, y: 360, s: '和不变与差不变', size: 120, at: [0, 0.2] },
-    lbl(960, 560, '上一课：几个一份圈一圈', BLUE, [1, '上一课'], { font: 'kl', size: 50, out: [2, 0] }),
-    item('kid0', 700, 650, 130, [2, '和不变']),
-    item('kid1', 1220, 650, 130, [2, '和不变', 0.15]),
-    { t: 'harrow', x1: 800, x2: 1120, y: 620, color: GREEN, s: '给来给去', at: [2, '差不变'] }
+    item('kid0', 700, 650, 130, [1, '和不变']),
+    item('kid1', 1220, 650, 130, [1, '和不变', 0.15]),
+    { t: 'harrow', x1: 800, x2: 1120, y: 620, color: GREEN, s: '给来给去', at: [1, '差不变'] }
   ]
   S.push({
     tag: null,
     beats: [
       { sub: '小朋友，你好！', say: '小朋友，你好！', pitch: '+5Hz' },
-      { sub: '上一课，我们学了合理分组：几个一份圈一圈。', say: '上一课，我们学了合理分组：几个一份圈一圈。' },
       { sub: '今天，我们来认识和不变与差不变！', say: '今天，我们来认识，和不变与差不变！' }
     ],
     els: e0
@@ -267,26 +265,24 @@ var SCENES = (function () {
     els: e7
   })
 
-  /* 8 结尾 + 下一课预告 */
+  /* 8 结尾 */
   S.push({
     tag: '今天学会了',
     beats: [
       { sub: '今天，我们学会了两招：', say: '今天，我们学会了两招：' },
       { sub: '给来给去，总数不变；一起多少，相差不变。', say: '给来给去，总数不变；一起多，一起少，相差不变。' },
-      { sub: '下一课，我们来认识「加减法文字谜」！', say: '下一课，我们来认识，加减法文字谜！', pitch: '+4Hz' },
       { sub: '快去练习纸上试试吧！', say: '快去练习纸上，试试吧！' }
     ],
     els: [
       { t: 'card', x: 760, y: 420, title: '第一招', sub: '总数不变', color: BLUE, at: 0, glow: [1, '总数'] },
       { t: 'card', x: 1160, y: 420, title: '第二招', sub: '相差不变', color: RED, at: [0, 0.3], glow: [1, '相差'] },
-      { t: 'card', x: 960, y: 690, title: '下一课 · 第 21 课', sub: '加减法文字谜', color: ORANGE, at: [2, '下一课'], glow: [2, '文字谜'], out: 3 },
-      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [3, '练习纸'] }
+      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [2, '练习纸'] }
     ]
   })
 
   /* 封面 */
   var cv = [
-    { t: 'txt', x: 960, y: 140, s: '奥数 · 第 20 课 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+    { t: 'txt', x: 960, y: 140, s: '奥数 · 数与计算 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
     { t: 'tape', x: 960, y: 290, s: '和不变与差不变', size: 130, at: 0 },
     { t: 'txt', x: 960, y: 440, s: '给来给去，总数不变', size: 58, color: RED, font: 'kl', at: 0 },
     item('kid0', 470, 640, 150, 0),

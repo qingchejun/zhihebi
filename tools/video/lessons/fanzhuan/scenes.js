@@ -135,7 +135,7 @@ var SCENES = (function () {
       { sub: '今天，我们来学翻转问题！', say: '今天，我们来学翻转问题！' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 200, s: '奥数 · L1 补充 · B08', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 200, s: '奥数 · 对称与空间', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 330, s: '叠加覆盖：翻转问题', size: 100, at: [0, 0.2] },
       card(DEMO, 4, 960, 640, [1, '翻转'])
     ]
@@ -371,7 +371,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B08 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 对称与空间 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 960, y: 270, s: '叠加覆盖：翻转问题', size: 110, at: 0 },
       { t: 'txt', x: 960, y: 410, s: '往哪翻，哪边反', size: 58, color: RED, font: 'kl', at: 0 },
       card(DEMO, 4.2, 600, 700, 0),

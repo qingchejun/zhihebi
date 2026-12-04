@@ -60,7 +60,7 @@ var SCENES = (function () {
       { sub: '今天学移多补少：怎么让两个人一样多。', say: '今天学移多补少：怎么让两个人，一样多。' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 200, s: '奥数 · 第 03 课', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 200, s: '奥数 · 数与计算', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 330, s: '移多补少', size: 110, at: [0, 0.2] },
       lbl(960, 560, '多的给少的，给几个才一样多？', GREY, [1, '一样多'], { size: 52 })
     ]
@@ -218,7 +218,7 @@ var SCENES = (function () {
   S.push({
     tag: '陷阱一 | 你来试',
     beats: [
-      { sub: '你来试：姐姐给了妹妹 5 本书，两人一样多。原来多几本？', say: '你来试：姐姐给了妹妹五本书，两人一样多。原来姐姐多几本？', rate: '-6%' },
+      { sub: '你来试：姐姐给妹妹 5 本书，两人一样多。原来多几本？', say: '你来试：姐姐给了妹妹五本书，两人一样多。原来姐姐多几本？', rate: '-6%' },
       { sub: '想一想。', say: '想一想。', pause: 5 },
       { sub: '5 + 5 = 10，原来多 10 本！', say: '五加五，原来多十本！', pause: 1 }
     ],
@@ -340,7 +340,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 140, s: '奥数 · 第 03 课 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 140, s: '奥数 · 数与计算 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 960, y: 290, s: '移多补少', size: 120, at: 0 },
       { t: 'txt', x: 960, y: 440, s: '先算差多少，再分一半移', size: 60, color: RED, font: 'kl', at: 0 },
       lbl(380, 620, '小明', BLUE, 0, { size: 50 }),

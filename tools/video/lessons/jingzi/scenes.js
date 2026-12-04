@@ -103,7 +103,7 @@ var SCENES = (function () {
       { sub: '今天，我们来认识镜子里的对称！', say: '今天，我们来认识镜子里的对称！' }
     ],
     els: [
-      { t: 'txt', x: 960, y: 200, s: '奥数 · L1 补充 · B06', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'txt', x: 960, y: 200, s: '奥数 · 对称与空间', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
       { t: 'tape', x: 960, y: 330, s: '镜子里的对称', size: 110, at: [0, 0.2] },
       screen(700, 650, '27', 1, [1, '认识']),
       mirror(960, 520, 780, [1, '认识', 0.2]),
@@ -357,7 +357,7 @@ var SCENES = (function () {
   S.cover = {
     tag: null,
     els: [
-      { t: 'txt', x: 960, y: 130, s: '奥数 · L1 补充 · B06 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 对称与空间 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
       { t: 'tape', x: 960, y: 270, s: '镜子里的对称', size: 120, at: 0 },
       { t: 'txt', x: 960, y: 410, s: '上下不变，左右相反', size: 58, color: RED, font: 'kl', at: 0 },
       clock(560, 670, 340, [8, 30], 0, { mir: true }),
