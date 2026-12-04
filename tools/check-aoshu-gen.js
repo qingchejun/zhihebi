@@ -1786,6 +1786,186 @@ function checkQiefang() {
   })
 }
 
+/* B17 立体图形：面数、类别、展开图的形状都用这里自己的表独立重算（不读出题器的 SOLIDS） */
+function checkLiti() {
+  if (!A.topics.liti) return
+  var CLS = { cube: 'zhu', cuboid: 'zhu', triprism: 'zhu', pentprism: 'zhu', hexprism: 'zhu', cylinder: 'zhu', cone: 'zhui', tripyr: 'zhui', sqpyr: 'zhui', pentpyr: 'zhui', sphere: 'qiu' }
+  var CN = { zhu: '柱体', zhui: '锥体', qiu: '球体' }
+  /* 面数：柱体 = 底面边数 + 2，锥体 = 底面边数 + 1 */
+  var SIDES = { cube: 4, cuboid: 4, triprism: 3, pentprism: 5, hexprism: 6, tripyr: 3, sqpyr: 4, pentpyr: 5 }
+  function faces(id) {
+    if (id === 'cylinder') return 3
+    if (id === 'cone') return 2
+    if (id === 'sphere') return 1
+    return SIDES[id] + (CLS[id] === 'zhu' ? 2 : 1)
+  }
+  var NET = { cube: 'sq6', cuboid: 'rect4sq2', triprism: 'rect3tri2', tripyr: 'tri4', sqpyr: 'sq1tri4', cylinder: 'circle2rect1', cone: 'circle1sector1', hexprism: 'hex2rect6', pentprism: 'pent2rect5', pentpyr: 'pent1tri5' }
+  function netCount(id, sh) {
+    var m = (NET[id] || '').match(new RegExp(sh + '(\\d+)'))
+    return m ? +m[1] : 0
+  }
+  var FACT_OK = [false, false, true, true, true, true, false, true, true, true]
+  var CIRC = '①②③④⑤⑥⑦⑧'
+  function dataS(html, cls) {
+    var out = []
+    html.replace(new RegExp('<g class="' + cls + '" data-s="([a-z]+)"', 'g'), function (m, x) { out.push(x) })
+    return out
+  }
+  DIFFS.forEach(function (d) {
+    sample(A.topics.liti, 'fenlei', d, 40).forEach(function (q) {
+      var tag = 'B17 fenlei ' + d + ' ' + q.key
+      var ids = q.key.split(':')[2].split(',').map(function (x) { return x.match(/^[a-z]+/)[0] })
+      if (dataS(q.stemHTML, 'it').join(',') !== ids.join(',')) bad(tag + '：题干图和 key 对不上')
+      var c = {}
+      ids.forEach(function (id) { c[CLS[id]] = (c[CLS[id]] || 0) + 1 })
+      var odd = ids.filter(function (id) { return c[CLS[id]] === 1 })
+      if (Object.keys(c).length !== 2 || odd.length !== 1) { bad(tag + '：不是「只有一个不同类」'); return }
+      var at = ids.indexOf(odd[0])
+      if (q.answer !== CIRC[at] + '，' + CN[CLS[odd[0]]]) bad(tag + '：答案 ' + q.answer)
+      if (ids.length !== (d === 'L1' ? 4 : 5)) bad(tag + '：个数不对')
+    })
+    sample(A.topics.liti, 'shumian', d, 40).forEach(function (q) {
+      var tag = 'B17 shumian ' + d + ' ' + q.key
+      var ids = q.key.split(':')[2].split(',')
+      if (dataS(q.stemHTML, 'it').join(',') !== ids.join(',')) bad(tag + '：题干图和 key 对不上')
+      var want = ids.map(function (id, i) { return CIRC[i] + ' ' + faces(id) + ' 个' }).join('；')
+      if (q.answer !== want) bad(tag + '：答案 ' + q.answer + '，应为 ' + want)
+      var f = ids.map(faces)
+      if (f[0] === f[1] && f[1] === f[2]) bad(tag + '：三个面数一样')
+    })
+    sample(A.topics.liti, 'zhankai', d, 40).forEach(function (q) {
+      var tag = 'B17 zhankai ' + d + ' ' + q.key
+      var k = q.key.split(':')
+      var right = k[3], opts = k[4].split(',')
+      var hit = opts.filter(function (o) { return NET[o] === NET[right] })
+      if (hit.length !== 1) bad(tag + '：和展开图对得上的选项有 ' + hit.length + ' 个')
+      if (q.answer !== 'ABCD'[opts.indexOf(right)]) bad(tag + '：答案 ' + q.answer)
+      if (dataS(q.stemHTML, 'it').join(',') !== opts.join(',')) bad(tag + '：选项图和 key 对不上')
+      var lead = dataS(q.stemHTML, k[2] === 'n' ? 'net' : 'net-solid')
+      if (lead.join() !== right) bad(tag + '：左边的图不是 ' + right)
+      if (k[2] === 'r' && d !== 'L3') bad(tag + '：反着问只在挑战档')
+    })
+    sample(A.topics.liti, 'panduan', d, 40).forEach(function (q) {
+      var tag = 'B17 panduan ' + d + ' ' + q.key
+      var L = q.key.split(':').slice(2).join(':').split('|')
+      var marks = L.map(function (id) {
+        var a = id.split(':')
+        if (a[0] === 'f') return FACT_OK[+a[1]]
+        if (a[0] === 'n') return faces(a[1]) === +a[2]
+        if (a[0] === 'c') return CLS[a[1]] === a[2]
+        if (a[0] === 'k') return netCount(a[1], a[2]) === +a[3]
+        bad(tag + '：不认识的句子 ' + id)
+        return null
+      })
+      var want = marks.map(function (m, i) { return '(' + (i + 1) + ') ' + (m ? '√' : '×') }).join('　')
+      if (q.answer !== want) bad(tag + '：答案 ' + q.answer + '，应为 ' + want)
+      var nOk = marks.filter(Boolean).length
+      if (nOk === 0 || nOk === 3) bad(tag + '：三句全对或全错')
+    })
+  })
+}
+
+/* B18 正方体展开图：用三维法向量「真的折一折」独立重算对面（不用出题器的滚动表） */
+function checkZhengfang() {
+  if (!A.topics.zhengfang) return
+  function cellsOf(k) { return k.split('_').map(function (p) { return p.split('.').map(Number) }) }
+  function at(S, x, y) { for (var i = 0; i < S.length; i++) if (S[i][0] === x && S[i][1] === y) return i; return -1 }
+  function neg(v) { return [-v[0], -v[1], -v[2]] }
+  function eq(a, b) { return a[0] === b[0] && a[1] === b[1] && a[2] === b[2] }
+  /* 每格贴着纸那面朝哪：n 法向，e 纸上往右，s 纸上往下 */
+  function normals(S) {
+    var fr = S.map(function () { return null })
+    fr[0] = { n: [0, 0, -1], e: [1, 0, 0], s: [0, 1, 0] }
+    var Q = [0]
+    while (Q.length) {
+      var i = Q.shift(), f = fr[i]
+      ;[[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (dd) {
+        var j = at(S, S[i][0] + dd[0], S[i][1] + dd[1])
+        if (j < 0 || fr[j]) return
+        var g
+        if (dd[0] === 1) g = { n: f.e, e: neg(f.n), s: f.s }
+        else if (dd[0] === -1) g = { n: neg(f.e), e: f.n, s: f.s }
+        else if (dd[1] === 1) g = { n: f.s, e: f.e, s: neg(f.n) }
+        else g = { n: neg(f.s), e: f.e, s: f.n }
+        fr[j] = g
+        Q.push(j)
+      })
+    }
+    var N = fr.map(function (f) { return f.n })
+    for (var a = 0; a < 6; a++) for (var b = a + 1; b < 6; b++) if (eq(N[a], N[b])) return null
+    return N
+  }
+  function opp(S) {
+    var N = normals(S)
+    if (!N) return null
+    var o = []
+    for (var a = 0; a < 6; a++) for (var b = 0; b < 6; b++) if (a !== b && eq(N[a], neg(N[b]))) o[a] = b
+    return o
+  }
+  function line3(S) {
+    var out = []
+    S.forEach(function (p, i) {
+      ;[[1, 0], [0, 1]].forEach(function (dd) {
+        var m = at(S, p[0] + dd[0], p[1] + dd[1]), j = at(S, p[0] + 2 * dd[0], p[1] + 2 * dd[1])
+        if (m >= 0 && j >= 0) out.push([i, j])
+      })
+    })
+    return out
+  }
+  function svgLabels(html) {
+    var o = {}
+    html.replace(/<text class="lb" data-i="(\d)"[^>]*>(\d)<\/text>/g, function (m, i, v) { o[i] = v })
+    return o
+  }
+  DIFFS.forEach(function (d) {
+    ;['ge', 'sheng', 'sanzu'].forEach(function (vid) {
+      sample(A.topics.zhengfang, vid, d, 40).forEach(function (q) {
+        var tag = 'B18 ' + vid + ' ' + d + ' ' + q.key
+        var k = q.key.split(':')
+        var S = cellsOf(k[2]), lab = k[3].split(''), t = +k[4]
+        var o = opp(S)
+        if (!o) { bad(tag + '：这个图折不成正方体'); return }
+        var sl = svgLabels(q.stemHTML)
+        lab.forEach(function (l, i) { if (sl[i] !== l) bad(tag + '：图上第 ' + i + ' 格写的不是 ' + l) })
+        var L = line3(S)
+        L.forEach(function (pr) { if (o[pr[0]] !== pr[1]) bad(tag + '：隔一个的两格不是对面（招教错了）') })
+        if (L.length < 2) bad(tag + '：隔一个找不到两对，孩子用课上的招做不出来')
+        if (d === 'L1' && !(Math.max.apply(null, S.map(function (p) { return p[0] })) === 3 && Math.max.apply(null, S.map(function (p) { return p[1] })) === 2)) bad(tag + '：入门不是 1-4-1 横放')
+        if (vid === 'sanzu') {
+          var ws = []
+          for (var a = 0; a < 6; a++) if (o[a] > a) ws.push(lab[a] < lab[o[a]] ? lab[a] + ' 和 ' + lab[o[a]] : lab[o[a]] + ' 和 ' + lab[a])
+          if (q.answer !== ws.sort().join('；')) bad(tag + '：答案 ' + q.answer)
+          return
+        }
+        if (q.answer !== +lab[o[t]]) bad(tag + '：答案 ' + q.answer + '，应为 ' + lab[o[t]])
+        var inLine = L.some(function (pr) { return pr[0] === t || pr[1] === t })
+        if (vid === 'ge' && !inLine) bad(tag + '：问的格不在「隔一个」的两头')
+        if (vid === 'sheng' && (inLine || L.length !== 2)) bad(tag + '：问的格不是剩下的那两个')
+      })
+    })
+    sample(A.topics.zhengfang, 'panduan', d, 40).forEach(function (q) {
+      var tag = 'B18 panduan ' + d + ' ' + q.key
+      var shapes = q.key.split(':')[2].split(',').map(cellsOf)
+      var got = []
+      q.stemHTML.replace(/<g class="it" data-k="([0-9._]+)"/g, function (m, x) { got.push(x) })
+      if (got.join(',') !== q.key.split(':')[2]) bad(tag + '：题干图和 key 对不上')
+      var marks = shapes.map(function (S) {
+        var ok = !!opp(S)
+        var L = line3(S), cnt = {}
+        L.forEach(function (pr) { cnt[pr[0]] = (cnt[pr[0]] || 0) + 1; cnt[pr[1]] = (cnt[pr[1]] || 0) + 1 })
+        var two = Object.keys(cnt).some(function (x) { return cnt[x] > 1 })
+        var tian = S.some(function (p) { return at(S, p[0] + 1, p[1]) >= 0 && at(S, p[0], p[1] + 1) >= 0 && at(S, p[0] + 1, p[1] + 1) >= 0 })
+        if (ok && (two || tian || L.length < 2)) bad(tag + '：能折的图孩子用课上的招判断不出来')
+        if (!ok && !two && !tian) bad(tag + '：折不成的图孩子用课上的招看不出来')
+        return ok
+      })
+      var want = marks.map(function (m, i) { return '(' + (i + 1) + ') ' + (m ? '√' : '×') }).join('　')
+      if (q.answer !== want) bad(tag + '：答案 ' + q.answer + '，应为 ' + want)
+      if (marks.every(Boolean) || !marks.some(Boolean)) bad(tag + '：三个全能折或全不能折')
+    })
+  })
+}
+
 /* ---------- 3. 题库够不够：默认勾选至少出满一组 5 道 ---------- */
 
 /*
@@ -1826,6 +2006,8 @@ checkSanjiao()
 checkSibian()
 checkShudufa()
 checkQiefang()
+checkLiti()
+checkZhengfang()
 checkSupply()
 
 if (problems.length) {

@@ -108,6 +108,19 @@
   max-height: 34mm;
 }
 
+/* B18 正方体展开图：卷子上一格约 10mm 好写数；解析、讲解页缩小 */
+.aq-stem svg.fig-zf {
+  max-height: 40mm;
+}
+
+.sol-stem svg.fig-zf {
+  max-height: 20mm;
+}
+
+.lesson-stem svg.fig-zf {
+  max-height: 24mm;
+}
+
 /* 两条路线上下叠放，每格要大到能用手指点着数 */
 .aq-stem svg.fig-route {
   max-height: 56mm;

@@ -771,6 +771,8 @@
     { no: 'B14', stage: 'L1B', id: 'sibian', name: '平面图形：认识四边形' },
     { no: 'B15', stage: 'L1B', id: 'shudufa', name: '数独' },
     { no: 'B16', stage: 'L1B', id: 'qiefang', name: '切方块' },
+    { no: 'B17', stage: 'L1B', id: 'liti', name: '立体图形：柱体、锥体和球体' },
+    { no: 'B18', stage: 'L1B', id: 'zhengfang', name: '立体图形：正方体展开图' },
     { no: '21', stage: 'L2', id: 'wenzimi', name: '加减法文字谜' },
     { no: '22', stage: 'L2', id: 'kuohao1', name: '加减法添去括号（一）' },
     { no: '23', stage: 'L2', id: 'kuohao2', name: '加减法添去括号（二）' },
