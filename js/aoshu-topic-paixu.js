@@ -300,7 +300,7 @@
 
   var PAIXU = {
     id: 'paixu',
-    no: '39',
+    no: '59',
     stage: 'L2',
     name: '排序推理',
     lesson: {

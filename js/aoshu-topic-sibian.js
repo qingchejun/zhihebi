@@ -583,8 +583,8 @@
 
   var SIBIAN = {
     id: 'sibian',
-    no: 'B14',
-    stage: 'L1B',
+    no: '19',
+    stage: 'L1',
     name: '平面图形：认识四边形',
     lesson: {
       v2: true,
@@ -606,7 +606,7 @@
           heading: '先认识',
           cards: [
             { title: '圆、椭圆、扇形', text: '椭圆像圆被压扁了；扇形像圆形披萨切下的一角，两条直边、一条弯边。', figHTML: YUAN_FIG },
-            { title: '梯形', text: '只有一组对边平行的四边形（平行 B11 学过）。有一个直角的是直角梯形，两条腰一样长的是等腰梯形。', figHTML: TI_FIG },
+            { title: '梯形', text: '只有一组对边平行的四边形（平行在「认识线」那一课学过）。有一个直角的是直角梯形，两条腰一样长的是等腰梯形。', figHTML: TI_FIG },
             { title: '平行四边形', text: '两组对边分别平行。长方形、正方形、菱形都是平行四边形；四条边一样长是菱形，正方形也是菱形。', figHTML: PX_FIG },
             { title: '平移和旋转', text: '平移只改变位置，形状、大小、方向都不变；转了方向的叫旋转，不是平移。', figHTML: ROT_FIG }
           ]

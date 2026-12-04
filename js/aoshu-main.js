@@ -154,9 +154,13 @@
   /* 目录文字全来自大纲常量（OUTLINE），没有用户输入，可以直接拼 HTML */
   function renderCatalog() {
     var wrap = $('topic-list')
+    var lastTheme = ''
     wrap.innerHTML = S.aoshu.OUTLINE.filter(function (o) {
       return o.stage === viewStage
     }).map(function (o) {
+      /* L1 按主题分组（2026-12-04 课程重排）：主题变了就先插一行小标题 */
+      var head = o.theme && o.theme !== lastTheme ? '<div class="tp-theme">' + o.theme + '</div>' : ''
+      lastTheme = o.theme || ''
       var done = learned.has(o.id)
       var ready = !!S.aoshu.topics[o.id]
       var shut = ready && !isOpen(o.id)
@@ -170,7 +174,7 @@
       var btn = ready
         ? '<button type="button" class="tp-name" data-pick="' + o.id + '">' + name + '</button>'
         : '<button type="button" class="tp-name" disabled title="还没做好，敬请期待">' + name + '</button>'
-      return '<div class="' + cls + '">' + dot + btn + '</div>'
+      return head + '<div class="' + cls + '">' + dot + btn + '</div>'
     }).join('')
 
     /* 已学进度：只数大纲里有的，老数据里残留的 id 不算 */
@@ -258,8 +262,8 @@
       return S.aoshu.topics[o.id]
     })
     var html = ''
-    var STAGE_NAME = { L1: 'L1', L1B: 'L1 补充', L2: 'L2' }
-    ;['L1', 'L1B', 'L2'].forEach(function (stage) {
+    var STAGE_NAME = { L1: 'L1', L2: 'L2' }
+    ;['L1', 'L2'].forEach(function (stage) {
       var rows = ready.filter(function (o) {
         return o.stage === stage
       })

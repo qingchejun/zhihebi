@@ -500,8 +500,8 @@
 
   var BIZHONG = {
     id: 'bizhong',
-    no: 'B02',
-    stage: 'L1B',
+    no: '12',
+    stage: 'L1',
     name: '推理比较：比轻重',
     lesson: {
       v2: true,

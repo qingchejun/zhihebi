@@ -424,8 +424,8 @@
 
   var TOPIC = {
     id: 'zhengfang',
-    no: 'B18',
-    stage: 'L1B',
+    no: '28',
+    stage: 'L1',
     name: '立体图形：正方体展开图',
     lesson: {
       v2: true,

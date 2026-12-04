@@ -170,7 +170,7 @@
 
   var TIANFU = {
     id: 'tianfu',
-    no: '05',
+    no: '06',
     stage: 'L1',
     name: '巧填算符',
     lesson: {

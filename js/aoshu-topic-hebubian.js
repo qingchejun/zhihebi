@@ -167,7 +167,7 @@
 
   var HEBUBIAN = {
     id: 'hebubian',
-    no: '20',
+    no: '05',
     stage: 'L1',
     name: '和不变与差不变',
     lesson: {

@@ -2113,6 +2113,12 @@ select.input {
   font-weight: 600;
   color: var(--ink);
 }
+.board-intro > h4 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
 .bi-lessons {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

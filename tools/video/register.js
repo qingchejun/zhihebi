@@ -41,7 +41,7 @@ globalThis.window = globalThis
 require(path.join(ROOT, 'js/aoshu-topics.js'))
 const o = globalThis.SumSum.aoshu.OUTLINE.find(x => x.id === id)
 if (!o) die('大纲里没有 ' + id)
-const label = o.no + ' ' + o.name + (o.stage === 'L1B' ? '（L1 补充）' : '')
+const label = o.no + ' ' + o.name
 
 /* 现在的登记 */
 let src = fs.readFileSync(VF, 'utf8')

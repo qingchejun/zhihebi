@@ -55,11 +55,20 @@ var NOW = new Date(2026, 9, 4, 20, 30)
 /* ---------- 空浏览器 ---------- */
 
 var empty = T.build(fakeStorage({}), NOW)
-/* 学完 L1 全部 20 课，接着学应推「L1 补充」第一课 B01（大纲里放在 L1 之后、L2 之前） */
+/* 2026-12-04 课程重排：L1 补充并进 L1，按主题排、共 40 课；学完 L1 接着学 L2 第 41 课，学完前 10 课接着学 11 比长短 */
 ;(function () {
-  var A1 = globalThis.SumSum.aoshu.OUTLINE.filter(function (o) { return o.stage === 'L1' }).map(function (o) { return o.id })
+  var O = globalThis.SumSum.aoshu.OUTLINE
+  check(O.filter(function (o) { return o.stage === 'L1' }).length === 40 && O.every(function (o) { return o.stage === 'L1' || o.stage === 'L2' }), '大纲只有 L1（40 课）和 L2')
+  check(O.every(function (o, i) { return o.no === (i < 9 ? '0' : '') + (i + 1) }), '大纲课号要从 01 连续编到 ' + O.length)
+  var A1 = O.filter(function (o) { return o.stage === 'L1' }).map(function (o) { return o.id })
   var r = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1) }), NOW)
-  check(r.aoshu.next && r.aoshu.next.id === 'bichang', '学完 L1 接着学应是 B01 比长短：' + JSON.stringify(r.aoshu.next))
+  check(r.aoshu.next && r.aoshu.next.id === 'wenzimi' && r.aoshu.next.no === '41', '学完 L1 接着学应是 41 加减法文字谜：' + JSON.stringify(r.aoshu.next))
+  var r10 = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1.slice(0, 10)) }), NOW)
+  check(r10.aoshu.next && r10.aoshu.next.id === 'bichang' && r10.aoshu.next.no === '11', '学完前 10 课接着学应是 11 比长短：' + JSON.stringify(r10.aoshu.next))
+  O.forEach(function (o) {
+    var t = globalThis.SumSum.aoshu.topics[o.id]
+    if (t) check(t.no === o.no && t.stage === o.stage, o.id + ' 知识点文件的课号 / 阶段和大纲不一致：' + t.no + ' ' + t.stage)
+  })
 })()
 check(empty.date === '10 月 4 日 星期日', '日期：' + empty.date)
 
@@ -103,8 +112,8 @@ var used = T.build(fakeStorage({
 }), NOW)
 
 check(used.aoshu.learned === 7, '奥数已学数：' + used.aoshu.learned)
-check(used.aoshu.next.id === 'xulie' && used.aoshu.next.no === '08', '学完前 7 课，接着学应是 08 数列找规律：' + JSON.stringify(used.aoshu.next))
-check(used.aoshu.video && used.aoshu.video.dur === '3:13', '数列找规律有视频 3:13：' + JSON.stringify(used.aoshu.video))
+check(used.aoshu.next.id === 'hebubian' && used.aoshu.next.no === '05', '学了 01～04 和 06～08，接着学应是 05 和不变与差不变：' + JSON.stringify(used.aoshu.next))
+check(used.aoshu.video && used.aoshu.video.dur === globalThis.SumSum.aoshuVideos.of('hebubian').dur, '和不变与差不变有视频：' + JSON.stringify(used.aoshu.video))
 check(used.aoshu.parts === '练习 + 解析', '关了讲解页，摘要就不该写讲解：' + used.aoshu.parts)
 
 check(used.shizi.week === 3 && used.shizi.from === 201 && used.shizi.to === 300, '识字第 3 周应是 201–300：' + used.shizi.from + '–' + used.shizi.to)

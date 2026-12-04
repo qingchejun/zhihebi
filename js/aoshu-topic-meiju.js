@@ -146,7 +146,7 @@
 
   var MEIJU = {
     id: 'meiju',
-    no: '12',
+    no: '32',
     stage: 'L1',
     name: '枚举法初步',
     lesson: {

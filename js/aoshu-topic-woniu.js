@@ -237,8 +237,8 @@
 
   var WONIU = {
     id: 'woniu',
-    no: 'B09',
-    stage: 'L1B',
+    no: '38',
+    stage: 'L1',
     name: '蜗牛爬井',
     lesson: {
       v2: true,

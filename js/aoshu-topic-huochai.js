@@ -175,7 +175,7 @@
 
   var HUOCHAI = {
     id: 'huochai',
-    no: '15',
+    no: '22',
     stage: 'L1',
     name: '火柴棒游戏',
     lesson: {

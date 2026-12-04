@@ -487,8 +487,8 @@
 
   var BICHANG = {
     id: 'bichang',
-    no: 'B01',
-    stage: 'L1B',
+    no: '11',
+    stage: 'L1',
     name: '推理比较：比长短',
     lesson: {
       v2: true,

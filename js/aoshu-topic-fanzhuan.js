@@ -245,8 +245,8 @@
 
   var FANZHUAN = {
     id: 'fanzhuan',
-    no: 'B08',
-    stage: 'L1B',
+    no: '26',
+    stage: 'L1',
     name: '叠加覆盖：翻转问题',
     lesson: {
       v2: true,
