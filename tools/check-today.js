@@ -257,6 +257,10 @@ check(V.of('shudufa').src === '/v/aoshu/shudufa.mp4' && V.of('shudufa').dur === 
   V.of('shudufa').poster === 'https://video.zhihebi.com/aoshu/shudufa.jpg', '数独视频：' + JSON.stringify(V.of('shudufa')))
 check(V.of('qiefang').src === '/v/aoshu/qiefang.mp4' && V.of('qiefang').dur === '4:01' &&
   V.of('qiefang').poster === 'https://video.zhihebi.com/aoshu/qiefang.jpg', '切方块视频：' + JSON.stringify(V.of('qiefang')))
+check(V.of('zhengfang').src === '/v/aoshu/zhengfang.mp4' && V.of('zhengfang').dur === '4:10' &&
+  V.of('zhengfang').poster === 'https://video.zhihebi.com/aoshu/zhengfang.jpg', '立体图形：正方体展开图视频：' + JSON.stringify(V.of('zhengfang')))
+check(V.of('liti').src === '/v/aoshu/liti.mp4' && V.of('liti').dur === '4:43' &&
+  V.of('liti').poster === 'https://video.zhihebi.com/aoshu/liti.jpg', '立体图形：柱体、锥体和球体视频：' + JSON.stringify(V.of('liti')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
