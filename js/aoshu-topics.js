@@ -773,6 +773,8 @@
     { no: 'B16', stage: 'L1B', id: 'qiefang', name: '切方块' },
     { no: 'B17', stage: 'L1B', id: 'liti', name: '立体图形：柱体、锥体和球体' },
     { no: 'B18', stage: 'L1B', id: 'zhengfang', name: '立体图形：正方体展开图' },
+    { no: 'B19', stage: 'L1B', id: 'shutu', name: '图形计数：线段、三角形和长方形' },
+    { no: 'B20', stage: 'L1B', id: 'shutu2', name: '图形计数：按大小分类' },
     { no: '21', stage: 'L2', id: 'wenzimi', name: '加减法文字谜' },
     { no: '22', stage: 'L2', id: 'kuohao1', name: '加减法添去括号（一）' },
     { no: '23', stage: 'L2', id: 'kuohao2', name: '加减法添去括号（二）' },

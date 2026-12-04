@@ -1966,6 +1966,117 @@ function checkZhengfang() {
   })
 }
 
+/* B19 图形计数：拼图数 SVG 里的图形、线段 / 三角形 / 长方形按端点、块枚举，独立于出题器重算 */
+function checkShutu() {
+  if (!A.topics.shutu) return
+  var KN = { sq: '正方形', rect: '长方形', tri: '三角形', circ: '圆', para: '平行四边形' }
+  function tri(n) { return n * (n + 1) / 2 }
+  DIFFS.forEach(function (d) {
+    sample(A.topics.shutu, 'pin', d, 40).forEach(function (q) {
+      var tag = 'B19 pin ' + d + ' ' + q.key
+      var c = {}
+      q.stemHTML.replace(/class="s-(\w+)"/g, function (m, k) { c[k] = (c[k] || 0) + 1 })
+      var want = ['sq', 'rect', 'tri', 'circ', 'para'].filter(function (k) { return c[k] }).map(function (k) { return KN[k] + ' ' + c[k] + ' 个' }).join('；')
+      if (q.answer !== want) bad(tag + '：答案 ' + q.answer + '，图上数出来是 ' + want)
+    })
+    sample(A.topics.shutu, 'xianduan', d, 40).forEach(function (q) {
+      var tag = 'B19 xianduan ' + d + ' ' + q.key
+      var k = q.key.split(':'), gaps = k[2].split('.'), bend = k[3] === '1'
+      var n = gaps.length + 1, cnt = 0
+      for (var a = 0; a < n; a++) for (var b = a + 1; b < n; b++) cnt++
+      if (bend) cnt++
+      if (q.answer !== cnt) bad(tag + '：答案 ' + q.answer + '，应为 ' + cnt)
+      var pts = (q.stemHTML.match(/class="pt"/g) || []).length
+      if (pts !== n + (bend ? 1 : 0)) bad(tag + '：图上点数不对')
+      if (cnt < 6) bad(tag + '：线段太少，送分')
+      if (bend && d !== 'L3') bad(tag + '：拐弯只在挑战档')
+    })
+    sample(A.topics.shutu, 'sanjiao', d, 40).forEach(function (q) {
+      var tag = 'B19 sanjiao ' + d + ' ' + q.key
+      var m = q.key.split(':')[2].split('.').length + 1
+      var cnt = 0
+      for (var a = 0; a < m; a++) for (var b = a + 1; b < m; b++) cnt++
+      if (q.answer !== cnt) bad(tag + '：答案 ' + q.answer + '，应为 ' + cnt)
+      var lines = (q.stemHTML.match(/<line /g) || []).length
+      if (lines !== m + 1) bad(tag + '：图上线数 ' + lines + '，应为 ' + (m + 1))
+      if (cnt < 6) bad(tag + '：三角形太少，送分')
+    })
+    sample(A.topics.shutu, 'changfang', d, 40).forEach(function (q) {
+      var tag = 'B19 changfang ' + d + ' ' + q.key
+      var k = q.key.split(':'), b = k[2].split('.').length, L = k[3] === '1'
+      var C = {}
+      for (var i = 0; i < b; i++) C[i + '.1'] = 1
+      if (L) C[(b - 1) + '.0'] = 1
+      var cnt = 0
+      for (var x1 = 0; x1 < b; x1++) for (var x2 = x1; x2 < b; x2++) for (var y1 = 0; y1 < 2; y1++) for (var y2 = y1; y2 < 2; y2++) {
+        var ok = true
+        for (var x = x1; x <= x2; x++) for (var y = y1; y <= y2; y++) if (!C[x + '.' + y]) ok = false
+        if (ok) cnt++
+      }
+      if (q.answer !== cnt) bad(tag + '：答案 ' + q.answer + '，应为 ' + cnt)
+      if (cnt < 6) bad(tag + '：长方形太少，送分')
+    })
+  })
+}
+
+/* B20 按大小分类：正方形、田字按格子枚举；三角形用坐标「重心在不在里面」另算一遍 */
+function checkShutu2() {
+  if (!A.topics.shutu2) return
+  function cellsOf(key) { var o = {}; key.split('_').forEach(function (c) { o[c] = 1 }); return o }
+  function squares(C, only) {
+    var L = Object.keys(C).map(function (k) { return k.split('.').map(Number) }), n = 0
+    for (var s = 1; s <= 6; s++) {
+      if (only && s !== only) continue
+      L.forEach(function (p) {
+        for (var dx = 0; dx < s; dx++) for (var dy = 0; dy < s; dy++) if (!C[(p[0] + dx) + '.' + (p[1] + dy)]) return
+        n++
+      })
+    }
+    return n
+  }
+  DIFFS.forEach(function (d) {
+    ;['zheng', 'tian'].forEach(function (vid) {
+      sample(A.topics.shutu2, vid, d, 40).forEach(function (q) {
+        var tag = 'B20 ' + vid + ' ' + d + ' ' + q.key
+        var C = cellsOf(q.key.split(':')[2])
+        var want = squares(C, vid === 'tian' ? 2 : 0)
+        if (q.answer !== want) bad(tag + '：答案 ' + q.answer + '，应为 ' + want)
+        var cells = (q.stemHTML.match(/class="cell"/g) || []).length
+        if (cells !== Object.keys(C).length) bad(tag + '：图上格数和 key 对不上')
+        if (vid === 'zheng' && squares(C, 2) < 1) bad(tag + '：没有大一号的正方形，送分')
+        if (vid === 'tian' && want < 2) bad(tag + '：田字太少')
+      })
+    })
+    sample(A.topics.shutu2, 'sanjiao', d, 40).forEach(function (q) {
+      var tag = 'B20 sanjiao ' + d + ' ' + q.key
+      var T = q.key.split(':')[2].split('_')
+      var R3 = Math.sqrt(3) / 2
+      function P(x, y) { return [x + y / 2, y * R3] }
+      var cents = T.map(function (k) {
+        var ab = k.slice(1).split('.').map(Number), a = ab[0], b = ab[1]
+        var V = k[0] === 'U' ? [P(a, b), P(a + 1, b), P(a, b + 1)] : [P(a + 1, b), P(a, b + 1), P(a + 1, b + 1)]
+        return [(V[0][0] + V[1][0] + V[2][0]) / 3, (V[0][1] + V[1][1] + V[2][1]) / 3]
+      })
+      function inside(p, A2, B2, C2) {
+        function sg(p1, p2, p3) { return (p1[0] - p3[0]) * (p2[1] - p3[1]) - (p2[0] - p3[0]) * (p1[1] - p3[1]) }
+        var d1 = sg(p, A2, B2), d2 = sg(p, B2, C2), d3 = sg(p, C2, A2)
+        return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))
+      }
+      var cnt = 0
+      for (var s = 1; s <= 5; s++) for (var i = -6; i <= 6; i++) for (var j = -6; j <= 6; j++) {
+        ;[[P(i, j), P(i + s, j), P(i, j + s)], [P(i + s, j), P(i, j + s), P(i + s, j + s)]].forEach(function (V) {
+          var inn = cents.filter(function (c) { return inside(c, V[0], V[1], V[2]) }).length
+          if (inn === s * s) cnt++
+        })
+      }
+      if (q.answer !== cnt) bad(tag + '：答案 ' + q.answer + '，应为 ' + cnt)
+      var pieces = (q.stemHTML.match(/class="tc"/g) || []).length
+      if (pieces !== T.length) bad(tag + '：图上小三角形数和 key 对不上')
+      if (cnt <= T.length) bad(tag + '：没有大一号的三角形，送分')
+    })
+  })
+}
+
 /* ---------- 3. 题库够不够：默认勾选至少出满一组 5 道 ---------- */
 
 /*
@@ -2008,6 +2119,8 @@ checkShudufa()
 checkQiefang()
 checkLiti()
 checkZhengfang()
+checkShutu()
+checkShutu2()
 checkSupply()
 
 if (problems.length) {
