@@ -54,17 +54,47 @@
     sibian: '4:33', // B14 平面图形：认识四边形（L1 补充）
   })
 
-  /* 重做过的视频：知识点 id → 文件名（不带 .mp4 / .jpg），没登记的就是 id 本身 */
+  /* 重做过的视频：知识点 id → 文件名（2026-12-04 全部视频补了水印，都换成了新文件名）（不带 .mp4 / .jpg），没登记的就是 id 本身 */
   var FILE = Object.freeze({
-    yiduobushao: 'yiduobushao-2',
+    yiduobushao: 'yiduobushao-3',
+    yiduobushao2: 'yiduobushao2-2',
+    shuzimi: 'shuzimi-2',
+    shuzimi2: 'shuzimi2-2',
+    xulie: 'xulie-2',
+    tuxing: 'tuxing-2',
+    dengliang: 'dengliang-2',
+    chongdie: 'chongdie-2',
+    meiju: 'meiju-2',
+    fendui: 'fendui-2',
+    kongping: 'kongping-2',
+    huochai: 'huochai-2',
+    jiange: 'jiange-2',
+    paidui: 'paidui-2',
+    xianjing: 'xianjing-2',
+    fenzu: 'fenzu-2',
+    hebubian: 'hebubian-2',
+    bichang: 'bichang-2',
+    bizhong: 'bizhong-2',
+    zhongbiao: 'zhongbiao-2',
+    zhongbiao2: 'zhongbiao2-2',
+    duichen: 'duichen-2',
+    jingzi: 'jingzi-2',
+    diefang: 'diefang-2',
+    fanzhuan: 'fanzhuan-2',
+    woniu: 'woniu-2',
+    jiangebc: 'jiangebc-2',
+    renxian: 'renxian-2',
+    renjiao: 'renjiao-2',
+    sanjiao: 'sanjiao-2',
+    sibian: 'sibian-2',
   })
 
   /* 章节（2026-12-04）：文件名 → [[第几秒, 标题], …]，播放器下面一排按钮跳过去。
      由 tools/video/register.js 从这一版视频的 timing.json + 场景标题生成；视频重做换了文件名，章节跟着新文件名登记 */
   var CHAPTERS = Object.freeze({
-    sibian: [[0, '开场'], [6, '先想一想'], [20.5, '认识四边形'], [29.4, '第一招 · 和圆比一比'], [86.1, '第二招 · 找对边平行'], [161.7, '第三招 · 平移比方向'], [216.5, '挑战'], [239.3, '记住口诀'], [262, '今天学会了']],
-    sanjiao: [[0, '开场'], [6, '先想一想'], [20.9, '认识三角形'], [29.6, '第一招 · 数一样长的边'], [101.5, '第二招 · 看角'], [179.2, '第三招 · 边和角一起看'], [238.4, '挑战'], [259.5, '记住口诀'], [282.1, '今天学会了']],
-    'yiduobushao-2': [[0, '开场'], [7.3, '先想一想'], [26, '移多补少'], [34.4, '方法'], [113.7, '陷阱一'], [158.3, '陷阱二'], [202.5, '挑战'], [228.3, '记住口诀'], [237.3, '今天学会了']],
+    'sibian-2': [[0, '开场'], [6, '先想一想'], [20.5, '认识四边形'], [29.4, '第一招 · 和圆比一比'], [86.1, '第二招 · 找对边平行'], [161.7, '第三招 · 平移比方向'], [216.5, '挑战'], [239.3, '记住口诀'], [262, '今天学会了']],
+    'sanjiao-2': [[0, '开场'], [6, '先想一想'], [20.9, '认识三角形'], [29.6, '第一招 · 数一样长的边'], [101.5, '第二招 · 看角'], [179.2, '第三招 · 边和角一起看'], [238.4, '挑战'], [259.5, '记住口诀'], [282.1, '今天学会了']],
+    'yiduobushao-3': [[0, '开场'], [7.3, '先想一想'], [26, '移多补少'], [34.4, '方法'], [113.7, '陷阱一'], [158.3, '陷阱二'], [202.5, '挑战'], [228.3, '记住口诀'], [237.3, '今天学会了']],
   })
 
   /* 有封面图的课（aoshu/<文件名>.jpg） */
