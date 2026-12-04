@@ -895,6 +895,35 @@
   color: #f2c94c;
 }
 
+/* 倍速按钮（2026-12-04）：和章节同一种小胶囊 */
+.video-rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.video-rate-lbl {
+  font-size: 13px;
+  color: var(--ink-faint);
+  margin-right: 2px;
+}
+
+.video-rate-btn {
+  padding: 3px 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.video-box.is-big .video-rate {
+  width: min(1040px, 100%, (100vh - 220px) * 16 / 9);
+  margin-top: 0;
+}
+
+.video-box.is-big .video-rate-lbl {
+  color: #aeb4be;
+}
+
 #video-group .btn svg {
   width: 16px;
   height: 16px;

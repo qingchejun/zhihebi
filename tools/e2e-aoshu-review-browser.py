@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 subprocess.run(['npx', 'wrangler', 'd1', 'execute', 'lianxizhi', '--local', '--command',
                 "DELETE FROM limits WHERE scope LIKE 'ip%' OR scope = 'all'"], capture_output=True)
 
-BASE = 'http://127.0.0.1:8999'
+BASE = 'http://127.0.0.1:' + next((a.split('=')[1] for a in sys.argv if a.startswith('--port=')), '8999')
 results = []
 
 
@@ -71,6 +71,34 @@ with sync_playwright() as p:
     page.wait_for_selector('#video-group video', timeout=15000)
     close_help(page)
     check('第 8 课有视频', state(page)['video'])
+
+    # 倍速（2026-12-04）：视频下面 5 个按钮，默认 1×；点 1.5× 视频变速、按钮高亮；换课再回来、刷新还是 1.5×
+    def rate():
+        return page.evaluate("""() => ({ n: document.querySelectorAll('#video-group .video-rate-btn').length,
+          on: (document.querySelector('#video-group .video-rate-btn.is-on') || {}).textContent || '',
+          r: document.querySelector('#video-group video').playbackRate })""")
+    st = rate()
+    check('倍速：5 个按钮、默认 1×', st['n'] == 5 and st['on'] == '1×' and st['r'] == 1, st)
+    page.click('#video-group .video-rate-btn[data-rate="1.5"]')
+    st = rate()
+    check('倍速：点 1.5× → 视频 1.5 倍、按钮高亮', st['on'] == '1.5×' and st['r'] == 1.5, st)
+    page.click('#topic-list [data-pick="dengliang"]')
+    page.wait_for_function("document.getElementById('lesson-title').textContent.indexOf('等量代换') >= 0", timeout=10000)
+    page.wait_for_selector('#video-group video', timeout=10000)
+    check('倍速：换一课还是 1.5×', rate()['r'] == 1.5, rate())
+    page.reload()
+    page.wait_for_selector('#video-group video', timeout=15000)
+    close_help(page)
+    check('倍速：刷新后还是 1.5×', rate()['r'] == 1.5 and rate()['on'] == '1.5×', rate())
+    page.evaluate("() => document.querySelector('#video-group video').playbackRate = 2")
+    page.wait_for_timeout(200)
+    check('倍速：用浏览器自带菜单改成 2×，按钮跟着变', rate()['on'] == '2×', rate())
+    page.click('#video-group [data-act="big"]')
+    check('倍速：放大播放时倍速按钮还在', page.locator('.video-box.is-big .video-rate-btn').count() == 5)
+    page.keyboard.press('Escape')
+    page.click('#topic-list [data-pick="xulie"]')
+    page.wait_for_function("document.getElementById('lesson-title').textContent.indexOf('数列') >= 0", timeout=10000)
+    page.wait_for_selector('#video-group video', timeout=10000)
 
     # 打开复习卷
     page.check('#f-review')

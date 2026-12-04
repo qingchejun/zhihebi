@@ -446,6 +446,48 @@
     })
   }
 
+  /* 倍速（2026-12-04）：Chrome 自带的倍速藏在「⋮」里、Safari 没有，所以在视频下面放一排按钮；选过的记住（按孩子存），换课、刷新还是这个速度 */
+  var RATE_KEY = 'sumsum:video:rate:v1'
+  var RATES = [0.75, 1, 1.25, 1.5, 2]
+  function rateHTML() {
+    return '<div class="video-rate" role="group" aria-label="倍速"><span class="video-rate-lbl">倍速</span>' + RATES.map(function (r) {
+      return '<button type="button" class="video-ch-btn video-rate-btn" data-rate="' + r + '">' + r + '×</button>'
+    }).join('') + '</div>'
+  }
+  function attachRate(group) {
+    var video = group.querySelector('video')
+    var btns = group.querySelectorAll('.video-rate-btn')
+    if (!video || !btns.length) return
+    function apply(r) {
+      /* 两个都设：换片源、重新加载时 playbackRate 会被 defaultPlaybackRate 覆盖 */
+      video.defaultPlaybackRate = r
+      video.playbackRate = r
+      Array.prototype.forEach.call(btns, function (b) {
+        var on = Number(b.getAttribute('data-rate')) === r
+        b.classList.toggle('is-on', on)
+        b.setAttribute('aria-pressed', on ? 'true' : 'false')
+      })
+    }
+    var saved = Number(S.store.get(RATE_KEY))
+    apply(RATES.indexOf(saved) >= 0 ? saved : 1)
+    Array.prototype.forEach.call(btns, function (b) {
+      b.addEventListener('click', function () {
+        var r = Number(b.getAttribute('data-rate'))
+        apply(r)
+      })
+    })
+    /* 点按钮、或者用 Chrome 自带菜单改了倍速：按钮跟着变、记下来 */
+    video.addEventListener('ratechange', function () {
+      var r = video.playbackRate
+      Array.prototype.forEach.call(btns, function (b) {
+        var on = Number(b.getAttribute('data-rate')) === r
+        b.classList.toggle('is-on', on)
+        b.setAttribute('aria-pressed', on ? 'true' : 'false')
+      })
+      if (RATES.indexOf(r) >= 0 && Number(S.store.get(RATE_KEY)) !== r) S.store.set(RATE_KEY, r)
+    })
+  }
+
   function setBig(on) {
     var box = $('video-box')
     if (!box) return
@@ -495,6 +537,7 @@
           '<button type="button" class="btn" data-act="small">收起（Esc）</button></div>' +
         '<video controls preload="metadata" playsinline' + (v.poster ? ' poster="' + v.poster + '"' : '') + ' src="' + v.src + '"></video>' +
         chaptersHTML(v.chapters) +
+        rateHTML() +
         '<p class="video-foot">视频只在屏幕上播放，不会打印。</p>' +
       '</div>' +
       '<button type="button" class="btn btn-sm" data-act="big">' +
@@ -503,6 +546,7 @@
     /* 看到哪儿记进孩子的练习记录（js/video-log.js，2026-12-01），站长在后台看播放情况；没登录不记 */
     if (LOGGED_IN && S.videoLog) S.videoLog.attach(group.querySelector('video'), s.topic)
     attachChapters(group)
+    attachRate(group)
   }
 
   $('video-group').addEventListener('click', function (ev) {
