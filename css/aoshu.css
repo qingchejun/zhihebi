@@ -82,6 +82,19 @@
   max-height: 26mm;
 }
 
+/* B16 切方块的盘：4×4 一格约 11mm，5×5 约 9mm */
+.aq-stem svg.fig-qf {
+  max-height: 48mm;
+}
+
+.sol-stem svg.fig-qf {
+  max-height: 24mm;
+}
+
+.lesson-stem svg.fig-qf {
+  max-height: 30mm;
+}
+
 /* 六宫：格子多一倍半，同样一格 ≥ 8mm 要放大 */
 .aq-stem svg.fig-sd6 {
   max-height: 54mm;

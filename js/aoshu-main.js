@@ -787,7 +787,7 @@
     /* 文字来自大纲常量，没有用户输入 */
     bar.innerHTML =
       '<div class="trial-head"><b>第 ' + o.no + ' 课「' + o.name + '」是会员内容，现在是试看</b>' +
-        '<p>讲解页能看全；练习题只显示前 ' + TRIAL_KEEP + ' 道，解析只显示第 1 题。开通会员后，55 课都能整课打印，带讲解视频。</p></div>' +
+        '<p>讲解页能看全；练习题只显示前 ' + TRIAL_KEEP + ' 道，解析只显示第 1 题。开通会员后，56 课都能整课打印，带讲解视频。</p></div>' +
       '<div class="trial-ways">' +
         '<div class="trial-way"><span>朋友给了邀请码</span>' +
           (guest

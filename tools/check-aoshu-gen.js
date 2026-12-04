@@ -1711,6 +1711,81 @@ function checkShudufa() {
   })
 }
 
+/*
+ * B16 切方块：不用出题器的代码，从 key 读回盘和标记格，另写一套「每个数列出所有长方形 → 回溯铺满」，
+ * 数出切法只有 1 种；qie 核对 ★ 所在块的数；xian 只有答案那个数的放法是 1 种；zhongfa 圆圈里那个数的放法数 = 答案。
+ * 再读题干 SVG 的数和 key 对上。
+ */
+function checkQiefang() {
+  if (!A.topics.qiefang) return
+  function opts(R, C, cells, p) {
+    var k = cells[p], pr = Math.floor(p / C), pc = p % C, out = []
+    for (var h = 1; h <= R; h++) for (var w = 1; w <= C; w++) {
+      if (h * w !== k) continue
+      for (var r0 = Math.max(0, pr - h + 1); r0 <= Math.min(pr, R - h); r0++) for (var c0 = Math.max(0, pc - w + 1); c0 <= Math.min(pc, C - w); c0++) {
+        var set = [], bad2 = false
+        for (var r = r0; r < r0 + h; r++) for (var c = c0; c < c0 + w; c++) { var q = r * C + c; if (q !== p && cells[q]) bad2 = true; set.push(q) }
+        if (!bad2) out.push(set)
+      }
+    }
+    return out
+  }
+  function solveAll(R, C, cells) {
+    var nums = []
+    cells.forEach(function (v, i) { if (v) nums.push(i) })
+    var O = nums.map(function (p) { return opts(R, C, cells, p) })
+    var owner = cells.map(function () { return -1 }), sols = []
+    ;(function rec(k) {
+      if (sols.length > 1) return
+      if (k === nums.length) { if (owner.every(function (x) { return x >= 0 })) sols.push(owner.slice()); return }
+      O[k].forEach(function (set) {
+        if (set.some(function (q) { return owner[q] >= 0 })) return
+        set.forEach(function (q) { owner[q] = nums[k] })
+        rec(k + 1)
+        set.forEach(function (q) { owner[q] = -1 })
+      })
+    })(0)
+    return sols
+  }
+  ;['qie', 'xian', 'zhongfa'].forEach(function (vid) {
+    DIFFS.forEach(function (d) {
+      sample(A.topics.qiefang, vid, d, 30).forEach(function (q) {
+        var k = q.key.split(':')
+        var tag = 'B16 ' + vid + ' ' + d + ' ' + q.key
+        var RC = k[2].split('x').map(Number), R = RC[0], C = RC[1]
+        var cells = k[3].split(',').map(Number)
+        var mark = +k[4]
+        if (cells.length !== R * C) { bad(tag + '：盘的格数不对'); return }
+        if (cells.reduce(function (a, b) { return a + b }, 0) !== R * C) bad(tag + '：数加起来不等于格数')
+        var want = { L1: ['4x4'], L2: ['4x4', '4x5'], L3: ['5x5'] }[d]
+        if (want.indexOf(k[2]) < 0) bad(tag + '：盘的大小不对')
+        var seen = {}
+        q.stemHTML.replace(/<text class="n" data-i="(\d+)"[^>]*>(\d+)<\/text>/g, function (m, i, v) { seen[i] = +v })
+        cells.forEach(function (v, i) { if ((seen[i] || 0) !== v) bad(tag + '：题干图上第 ' + i + ' 格的数和 key 不一样') })
+        var sols = solveAll(R, C, cells)
+        if (sols.length !== 1) { bad(tag + '：切法有 ' + sols.length + ' 种'); return }
+        var own = sols[0]
+        if (vid === 'qie') {
+          if (cells[mark]) bad(tag + '：★ 落在数上')
+          if (!new RegExp('<text class="mk" data-i="' + mark + '"').test(q.stemHTML)) bad(tag + '：★ 画的位置不对')
+          if (q.answer !== cells[own[mark]]) bad(tag + '：答案 ' + q.answer + '，应为 ' + cells[own[mark]])
+        } else if (vid === 'xian') {
+          var ones = []
+          cells.forEach(function (v, i) { if (v && opts(R, C, cells, i).length === 1) ones.push(i) })
+          if (ones.length !== 1 || ones[0] !== mark) bad(tag + '：只有一种切法的数不止一个或不是答案那个')
+          if (q.answer !== cells[mark]) bad(tag + '：答案不对')
+          if (cells.filter(function (v) { return v === cells[mark] }).length !== 1) bad(tag + '：答案的数在盘上不止一个')
+        } else {
+          if (!cells[mark]) bad(tag + '：圈的不是数')
+          var n = opts(R, C, cells, mark).length
+          if (q.answer !== n) bad(tag + '：答案 ' + q.answer + '，应为 ' + n)
+          if (!/class="cc"/.test(q.stemHTML)) bad(tag + '：没画圆圈')
+        }
+      })
+    })
+  })
+}
+
 /* ---------- 3. 题库够不够：默认勾选至少出满一组 5 道 ---------- */
 
 /*
@@ -1750,6 +1825,7 @@ checkRenjiao()
 checkSanjiao()
 checkSibian()
 checkShudufa()
+checkQiefang()
 checkSupply()
 
 if (problems.length) {
