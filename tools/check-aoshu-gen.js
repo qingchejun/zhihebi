@@ -1575,136 +1575,137 @@ function checkFloors() {
 }
 
 /*
- * B15 数独：不用出题器的代码，从 key 读回题面、区域 / 斜线 / 加法框和标记格，
- * 枚举全部 576 个四阶拉丁方，数出满足条件的解【只有 1 个】、★ 的数 = 答案；
- * 再查单步题的说法（缺几填几真缺 1 个、先填哪一格只有答案那格剩一个数），最后读题干 SVG 的数字和 key 对上。
+ * B15 数独（四宫 / 六宫标准数独）：不用出题器和 shudu-core 的代码，从 key 读回题面和标记格，
+ * 另写一个回溯数出满足行、列、宫的解【只有 1 个】、核对答案，再查「这一步只靠这一招」：
+ *   缺几填几 ★ 真的只空一格（挑战档：先填一格再只空一格）；宫排除 别的字母格都被行或列里的这个数挡住，
+ *   答案格自己不是只空一格、也不是只剩一个数；唯一余数 ★ 的行列宫都空两格以上、只剩一个数；先填哪一格 只有答案那格剩一个数。
+ * 最后读题干 SVG 的数字、字母和 key 对上。
  */
 function checkShudufa() {
   if (!A.topics.shudufa) return
-  var LS = []
-  ;(function rec(g) {
-    if (g.length === 16) { LS.push(g.slice()); return }
-    var r = Math.floor(g.length / 4), c = g.length % 4
-    for (var v = 1; v <= 4; v++) {
-      var ok = true
-      for (var k = 0; k < c; k++) if (g[r * 4 + k] === v) ok = false
-      for (var k2 = 0; k2 < r; k2++) if (g[k2 * 4 + c] === v) ok = false
-      if (!ok) continue
-      g.push(v); rec(g); g.pop()
+  function geo(n) {
+    var bw = n === 6 ? 3 : 2, bh = 2
+    var units = []
+    var r, c, k
+    for (r = 0; r < n; r++) { var u = []; for (c = 0; c < n; c++) u.push(r * n + c); units.push(u) }
+    for (c = 0; c < n; c++) { var u2 = []; for (r = 0; r < n; r++) u2.push(r * n + c); units.push(u2) }
+    for (var br = 0; br < n; br += bh) for (var bc = 0; bc < n; bc += bw) {
+      var u3 = []
+      for (r = br; r < br + bh; r++) for (c = bc; c < bc + bw; c++) u3.push(r * n + c)
+      units.push(u3)
     }
-  })([])
-  if (LS.length !== 576) bad('B15：四阶拉丁方应有 576 个，枚举出 ' + LS.length)
-  var BOX = [0, 0, 1, 1, 0, 0, 1, 1, 2, 2, 3, 3, 2, 2, 3, 3]
-  function groupsOk(g, reg) {
-    for (var a = 0; a < 16; a++) for (var b = a + 1; b < 16; b++) if (reg[a] === reg[b] && g[a] === g[b]) return false
-    return true
+    var of = []
+    for (k = 0; k < n * n; k++) of.push(units.filter(function (u) { return u.indexOf(k) >= 0 }))
+    return { n: n, units: units, of: of }
   }
-  function solutions(puz, reg, diag, cages) {
-    return LS.filter(function (g) {
-      for (var i = 0; i < 16; i++) if (puz && puz[i] && puz[i] !== g[i]) return false
-      if (reg && !groupsOk(g, reg)) return false
-      if (diag) {
-        var d1 = [g[0], g[5], g[10], g[15]], d2 = [g[3], g[6], g[9], g[12]]
-        if (new Set(d1).size < 4 || new Set(d2).size < 4) return false
-      }
-      if (cages) for (var k = 0; k < cages.length; k++) {
-        if (cages[k].cells.reduce(function (t, x) { return t + g[x] }, 0) !== cages[k].sum) return false
-      }
-      return true
-    })
+  var GEO = { s4: geo(4), s6: geo(6) }
+  function cands(G, g, i) {
+    var used = {}
+    G.of[i].forEach(function (u) { u.forEach(function (x) { if (g[x]) used[g[x]] = 1 }) })
+    var o = []
+    for (var v = 1; v <= G.n; v++) if (!used[v]) o.push(v)
+    return o
   }
-  function svgNums(html, cls) {
+  function solve(G, puz) {
+    var g = puz.slice(), sols = []
+    ;(function rec() {
+      if (sols.length > 1) return
+      var best = -1, bc = null
+      for (var i = 0; i < g.length; i++) {
+        if (g[i]) continue
+        var cs = cands(G, g, i)
+        if (!cs.length) return
+        if (!bc || cs.length < bc.length) { best = i; bc = cs }
+      }
+      if (best < 0) { sols.push(g.slice()); return }
+      bc.forEach(function (v) { g[best] = v; rec(); g[best] = 0 })
+    })()
+    return sols
+  }
+  function oneEmpty(G, puz, i) { return G.of[i].map(function (u) { return u.filter(function (x) { return !puz[x] }).length === 1 }) }
+  function svgTexts(html, cls) {
     var o = {}
     html.replace(new RegExp('<text class="' + cls + '" data-i="(\\d+)"[^>]*>([^<]*)</text>', 'g'), function (m, i, v) { o[i] = v })
     return o
   }
-  function std(puz) { return puz } // 行、列在拉丁方里已经保证，宫用 BOX
-  function unitsOf(i) {
-    var r = Math.floor(i / 4), c = i % 4, out = []
-    out.push([0, 1, 2, 3].map(function (k) { return r * 4 + k }))
-    out.push([0, 1, 2, 3].map(function (k) { return k * 4 + c }))
-    out.push([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].filter(function (x) { return BOX[x] === BOX[i] }))
-    return out
-  }
-  function cand(puz, i) {
-    var seen = {}
-    unitsOf(i).forEach(function (u) { u.forEach(function (x) { if (puz[x]) seen[puz[x]] = 1 }) })
-    return [1, 2, 3, 4].filter(function (v) { return !seen[v] })
-  }
-  function oneEmpty(puz, i) { return unitsOf(i).map(function (u) { return u.filter(function (x) { return !puz[x] }).length === 1 }) }
-  function digits(str) { return str.split('').map(Number) }
-
-  ;['queji', 'paichu', 'bianxing', 'jiafa'].forEach(function (vid) {
+  ;['queji', 'gongpai', 'yushu', 'xian'].forEach(function (vid) {
     DIFFS.forEach(function (d) {
-      sample(A.topics.shudufa, vid, d, 40).forEach(function (q) {
+      sample(A.topics.shudufa, vid, d, 30).forEach(function (q) {
         var k = q.key.split(':')
         var tag = 'B15 ' + vid + ' ' + d + ' ' + q.key
         if (k[1] !== d) bad(tag + '：key 的难度不对')
-        var puz = null, reg = BOX, diag = false, cages = null, star
-        if (vid === 'queji' || vid === 'paichu' || vid === 'bianxing') {
-          puz = digits(k[2])
-          var gv = svgNums(q.stemHTML, 'd')
-          for (var i = 0; i < 16; i++) if (String(puz[i] || '') !== (gv[i] || '')) bad(tag + '：题干图上第 ' + i + ' 格的数和 key 不一样')
-        }
-        if (vid === 'queji') star = +k[3]
-        if (vid === 'bianxing') {
-          star = +k[4]
-          if (k[3] === 'diag') diag = true
-          else {
-            reg = digits(k[3])
-            if (reg.join() === BOX.join()) bad(tag + '：变形数独的区域就是田字格')
-            for (var id = 0; id < 4; id++) if (reg.filter(function (x) { return x === id }).length !== 4) bad(tag + '：区域不是 4 格一块')
-          }
-        }
-        if (vid === 'jiafa') {
-          reg = null
-          var ids = k[2].split('.').map(Number), sums = k[3].split('.').map(Number)
-          cages = sums.map(function (sm, c) { return { sum: sm, cells: ids.map(function (x, i) { return x === c ? i : -1 }).filter(function (i) { return i >= 0 }) } })
-          star = +k[4]
-          if ((q.stemHTML.match(/class="cs"/g) || []).length !== cages.length) bad(tag + '：图上的和与框数对不上')
-          if (svgNums(q.stemHTML, 'd') && Object.keys(svgNums(q.stemHTML, 'd')).length) bad(tag + '：加法框数独不该给数')
-          var singles = cages.filter(function (c) { return c.cells.length === 1 }).length
-          if (d === 'L1' && singles < 5) bad(tag + '：入门档单格框太少')
-          if (d === 'L3' && singles > 1) bad(tag + '：挑战档单格框太多')
-        }
-        var sols = solutions(puz, reg, diag, cages)
+        var shape = k[2]
+        var want = d === 'L1' ? ['s4'] : d === 'L3' ? ['s6'] : ['s4', 's6']
+        if (want.indexOf(shape) < 0) bad(tag + '：盘型不对')
+        var G = GEO[shape]
+        var n = G.n
+        var puz = k[3].split('').map(Number)
+        if (puz.length !== n * n) { bad(tag + '：题面长度不对'); return }
+        var gv = svgTexts(q.stemHTML, 'd')
+        for (var i = 0; i < n * n; i++) if (String(puz[i] || '') !== (gv[i] || '')) bad(tag + '：题干图上第 ' + i + ' 格的数和 key 不一样')
+        var sols = solve(G, puz)
         if (sols.length !== 1) { bad(tag + '：解有 ' + sols.length + ' 个'); return }
         var S = sols[0]
-        if (vid === 'paichu') {
-          var cells = k[3].split(',').map(Number), gi = +k[4]
-          var mk = svgNums(q.stemHTML, 'mk')
-          cells.forEach(function (x, j) { if (mk[x] !== 'ABC'[j]) bad(tag + '：字母格画错了') })
-          cells.forEach(function (x) {
-            if (puz[x]) bad(tag + '：字母格不是空格')
-            if (oneEmpty(puz, x).some(Boolean)) bad(tag + '：' + x + ' 号格缺几填几就能填，不用排除法')
-            var cs = cand(puz, x)
-            if (x === gi && (cs.length !== 1 || cs[0] !== S[x])) bad(tag + '：答案格排除以后不是只剩一个')
-            if (x !== gi && cs.length < 2) bad(tag + '：非答案格也只剩一个数')
-          })
-          var want = 'ABC'[cells.indexOf(gi)] + ' 格，填 ' + S[gi]
-          if (q.answer !== want) bad(tag + '：答案「' + q.answer + '」应为「' + want + '」')
+        var mk = svgTexts(q.stemHTML, 'mk')
+        if (vid === 'queji' || vid === 'yushu') {
+          var star = +k[4]
+          if (mk[star] !== '★' || Object.keys(mk).length !== 1) bad(tag + '：★ 画的位置不对')
+          if (q.answer !== S[star]) bad(tag + '：答案 ' + q.answer + '，应为 ' + S[star])
+          var oe = oneEmpty(G, puz, star)
+          if (vid === 'queji') {
+            if (d === 'L1' && !oe[0]) bad(tag + '：入门档 ★ 的行不是只空一格')
+            if (d === 'L2' && (oe[0] || !(oe[1] || oe[2]))) bad(tag + '：提高档应是列或宫只空一格、行空两格以上')
+            if (d === 'L3') {
+              if (oe.some(Boolean)) bad(tag + '：挑战档 ★ 一步就能缺几填几')
+              var two = G.of[star].some(function (u) {
+                var em = u.filter(function (x) { return !puz[x] })
+                if (em.length !== 2) return false
+                var j = em[0] === star ? em[1] : em[0]
+                return oneEmpty(G, puz, j).some(Boolean)
+              })
+              if (!two) bad(tag + '：挑战档不是「先填一格再缺几填几」')
+            }
+          } else {
+            if (oe.some(Boolean)) bad(tag + '：唯一余数题缺几填几就能做')
+            var cs = cands(G, puz, star)
+            if (cs.length !== 1 || cs[0] !== S[star]) bad(tag + '：★ 排除以后不是只剩答案一个数')
+          }
           return
         }
-        var mk2 = svgNums(q.stemHTML, 'mk')
-        if (mk2[star] !== '★' || Object.keys(mk2).length !== 1) bad(tag + '：★ 画的位置不对')
-        if (q.answer !== S[star]) bad(tag + '：答案 ' + q.answer + '，应为 ' + S[star])
-        if (vid === 'queji') {
-          var oe = oneEmpty(puz, star)
-          if (d === 'L1' && !oe[0]) bad(tag + '：入门档 ★ 的行不是只缺 1 个')
-          if (d === 'L2' && (oe[0] || !(oe[1] || oe[2]))) bad(tag + '：提高档应是列或宫只缺 1 个、行缺 2 个以上')
-          if (d === 'L3') {
-            if (oe.some(Boolean)) bad(tag + '：挑战档 ★ 一步就能缺几填几')
-            /* 同一行（列、宫）里另一格先缺几填几，填上以后 ★ 只缺 1 个 */
-            var two = unitsOf(star).some(function (u) {
-              var em = u.filter(function (x) { return !puz[x] })
-              if (em.length !== 2) return false
-              var j = em[0] === star ? em[1] : em[0]
-              if (!oneEmpty(puz, j).some(Boolean)) return false
-              return true
-            })
-            if (!two) bad(tag + '：挑战档不是「先填一格再缺几填几」')
-          }
+        var cells = k[4].split(',').map(Number)
+        cells.forEach(function (x, j) { if (mk[x] !== 'ABCDEF'[j]) bad(tag + '：字母格画错了'); if (puz[x]) bad(tag + '：字母格不是空格') })
+        if (Object.keys(mk).length !== cells.length) bad(tag + '：图上字母多了')
+        if (vid === 'gongpai') {
+          var v = +k[5]
+          var box = G.units.slice(2 * n).filter(function (u) { return u.indexOf(cells[0]) >= 0 })[0]
+          if (!cells.every(function (x) { return box.indexOf(x) >= 0 })) bad(tag + '：字母格不在同一个宫')
+          if (box.some(function (x) { return puz[x] === v })) bad(tag + '：宫里已经有 ' + v)
+          if (box.filter(function (x) { return !puz[x] }).length !== cells.length) bad(tag + '：宫里的空格没全标上字母')
+          var hit = cells.filter(function (x) { return S[x] === v })
+          if (hit.length !== 1) { bad(tag + '：' + v + ' 不在字母格里'); return }
+          var tgt = hit[0]
+          if (q.answer !== 'ABCDEF'[cells.indexOf(tgt)]) bad(tag + '：答案「' + q.answer + '」不对')
+          cells.forEach(function (x) {
+            if (x === tgt) return
+            var r = Math.floor(x / n), c = x % n
+            var blocked = G.units[r].some(function (y) { return puz[y] === v }) || G.units[n + c].some(function (y) { return puz[y] === v })
+            if (!blocked) bad(tag + '：' + x + ' 号格的行、列里都没有 ' + v + '，划不掉')
+          })
+          if (G.units[Math.floor(tgt / n)].some(function (y) { return puz[y] === v }) || G.units[n + tgt % n].some(function (y) { return puz[y] === v })) bad(tag + '：答案格的行或列里已经有 ' + v)
+          if (oneEmpty(G, puz, tgt).some(Boolean)) bad(tag + '：答案格缺几填几就能填，不是宫排除')
+          if (cands(G, puz, tgt).length === 1) bad(tag + '：答案格唯一余数就能填，不是宫排除')
+          return
         }
+        /* xian */
+        var gi = +k[5]
+        cells.forEach(function (x) {
+          if (oneEmpty(G, puz, x).some(Boolean)) bad(tag + '：' + x + ' 号格缺几填几就能填')
+          var cs2 = cands(G, puz, x)
+          if (x === gi && (cs2.length !== 1 || cs2[0] !== S[x])) bad(tag + '：答案格排除以后不是只剩一个')
+          if (x !== gi && cs2.length < 2) bad(tag + '：非答案格也只剩一个数')
+        })
+        var w2 = 'ABCDEF'[cells.indexOf(gi)] + ' 格，填 ' + S[gi]
+        if (q.answer !== w2) bad(tag + '：答案「' + q.answer + '」应为「' + w2 + '」')
       })
     })
   })

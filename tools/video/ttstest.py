@@ -1,7 +1,7 @@
 """生成若干测试句到 ttstest/，格式同 audio/（mp3 + 逐字时间 json）。用法：python3 ttstest.py 名字=句子 ..."""
 import sys, os, json, asyncio, ssl, edge_tts
 import edge_tts.communicate as _c
-if os.environ.get("SSL_CERT_FILE"): _c._SSL_CTX = ssl.create_default_context(cafile=os.environ["SSL_CERT_FILE"])
+if os.environ.get("SSL_CERT_FILE"): _c._SSL_CTX = _c.SSL_CTX = ssl.create_default_context(cafile=os.environ["SSL_CERT_FILE"])  # 新版 edge-tts 改名 SSL_CTX
 VOICE = 'zh-CN-XiaoxiaoNeural'
 os.makedirs('ttstest', exist_ok=True)
 

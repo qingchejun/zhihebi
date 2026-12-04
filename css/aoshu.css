@@ -82,6 +82,19 @@
   max-height: 26mm;
 }
 
+/* 六宫：格子多一倍半，同样一格 ≥ 8mm 要放大 */
+.aq-stem svg.fig-sd6 {
+  max-height: 54mm;
+}
+
+.sol-stem svg.fig-sd6 {
+  max-height: 28mm;
+}
+
+.lesson-stem svg.fig-sd6 {
+  max-height: 34mm;
+}
+
 /* 两条路线上下叠放，每格要大到能用手指点着数 */
 .aq-stem svg.fig-route {
   max-height: 56mm;
