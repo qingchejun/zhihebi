@@ -261,6 +261,10 @@ check(V.of('zhengfang').src === '/v/aoshu/zhengfang.mp4' && V.of('zhengfang').du
   V.of('zhengfang').poster === 'https://video.zhihebi.com/aoshu/zhengfang.jpg', '立体图形：正方体展开图视频：' + JSON.stringify(V.of('zhengfang')))
 check(V.of('liti').src === '/v/aoshu/liti.mp4' && V.of('liti').dur === '4:43' &&
   V.of('liti').poster === 'https://video.zhihebi.com/aoshu/liti.jpg', '立体图形：柱体、锥体和球体视频：' + JSON.stringify(V.of('liti')))
+check(V.of('shutu').src === '/v/aoshu/shutu.mp4' && V.of('shutu').dur === '4:13' &&
+  V.of('shutu').poster === 'https://video.zhihebi.com/aoshu/shutu.jpg', '图形计数：线段、三角形和长方形视频：' + JSON.stringify(V.of('shutu')))
+check(V.of('shutu2').src === '/v/aoshu/shutu2.mp4' && V.of('shutu2').dur === '3:35' &&
+  V.of('shutu2').poster === 'https://video.zhihebi.com/aoshu/shutu2.jpg', '图形计数：按大小分类视频：' + JSON.stringify(V.of('shutu2')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
