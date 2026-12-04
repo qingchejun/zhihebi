@@ -12,7 +12,7 @@ ID="$1"
 SRC="$(cd "$(dirname "$0")" && pwd)"
 W="${2:-$HOME/v-$ID}"
 mkdir -p "$W/clips" "$W/logs" "$W/prev"
-cp "$SRC"/*.py "$SRC"/render.html "$W"/
+cp "$SRC"/*.py "$SRC"/render.html "$SRC"/watermark.png "$W"/
 [ -f "$SRC/fonts/LXGWWenKai-Medium.ttf" ] || sh "$SRC/get-fonts.sh"
 rm -rf "$W/fonts" && cp -r "$SRC/fonts" "$W/fonts"
 for f in LXGWWenKai-Medium.ttf ZCOOLKuaiLe.ttf Fredoka.ttf; do

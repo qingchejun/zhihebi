@@ -60,7 +60,12 @@ filt.append(f'[{k+2}:a]aresample=44100,aformat=channel_layouts=stereo[fx]')
 filt.append(''.join(labels) + f'amix=inputs={k}:normalize=0,asplit=2[vo1][vo2]')
 filt.append('[bg]volume=0.9[bgv];[bgv][vo2]sidechaincompress=threshold=0.02:ratio=5:attack=30:release=500:makeup=1[bgd]')
 filt.append(f'[vo1][bgd][fx]amix=inputs=3:normalize=0,afade=t=out:st={TOTAL-1.5:.3f}:d=1.5,atrim=0:{TOTAL:.3f},loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100[aout]')
-filt.append("[0:v]subtitles=subs.srt:fontsdir=fonts:force_style='FontName=LXGW WenKai Medium,FontSize=22,PrimaryColour=&H00202B2B,OutlineColour=&H00FFFFFF,BorderStyle=1,Outline=2.2,Shadow=0,MarginV=20,Alignment=2'[vout]")
+# 水印（2026-12-04 起）：右下角台标 + 纸上三处很淡的暗纹，先盖水印再压字幕。没有 watermark.png（SCENES 外的老工程）就不盖。
+WM = os.path.exists('watermark.png')
+if WM:
+    inputs += ['-loop', '1', '-i', 'watermark.png']
+    filt.append(f'[0:v][{k+3}:v]overlay=0:0:shortest=1[wm]')
+filt.append(("[wm]" if WM else "[0:v]") + "subtitles=subs.srt:fontsdir=fonts:force_style='FontName=LXGW WenKai Medium,FontSize=22,PrimaryColour=&H00202B2B,OutlineColour=&H00FFFFFF,BorderStyle=1,Outline=2.2,Shadow=0,MarginV=20,Alignment=2'[vout]")
 subprocess.run(['ffmpeg','-v','error','-y','-i','video_only.mp4'] + inputs + ['-filter_complex', ';'.join(filt), '-map','[vout]','-map','[aout]',
        '-c:v','libx264','-crf','20','-preset','medium','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart', OUT], check=True)
 print('%s  %.2fs' % (OUT, TOTAL))

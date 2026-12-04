@@ -1,0 +1,152 @@
+# 给已上线的奥数讲解视频补水印（2026-12-04）：推送 watermark/<名字> 分支即触发。
+#
+# 水印图是 tools/video/watermark.png（右下角「纸和笔」台标 + 纸上三处很淡的暗纹），新视频由 assemble.py 合成时自动盖。
+# 旧视频在 R2 私有桶里，云端会话拿不到，所以在这里做：从桶里取 → ffmpeg 盖水印 → 用新文件名传回去（不覆盖，见 aoshu-videos.js 文件头）。
+#
+# 分支顶端提交只能动 _watermark/，里面一个 list.txt：
+#   第一行  mode check   或   mode apply
+#   之后每行  <id> <现在的文件名> <新文件名> <有没有封面 0/1>
+# check：每个视频每秒看一眼右下角台标那块地方有没有画面内容（字幕、图形），有的话截图，报告推到 watermark-report/<名字> 分支，人看完再决定。
+# apply：盖水印后传到 lianxizhi-video/aoshu/<新文件名>.mp4，封面原样复制成 <新文件名>.jpg；
+#        全部成功后把登记提交（顶端提交的上一个，改 FILE/CHAPTERS/check-today）变基到 main 推上去，删掉分支。
+name: 旧视频补水印
+
+on:
+  push:
+    branches: ['watermark/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-aoshu-video
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.p.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: p
+        run: |
+          if git diff --name-only HEAD~1 HEAD | grep -v '^_watermark/'; then echo "::error::顶端提交里有 _watermark/ 以外的改动"; exit 1; fi
+          test -f tools/video/watermark.png || { echo "::error::缺少 tools/video/watermark.png"; exit 1; }
+          mode=$(awk 'NR==1 && $1=="mode"{print $2}' _watermark/list.txt)
+          case "$mode" in check|apply) ;; *) echo "::error::list.txt 第一行要写 mode check 或 mode apply"; exit 1 ;; esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          tail -n +2 _watermark/list.txt
+
+  work:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        part: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - name: 装工具
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg python3-pil >/dev/null
+      - name: 处理这一份
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MODE: ${{ needs.plan.outputs.mode }}
+          PART: ${{ matrix.part }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          tail -n +2 _watermark/list.txt | awk 'NF>=3' | awk -v p="$PART" '(NR-1)%6==p' > mine.txt
+          cat mine.txt
+          while read -r ID SRC DST POSTER; do
+            npx --yes wrangler@4 r2 object get "lianxizhi-video/aoshu/$SRC.mp4" --file="in.mp4" --remote </dev/null
+            if [ "$MODE" = check ]; then
+              rm -rf fr && mkdir fr
+              # 台标约在 x 1765–1898、y 1015–1060；往外多看一圈
+              ffmpeg -v error -i in.mp4 -vf "fps=1,crop=220:90:1700:990" fr/%04d.png </dev/null
+              python3 - "$ID" fr >> out/report.txt <<'EOF'
+          import sys, os
+          from PIL import Image
+          vid, d = sys.argv[1], sys.argv[2]
+          hits = []
+          for f in sorted(os.listdir(d)):
+              im = Image.open(os.path.join(d, f)).convert('L')
+              n = sum(1 for v in im.getdata() if v < 140)
+              if n > 25: hits.append((int(f[:4]) - 1, n))
+          print(vid, '有内容的秒数:', len(hits), ' '.join(f'{t}s({n})' for t, n in hits[:40]))
+          open(os.path.join(d, 'hits'), 'w').write(' '.join(str(t) for t, _ in hits))
+          EOF
+              # 有内容的时刻各截一张（右下 640×300，已盖上水印），拼成一张图
+              i=0
+              for t in $(cat fr/hits | tr ' ' '\n' | awk 'NR%3==1' | head -24); do
+                ffmpeg -v error -ss "$t" -i in.mp4 -i tools/video/watermark.png -frames:v 1 \
+                  -filter_complex "[0:v][1:v]overlay,crop=640:300:1280:780" "fr/c$(printf %02d $i).png" </dev/null; i=$((i+1))
+              done
+              if [ $i -gt 0 ]; then
+                ffmpeg -v error -pattern_type glob -i 'fr/c*.png' -vf "tile=4x6:padding=6:color=white" -frames:v 1 -q:v 4 "out/$ID.jpg" </dev/null
+              fi
+            else
+              ffmpeg -v error -y -i in.mp4 -loop 1 -i tools/video/watermark.png \
+                -filter_complex "[0:v][1:v]overlay=0:0:shortest=1[v]" -map "[v]" -map 0:a \
+                -c:v libx264 -preset medium -crf 19 -pix_fmt yuv420p -c:a copy -movflags +faststart out.mp4 </dev/null
+              a=$(ffprobe -v error -show_entries format=duration -of csv=p=0 in.mp4); b=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out.mp4)
+              python3 -c "import sys; a,b=float('$a'),float('$b'); sys.exit(0 if abs(a-b)<0.3 else '时长变了 %s → %s' % (a,b))"
+              npx --yes wrangler@4 r2 object put "lianxizhi-video/aoshu/$DST.mp4" --file=out.mp4 --content-type=video/mp4 --remote </dev/null
+              npx --yes wrangler@4 r2 object get "lianxizhi-video/aoshu/$DST.mp4" --file=back.mp4 --remote </dev/null
+              [ "$(stat -c %s out.mp4)" = "$(stat -c %s back.mp4)" ] || { echo "::error::$DST.mp4 大小不一致"; exit 1; }
+              if [ "$POSTER" = 1 ]; then
+                curl -fsS "https://video.zhihebi.com/aoshu/$SRC.jpg?v=$GITHUB_RUN_ID" -o p.jpg
+                npx --yes wrangler@4 r2 object put "lianxizhi-poster/aoshu/$DST.jpg" --file=p.jpg --content-type=image/jpeg --cache-control="public, max-age=2592000" --remote </dev/null
+                got=$(curl -fsSI "https://video.zhihebi.com/aoshu/$DST.jpg?v=$GITHUB_RUN_ID" | tr -d '\r' | awk 'tolower($1)=="content-length:"{print $2}')
+                [ "$(stat -c %s p.jpg)" = "$got" ] || { echo "::error::$DST.jpg 大小不一致"; exit 1; }
+              fi
+              echo "$ID $SRC → $DST ✓"
+            fi
+          done < mine.txt
+      - uses: actions/upload-artifact@v4
+        if: needs.plan.outputs.mode == 'check'
+        with:
+          name: part-${{ matrix.part }}
+          path: out/
+          if-no-files-found: ignore
+
+  finish:
+    needs: [plan, work]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.mode == 'check'
+        with:
+          path: parts
+      - name: 推报告 / 推登记
+        env:
+          MODE: ${{ needs.plan.outputs.mode }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          NAME="${GITHUB_REF_NAME#watermark/}"
+          if [ "$MODE" = check ]; then
+            git checkout --orphan report
+            git rm -rfq .
+            mkdir -p r && find parts -type f -name '*.jpg' -exec cp {} r/ \; && cat parts/*/report.txt | sort > r/report.txt
+            git add r && git commit -qm "补水印检查报告 $NAME"
+            git push -f origin "report:watermark-report/$NAME"
+          else
+            git fetch origin main
+            BASE=$(git merge-base origin/main HEAD~1)
+            if [ "$(git rev-parse HEAD~1)" != "$BASE" ]; then
+              git checkout -B out HEAD~1
+              git rebase origin/main
+              node tools/check-today.js
+              git push origin out:main
+            fi
+          fi
+          git push origin --delete "$GITHUB_REF_NAME"

@@ -82,3 +82,10 @@ git push origin publish/<id>
 - `cmp.py 句A 句B 句C`：同一句框架只换一个字，比整句 MFCC 的 DTW 距离，看某个多音字更像哪种读法。例：「一个圆圈 / 一个圆娟 / 一个圆悛」里圆悛与圆圈距离 2.6、与圆娟 33，说明「悛」稳定读 quān。
 - `tone.py 字`：量配音里某个字的基频走势（平 = 一声，降 = 四声，升 = 二声）；只能分声调，分不了 j/q 这类声母。
 - 「圈」晓晓常读成 juān，POLY 表最后一条把所有「圈」换成「悛」（只影响读音）。
+
+## 水印（2026-12-04 起）
+
+所有讲解视频全程带水印：右下角「纸和笔 · zhihebi.com」台标 + 纸上三处很淡的斜向暗纹（防盗用、认出处）。
+- 样子在 `watermark.html`，改完 `python3 watermark.py png` 重出 `watermark.png`（进仓库，`new.sh` 会拷进工作目录）。
+- 新视频：`assemble.py` 合成时自动盖（先盖水印再压字幕），不用管。字幕右端别超过约 x 1740（一行 ≤ 约 24 个汉字宽）。
+- 旧视频：`.github/workflows/watermark-aoshu-video.yml`，推 `watermark/<名字>` 分支，在 Actions 里从 R2 取、盖、用新文件名传回（`mode check` 先出右下角冲突报告到 `watermark-report/<名字>` 分支）。
