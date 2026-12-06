@@ -180,6 +180,10 @@
     coushi: true,
   })
 
+  /* 单独放开、谁都能看的视频（课本身还是会员课）：2026-12-06 站长定，数独游戏页（/shudu）放「数独」这一课的视频，免费看。
+     服务器那边 functions/v FREE_VIDEO_IDS 要同步加 */
+  var FREE = Object.freeze(['shudufa'])
+
   function has(obj, id) {
     return Object.prototype.hasOwnProperty.call(obj, id)
   }
@@ -193,5 +197,11 @@
   }
 
   root.SumSum = root.SumSum || {}
-  root.SumSum.aoshuVideos = { list: LIST, posters: POSTER, files: FILE, chapters: CHAPTERS, of: of }
+  /* 这一课的视频谁都能看：课是公开课，或者视频单独放开 */
+  function free(id) {
+    var A = root.SumSum.aoshu
+    return FREE.indexOf(id) >= 0 || !!(A && A.FREE && A.FREE.indexOf(id) >= 0)
+  }
+
+  root.SumSum.aoshuVideos = { list: LIST, posters: POSTER, files: FILE, chapters: CHAPTERS, free: free, freeIds: FREE, of: of }
 })(typeof window !== 'undefined' ? window : globalThis)

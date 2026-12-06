@@ -113,6 +113,8 @@ def figure(inner, cap):
 
 SHUDU = {
     'page': 'shudu.html', 'for': 'f-shape', 'title': '数独技巧：怎么找到该填的数',
+    # 讲解视频（2026-12-06 站长定）：奥数「数独」这一课的视频，在这里免费看；js/shudu-video.js 把链接换成播放器
+    'video': ('shudufa', '/aoshu?topic=shudufa', '看讲解视频：数独三招'),
     'lead': '这里的每一道数独，只用两招就能做完：排除法和唯一余数法。每一步都至少有一格能推出来，不用猜，也不用擦来擦去。',
     'levels': [
         {'tab': '四宫格', 'value': 's4',
@@ -340,10 +342,17 @@ def block(g):
             % (E(l['value']), E(l['look']), tips, l.get('fig', ''), E(l['stuck'])))
     return ('<section class="guide" data-guide data-guide-for="%s" aria-labelledby="guide-h">\n'
             '  <h2 id="guide-h">%s</h2>\n'
-            '  <p>%s</p>\n'
+            '  <p>%s</p>\n%s'
             '  <div class="guide-tabs" role="tablist" aria-label="按难度看">%s</div>\n'
             '  %s\n'
-            '</section>' % (g['for'], E(g['title']), E(g['lead']), tabs, '\n  '.join(panels)))
+            '</section>' % (g['for'], E(g['title']), E(g['lead']), video(g), tabs, '\n  '.join(panels)))
+
+
+def video(g):
+    if 'video' not in g:
+        return ''
+    vid, href, text = g['video']
+    return '  <div class="guide-video" data-guide-video="%s"><a href="%s">%s</a></div>\n' % (E(vid), E(href), E(text))
 
 
 MARK = re.compile(r'(<!-- guide -->).*?(<!-- /guide -->)', re.S)

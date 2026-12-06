@@ -5,8 +5,14 @@ import { requireSession } from '../../server/session.js'
    并放进 Cloudflare 节点缓存：同一个节点第二个人看就不用再回 R2，国内播放不变慢。
    封面图（.jpg）仍走 video.zhihebi.com 公开地址（首页要用），这里只管 mp4。 */
 const OK_PATH = /^\/v\/(aoshu\/[a-z0-9_-]{1,64}\.mp4)$/
-/* 公开的课的视频（2026-11-25 奥数前三课公开，只有第 03 课有视频；js/aoshu-topics.js FREE） */
-export const FREE_VIDEOS = ['aoshu/yiduobushao.mp4']
+/* 谁都能看的视频，按课 id 写（2026-12-06 改）：公开的课里有视频的（js/aoshu-topics.js FREE）+ 单独放开的视频
+   （js/aoshu-videos.js FREE，如数独游戏页用的「数独」）。tools/check-video.js 核对这里和那两处对得上。
+   按 id 而不是文件名：视频重做会换文件名（<id>-2、<id>-3…），以前写死文件名，重做后公开课的视频变成了 403 */
+export const FREE_VIDEO_IDS = ['coushi', 'yiduobushao', 'shudufa']
+export function isFreeVideo(file) {
+  const m = /^aoshu\/([a-z0-9_]+?)(?:-\d+)?\.mp4$/.exec(file)
+  return !!m && FREE_VIDEO_IDS.includes(m[1])
+}
 const EDGE_TTL = 'public, max-age=2592000'
 const BROWSER_TTL = 'private, max-age=86400'
 
@@ -32,7 +38,7 @@ export async function onRequestGet(context) {
   const url = new URL(context.request.url)
   const m = url.pathname.match(OK_PATH)
   if (!m) return deny(404, 'Not found')
-  if (!FREE_VIDEOS.includes(m[1]) && !(await fullUser(context))) return deny(403, '奥数讲解视频属于会员内容，登录会员账号后再看。')
+  if (!isFreeVideo(m[1]) && !(await fullUser(context))) return deny(403, '奥数讲解视频属于会员内容，登录会员账号后再看。')
   const bucket = context.env.VIDEO
   if (!bucket) return deny(503, '视频暂时打不开，稍后再试。')
 

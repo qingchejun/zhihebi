@@ -422,75 +422,9 @@
     return Number(p[0]) + ' 分 ' + Number(p[1]) + ' 秒'
   }
 
-  /* 章节（2026-12-04）：视频下面一排按钮，点了跳到那一段接着放；正在放的那段高亮。章节来自视频登记表，没有用户输入 */
-  function mmss(t) {
-    return Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')
-  }
-  function chaptersHTML(ch) {
-    if (!ch || ch.length < 2) return ''
-    return '<div class="video-ch" role="group" aria-label="章节">' + ch.map(function (c) {
-      return '<button type="button" class="video-ch-btn" data-t="' + c[0] + '"><span>' + mmss(c[0]) + '</span>' + c[1] + '</button>'
-    }).join('') + '</div>'
-  }
-  function attachChapters(group) {
-    var video = group.querySelector('video')
-    var btns = group.querySelectorAll('.video-ch-btn')
-    if (!video || !btns.length) return
-    Array.prototype.forEach.call(btns, function (b) {
-      b.addEventListener('click', function () {
-        video.currentTime = Number(b.getAttribute('data-t'))
-        var p = video.play()
-        if (p && p.catch) p.catch(function () {})
-      })
-    })
-    video.addEventListener('timeupdate', function () {
-      var on = -1
-      Array.prototype.forEach.call(btns, function (b, i) { if (video.currentTime + 0.3 >= Number(b.getAttribute('data-t'))) on = i })
-      Array.prototype.forEach.call(btns, function (b, i) { b.classList.toggle('is-on', i === on) })
-    })
-  }
-
-  /* 倍速（2026-12-04）：Chrome 自带的倍速藏在「⋮」里、Safari 没有，所以在视频下面放一排按钮；选过的记住（按孩子存），换课、刷新还是这个速度 */
-  var RATE_KEY = 'sumsum:video:rate:v1'
-  var RATES = [0.75, 1, 1.25, 1.5, 2]
-  function rateHTML() {
-    return '<div class="video-rate" role="group" aria-label="倍速"><span class="video-rate-lbl">倍速</span>' + RATES.map(function (r) {
-      return '<button type="button" class="video-ch-btn video-rate-btn" data-rate="' + r + '">' + r + '×</button>'
-    }).join('') + '</div>'
-  }
-  function attachRate(group) {
-    var video = group.querySelector('video')
-    var btns = group.querySelectorAll('.video-rate-btn')
-    if (!video || !btns.length) return
-    function apply(r) {
-      /* 两个都设：换片源、重新加载时 playbackRate 会被 defaultPlaybackRate 覆盖 */
-      video.defaultPlaybackRate = r
-      video.playbackRate = r
-      Array.prototype.forEach.call(btns, function (b) {
-        var on = Number(b.getAttribute('data-rate')) === r
-        b.classList.toggle('is-on', on)
-        b.setAttribute('aria-pressed', on ? 'true' : 'false')
-      })
-    }
-    var saved = Number(S.store.get(RATE_KEY))
-    apply(RATES.indexOf(saved) >= 0 ? saved : 1)
-    Array.prototype.forEach.call(btns, function (b) {
-      b.addEventListener('click', function () {
-        var r = Number(b.getAttribute('data-rate'))
-        apply(r)
-      })
-    })
-    /* 点按钮、或者用 Chrome 自带菜单改了倍速：按钮跟着变、记下来 */
-    video.addEventListener('ratechange', function () {
-      var r = video.playbackRate
-      Array.prototype.forEach.call(btns, function (b) {
-        var on = Number(b.getAttribute('data-rate')) === r
-        b.classList.toggle('is-on', on)
-        b.setAttribute('aria-pressed', on ? 'true' : 'false')
-      })
-      if (RATES.indexOf(r) >= 0 && Number(S.store.get(RATE_KEY)) !== r) S.store.set(RATE_KEY, r)
-    })
-  }
+  /* 章节、倍速按钮在 js/video-player.js（数独游戏页也用同一个播放器，2026-12-06） */
+  var VP = S.videoPlayer
+  var chaptersHTML = VP.chaptersHTML, attachChapters = VP.attachChapters, rateHTML = VP.rateHTML, attachRate = VP.attachRate
 
   function setBig(on) {
     var box = $('video-box')
@@ -523,7 +457,7 @@
       return
     }
     group.hidden = false
-    if (!isOpen(s.topic)) {
+    if (!isOpen(s.topic) && !S.aoshuVideos.free(s.topic)) {
       /* 试看：视频只给会员（服务器 functions/v 也拦着），这里放封面和时长 */
       group.innerHTML =
         '<div class="row-between"><div class="group-title">讲解视频</div>' +

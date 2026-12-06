@@ -14,18 +14,30 @@ function ctx(path) {
 }
 Promise.all([import('../functions/v/[[path]].js'), import('fs')]).then(async function (m) {
   var V = m[0]
-  var pub = await V.onRequestGet(ctx('/v/aoshu/yiduobushao.mp4'))
-  check('第 03 课（公开）的视频没登录也能看', pub.status === 200, pub.status)
-  var priv = await V.onRequestGet(ctx('/v/aoshu/xulie.mp4'))
+  /* 用登记表里真实的文件名测（视频重做会换文件名，2026-12-06 以前写死旧文件名，公开课视频重做后 403） */
+  global.window = globalThis
+  require('../js/aoshu-topics.js')
+  require('../js/aoshu-videos.js')
+  var AV = globalThis.SumSum.aoshuVideos
+  function file(id) { return AV.of(id).src.replace(/^\/v\//, '/v/') }
+  var pub = await V.onRequestGet(ctx(file('yiduobushao')))
+  check('第 03 课（公开课）的视频（' + file('yiduobushao') + '）没登录也能看', pub.status === 200, pub.status)
+  var co = await V.onRequestGet(ctx(file('coushi')))
+  check('第 02 课（公开课）的视频没登录也能看', co.status === 200, co.status)
+  var sd = await V.onRequestGet(ctx(file('shudufa')))
+  check('「数独」视频（单独放开，数独游戏页用）没登录也能看', sd.status === 200, sd.status)
+  var redo = await V.onRequestGet(ctx('/v/aoshu/shudufa-9.mp4'))
+  check('放开的视频以后重做换文件名（-9）照样放开', redo.status === 200, redo.status)
+  var priv = await V.onRequestGet(ctx(file('xulie')))
   check('其他课的视频没登录 → 403', priv.status === 403, priv.status)
-  var odd = await V.onRequestGet(ctx('/v/aoshu/yiduobushao2.mp4'))
-  check('名字相近的课不会被误放行', odd.status === 403, odd.status)
-  /* 公开视频要和页面里公开的课对得上（js/aoshu-topics.js FREE） */
-  var src = m[1].readFileSync(require('path').join(__dirname, '..', 'js', 'aoshu-topics.js'), 'utf8')
-  var free = JSON.parse(/aoshu\.FREE = (\[[^\]]*\])/.exec(src)[1].replace(/'/g, '"'))
-  var vids = m[1].readFileSync(require('path').join(__dirname, '..', 'js', 'aoshu-videos.js'), 'utf8')
-  var withVideo = free.filter(function (id) { return new RegExp('\\n\\s+' + id + ": '").test(vids) })
-  check('公开视频 = 公开的课里有视频的那几课', JSON.stringify(withVideo.map(function (id) { return 'aoshu/' + id + '.mp4' })) === JSON.stringify(V.FREE_VIDEOS), withVideo)
+  var odd = await V.onRequestGet(ctx(file('yiduobushao2')))
+  check('名字相近的课（' + file('yiduobushao2') + '）不会被误放行', odd.status === 403, odd.status)
+  var odd2 = await V.onRequestGet(ctx('/v/aoshu/shudufa2.mp4'))
+  check('shudufa2 这种名字不会被误放行', odd2.status === 403, odd2.status)
+  check('页面上能找到「数独」放开了', AV.free('shudufa') && AV.free('yiduobushao') && !AV.free('xulie'))
+  /* 服务器放开的 = 公开的课里有视频的 + 单独放开的视频（两边对得上） */
+  var want = globalThis.SumSum.aoshu.FREE.filter(function (id) { return !!AV.of(id) }).concat(AV.freeIds)
+  check('服务器放开的视频 = 公开课里有视频的 + 单独放开的', JSON.stringify(want.slice().sort()) === JSON.stringify(V.FREE_VIDEO_IDS.slice().sort()), want)
   console.log(bad ? '\n✗ 有 ' + bad + ' 项没通过' : '\n✓ 视频门槛全部通过（' + ok + ' 项）')
   process.exit(bad ? 1 : 0)
 }).catch(function (e) { console.error(e); process.exit(1) })

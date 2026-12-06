@@ -1,0 +1,245 @@
+/* 讲解视频播放器（2026-12-06 从 css/aoshu.css 拆出来，奥数页和数独游戏页共用）：小窗 → 放大浮层、章节、倍速 */
+
+.video-box video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #101318;
+  border-radius: 8px;
+}
+
+.video-top,
+.video-foot {
+  display: none;
+}
+
+/* 章节按钮（2026-12-04）：一排小胶囊，点了跳过去；正在放的那段高亮 */
+.video-ch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.video-ch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.video-ch-btn span {
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.video-ch-btn.is-on {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: var(--blue-tint);
+}
+
+.video-box.is-big .video-ch {
+  width: min(1040px, 100%, (100vh - 220px) * 16 / 9);
+  margin-top: 0;
+}
+
+.video-box.is-big .video-ch-btn {
+  color: #fff;
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.video-box.is-big .video-ch-btn span {
+  color: #aeb4be;
+}
+
+.video-box.is-big .video-ch-btn.is-on {
+  border-color: #f2c94c;
+  color: #f2c94c;
+}
+
+/* 倍速按钮（2026-12-04）：和章节同一种小胶囊 */
+.video-rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.video-rate-lbl {
+  font-size: 13px;
+  color: var(--ink-faint);
+  margin-right: 2px;
+}
+
+.video-rate-btn {
+  padding: 3px 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.video-box.is-big .video-rate {
+  width: min(1040px, 100%, (100vh - 220px) * 16 / 9);
+  margin-top: 0;
+}
+
+.video-box.is-big .video-rate-lbl {
+  color: #aeb4be;
+}
+
+/*
+ * 放大：同一个盒子铺满屏幕，<video> 元素不换，进度不丢。
+ * 宽度同时受「最宽 1040」和「屏幕高度放得下 16:9」两头限制，矮屏上也不会顶出去。
+ */
+.video-box.is-big {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 32px;
+  background: rgba(10, 12, 16, 0.86);
+}
+
+.video-box.is-big video {
+  width: min(1040px, 100%, (100vh - 220px) * 16 / 9);
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+.video-box.is-big .video-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(1040px, 100%, (100vh - 220px) * 16 / 9);
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.video-box.is-big .video-top .btn {
+  color: #fff;
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.video-box.is-big .video-foot {
+  display: block;
+  margin: 0;
+  font-size: 13px;
+  color: #aeb4be;
+}
+
+/* ---------- 游戏页攻略框里的讲解视频（数独，2026-12-06）：先是封面卡片，点了就地换成播放器 ---------- */
+.guide-video {
+  margin: 4px 0 14px;
+}
+
+.guide-video > a {
+  font-size: 15px;
+}
+
+.gv-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 560px;
+  padding: 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--card-edge);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color .15s;
+}
+
+.gv-card:hover {
+  border-color: var(--blue);
+}
+
+.gv-thumb {
+  position: relative;
+  flex: none;
+  width: 168px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #101318;
+}
+
+.gv-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gv-play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(16, 19, 24, 0.72);
+}
+
+.gv-play svg {
+  width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  fill: #fff;
+}
+
+.gv-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.gv-text b {
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.gv-free {
+  color: var(--green);
+  font-size: 13px;
+}
+
+.guide-video .video-box:not(.is-big) {
+  max-width: 720px;
+}
+
+.guide-video .gv-big {
+  margin-top: 10px;
+}
+
+.guide-video .btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
