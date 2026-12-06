@@ -2231,12 +2231,93 @@ function checkDijige() {
   if (Math.min.apply(null, th) !== 206 || A.topics.dijige.lesson.think.a.indexOf('206') < 0) bad('02 拓展想一想答案不是 206')
 }
 
+/* 04 加减法应用：从题干独立重算（不调生成器里的函数） */
+function checkJiajian() {
+  if (!A.topics.jiajian) return
+  var TOP = { L1: 20, L2: 50, L3: 100 }
+  each('jiajian', 'part', function (q, d) {
+    var n = nums(q.stem)
+    var want = /一共有几/.test(q.stem) ? n[0] + n[1] : n[0] - n[1]
+    if (q.answer !== want) bad('04 部分和整体答案错：' + q.stem + ' 给的 ' + q.answer)
+    if (Math.max.apply(null, n.concat(want)) > TOP[d]) bad('04 部分和整体超出这一档：' + q.stem)
+    if (Math.min(n[1], want) < 2) bad('04 部分和整体有一部分太小：' + q.stem)
+  })
+  each('jiajian', 'bian', function (q, d) {
+    if (/原来有 \d+ \S+?和 \d+/.test(q.stem)) {
+      /* 两种东西：原来 x 个 X 和 y 个 Y，来了 c 个 K1，又走了 g 个 K2 */
+      var m = /原来有 (\d+) (\S)(\S+?)和 (\d+) \S(\S+?)。后来\S+?了 (\d+) \S(\S+?)，又\S+?了 (\d+) \S(\S+?)。(.+)$/.exec(q.stem)
+      if (!m) return bad('04 两种东西题干读不出：' + q.stem)
+      var cnt = {}; cnt[m[3]] = +m[1]; cnt[m[5]] = +m[4]
+      var orig = +m[1] + +m[4]
+      cnt[m[7]] += +m[6]; cnt[m[9]] -= +m[8]
+      if (m[7] === m[9]) bad('04 两种东西来的和走的是同一种：' + q.stem)
+      var ask = m[10], want
+      if (/原来一共/.test(ask)) want = orig
+      else if (/现在一共/.test(ask)) want = cnt[m[3]] + cnt[m[5]]
+      else want = cnt[/现在有几\S(\S+?)？/.exec(ask)[1]]
+      if (q.answer !== want) bad('04 两种东西答案错：' + q.stem + ' 给的 ' + q.answer + ' 应为 ' + want)
+      if (cnt[m[3]] < 1 || cnt[m[5]] < 1) bad('04 两种东西减成 0 以下：' + q.stem)
+      return
+    }
+    var mm = /原来有 (\d+) /.exec(q.stem)
+    var cur = +mm[1], re = /(来了|进了|上来了|走了|掉了|下去了) (\d+) /g, x, k = 0
+    while ((x = re.exec(q.stem))) {
+      cur += /走了|掉了|下去了/.test(x[1]) ? -x[2] : +x[2]
+      k++
+      if (cur < 1 || cur > TOP[d]) bad('04 变多变少中间出界：' + q.stem)
+    }
+    if (k < 2) bad('04 变多变少不到两步：' + q.stem)
+    if (q.answer !== cur) bad('04 变多变少答案错：' + q.stem + ' 给的 ' + q.answer + ' 应为 ' + cur)
+  })
+  each('jiajian', 'cmp', function (q, d) {
+    /* 找出「谁比谁多 / 少 d」，把「我」换成说话的人 */
+    var st = q.stem.replace(/([^，。\s]+?)说：「(.*?)」/, function (all, who, said) { return said.replace(/我/g, who) })
+    var m = /有 (\d+) \S/.exec(st), a = +m[1]
+    var ask = /([^，。」\s]+?)有几\S？$/.exec(st)[1]
+    var c = /([^，。「」]+?)比([^，。「」]+?)(多|少) (\d+) /.exec(st)
+    if (!c) return bad('04 比多比少题干读不出：' + q.stem)
+    var X = c[1], Y = c[2], dd = +c[4]
+    var big = c[3] === '多' ? X : Y
+    var want = big === ask ? a + dd : a - dd
+    if (q.answer !== want) bad('04 比多比少答案错：' + q.stem + ' 给的 ' + q.answer + ' 应为 ' + want)
+    if ([X, Y].indexOf(ask) < 0) bad('04 比多比少问的不是比的两个之一：' + q.stem)
+    if (Math.max(a, want) > TOP[d] || want < 1) bad('04 比多比少超出这一档：' + q.stem)
+    if (d === 'L1' && big !== ask && X !== ask) bad('04 入门出了反着说：' + q.stem)
+  })
+  each('jiajian', 'age', function (q, d) {
+    var lines = (q.stemHTML.match(/<div>([^<]+)<\/div>/g) || []).map(function (x) { return x.replace(/<\/?div>/g, '') })
+    var n = { L1: 4, L2: 5, L3: 6 }[d]
+    if (lines.length !== n) bad('04 年龄接力只数到 ' + lines.length + ' 句：' + q.key)
+    var age = {}, rel = [], rev = 0
+    lines.forEach(function (l) {
+      var m
+      if ((m = /^(\S+?)：「我 (\d+) 岁。」$/.exec(l))) age[m[1]] = +m[2]
+      else if ((m = /^(\S+?)：「我比(\S+?)(大|小) (\d+) 岁。」$/.exec(l))) rel.push([m[1], m[2], m[3] === '大' ? +m[4] : -m[4]])
+      else if ((m = /^(\S+?)：「(\S+?)比我(大|小) (\d+) 岁。」$/.exec(l))) { rel.push([m[1], m[2], m[3] === '大' ? -m[4] : +m[4]]); rev++ }
+      else bad('04 年龄接力读不出：' + l)
+    })
+    for (var g = 0; g < 10; g++) rel.forEach(function (r) { if (age[r[1]] != null && age[r[0]] == null) age[r[0]] = age[r[1]] + r[2] })
+    var names = Object.keys(age)
+    if (names.length !== n) return bad('04 年龄接力推不完：' + q.key)
+    var vals = names.map(function (k) { return age[k] })
+    if (new Set(vals).size !== n) bad('04 年龄接力有同岁的：' + q.key)
+    if (Math.min.apply(null, vals) < 1) bad('04 年龄接力出了 0 岁以下：' + q.key)
+    var want = names.sort(function (x, y) { return age[y] - age[x] }).join(' > ')
+    if (q.answer !== want) bad('04 年龄接力答案错：' + q.key + ' 给的 ' + q.answer + ' 应为 ' + want)
+    if (d === 'L3' && rev !== 1) bad('04 挑战档要有一句反着说：' + q.key)
+    if (d !== 'L3' && rev) bad('04 入门 / 提高出了反着说：' + q.key)
+  })
+  /* 拓展想一想：小熊 10，小猴 8，小兔 11 → 小兔最大 */
+  if (A.topics.jiajian.lesson.think.a.indexOf('小兔最大') < 0) bad('04 拓展想一想答案不是小兔')
+}
+
 var t0 = Date.now()
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
 checkFloors()
 checkDijige()
+checkJiajian()
 checkBichang()
 checkBizhong()
 checkZhongbiao()

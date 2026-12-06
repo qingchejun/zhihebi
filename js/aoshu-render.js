@@ -52,6 +52,12 @@
    */
   function ansRowHTML(q) {
     var p = P()
+    /* 排顺序的题（04 加减法应用 · 年龄接力）：q.ansSlots 个括号用「>」连起来，照学而思的样子一个括号填一个名字 */
+    if (q.ansSlots) {
+      var slots = []
+      for (var i = 0; i < q.ansSlots; i++) slots.push('<span class="blank blank-slot"></span>')
+      return '<div class="aq-ans">' + p.esc(q.ansLabel) + ' ' + slots.join(' &gt; ') + '</div>'
+    }
     if (q.ansFields) {
       return '<div class="aq-ans">' + q.ansFields.map(function (f) {
         return p.esc(f) + '：<span class="blank blank-mid"></span>'

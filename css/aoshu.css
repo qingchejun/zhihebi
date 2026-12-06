@@ -60,6 +60,11 @@
 }
 
 /* 题干里的图形（SVG）限高，防止题块被撑得过高 */
+/* 04 加减法应用：几只小动物说年龄，一句一行 */
+.jj-say div {
+  margin: 0.6mm 0 0.6mm 4mm;
+}
+
 .aq-stem svg {
   display: block;
   max-height: 18mm;
@@ -180,6 +185,11 @@
   height: 1em;
   border-bottom: 2px solid #000;
   vertical-align: -3px;
+}
+
+.aq-ans .blank-slot {
+  min-width: 14mm;
+  width: 14mm;
 }
 
 .aq-ans .blank-mid {

@@ -29,7 +29,7 @@ Promise.all([import('../server/gate.js'), import('../functions/_middleware.js'),
   check('没登录打开还没开放的板块 → 原网址显示会员说明页', ['/shizi', '/pinyin.html', '/pinyin/'].every(function (p) {
     return d(p, '?seed=3', false).action === 'locked'
   }))
-  check('口算、数独、游戏组和奥数（前四课和数独公开）没登录也放行（免登录出题打印）', ['/kousuan', '/kousuan.html', '/shudu', '/shudu.html', '/huochai', '/mima/', '/migong.html', '/zhizhi', '/aoshu', '/aoshu.html'].every(function (p) {
+  check('口算、数独、游戏组和奥数（前五课和数独公开）没登录也放行（免登录出题打印）', ['/kousuan', '/kousuan.html', '/shudu', '/shudu.html', '/huochai', '/mima/', '/migong.html', '/zhizhi', '/aoshu', '/aoshu.html'].every(function (p) {
     return d(p, '?seed=3', false).action === 'pass'
   }))
   check('使用说明没登录也放行（2026-11-25：想免费打印的人要看打印帮助）', ['/help', '/help.html'].every(function (p) { return d(p, '', false).action === 'pass' }))

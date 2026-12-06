@@ -354,7 +354,7 @@
 
   var TIANFU = {
     id: 'tianfu',
-    no: '07',
+    no: '08',
     stage: 'L1',
     name: '巧填算符',
     lesson: TIANFU_LESSON_V2,

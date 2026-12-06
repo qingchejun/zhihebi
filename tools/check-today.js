@@ -55,16 +55,16 @@ var NOW = new Date(2026, 9, 4, 20, 30)
 /* ---------- 空浏览器 ---------- */
 
 var empty = T.build(fakeStorage({}), NOW)
-/* 2026-12-04 课程重排：L1 补充并进 L1，按主题排、共 40 课；2026-12-06 插入 02 第几个和摆数后共 41 课；学完 L1 接着学 L2 第 42 课，学完前 11 课接着学 12 比长短 */
+/* 2026-12-04 课程重排：L1 补充并进 L1，按主题排、共 40 课；2026-12-06 插入 02 第几个和摆数、04 加减法应用后共 42 课；学完 L1 接着学 L2 第 43 课，学完前 12 课接着学 13 比长短 */
 ;(function () {
   var O = globalThis.SumSum.aoshu.OUTLINE
-  check(O.filter(function (o) { return o.stage === 'L1' }).length === 41 && O.every(function (o) { return o.stage === 'L1' || o.stage === 'L2' }), '大纲只有 L1（41 课）和 L2')
+  check(O.filter(function (o) { return o.stage === 'L1' }).length === 42 && O.every(function (o) { return o.stage === 'L1' || o.stage === 'L2' }), '大纲只有 L1（42 课）和 L2')
   check(O.every(function (o, i) { return o.no === (i < 9 ? '0' : '') + (i + 1) }), '大纲课号要从 01 连续编到 ' + O.length)
   var A1 = O.filter(function (o) { return o.stage === 'L1' }).map(function (o) { return o.id })
   var r = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1) }), NOW)
-  check(r.aoshu.next && r.aoshu.next.id === 'wenzimi' && r.aoshu.next.no === '42', '学完 L1 接着学应是 42 加减法文字谜：' + JSON.stringify(r.aoshu.next))
-  var r10 = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1.slice(0, 11)) }), NOW)
-  check(r10.aoshu.next && r10.aoshu.next.id === 'bichang' && r10.aoshu.next.no === '12', '学完前 11 课接着学应是 12 比长短：' + JSON.stringify(r10.aoshu.next))
+  check(r.aoshu.next && r.aoshu.next.id === 'wenzimi' && r.aoshu.next.no === '43', '学完 L1 接着学应是 43 加减法文字谜：' + JSON.stringify(r.aoshu.next))
+  var r10 = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1.slice(0, 12)) }), NOW)
+  check(r10.aoshu.next && r10.aoshu.next.id === 'bichang' && r10.aoshu.next.no === '13', '学完前 12 课接着学应是 13 比长短：' + JSON.stringify(r10.aoshu.next))
   O.forEach(function (o) {
     var t = globalThis.SumSum.aoshu.topics[o.id]
     if (t) check(t.no === o.no && t.stage === o.stage, o.id + ' 知识点文件的课号 / 阶段和大纲不一致：' + t.no + ' ' + t.stage)
@@ -96,7 +96,7 @@ check(empty.shudu.printHref === 'shudu.html#print', '数独打印链接：' + em
 
 /* ---------- 有进度的浏览器 ---------- */
 
-var learned8 = ['daxiao', 'dijige', 'coushi', 'yiduobushao', 'yiduobushao2', 'tianfu', 'shuzimi', 'shuzimi2']
+var learned8 = ['daxiao', 'dijige', 'coushi', 'yiduobushao', 'yiduobushao2', 'jiajian', 'tianfu', 'shuzimi', 'shuzimi2']
 var used = T.build(fakeStorage({
   'sumsum:aoshu:learned:v1': JSON.stringify(learned8),
   'sumsum:aoshu:v1': JSON.stringify({ topic: 'tuxing', lessonPage: false, answerPage: true }),
@@ -111,8 +111,8 @@ var used = T.build(fakeStorage({
   'sumsum:shudu:v1': JSON.stringify({ shape: 's6', clues: 18, count: 2, copies: 2 })
 }), NOW)
 
-check(used.aoshu.learned === 8, '奥数已学数：' + used.aoshu.learned)
-check(used.aoshu.next.id === 'hebubian' && used.aoshu.next.no === '06', '学了 01～05 和 07～09，接着学应是 06 和不变与差不变：' + JSON.stringify(used.aoshu.next))
+check(used.aoshu.learned === 9, '奥数已学数：' + used.aoshu.learned)
+check(used.aoshu.next.id === 'hebubian' && used.aoshu.next.no === '07', '学了 01～06 和 08～10，接着学应是 07 和不变与差不变：' + JSON.stringify(used.aoshu.next))
 check(used.aoshu.video && used.aoshu.video.dur === globalThis.SumSum.aoshuVideos.of('hebubian').dur, '和不变与差不变有视频：' + JSON.stringify(used.aoshu.video))
 check(used.aoshu.parts === '练习 + 解析', '关了讲解页，摘要就不该写讲解：' + used.aoshu.parts)
 

@@ -138,7 +138,7 @@
 
   var YIDUOBUSHAO2 = {
     id: 'yiduobushao2',
-    no: '05',
+    no: '06',
     stage: 'L1',
     name: '移多补少（提高篇）',
     lesson: {

@@ -200,7 +200,7 @@
 
   var TUXING = {
     id: 'tuxing',
-    no: '11',
+    no: '12',
     stage: 'L1',
     name: '图形找规律',
     lesson: {
