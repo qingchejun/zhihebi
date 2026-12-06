@@ -280,6 +280,8 @@ check(V.of('daxiao').src === '/v/aoshu/daxiao.mp4' && V.of('daxiao').dur === '5:
   V.of('daxiao').poster === 'https://video.zhihebi.com/aoshu/daxiao.jpg', '数的大小比较视频：' + JSON.stringify(V.of('daxiao')))
 check(V.of('dijige').src === '/v/aoshu/dijige.mp4' && V.of('dijige').dur === '4:31' &&
   V.of('dijige').poster === 'https://video.zhihebi.com/aoshu/dijige.jpg', '第几个和摆数视频：' + JSON.stringify(V.of('dijige')))
+check(V.of('tianfu').src === '/v/aoshu/tianfu.mp4' && V.of('tianfu').dur === '3:44' &&
+  V.of('tianfu').poster === 'https://video.zhihebi.com/aoshu/tianfu.jpg', '巧填算符视频：' + JSON.stringify(V.of('tianfu')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
@@ -296,7 +298,7 @@ Object.keys(V.chapters).forEach(function (f) {
   check(ch.length >= 2 && ch[0][0] === 0 && ch.every(function (c, i) { return typeof c[1] === 'string' && c[1] && c[0] < total && (!i || c[0] > ch[i - 1][0]) }), '章节不对：' + f)
   check(V.of(id).chapters === ch, '章节没跟着文件名走：' + id)
 })
-check(V.of('tianfu') === null, '没视频的课（06 巧填算符）应返回 null')
+check(V.of('wenzimi') === null, '没视频的课（L2 加减法文字谜）应返回 null')
 check(V.of('__proto__') === null && V.of('toString') === null, '原型链上的名字不能当成有视频')
 Object.keys(V.list).forEach(function (id) {
   var inOutline = globalThis.SumSum.aoshu.OUTLINE.some(function (o) { return o.id === id })
