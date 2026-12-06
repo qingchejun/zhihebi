@@ -278,6 +278,8 @@ check(V.of('coushi').src === '/v/aoshu/coushi.mp4' && V.of('coushi').dur === '4:
   V.of('coushi').poster === 'https://video.zhihebi.com/aoshu/coushi.jpg', '凑十、平十和破十视频：' + JSON.stringify(V.of('coushi')))
 check(V.of('daxiao').src === '/v/aoshu/daxiao.mp4' && V.of('daxiao').dur === '5:01' &&
   V.of('daxiao').poster === 'https://video.zhihebi.com/aoshu/daxiao.jpg', '数的大小比较视频：' + JSON.stringify(V.of('daxiao')))
+check(V.of('dijige').src === '/v/aoshu/dijige.mp4' && V.of('dijige').dur === '4:31' &&
+  V.of('dijige').poster === 'https://video.zhihebi.com/aoshu/dijige.jpg', '第几个和摆数视频：' + JSON.stringify(V.of('dijige')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]

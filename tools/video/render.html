@@ -431,9 +431,9 @@ function build(sceneIdx, timing) {
         n.querySelector('.v').style.fontSize = (e.size * (e.k === 'tri' ? 0.44 : 0.56)) + 'px'
         if (e.k === 'tri') { n.querySelector('.q').style.top = (e.size * 0.12) + 'px'; n.querySelector('.v').style.top = (e.size * 0.24) + 'px' }
         break
-      case 'harrow':
+      case 'harrow': /* x2 < x1 时箭头朝左（2026-12-06 第几个和摆数：从右往左数） */
         var hw = Math.abs(e.x2 - e.x1); e.x = (e.x1 + e.x2) / 2
-        n = mk('arc', '<svg width="' + (hw + 20) + '" height="40" style="position:absolute;left:0;top:40px;overflow:visible"><path class="ap" d="M6 20 L' + (hw - 4) + ' 20" fill="none" stroke="' + e.color + '" stroke-width="6" stroke-linecap="round"' + (e.dashed ? ' stroke-dasharray="14 10"' : ' pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"') + '/><path class="ah" d="M' + (hw - 22) + ' 4 L' + (hw) + ' 20 L' + (hw - 22) + ' 36" fill="none" stroke="' + e.color + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="lb" style="color:' + e.color + ';top:-8px;font-family:KL;font-weight:400;font-size:38px">' + (e.s || '') + '</div>')
+        n = mk('arc', '<svg width="' + (hw + 20) + '" height="40" style="position:absolute;left:0;top:40px;overflow:visible' + (e.x2 < e.x1 ? ';transform:scaleX(-1)' : '') + '"><path class="ap" d="M6 20 L' + (hw - 4) + ' 20" fill="none" stroke="' + e.color + '" stroke-width="6" stroke-linecap="round"' + (e.dashed ? ' stroke-dasharray="14 10"' : ' pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"') + '/><path class="ah" d="M' + (hw - 22) + ' 4 L' + (hw) + ' 20 L' + (hw - 22) + ' 36" fill="none" stroke="' + e.color + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="lb" style="color:' + e.color + ';top:-8px;font-family:KL;font-weight:400;font-size:38px">' + (e.s || '') + '</div>')
         n.style.width = (hw + 20) + 'px'; n.style.height = '90px'; anim = e.dashed ? 'fade' : 'arc'
         break
       case 'strip':
