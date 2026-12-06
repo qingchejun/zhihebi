@@ -636,7 +636,7 @@
 
   var SANJIAO = {
     id: 'sanjiao',
-    no: '20',
+    no: '22',
     stage: 'L1',
     name: '平面图形：认识三角形',
     lesson: {

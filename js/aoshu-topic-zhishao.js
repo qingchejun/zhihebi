@@ -162,7 +162,7 @@
 
   var TOPIC = {
     id: 'zhishao',
-    no: '45',
+    no: '47',
     stage: 'L1',
     name: '至少和至多',
     lesson: {

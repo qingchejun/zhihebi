@@ -196,7 +196,7 @@
 
   var XULIE = {
     id: 'xulie',
-    no: '11',
+    no: '13',
     stage: 'L1',
     name: '数列找规律',
     lesson: {

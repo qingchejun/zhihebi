@@ -1549,6 +1549,63 @@ function checkKongpingbc() {
   })
 }
 
+/* 加减混合运算：自己解析算式（先括号、再从左往右），每一步都不能出现负数 */
+function checkHunhe() {
+  if (!A.topics.hunhe) return
+  function calc(str) {
+    var tk = str.match(/\d+|[+−()]/g), steps = []
+    function run(list) {
+      var v = list[0]
+      for (var i = 1; i < list.length; i += 2) { v = list[i] === '+' ? v + list[i + 1] : v - list[i + 1]; steps.push(v) }
+      return v
+    }
+    var out = []
+    for (var i = 0; i < tk.length; i++) {
+      if (tk[i] === '(') { var j = tk.indexOf(')', i); out.push(run(tk.slice(i + 1, j).map(function (x) { return /\d/.test(x) ? +x : x }))); i = j }
+      else out.push(/\d/.test(tk[i]) ? +tk[i] : tk[i])
+    }
+    return { v: run(out), steps: steps, tk: tk }
+  }
+  var CAP = { L1: 20, L2: 30, L3: 50 }
+  ;['lr', 'mix', 'paren', 'paren2'].forEach(function (vid) {
+    each('hunhe', vid, function (q, d) {
+      var expr = q.key.slice(vid.length + 1), r = calc(expr)
+      if (q.answer !== r.v) bad('加减混合 答案错：' + q.key + ' 给的 ' + q.answer + ' 算出 ' + r.v)
+      if (r.steps.some(function (x) { return x < 0 || x > CAP[d] })) bad('加减混合 中间不够减或超出范围：' + q.key)
+      var hasP = expr.indexOf('(') >= 0
+      if ((vid === 'paren' || vid === 'paren2') !== hasP) bad('加减混合 括号和题型对不上：' + q.key)
+      if (vid === 'lr' && expr.indexOf('+') >= 0 && expr.indexOf('−') >= 0) bad('加减混合 连加连减里混了加减：' + q.key)
+      if (vid === 'mix' && !(expr.indexOf('+') >= 0 && expr.indexOf('−') >= 0)) bad('加减混合 混合题不混：' + q.key)
+      if (q.stem.indexOf(expr.replace(/([+−])/g, ' $1 ').replace(/\( /g, '(').replace(/ \)/g, ')').replace(/\s+/g, ' ').trim()) < 0) bad('加减混合 题干和 key 对不上：' + q.stem + ' / ' + expr)
+    })
+  })
+}
+
+/* 巧算加减法：从左往右（允许中间不够减）算总和；标的配对真能凑成整十 */
+function checkQiaosuan() {
+  if (!A.topics.qiaosuan) return
+  ;['add', 'sub', 'mix'].forEach(function (vid) {
+    each('qiaosuan', vid, function (q) {
+      var body = q.key.slice(vid.length + 1).split('|')
+      var terms = body[0].match(/[+−]\d+/g).map(function (t) { return [t[0], +t.slice(1)] })
+      var sum = 0
+      terms.forEach(function (t) { sum += t[0] === '+' ? t[1] : -t[1] })
+      if (q.answer !== sum) bad('巧算 答案错：' + q.key + ' 给的 ' + q.answer + ' 算出 ' + sum)
+      if (sum < 0) bad('巧算 得数是负数：' + q.key)
+      var seen = {}
+      body[1].split(',').forEach(function (p) {
+        var ij = p.split('-').map(Number)
+        ij.forEach(function (k) { if (seen[k]) bad('巧算 一个数配了两次：' + q.key); seen[k] = true })
+        var v = ij.reduce(function (s, k) { return s + (terms[k][0] === '+' ? terms[k][1] : -terms[k][1]) }, 0)
+        if (!(v > 0 && v % 10 === 0)) bad('巧算 配对凑不成整十：' + q.key)
+      })
+      if (vid === 'add' && terms.some(function (t) { return t[0] !== '+' })) bad('巧算 凑整先加里有减号：' + q.key)
+      if (vid === 'sub' && (terms[1][0] !== '−' || terms[2][0] !== '−')) bad('巧算 同尾先减不是连减：' + q.key)
+      if (vid === 'add' && terms.length === 3 && body[1] === '0-1') bad('巧算 好朋友数就是前两个，用不着巧算：' + q.key)
+    })
+  })
+}
+
 function checkFloors() {
   each('daxiao', 'num', function (q) {
     var n = nums(q.stem)
@@ -2459,6 +2516,8 @@ checkJiangebc()
 checkXianjingbc()
 checkZhishao()
 checkKongpingbc()
+checkHunhe()
+checkQiaosuan()
 checkRenxian()
 checkRenjiao()
 checkSanjiao()

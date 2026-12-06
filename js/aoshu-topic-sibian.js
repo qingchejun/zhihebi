@@ -583,7 +583,7 @@
 
   var SIBIAN = {
     id: 'sibian',
-    no: '21',
+    no: '23',
     stage: 'L1',
     name: '平面图形：认识四边形',
     lesson: {

@@ -440,7 +440,7 @@
 
   var TOPIC = {
     id: 'shudufa',
-    no: '31',
+    no: '33',
     stage: 'L1',
     name: '数独',
     lesson: {

@@ -313,7 +313,7 @@
 
   var TOPIC = {
     id: 'xianjingbc',
-    no: '44',
+    no: '46',
     stage: 'L1',
     name: '趣味陷阱题（补充）',
     lesson: {
