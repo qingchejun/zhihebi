@@ -131,7 +131,7 @@
 
   var WENZIMI = {
     id: 'wenzimi',
-    no: '41',
+    no: '42',
     stage: 'L2',
     name: '加减法文字谜',
     lesson: {

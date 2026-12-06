@@ -124,7 +124,7 @@
 
   var SHUZIMI = {
     id: 'shuzimi',
-    no: '07',
+    no: '08',
     stage: 'L1',
     name: '数字谜问题（基础篇）',
     lesson: {

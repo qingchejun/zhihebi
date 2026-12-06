@@ -339,7 +339,7 @@
 
   var ZHONGBIAO = {
     id: 'zhongbiao',
-    no: '14',
+    no: '15',
     stage: 'L1',
     name: '认识钟表：整时和半时',
     lesson: {

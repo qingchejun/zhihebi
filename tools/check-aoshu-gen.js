@@ -2153,11 +2153,90 @@ function checkSupply() {
   })
 }
 
+/* 02 第几个和摆数：从题干（stemHTML 里的图、卡片）独立重算，不调生成器里的函数 */
+function checkDijige() {
+  if (!A.topics.dijige) return
+  /* 图形一排：按出现顺序读出 circle / rect / 空心 polygon（三角形）/ 实心 polygon（★） */
+  function readRow(html) {
+    var svg = html.slice(html.indexOf('<svg'))
+    var re = /<(circle|rect|polygon)[^>]*?(fill="[^"]*")/g, m, row = []
+    while ((m = re.exec(svg))) row.push(m[1] === 'circle' ? 'o' : m[1] === 'rect' ? 's' : m[2] === 'fill="#000"' ? 'x' : 't')
+    return row
+  }
+  var NAME = { o: '圆', t: '三角形', s: '正方形', x: '五角星' }
+  each('dijige', 'nth', function (q, d) {
+    var row = readRow(q.stemHTML)
+    var n = row.length
+    var lim = { L1: [6, 8], L2: [8, 10], L3: [10, 12] }[d]
+    if (n < lim[0] || n > lim[1]) bad('02 数第几个图形个数不对（' + d + '）：' + n)
+    var star = row.indexOf('x')
+    if (star < 0 || row.lastIndexOf('x') !== star) bad('02 数第几个 ★ 不是正好一个：' + q.key)
+    var m = /(从左数|从右数|倒数)第 (\d+) 个是什么图形/.exec(q.stem)
+    if (m) {
+      var k = +m[2]
+      var idx = m[1] === '从左数' ? k - 1 : n - k
+      if (q.answer !== NAME[row[idx]]) bad('02 第 k 个是什么图形答案错：' + q.stem + ' 给的 ' + q.answer)
+      if (row[n - k] === row[k - 1] && k - 1 === n - k) bad('02 从两边数是同一个：' + q.key)
+      return
+    }
+    var want = /从左数/.test(q.stem) ? star + 1 : n - star
+    if (q.answer !== want) bad('02 ★ 第几个答案错：' + q.stem + ' 给的 ' + q.answer + ' 应为 ' + want)
+    if (q.answer < 3) bad('02 ★ 第几个答案太小（一眼看出）：' + q.key)
+  })
+  each('dijige', 'qian', function (q, d) {
+    var m = /有一串数：(.+?)。(从左数|从右数|倒数)(前|第) (\d+) 个数(的和)?是几/.exec(q.stem)
+    if (!m) return bad('02 第几个和前几个题干读不出：' + q.stem)
+    var list = m[1].split('，').map(Number)
+    var k = +m[4]
+    if (new Set(list).size !== list.length) bad('02 一串数有重复：' + q.stem)
+    var right = m[2] !== '从左数'
+    var seg = right ? list.slice(list.length - k) : list.slice(0, k)
+    var want = m[3] === '前' ? seg.reduce(function (a, b) { return a + b }, 0) : (right ? list[list.length - k] : list[k - 1])
+    if (q.answer !== want) bad('02 第几个和前几个答案错：' + q.stem + ' 给的 ' + q.answer + ' 应为 ' + want)
+    if (q.answer > { L1: 20, L2: 50, L3: 100 }[d]) bad('02 前几个的和超出这一档：' + q.stem)
+  })
+  /* 卡片题：自己把所有摆法枚举一遍 */
+  function readCards(html) {
+    return (html.slice(html.indexOf('<svg')).match(/>(\d)<\/text>/g) || []).map(function (x) { return +x.replace(/\D/g, '') })
+  }
+  function nums2(cards, len) {
+    var out = []
+    function go(used, str) {
+      if (str && (!len || str.length === len) && !(str[0] === '0')) out.push(+str)
+      if (len && str.length === len) return
+      cards.forEach(function (c, i) { if (!used[i]) { used[i] = 1; go(used, str + c); used[i] = 0 } })
+    }
+    go([], '')
+    return out
+  }
+  each('dijige', 'two', function (q, d) {
+    var c = readCards(q.stemHTML)
+    if (c.length < 3 || new Set(c).size !== c.length) bad('02 摆两位数卡片不对：' + q.key)
+    if (d !== 'L3' && c.indexOf(0) >= 0) bad('02 摆两位数 ' + d + ' 出了 0：' + q.key)
+    var all = nums2(c, 2)
+    var want = /最大/.test(q.stem) ? Math.max.apply(null, all) : Math.min.apply(null, all)
+    if (q.answer !== want) bad('02 摆两位数答案错：' + q.stem + c + ' 给的 ' + q.answer + ' 应为 ' + want)
+  })
+  each('dijige', 'all', function (q, d) {
+    var c = readCards(q.stemHTML)
+    if (c.length !== 3) bad('02 摆数卡片不是三张：' + q.key)
+    var len = /三位数/.test(q.stem) ? 3 : 0
+    if (!len && /最小/.test(q.stem) && c.indexOf(0) >= 0) bad('02 有 0 还问最小的数：' + q.key)
+    var all = nums2(c, len)
+    var want = /最大/.test(q.stem) ? Math.max.apply(null, all) : Math.min.apply(null, all)
+    if (q.answer !== want) bad('02 摆数答案错：' + q.stem + c + ' 给的 ' + q.answer + ' 应为 ' + want)
+  })
+  /* 讲解页拓展想一想：0、6、2 最小三位数 */
+  var th = nums2([0, 6, 2], 3)
+  if (Math.min.apply(null, th) !== 206 || A.topics.dijige.lesson.think.a.indexOf('206') < 0) bad('02 拓展想一想答案不是 206')
+}
+
 var t0 = Date.now()
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
 checkFloors()
+checkDijige()
 checkBichang()
 checkBizhong()
 checkZhongbiao()

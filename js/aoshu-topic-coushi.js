@@ -274,7 +274,7 @@
 
   var COUSHI = {
     id: 'coushi',
-    no: '02',
+    no: '03',
     stage: 'L1',
     name: '凑十、平十和破十',
     lesson: COUSHI_LESSON_V2,

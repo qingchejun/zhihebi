@@ -649,7 +649,7 @@
 
   var TOPIC = {
     id: 'liti',
-    no: '27',
+    no: '28',
     stage: 'L1',
     name: '立体图形：柱体、锥体和球体',
     lesson: {
