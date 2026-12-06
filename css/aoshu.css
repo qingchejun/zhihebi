@@ -37,6 +37,15 @@
   line-height: 1.8;
 }
 
+/* 综合复习卷：题干第一行右边标出自哪一课（2026-12-06）；灰字不加底色，打印照样清楚 */
+.aq-topic {
+  float: right;
+  margin-left: 4mm;
+  font-size: 11px;
+  line-height: 28.8px; /* 和题干一行（16px × 1.8）对齐 */
+  color: #777;
+}
+
 /* 题干里的图形（SVG）限高，防止题块被撑得过高 */
 .aq-stem svg {
   display: block;

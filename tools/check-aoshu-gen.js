@@ -1479,6 +1479,32 @@ function checkFloors() {
     var ok = (q.answer === '+' && n[0] + n[1] === n[2]) || (q.answer === '−' && n[0] - n[1] === n[2])
     if (!ok) bad('05 填算符答案错：' + q.stem)
   })
+  /* 填加减等号（2026-12-06）：独立枚举全部填法（恰好一个 =、其余 +−，每边从左往右算、中间不许负），只有一种成立、就是答案 */
+  ;['eq', 'eq4'].forEach(function (vid) {
+    each('tianfu', vid, function (q, d) {
+      var n = nums(q.stem)
+      var k = n.length - 1
+      if (k !== (vid === 'eq' ? 2 : 3)) bad('填加减等号数字个数不对：' + q.stem)
+      function side(xs, os) {
+        var v = xs[0]
+        for (var i = 0; i < os.length; i++) { v = os[i] === '+' ? v + xs[i + 1] : v - xs[i + 1]; if (v < 0) return null }
+        return v
+      }
+      var ok = []
+      for (var m = 0; m < Math.pow(3, k); m++) {
+        var os = []
+        for (var i = 0, x = m; i < k; i++, x = Math.floor(x / 3)) os.push(['+', '−', '='][x % 3])
+        if (os.filter(function (o) { return o === '=' }).length !== 1) continue
+        var e = os.indexOf('=')
+        var l = side(n.slice(0, e + 1), os.slice(0, e))
+        var r = side(n.slice(e + 1), os.slice(e + 1))
+        if (l != null && r != null && l === r) ok.push(os.join('、'))
+      }
+      if (ok.length !== 1) bad('填加减等号不是唯一解（' + ok.join(' / ') + '）：' + q.stem)
+      else if (ok[0] !== q.answer) bad('填加减等号答案错：' + q.stem + ' → ' + q.answer + '（应为 ' + ok[0] + '）')
+      if (d === 'L1' && n.some(function (v) { return v > 20 })) bad('填加减等号 L1 出了 20 以上的数：' + q.stem)
+    })
+  })
   ;['dengcha', 'jiaoti'].forEach(function (vid) {
     each('xulie', vid, function (q, d) {
       var parts = q.stem.split('：')[1].split('、')

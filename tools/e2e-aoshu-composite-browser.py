@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 subprocess.run(['npx', 'wrangler', 'd1', 'execute', 'lianxizhi', '--local', '--command',
                 "DELETE FROM limits WHERE scope LIKE 'ip%' OR scope = 'all'"], capture_output=True)
 
-BASE = 'http://127.0.0.1:8999'
+BASE = 'http://127.0.0.1:' + next((a.split('=')[1] for a in sys.argv if a.startswith('--port=')), '8999')
 results = []
 
 
@@ -85,7 +85,8 @@ with sync_playwright() as p:
     a, b, c = learned[2], learned[5], learned[9]
     plan = page.evaluate("""([a, b, c, d1, d2, newest]) => {
       const T = SumSum.aoshu.topics
-      const v = (t, i) => T[t].variants[Math.min(i, T[t].variants.length - 1)].id
+      const vs = t => T[t].variants.filter(x => x.review !== false)  /* 不进综合卷的题型（巧填算符「填一个算符」）不算 */
+      const v = (t, i) => vs(t)[Math.min(i, vs(t).length - 1)].id
       const mk = (id, date, items, wrong) => ({ id, module: 'aoshu', title: 'x', date, printedAt: 1, units: [], items,
         ref: { review: true }, rating: wrong ? { all: { level: 'ok', at: Date.parse(date) } } : null, wrong: wrong || null, applied: null })
       const r1 = mk('E2EAA1', d2, [{ key: '1', unit: a, v: v(a, 1) }, { key: '2', unit: newest, v: v(newest, 0) }], ['1'])

@@ -1,7 +1,9 @@
 /**
  * 知识点「05 巧填算符」：在 ○ 里填 + 或 −，让等式成立。
  * 核心正确性约束：生成器枚举全部算符组合，恰好一个解才出题（多解/无解丢弃重出）。
- * 变式：①填一个算符 ②填两个算符 ③填三个算符（稍难默认关）。
+ * 变式：①填一个算符（2026-12-06 起默认关、不进综合复习卷：太简单）②填两个算符 ③填三个算符（稍难默认关）
+ *       ④填加减等号（三个数）⑤填加减等号（四个数）：等号也藏进 ○ 里，一个 ○ 填 =、其余填 + 或 −
+ *       （2026-12-06 站长孩子说学校已经在填加减等号了，这一课往难里加）。
  */
 (function (root) {
   'use strict'
@@ -160,6 +162,118 @@
     }
   }
 
+  /* ---------- 填加减等号（2026-12-06）：k 个 ○，恰好一个填 =，其余填 + 或 − ---------- */
+
+  /* 一边的算式从左往右算；中间出现负数或超过上限返回 null */
+  function sideValue(nums, ops, cap) {
+    var v = nums[0]
+    for (var i = 0; i < ops.length; i++) {
+      v = ops[i] === '+' ? v + nums[i + 1] : v - nums[i + 1]
+      if (v < 0 || v > cap) return null
+    }
+    return v
+  }
+
+  /* 一种填法（ops 里恰好一个 '='）两边各算多少；算不通返回 null */
+  function sides(nums, ops, cap) {
+    var e = ops.indexOf('=')
+    var l = sideValue(nums.slice(0, e + 1), ops.slice(0, e), cap)
+    var r = sideValue(nums.slice(e + 1), ops.slice(e + 1), cap)
+    return l == null || r == null ? null : { l: l, r: r, e: e }
+  }
+
+  /* 长度为 k、恰好一个 '=' 的全部填法（固定顺序：等号从左往右挪，另外的 ○ 先 + 后 −，解析「试一试」按这个顺序讲） */
+  function eqCombos(k) {
+    var out = []
+    for (var e = 0; e < k; e++) {
+      combos(k - 1).forEach(function (rest) {
+        var ops = rest.slice()
+        ops.splice(e, 0, '=')
+        out.push(ops)
+      })
+    }
+    return out
+  }
+
+  function genEq(s, k, variant) {
+    var cap = U.diff(s).numMax
+    var top = Math.min(cap, { L1: 12, L2: 30, L3: 50 }[s.difficulty] || 12) /* 单个数的上限：L1 不超过 12，和不超过 20 */
+    var e = U.randInt(0, k - 1) /* 等号在第几个 ○ */
+    var ln = e + 1
+    var rn = k + 1 - ln
+    var nums = []
+    var ops = []
+    /* 左边随便出 */
+    for (var i = 0; i < ln; i++) nums.push(U.randInt(1, top))
+    for (i = 0; i < ln - 1; i++) ops.push(U.pick(['+', '−']))
+    var L = sideValue(nums, ops, cap)
+    if (L == null || L < 1) return null
+    ops.push('=')
+    /* 右边：前面几个随便出，最后一个数凑成和左边一样大 */
+    var right = []
+    var rops = []
+    for (i = 0; i < rn - 1; i++) right.push(U.randInt(1, top))
+    for (i = 0; i < rn - 1; i++) rops.push(U.pick(['+', '−']))
+    if (rn === 1) right.push(L)
+    else {
+      var part = sideValue(right, rops.slice(0, rn - 2), cap)
+      if (part == null) return null
+      var lastOp = rops[rn - 2]
+      var last = lastOp === '+' ? L - part : part - L
+      if (last < 1 || last > top) return null
+      right.push(last)
+    }
+    nums = nums.concat(right)
+    ops = ops.concat(rops)
+    /* 同一个数重复太多（5 ○ 5 ○ 5 ○ 5）没意思 */
+    if (new Set(nums).size < nums.length - 1) return null
+    /* 恰好一种填法成立 */
+    /* 判唯一不看上限：孩子会试所有填法，中间超过 20 的算式也是对的（检查脚本抓到过 25 = 22 + 29 − 26 这种第二解） */
+    var hits = eqCombos(k).filter(function (o) {
+      var r = sides(nums, o, Infinity)
+      return r && r.l === r.r
+    })
+    if (hits.length !== 1 || hits[0].join('') !== ops.join('')) return null
+
+    /* 试一试：按固定顺序挑最多 2 个「算得通、两边不一样大」的填法 */
+    var wrong = []
+    eqCombos(k).forEach(function (o) {
+      if (wrong.length >= 2 || o.join('') === ops.join('')) return
+      var r = sides(nums, o, Infinity)
+      if (r) wrong.push('试 ' + exprText(nums, o) + '：左边是 ' + r.l + '，右边是 ' + r.r + '，不一样大')
+    })
+    var lt = exprText(nums.slice(0, ln), ops.slice(0, e))
+    var rt = exprText(nums.slice(ln), ops.slice(ln))
+    var big = Math.max.apply(null, nums)
+    var bigAlone = (ln === 1 && nums[0] === big) || (rn === 1 && nums[nums.length - 1] === big)
+    return {
+      topic: 'tianfu',
+      variant: variant,
+      stem: '在 ○ 里填上 +、− 或 =（只有一个 =）：' + nums.join(' ○ '),
+      answer: ops.join('、'),
+      unit: '',
+      ansLabel: '答：○ 里从左到右填',
+      ansSuffix: '。',
+      workLabel: '算式',
+      solution: [
+        { tag: '想一想', text: '一个 ○ 填 =，把算式分成左右两边，两边要一样大；其余的 ○ 填 + 或 −。' +
+          (bigAlone ? '最大的数 ' + big + ' 常常自己站一边，看看别的数能不能凑成它。' : '先试等号放在哪个 ○，再试别的 ○ 填 + 还是 −。') },
+        { tag: '试一试', text: (wrong.length ? wrong.join('；') + '；再试 ' : '试 ') + exprText(nums, ops) + ' ✓' },
+        { tag: '验一验', text: '左边 ' + lt + (ln > 1 ? ' = ' + L : '') + '，右边 ' + rt + (rn > 1 ? ' = ' + L : '') + '，两边都是 ' + L + ' ✓' },
+        { tag: '答', text: '从左到右填 ' + ops.join('、') + '。' }
+      ],
+      key: variant + ':' + nums.join(',')
+    }
+  }
+
+  function genEq3(s) {
+    return genEq(s, 2, 'eq')
+  }
+
+  function genEq4(s) {
+    return genEq(s, 3, 'eq4')
+  }
+
   function genTwo(s) {
     return genCombo(s, 2, 'two')
   }
@@ -178,7 +292,8 @@
       sections: [
         {
           heading: '这是什么问题？',
-          paras: ['算式里的运算符号藏进了 ○ 里，要自己填上 + 或 −，让等式成立。']
+          paras: ['算式里的运算符号藏进了 ○ 里，要自己填上 + 或 −，让等式成立。',
+            '难一点的题连等号也藏起来了：一个 ○ 填 =，把算式分成左右两边，两边要一样大；其余的 ○ 填 + 或 −。']
         },
         {
           heading: '怎么想？',
@@ -192,7 +307,7 @@
           heading: '例题示范',
           perVariant: true
         },
-        { heading: '记住口诀', chant: '比大小，定加减；一个一个试，填完再验算。' }
+        { heading: '记住口诀', chant: '比大小，定加减；等号分两边，两边一样大；一个一个试，填完再验算。' }
       ]
     },
     variants: [
@@ -200,6 +315,8 @@
         id: 'one',
         setting: 'vTfOne',
         label: '填一个算符',
+        def: false,
+        review: false, /* 太简单（10 ○ 7 = 3 一眼看出来），不进综合复习卷（2026-12-06） */
         idea: '先拿结果和前面那个数比一比：结果变大就填加号，变小就填减号，填完再完整算一遍。',
         gen: genOne
       },
@@ -217,6 +334,20 @@
         def: false,
         idea: '三个 ○ 一共八种填法，别乱跳着猜：先全填加号，再从头一个一个改成减号，每改一次就从左往右算完整。',
         gen: genThree
+      },
+      {
+        id: 'eq',
+        setting: 'vTfEq',
+        label: '填加减等号',
+        idea: '一个 ○ 填等号、一个填 + 或 −。先看最大的数：它常常自己站在等号一边，另外两个数加起来（或相减）正好是它。',
+        gen: genEq3
+      },
+      {
+        id: 'eq4',
+        setting: 'vTfEq4',
+        label: '填加减等号（四个数）',
+        idea: '三个 ○ 里一个填等号。等号从左往右挪着试：放在第一个 ○、第二个 ○、第三个 ○，每放一次算算两边，一样大就对了。',
+        gen: genEq4
       }
     ],
     generate: function (s) {

@@ -64,11 +64,19 @@
     )
   }
 
+  /* 综合复习卷（题来自不同的课）：题干第一行右边小字印「第 06 课 · 巧填算符」，家长对着去找那一课（2026-12-06 站长要）。
+     单课卷没有 topicLabel，不印 */
+  function aqTopic(q) {
+    if (!q.topicLabel) return ''
+    var m = /^(\S+) (.+)$/.exec(q.topicLabel)
+    return '<span class="aq-topic">' + P().esc(m ? '第 ' + m[1] + ' 课 · ' + m[2] : q.topicLabel) + '</span>'
+  }
+
   function questionBlockHTML(q, idx, mm, workMM) {
     var p = P()
     return (
       '<div class="aq"' + heightStyle(mm) + '>' +
-      '<div class="aq-stem"><span class="aq-num">' + p.numLabel(idx) + '</span>' +
+      '<div class="aq-stem">' + aqTopic(q) + '<span class="aq-num">' + p.numLabel(idx) + '</span>' +
       stemHTML(q) + '</div>' +
       '<div class="aq-work"' + heightStyle(workMM) + '></div>' +
       ansRowHTML(q) +

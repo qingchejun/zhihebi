@@ -247,6 +247,11 @@
     refresh()
   }
 
+  /* 综合复习卷里出的题型：标了 review: false 的（太简单，如巧填算符「填一个算符」）不进综合卷、也不列在题型勾选里（2026-12-06） */
+  function reviewVariants(t) {
+    return t.variants.filter(function (v) { return v.review !== false })
+  }
+
   /* 勾选清单按 L1 / L2 分两组；课名来自大纲常量，没有用户输入，可以直接拼 HTML */
   function renderScope(s) {
     var box = $('review-scope')
@@ -269,7 +274,7 @@
       })
       if (!rows.length) return
       html += '<div class="scope-stage">' + STAGE_NAME[stage] + '</div>' + rows.map(function (o) {
-        var vs = S.aoshu.topics[o.id].variants
+        var vs = reviewVariants(S.aoshu.topics[o.id])
         var nOn = vs.filter(function (v) { return !off[o.id + ':' + v.id] }).length
         /* 题型（2026-12-02）：选上的课可以再去掉几种题型；文字来自注册表常量 */
         var sub = on[o.id] && vs.length > 1
@@ -614,7 +619,7 @@
     ;(s.reviewOff ? s.reviewOff.split(',') : []).forEach(function (k) { off[k] = 1 })
     var units = []
     scopeIds(s).forEach(function (id) {
-      S.aoshu.topics[id].variants.forEach(function (v) {
+      reviewVariants(S.aoshu.topics[id]).forEach(function (v) {
         if (!off[id + ':' + v.id]) units.push({ topic: id, variant: v.id })
       })
     })
