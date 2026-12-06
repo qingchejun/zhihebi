@@ -282,6 +282,8 @@ check(V.of('dijige').src === '/v/aoshu/dijige.mp4' && V.of('dijige').dur === '4:
   V.of('dijige').poster === 'https://video.zhihebi.com/aoshu/dijige.jpg', '第几个和摆数视频：' + JSON.stringify(V.of('dijige')))
 check(V.of('tianfu').src === '/v/aoshu/tianfu.mp4' && V.of('tianfu').dur === '3:44' &&
   V.of('tianfu').poster === 'https://video.zhihebi.com/aoshu/tianfu.jpg', '巧填算符视频：' + JSON.stringify(V.of('tianfu')))
+check(V.of('jiajian').src === '/v/aoshu/jiajian.mp4' && V.of('jiajian').dur === '5:28' &&
+  V.of('jiajian').poster === 'https://video.zhihebi.com/aoshu/jiajian.jpg', '加减法应用视频：' + JSON.stringify(V.of('jiajian')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
