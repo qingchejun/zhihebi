@@ -22,6 +22,8 @@ Promise.all([import('../functions/v/[[path]].js'), import('fs')]).then(async fun
   function file(id) { return AV.of(id).src.replace(/^\/v\//, '/v/') }
   var pub = await V.onRequestGet(ctx(file('yiduobushao')))
   check('第 03 课（公开课）的视频（' + file('yiduobushao') + '）没登录也能看', pub.status === 200, pub.status)
+  var dx = await V.onRequestGet(ctx(file('daxiao')))
+  check('第 01 课（公开课）的视频没登录也能看', dx.status === 200, dx.status)
   var co = await V.onRequestGet(ctx(file('coushi')))
   check('第 02 课（公开课）的视频没登录也能看', co.status === 200, co.status)
   var sd = await V.onRequestGet(ctx(file('shudufa')))

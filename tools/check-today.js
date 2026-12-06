@@ -76,7 +76,7 @@ check(empty.aoshu.learned === 0 && empty.aoshu.total === globalThis.SumSum.aoshu
 check(empty.aoshu.next && empty.aoshu.next.id === 'daxiao', '空浏览器 奥数接着学应是第 01 课：' + JSON.stringify(empty.aoshu.next))
 check(empty.aoshu.href === 'aoshu.html?topic=daxiao&review=false', '空浏览器 奥数链接：' + empty.aoshu.href)
 check(empty.aoshu.printHref === empty.aoshu.href + '#print', '奥数打印链接要带 #print：' + empty.aoshu.printHref)
-check(empty.aoshu.video === null, '第 01 课没有视频，不该标：' + JSON.stringify(empty.aoshu.video))
+check(empty.aoshu.video && empty.aoshu.video.src === '/v/aoshu/daxiao.mp4', '第 01 课有视频（2026-12-06 起），首页要标：' + JSON.stringify(empty.aoshu.video))
 check(empty.aoshu.parts === '讲解 + 练习 + 解析', '奥数默认三部分都印：' + empty.aoshu.parts)
 
 /* 2026-11-27 起新用户默认统编版：空浏览器是统编版、整册 */
@@ -276,6 +276,8 @@ check(V.of('shutu2').src === '/v/aoshu/shutu2-2.mp4' && V.of('shutu2').dur === '
   V.of('shutu2').poster === 'https://video.zhihebi.com/aoshu/shutu2-2.jpg', '图形计数：按大小分类视频：' + JSON.stringify(V.of('shutu2')))
 check(V.of('coushi').src === '/v/aoshu/coushi.mp4' && V.of('coushi').dur === '4:59' &&
   V.of('coushi').poster === 'https://video.zhihebi.com/aoshu/coushi.jpg', '凑十、平十和破十视频：' + JSON.stringify(V.of('coushi')))
+check(V.of('daxiao').src === '/v/aoshu/daxiao.mp4' && V.of('daxiao').dur === '5:01' &&
+  V.of('daxiao').poster === 'https://video.zhihebi.com/aoshu/daxiao.jpg', '数的大小比较视频：' + JSON.stringify(V.of('daxiao')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
@@ -292,7 +294,7 @@ Object.keys(V.chapters).forEach(function (f) {
   check(ch.length >= 2 && ch[0][0] === 0 && ch.every(function (c, i) { return typeof c[1] === 'string' && c[1] && c[0] < total && (!i || c[0] > ch[i - 1][0]) }), '章节不对：' + f)
   check(V.of(id).chapters === ch, '章节没跟着文件名走：' + id)
 })
-check(V.of('daxiao') === null, '没视频的课应返回 null')
+check(V.of('tianfu') === null, '没视频的课（06 巧填算符）应返回 null')
 check(V.of('__proto__') === null && V.of('toString') === null, '原型链上的名字不能当成有视频')
 Object.keys(V.list).forEach(function (id) {
   var inOutline = globalThis.SumSum.aoshu.OUTLINE.some(function (o) { return o.id === id })

@@ -8,7 +8,7 @@ const OK_PATH = /^\/v\/(aoshu\/[a-z0-9_-]{1,64}\.mp4)$/
 /* 谁都能看的视频，按课 id 写（2026-12-06 改）：公开的课里有视频的（js/aoshu-topics.js FREE）+ 单独放开的视频
    （js/aoshu-videos.js FREE，如数独游戏页用的「数独」）。tools/check-video.js 核对这里和那两处对得上。
    按 id 而不是文件名：视频重做会换文件名（<id>-2、<id>-3…），以前写死文件名，重做后公开课的视频变成了 403 */
-export const FREE_VIDEO_IDS = ['coushi', 'yiduobushao', 'shudufa']
+export const FREE_VIDEO_IDS = ['daxiao', 'coushi', 'yiduobushao', 'shudufa']
 export function isFreeVideo(file) {
   const m = /^aoshu\/([a-z0-9_]+?)(?:-\d+)?\.mp4$/.exec(file)
   return !!m && FREE_VIDEO_IDS.includes(m[1])

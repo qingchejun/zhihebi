@@ -161,7 +161,7 @@
       } catch (e) {
         q = null // 个别生成器在极端参数下会抛，跳过这个种子即可
       }
-      if (q) cand.push(q)
+      if (q && (!variant.lessonOk || variant.lessonOk(q))) cand.push(q) /* lessonOk：题型可选，挑掉不适合当示范的（如两个数相等） */
     }
     if (!cand.length) return null
     var mid = cand
@@ -799,7 +799,7 @@
   root.SumSum = root.SumSum || {}
   root.SumSum.aoshu = root.SumSum.aoshu || {}
   root.SumSum.aoshu.OUTLINE = OUTLINE
-  /* 免费公开的课（2026-11-25 站长定前三课）：没登录、免费版都能出题打印，第 03 课的讲解视频也公开。
+  /* 免费公开的课（2026-11-25 站长定前三课）：没登录、免费版都能出题打印，有视频的也公开（functions/v 的 FREE_VIDEO_IDS）。
      服务器那边各有一份：server/gate.js 放行 /aoshu，functions/v 放行这几课的视频 */
   root.SumSum.aoshu.FREE = ['daxiao', 'coushi', 'yiduobushao']
   root.SumSum.aoshu.DIFFICULTY = DIFFICULTY

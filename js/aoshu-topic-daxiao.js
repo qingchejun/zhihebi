@@ -1,6 +1,8 @@
 /**
  * 知识点「01 数的大小比较」：比数、比算式，重点是「不用算的巧比」。
- * 变式：①两数比大小 ②算式与数比（先算再比）③巧比（两边有相同部分，盖住只比不同的）。
+ * 变式：①两数比大小 ②挑出符合要求的数（大于 / 小于 / 不大于 / 不小于，对照学而思 1 级第 8 讲）
+ *       ③算式与数比（先算再比）④巧比（两边有相同部分，盖住只比不同的）。
+ * 讲解页 2026-12-06 升级成新版（lesson.v2，method 三招：比两个数 → 比算式 → 巧比），配讲解视频。
  */
 (function (root) {
   'use strict'
@@ -77,7 +79,61 @@
     }
   }
 
-  /* 变式②算式与数比：先算左边再比 */
+
+  /* 变式②挑一挑：从一串数里挑出符合要求的（对照学而思第 8 讲好方法 3、4）
+     不大于 = 小于或等于，不小于 = 大于或等于：这两种一定把 N 自己放进去（考「等于也算」）；
+     大于 / 小于有时也放 N 进去当陷阱（N 自己不算）。还放一个和 N 数字相同、位置颠倒的数（26 和 62）。 */
+  var PICK_RULE = {
+    lt: { word: '小于', ok: function (x, n) { return x < n } },
+    gt: { word: '大于', ok: function (x, n) { return x > n } },
+    le: { word: '不大于', ok: function (x, n) { return x <= n }, mean: '不大于就是「小于或等于」' },
+    ge: { word: '不小于', ok: function (x, n) { return x >= n }, mean: '不小于就是「大于或等于」' }
+  }
+  function pickRuleOk(rule, x, n) { return PICK_RULE[rule].ok(x, n) }
+  function genPick(s) {
+    var cap = U.diff(s).numMax
+    var top = s.difficulty === 'L3' ? 120 : cap /* 挑战档放几个三位数（100～120），练「位数多的大」 */
+    var rule = U.pick(['lt', 'gt', 'le', 'ge', 'le', 'ge'])
+    var n = U.randInt(Math.max(6, Math.round(top * 0.3)), Math.round(top * 0.75))
+    var size = s.difficulty === 'L1' ? 6 : 7
+    var list = []
+    function add(x) { if (x >= 1 && x <= top && list.indexOf(x) < 0) list.push(x) }
+    if (rule === 'le' || rule === 'ge' || U.rand() < 0.4) add(n)
+    var sw = (n % 10) * 10 + Math.floor(n / 10)
+    if (n >= 10 && n % 10 !== 0 && sw !== n) add(sw)
+    add(n + U.pick([-1, 1]))
+    var guard = 0
+    while (list.length < size && guard++ < 50) add(U.randInt(1, top))
+    if (list.length < size) return null
+    for (var i = list.length - 1; i > 0; i--) { var j = U.randInt(0, i); var t = list[i]; list[i] = list[j]; list[j] = t }
+    var hit = list.filter(function (x) { return pickRuleOk(rule, x, n) })
+    if (hit.length < 2 || hit.length > size - 2) return null
+    var R = PICK_RULE[rule]
+    var miss = list.filter(function (x) { return !pickRuleOk(rule, x, n) })
+    var trap = list.indexOf(n) >= 0
+      ? (rule === 'le' || rule === 'ge' ? n + ' 和 ' + n + ' 一样大，' + R.word + ' ' + n + ' 包括等于，' + n + ' 要挑。' : n + ' 和 ' + n + ' 一样大，不' + (rule === 'lt' ? '小于' : '大于') + ' ' + n + '，' + n + ' 不挑。')
+      : ''
+    return {
+      topic: 'daxiao',
+      variant: 'pick',
+      stem: '从下面的数里挑出' + R.word + ' ' + n + ' 的数，有几个写几个：' + list.join('，'),
+      answer: hit.join('、'),
+      unit: '',
+      ansLabel: '答：',
+      ansSuffix: '。',
+      workLabel: '比一比',
+      solution: [
+        { tag: '想一想', text: (R.mean ? R.mean + '。' : '') + '一个一个拿去和 ' + n + ' 比，比完一个划一个，不漏也不重。' },
+        { tag: '小心陷阱', text: trap || ('位数不一样的先看位数' + (top >= 100 ? '：三位数比两位数大。' : '。')) },
+        { tag: '比一比', text: '挑出来的：' + hit.join('、') + '；不挑的：' + miss.join('、') + '。' },
+        { tag: '验一验', text: '挑出 ' + hit.length + ' 个，没挑 ' + miss.length + ' 个，一共 ' + list.length + ' 个，一个不漏 ✓' },
+        { tag: '答', text: R.word + ' ' + n + ' 的数有：' + hit.join('、') + '。' }
+      ],
+      key: 'pick:' + rule + ':' + n + ':' + list.slice().sort(function (a, b) { return a - b }).join(',')
+    }
+  }
+
+  /* 变式③算式与数比：先算左边再比 */
   function genExpr(s) {
     var cap = U.diff(s).numMax
     var plus = U.rand() < 0.5
@@ -127,7 +183,7 @@
     }
   }
 
-  /* 变式③巧比：两边只有一个数不同，盖住相同的部分直接比 */
+  /* 变式④巧比：两边只有一个数不同，盖住相同的部分直接比 */
   function genSmart(s) {
     var cap = U.diff(s).numMax
     var shape = U.pick(['add', 'sub1', 'sub2'])
@@ -189,40 +245,132 @@
     }
   }
 
+
+  /* ---------------- 讲解页的图（黑白内联 SVG） ---------------- */
+  function svgOpen(w, h) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '">' }
+  function t(x, y, s, size, o) {
+    return '<text x="' + x + '" y="' + y + '" font-size="' + (size || 18) + '" text-anchor="middle"' + (o || '') + '>' + s + '</text>'
+  }
+  /* 数位格：从右往左对齐（个位对个位），mark = 要框起来先比的那一位（从右数 0 = 个位） */
+  function digitRow(x0, y0, str, cols, mark) {
+    var C = 28, o = []
+    var pad = cols - str.length
+    for (var i = 0; i < cols; i++) {
+      var ch = i >= pad ? str[i - pad] : ''
+      var x = x0 + i * C
+      o.push('<rect x="' + x + '" y="' + y0 + '" width="' + C + '" height="' + C + '" fill="#fff" stroke="#000" stroke-width="1" ' + (ch ? '' : 'stroke-dasharray="3 2"') + '/>')
+      if (ch) o.push(t(x + C / 2, y0 + 21, ch, 19))
+    }
+    if (mark != null) {
+      var mx = x0 + (cols - 1 - mark) * C
+      o.push('<rect x="' + (mx - 3) + '" y="' + (y0 - 3) + '" width="' + (C + 6) + '" height="' + (2 * C + 18) + '" fill="none" stroke="#000" stroke-width="2.2" rx="4"/>')
+    }
+    return o.join('')
+  }
+  var DX_HOOK = svgOpen(220, 50) + digitRow(10, 10, '99', 3) + t(118, 32, '○', 24) + digitRow(132, 10, '100', 3) + '</svg>'
+  var DX_SIGN = svgOpen(220, 40) + t(40, 28, '8', 24) + t(80, 30, '&gt;', 28) + t(120, 28, '5', 24) + t(172, 28, '开口朝 8', 14) + '</svg>'
+  /* 41 ○ 38：位数一样，个位对齐，从十位比起 */
+  var DX_NUM = svgOpen(200, 96) +
+    digitRow(20, 10, '41', 2, 1) + digitRow(20, 48, '38', 2) +
+    t(140, 30, '十位 4 &gt; 3', 14) + t(140, 68, '所以 41 &gt; 38', 14) +
+    '</svg>'
+  var DX_EXPR = svgOpen(220, 70) +
+    t(70, 26, '9 + 5 ○ 13', 19) + t(70, 60, '14 &gt; 13', 19) +
+    '<line x1="70" y1="33" x2="70" y2="44" stroke="#000" stroke-width="1.4"/>' + t(170, 44, '先算左边', 14) +
+    '</svg>'
+  /* 37 + 8 ○ 37 + 5：每个记号单独定位，两个 37 上盖灰块 */
+  var DX_SMART = (function () {
+    var cover = function (x) { return '<rect x="' + (x - 17) + '" y="9" width="34" height="26" fill="#ddd" stroke="#000" stroke-width="1" stroke-dasharray="3 2"/>' + t(x, 28, '37', 18, ' fill="#888"') }
+    return svgOpen(250, 62) +
+      cover(30) + t(62, 28, '+', 19) + t(86, 28, '8', 19) + t(118, 29, '○', 22) +
+      cover(152) + t(184, 28, '+', 19) + t(208, 28, '5', 19) +
+      t(120, 56, '盖住 37，只比 8 和 5', 14) + '</svg>'
+  })()
+
+  var DAXIAO_LESSON_V2 = {
+    v2: true,
+    type: 'method',
+    think: {
+      q: '用 3、5、8 三张数字卡片，能摆出的最大两位数是几？最小两位数呢？',
+      a: '最大：十位放最大的 8，个位放 5，是 85。最小：十位放最小的 3，个位放 5，是 35。'
+    },
+    title: '数的大小比较 · 方法讲解',
+    goal: '会比两个数、会挑出比某个数大（小）的数，算式也会比，有相同部分的不用算就能比。',
+    sections: [
+      {
+        kind: 'hook',
+        heading: '先想一想',
+        paras: ['99 和 100，哪个大？99 里有两个 9，好像很大……', '可是 100 有三位，99 只有两位：数一数位数，一下就分出来了。'],
+        figHTML: DX_HOOK
+      },
+      {
+        kind: 'know',
+        heading: '先认识',
+        cards: [
+          { title: '大于号、小于号', text: '「>」读大于，「<」读小于。开口那边朝大的数：大嘴巴吃大数。', figHTML: DX_SIGN },
+          { title: '不大于、不小于', text: '不大于 60：小于 60 或等于 60，60 自己也算。不小于 60：大于 60 或等于 60。' }
+        ]
+      },
+      {
+        kind: 'move',
+        name: '比两个数',
+        tip: '先看位数，位数多的大；位数一样，从最高位比起。',
+        steps: ['数一数两个数各有几位，位数多的大。', '位数一样，先比十位（三位数先比百位），大的那个数就大。', '这一位一样，再比下一位。'],
+        pitfall: '41 和 38：别看 8 比 1 大就说 38 大，先比十位，4 比 3 大，41 大。',
+        figHTML: DX_NUM,
+        variants: ['num', 'pick']
+      },
+      {
+        kind: 'move',
+        name: '比算式',
+        tip: '一边是算式，先算出来，再拿得数去比。',
+        steps: ['先把算式算出来。', '再用得数和另一边的数比。', '填符号：开口朝大的那边。'],
+        pitfall: '9 + 5 ○ 13：别拿 9 去和 13 比，9 + 5 = 14，14 比 13 大。',
+        figHTML: DX_EXPR,
+        variants: ['expr']
+      },
+      {
+        kind: 'move',
+        name: '巧比',
+        tip: '两边有相同的数，把它盖住，只比不同的，不用算。',
+        steps: ['找两边相同的那个数，盖住。', '加法：加得多的大。', '减法：同一个数减，减得多的反而小；减去同一个数，被减数大的大。'],
+        pitfall: '45 − 9 ○ 45 − 6：9 比 6 大，可减得多剩得少，左边小。',
+        figHTML: DX_SMART,
+        variants: ['smart']
+      },
+      {
+        kind: 'pick',
+        rows: [
+          ['两边都是数', '比两个数', ['num', 'pick']],
+          ['一边是算式，没有相同的部分', '比算式', ['expr']],
+          ['两边算式里有相同的数', '巧比', ['smart']]
+        ]
+      },
+      { kind: 'chant', chant: '位数多的大，同位从头比；算式先算好，相同盖住比不同。' }
+    ]
+  }
+
   var DAXIAO = {
     id: 'daxiao',
     no: '01',
     stage: 'L1',
     name: '数的大小比较',
-    lesson: {
-      title: '数的大小比较 · 方法讲解',
-      sections: [
-        {
-          heading: '这是什么问题？',
-          paras: ['比较两个数（或两个算式）谁大谁小。数要会比，算式也要会比——有的算式不用算出来就能比！']
-        },
-        {
-          heading: '怎么想？',
-          perVariantIdea: true,
-          paras: [
-            '比两个数：先看位数，位数多的大；位数一样，从十位比起，十位一样再比个位。',
-            '比算式：一般先算再比；但两边藏着相同的数时，把相同的盖住，只比不同的那个数——又快又不容易错。'
-          ]
-        },
-        {
-          heading: '例题示范',
-          perVariant: true
-        },
-        { heading: '记住口诀', chant: '位数多的大，同位从头比；两边有相同，盖住比不同。' }
-      ]
-    },
+    lesson: DAXIAO_LESSON_V2,
     variants: [
       {
         id: 'num',
         setting: 'vDxNum',
         label: '两数比大小',
+        lessonOk: function (q) { return q.answer !== '=' },
         idea: '先数位数，位数多的就大；位数一样就从最高位比起，这一位相同再比下一位，每一位都相同就一样大。',
         gen: genNum
+      },
+      {
+        id: 'pick',
+        setting: 'vDxPick',
+        label: '挑出符合要求的数',
+        idea: '一个一个拿去和那个数比，比完一个划一个；不大于是小于或等于，不小于是大于或等于，等于的那个也要挑。',
+        gen: genPick
       },
       {
         id: 'expr',

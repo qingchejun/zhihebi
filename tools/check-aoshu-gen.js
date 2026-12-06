@@ -1430,6 +1430,19 @@ function checkFloors() {
     var sameUnit = a % 10 === b % 10
     if (Math.abs(a - b) > 3 && !swapped && !sameUnit) bad('01 两个数差得太远，一眼看穿：' + q.stem)
   })
+  /* 01 挑一挑：从题干解析「不大于 / 不小于 / 大于 / 小于 N」和那串数，独立重算；不大于、不小于时 N 自己必须在里面 */
+  each('daxiao', 'pick', function (q) {
+    var m = /挑出(不大于|不小于|大于|小于) (\d+) 的数，有几个写几个：(.+)$/.exec(q.stem)
+    if (!m) return bad('01 挑一挑题干读不出：' + q.stem)
+    var n = +m[2]
+    var list = m[3].split('，').map(Number)
+    var ok = { 不大于: function (x) { return x <= n }, 不小于: function (x) { return x >= n }, 大于: function (x) { return x > n }, 小于: function (x) { return x < n } }[m[1]]
+    var hit = list.filter(ok)
+    if (q.answer !== hit.join('、')) bad('01 挑一挑答案错：给的 ' + q.answer + ' 应为 ' + hit.join('、') + '：' + q.stem)
+    if (hit.length < 2 || list.length - hit.length < 2) bad('01 挑一挑挑出的太多或太少：' + q.stem)
+    if (/^不/.test(m[1]) && list.indexOf(n) < 0) bad('01 不大于 / 不小于题里没放 ' + n + ' 自己：' + q.stem)
+    if (new Set(list).size !== list.length) bad('01 挑一挑有重复的数：' + q.stem)
+  })
   each('daxiao', 'expr', function (q) {
     var n = nums(q.stem)
     var left = /\+/.test(q.stem) ? n[0] + n[1] : n[0] - n[1]
