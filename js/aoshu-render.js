@@ -72,7 +72,7 @@
     return '<span class="aq-topic">' + P().esc(m ? '第 ' + m[1] + ' 课 · ' + m[2] : q.topicLabel) + '</span>'
   }
 
-  /* 综合复习卷里专门复习错题的那几道（之前这课这种题型错过、今天到期），题号后印小小的「复」，家长打分时一眼认出（2026-12-06 站长要） */
+  /* 综合复习卷里专门复习错题的那几道（q.isReview）（之前这课这种题型错过、今天到期），题号后印小小的「复」，家长打分时一眼认出（2026-12-06 站长要） */
   function aqReview(q) {
     return q.isReview ? '<span class="aq-review" title="错题再练：这种题之前做错过">复</span>' : ''
   }
