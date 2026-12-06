@@ -4,6 +4,7 @@
  * 变式：①填一个算符（2026-12-06 起默认关、不进综合复习卷：太简单）②填两个算符 ③填三个算符（稍难默认关）
  *       ④填加减等号（三个数）⑤填加减等号（四个数）：等号也藏进 ○ 里，一个 ○ 填 =、其余填 + 或 −
  *       （2026-12-06 站长孩子说学校已经在填加减等号了，这一课往难里加）。
+ * 讲解页 2026-12-06 升级成新版（lesson.v2，method 两招：先看大小一个一个试 → 等号分两边），配讲解视频。
  */
 (function (root) {
   'use strict'
@@ -282,34 +283,81 @@
     return genCombo(s, 3, 'three')
   }
 
+
+  /* ---------- 讲解页（2026-12-06 升级成 lesson.v2，method 两招，配讲解视频） ---------- */
+  function figText(lines, w) {
+    var h = lines.length * 34 + 10
+    var o = ['<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '">']
+    lines.forEach(function (ln, i) {
+      o.push('<text x="' + w / 2 + '" y="' + (32 + i * 34) + '" font-size="' + (ln.size || 22) + '" text-anchor="middle"' + (ln.bold ? ' font-weight="bold"' : '') + '>' + ln.s + '</text>')
+    })
+    o.push('</svg>')
+    return o.join('')
+  }
+  var TF_HOOK = figText([{ s: '5 ○ 3 = 8', size: 26, bold: true }, { s: '8 比 5 大 → 填 +', size: 16 }], 200)
+  var TF_EQ = figText([{ s: '7 = 3 + 4', size: 24, bold: true }, { s: '左边 7，右边也是 7', size: 15 }], 200)
+  var TF_M1 = figText([{ s: '12 ○ 5 ○ 3 = 10', size: 22, bold: true }, { s: '10 比 12 小 → 得有 −', size: 15 }, { s: '12 − 5 + 3 = 10 ✓', size: 17 }], 220)
+  var TF_M2 = figText([{ s: '4 ○ 7 ○ 11', size: 22, bold: true }, { s: '最大的 11 自己站一边', size: 15 }, { s: '4 + 7 = 11 ✓', size: 17 }], 220)
+
+  var TIANFU_LESSON_V2 = {
+    v2: true,
+    type: 'method',
+    think: {
+      q: '在 ○ 里填上 +、− 或 =（只有一个 =）：1 ○ 2 ○ 3 ○ 4 ○ 8',
+      a: '1 = 2 + 3 + 4 − 8：右边 2 + 3 + 4 = 9，9 − 8 = 1，两边都是 1。'
+    },
+    title: '巧填算符 · 方法讲解',
+    goal: '会在 ○ 里填 + 或 −，让等式成立；等号也藏起来时，会找出等号放在哪儿。',
+    sections: [
+      {
+        kind: 'hook',
+        heading: '先想一想',
+        paras: ['5 ○ 3 = 8，○ 里填什么？', '8 比 5 大，变大了，填 +。先看一眼结果的大小，就知道往哪边想。'],
+        figHTML: TF_HOOK
+      },
+      {
+        kind: 'know',
+        heading: '先认识',
+        cards: [
+          { title: '加让数变大，减让数变小', text: '加上一个数，得数比原来大；减去一个数，得数比原来小。' },
+          { title: '等号两边一样大', text: '「=」把算式分成左右两边，左边算出来和右边算出来要一样大。', figHTML: TF_EQ }
+        ]
+      },
+      {
+        kind: 'move',
+        name: '先看大小，一个一个试',
+        tip: '只填 + 或 −：先拿结果和开头的数比一比，定好方向，再从左往右一个一个试。',
+        steps: ['比一比：结果比开头的数大，多半要加；比开头的数小，就得有减。', '从左往右试：算出来不对，就换一个 ○ 里的符号再算。', '填完从左往右完整算一遍，对上结果才算填好。'],
+        pitfall: '从左往右一步一步算；中间不够减的填法不行。',
+        figHTML: TF_M1,
+        variants: ['one', 'two', 'three']
+      },
+      {
+        kind: 'move',
+        name: '等号分两边',
+        tip: '等号也藏在 ○ 里：一个 ○ 填 =，左右两边要一样大，其余的 ○ 填 + 或 −。',
+        steps: ['先看最大的数：它常常自己站一边，看别的数能不能凑成它。', '凑不成，就把等号从左往右挪着试。', '填好后左边、右边各算一遍，一样大才对。'],
+        pitfall: '等号不一定在最后：3 ○ 9 ○ 6 要填成 3 = 9 − 6。',
+        figHTML: TF_M2,
+        variants: ['eq', 'eq4']
+      },
+      {
+        kind: 'pick',
+        rows: [
+          ['后面已经写好「= 结果」', '先看大小，一个一个试', ['one', 'two', 'three']],
+          ['等号也藏在 ○ 里', '等号分两边', ['eq', 'eq4']]
+        ]
+      },
+      { kind: 'chant', chant: '比大小，定加减；等号分两边，两边一样大；一个一个试，填完再验算。' }
+    ]
+  }
+
   var TIANFU = {
     id: 'tianfu',
     no: '07',
     stage: 'L1',
     name: '巧填算符',
-    lesson: {
-      title: '巧填算符 · 方法讲解',
-      sections: [
-        {
-          heading: '这是什么问题？',
-          paras: ['算式里的运算符号藏进了 ○ 里，要自己填上 + 或 −，让等式成立。',
-            '难一点的题连等号也藏起来了：一个 ○ 填 =，把算式分成左右两边，两边要一样大；其余的 ○ 填 + 或 −。']
-        },
-        {
-          heading: '怎么想？',
-          perVariantIdea: true,
-          paras: [
-            '先看结果比开头的数大还是小：变大要用加，变小要用减。',
-            '拿不准就从左往右一个一个试：算出来不对就换一个符号，直到等式成立。填完一定要完整地再算一遍。'
-          ]
-        },
-        {
-          heading: '例题示范',
-          perVariant: true
-        },
-        { heading: '记住口诀', chant: '比大小，定加减；等号分两边，两边一样大；一个一个试，填完再验算。' }
-      ]
-    },
+    lesson: TIANFU_LESSON_V2,
     variants: [
       {
         id: 'one',
