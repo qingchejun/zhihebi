@@ -2,6 +2,7 @@
  * 知识点「02 凑十、平十和破十」：20 以内进退位计算的三把小钥匙。
  * 变式：①10 的好朋友（填空基本功）②凑十法（进位加）③破十法（退位减）④平十法（连减凑整）。
  * L1 限 20 以内；L2/L3 扩到几十几（如 29 + 6、25 − 9），拆分逻辑相同。
+ * 讲解页 2026-12-05 升级成新版（lesson.v2，method）：凑十 → 破十 → 平十，配讲解视频。
  */
 (function (root) {
   'use strict'
@@ -75,7 +76,7 @@
   function genPo(s) {
     var cap = U.diff(s).numMax
     var m = U.randInt(1, 8) // M 的个位
-    var d = U.randInt(m + 1, 9) // 个位不够减，必须退位
+    var d = U.randInt(Math.max(m + 1, 6), 9) // 个位不够减；破十法减 6～9 这样的大数（和讲解页「用哪一招」一致）
     var maxT = Math.floor((cap - m) / 10)
     var t = s.difficulty === 'L1' ? 1 : U.randInt(1, Math.max(1, maxT))
     var M = t * 10 + m
@@ -107,7 +108,7 @@
   function genPing(s) {
     var cap = U.diff(s).numMax
     var m = U.randInt(1, 8)
-    var d = U.randInt(m + 1, 9)
+    var d = U.randInt(m + 1, Math.min(9, m + 3)) // 平十法：减数只比个位多 1～3（和讲解页「用哪一招」一致）
     var maxT = Math.floor((cap - m) / 10)
     var t = s.difficulty === 'L1' ? 1 : U.randInt(1, Math.max(1, maxT))
     var M = t * 10 + m
@@ -135,35 +136,148 @@
     }
   }
 
+
+  /* ---------------- 讲解页的图（黑白内联 SVG） ---------------- */
+
+  function svgOpen(w, h) {
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '">'
+  }
+  function txt(x, y, s, size) {
+    return '<text x="' + x + '" y="' + y + '" font-size="' + (size || 16) + '" text-anchor="middle">' + s + '</text>'
+  }
+
+  /* 十格盒（2 行 × 5 格）：dots 个实心点，dash 里的格画虚线圈（要搬走 / 搬进来的那个） */
+  function tenFrame(x0, y0, dots, dashAt, label) {
+    var C = 18
+    var o = []
+    for (var i = 0; i < 10; i++) {
+      var cx = x0 + (i % 5) * C
+      var cy = y0 + Math.floor(i / 5) * C
+      o.push('<rect x="' + cx + '" y="' + cy + '" width="' + C + '" height="' + C + '" fill="#fff" stroke="#000" stroke-width="1.2"/>')
+      if (i < dots) o.push('<circle cx="' + (cx + C / 2) + '" cy="' + (cy + C / 2) + '" r="6" fill="#000"/>')
+      if (dashAt.indexOf(i) >= 0) o.push('<circle cx="' + (cx + C / 2) + '" cy="' + (cy + C / 2) + '" r="6" fill="#fff" stroke="#000" stroke-width="1.4" stroke-dasharray="2.5 2"/>')
+    }
+    if (label) o.push(txt(x0 + 45, y0 + 52, label, 14))
+    return o.join('')
+  }
+  /* 9 + 6：左盒 9 个、空 1 格；右盒 6 个里第 1 个（虚线）搬到左边 */
+  var CS_HOOK = svgOpen(220, 70) +
+    tenFrame(4, 4, 9, [9], '9') +
+    '<g>' + tenFrame(124, 4, 0, [], '6') +
+    [1, 2, 3, 4, 5].map(function (i) { return '<circle cx="' + (124 + (i % 5) * 18 + 9) + '" cy="' + (4 + Math.floor(i / 5) * 18 + 9) + '" r="6" fill="#000"/>' }).join('') +
+    '<circle cx="133" cy="13" r="6" fill="#fff" stroke="#000" stroke-width="1.4" stroke-dasharray="2.5 2"/></g>' +
+    '<path d="M128 30 Q110 50 88 32" fill="none" stroke="#000" stroke-width="1.4"/><path d="M88 32 l7 1 m-7 -1 l2 6" stroke="#000" stroke-width="1.4" fill="none"/>' +
+    '</svg>'
+
+  /* 分一分：上面一行算式，把第 at 个数拆成两块（分叉线），下面写两步算式 */
+  function splitFig(tokens, at, parts, notes) {
+    var X = []
+    var x = 30
+    tokens.forEach(function (t) { X.push(x + (t.length - 1) * 4.5); x += 20 + t.length * 9 })
+    var w = Math.max(x + 10, 150)
+    var o = [svgOpen(w, 70 + notes.length * 20)]
+    tokens.forEach(function (t, i) { o.push(txt(X[i], 20, t, 18)) })
+    var cx = X[at]
+    ;[[-15, parts[0]], [15, parts[1]]].forEach(function (d) {
+      o.push('<line x1="' + cx + '" y1="26" x2="' + (cx + d[0]) + '" y2="42" stroke="#000" stroke-width="1.4"/>')
+      o.push(txt(cx + d[0], 58, d[1], 17))
+    })
+    notes.forEach(function (n, i) { o.push('<text x="4" y="' + (86 + i * 20) + '" font-size="14">' + n + '</text>') })
+    return o.join('') + '</svg>'
+  }
+  var CS_SPLIT = splitFig(['6'], 0, ['1', '5'], [])
+  var CS_COU = splitFig(['9', '+', '6', '=', '15'], 2, ['1', '5'], ['9 + 1 = 10', '10 + 5 = 15'])
+  var CS_PO = splitFig(['15', '−', '9', '=', '6'], 0, ['10', '5'], ['10 − 9 = 1', '1 + 5 = 6'])
+  var CS_PING = splitFig(['13', '−', '4', '=', '9'], 2, ['3', '1'], ['13 − 3 = 10', '10 − 1 = 9'])
+
+  /*
+   * 新版讲解页（lesson.v2，method）：凑十（加法）→ 破十（减法，减大数）→ 平十（减法，减数只比个位多一点）。
+   * 破十、平十能算同一种题：第二招出场的理由是「破十要先减再加，绕一圈」，平十两步都是减，更顺。
+   */
+  var COUSHI_LESSON_V2 = {
+    v2: true,
+    type: 'method',
+    think: {
+      q: '不掰手指，算一算：38 + 5 = ?　43 − 5 = ?',
+      a: '38 差 2 到 40：38 + 2 = 40，40 + 3 = 43。43 先减 3 到 40：43 − 3 = 40，40 − 2 = 38。几十几也能凑十、平十。'
+    },
+    title: '凑十、平十和破十 · 方法讲解',
+    goal: '20 以内的进位加、退位减不掰手指：会用凑十、破十、平十把数拆一拆，先到 10，再算剩下的。',
+    sections: [
+      {
+        kind: 'hook',
+        heading: '先想一想',
+        paras: [
+          '9 + 6 等于几？掰手指要一个一个数 6 下，又慢又容易数错。',
+          '看左边的盒子：9 个只差 1 个就装满 10 个。从 6 个里拿 1 个过去，一盒满了，还剩 5 个——一眼就知道是 15。'
+        ],
+        figHTML: CS_HOOK
+      },
+      {
+        kind: 'know',
+        heading: '先认识',
+        cards: [
+          { title: '10 的好朋友', text: '合起来是 10 的两个数：' + PAIR_TEXT + '。要背熟，凑十、破十都靠它。' },
+          { title: '分一分', text: '一个数可以拆成两块：6 分成 1 和 5，画一个小叉，上面写 6，下面写 1 和 5。', figHTML: CS_SPLIT }
+        ]
+      },
+      {
+        kind: 'move',
+        name: '凑十法',
+        tip: '加法，个位加起来超过 10：先凑成 10，再加剩下的。',
+        steps: [
+          '看前面的数还差几到 10（找它的好朋友）。',
+          '把后面的数分成「差的」和「剩下的」。',
+          '先凑成 10，再加剩下的。'
+        ],
+        pitfall: '9 + 6：凑成 10 以后，别忘了还要加剩下的 5。',
+        figHTML: CS_COU,
+        variants: ['friend', 'cou']
+      },
+      {
+        kind: 'move',
+        name: '破十法',
+        tip: '减法，个位不够减：拿出一个 10 来减。',
+        steps: [
+          '把前面的数分成 10 和几。',
+          '先用 10 减去要减的数。',
+          '再把差和剩下的几加起来。'
+        ],
+        pitfall: '15 − 9：10 − 9 = 1 以后，还要加上剩下的 5，答案是 6。',
+        figHTML: CS_PO,
+        variants: ['po']
+      },
+      {
+        kind: 'move',
+        name: '平十法',
+        tip: '减法，个位不够减：先减到 10，再减剩下的。两步都是减。',
+        steps: [
+          '把要减的数分成「个位那么多」和剩下的。',
+          '先减掉个位，正好退到 10。',
+          '再从 10 里减掉剩下的。'
+        ],
+        pitfall: '13 − 4：先减 3 到 10，再减 1。第二步是减，不是加。',
+        figHTML: CS_PING,
+        variants: ['ping']
+      },
+      {
+        kind: 'pick',
+        rows: [
+          ['加法，个位加起来超过 10', '凑十法', ['friend', 'cou']],
+          ['减法，减 9、8 这样的大数', '破十法', ['po']],
+          ['减法，减数只比个位多一点点', '平十法', ['ping']]
+        ]
+      },
+      { kind: 'chant', chant: '加法凑成十，减法破十或平十；先到十，再算剩。' }
+    ]
+  }
+
   var COUSHI = {
     id: 'coushi',
     no: '02',
     stage: 'L1',
     name: '凑十、平十和破十',
-    lesson: {
-      title: '凑十、平十和破十 · 方法讲解',
-      sections: [
-        {
-          heading: '这是什么问题？',
-          paras: ['20 以内的进位加法和退位减法，掰手指又慢又容易错。凑十、破十、平十是三把小钥匙：把数拆一拆，先凑成 10 或先退到 10，一下就算出来。']
-        },
-        {
-          heading: '怎么想？',
-          perVariantIdea: true,
-          paras: [
-            '10 的好朋友：合起来是 10 的两个数（' + PAIR_TEXT + '）。把好朋友记熟，凑十、破十都会变快。',
-            '凑十法（进位加）：9 + 6 → 9 差 1 到 10，把 6 分成 1 和 5：9 + 1 = 10，10 + 5 = 15。',
-            '破十法（退位减）：15 − 9 → 把 15 分成 10 和 5：先 10 − 9 = 1，再 1 + 5 = 6。',
-            '平十法（退位减）：15 − 6 → 把 6 分成 5 和 1：先 15 − 5 = 10，再 10 − 1 = 9。'
-          ]
-        },
-        {
-          heading: '例题示范',
-          perVariant: true
-        },
-        { heading: '记住口诀', chant: '拆小数、凑整十，先到十、再算剩。' }
-      ]
-    },
+    lesson: COUSHI_LESSON_V2,
     variants: [
       {
         id: 'friend',

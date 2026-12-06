@@ -1441,6 +1441,24 @@ function checkFloors() {
     if ([1, 5, 9].indexOf(a) >= 0) bad('02 好朋友出了顺口的 ' + a + '：' + q.stem)
     if (a + q.answer !== 10) bad('02 好朋友答案错：' + q.stem)
   })
+  /* 02 凑十 / 破十 / 平十：从题干独立重算；破十减大数（6～9），平十减数只比个位多 1～3（和讲解页「用哪一招」一致） */
+  each('coushi', 'cou', function (q) {
+    var n = nums(q.stem)
+    if (q.answer !== n[0] + n[1]) bad('02 凑十答案错：' + q.stem)
+    if ((n[0] % 10) + n[1] <= 10) bad('02 凑十没有进位：' + q.stem)
+  })
+  each('coushi', 'po', function (q) {
+    var n = nums(q.stem)
+    if (q.answer !== n[0] - n[1]) bad('02 破十答案错：' + q.stem)
+    if (n[0] % 10 >= n[1]) bad('02 破十不用退位：' + q.stem)
+    if (n[1] < 6) bad('02 破十减了小数：' + q.stem)
+  })
+  each('coushi', 'ping', function (q) {
+    var n = nums(q.stem)
+    if (q.answer !== n[0] - n[1]) bad('02 平十答案错：' + q.stem)
+    var m = n[0] % 10
+    if (m >= n[1] || n[1] - m > 3) bad('02 平十减数不是只比个位多一点：' + q.stem)
+  })
   ;['move', 'origDiff'].forEach(function (vid) {
     each('yiduobushao', vid, function (q) {
       var n = nums(q.stem)

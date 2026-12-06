@@ -274,6 +274,8 @@ check(V.of('shutu').src === '/v/aoshu/shutu-2.mp4' && V.of('shutu').dur === '4:1
   V.of('shutu').poster === 'https://video.zhihebi.com/aoshu/shutu-2.jpg', '图形计数：线段、三角形和长方形视频：' + JSON.stringify(V.of('shutu')))
 check(V.of('shutu2').src === '/v/aoshu/shutu2-2.mp4' && V.of('shutu2').dur === '3:35' &&
   V.of('shutu2').poster === 'https://video.zhihebi.com/aoshu/shutu2-2.jpg', '图形计数：按大小分类视频：' + JSON.stringify(V.of('shutu2')))
+check(V.of('coushi').src === '/v/aoshu/coushi.mp4' && V.of('coushi').dur === '4:59' &&
+  V.of('coushi').poster === 'https://video.zhihebi.com/aoshu/coushi.jpg', '凑十、平十和破十视频：' + JSON.stringify(V.of('coushi')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
