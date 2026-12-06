@@ -36,7 +36,7 @@
     settings = S.aoshu.settings.sanitize(Object.assign({}, settings, preset, { topic: FIXED, review: false }))
   }
 
-  /* 前三课公开（2026-11-25 站长定）：没登录、免费版只能出公开的几课，后面的课在目录里挂锁，点了说明怎么开通；
+  /* 前四课和「数独」公开（2026-11-25 站长定前三课，2026-12-06 改）：没登录、免费版只能出公开的几课，后面的课在目录里挂锁，点了说明怎么开通；
      综合复习卷要混好几课，也只给会员。服务器只认 /aoshu 整页放行，锁哪几课由这里管（视频另由 functions/v 把关） */
   var LOGGED_IN = !!root.__SUMSUM_PLAN
   var FULL = root.__SUMSUM_PLAN === 'full'

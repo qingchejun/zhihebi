@@ -188,7 +188,7 @@
 
   /* 单独放开、谁都能看的视频（课本身还是会员课）：2026-12-06 站长定，数独游戏页（/shudu）放「数独」这一课的视频，免费看。
      服务器那边 functions/v FREE_VIDEO_IDS 要同步加 */
-  var FREE = Object.freeze(['shudufa'])
+  var FREE = Object.freeze([]) /* 2026-12-06「数独」整课公开（aoshu.FREE），不用再单独放开视频 */
 
   function has(obj, id) {
     return Object.prototype.hasOwnProperty.call(obj, id)
