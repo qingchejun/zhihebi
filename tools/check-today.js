@@ -55,14 +55,14 @@ var NOW = new Date(2026, 9, 4, 20, 30)
 /* ---------- 空浏览器 ---------- */
 
 var empty = T.build(fakeStorage({}), NOW)
-/* 2026-12-04 课程重排：L1 补充并进 L1，按主题排、共 40 课；2026-12-06 插入 02 第几个和摆数、04 加减法应用后共 42 课；学完 L1 接着学 L2 第 43 课，学完前 12 课接着学 13 比长短 */
+/* 2026-12-04 课程重排：L1 补充并进 L1，按主题排、共 40 课；2026-12-06 插入 02 第几个和摆数、04 加减法应用后共 42 课；2026-12-07 插入 42 空瓶换水（补充）、44 趣味陷阱题（补充）、45 至少和至多后共 45 课；学完 L1 接着学 L2 第 46 课，学完前 12 课接着学 13 比长短 */
 ;(function () {
   var O = globalThis.SumSum.aoshu.OUTLINE
-  check(O.filter(function (o) { return o.stage === 'L1' }).length === 42 && O.every(function (o) { return o.stage === 'L1' || o.stage === 'L2' }), '大纲只有 L1（42 课）和 L2')
+  check(O.filter(function (o) { return o.stage === 'L1' }).length === 45 && O.every(function (o) { return o.stage === 'L1' || o.stage === 'L2' }), '大纲只有 L1（45 课）和 L2')
   check(O.every(function (o, i) { return o.no === (i < 9 ? '0' : '') + (i + 1) }), '大纲课号要从 01 连续编到 ' + O.length)
   var A1 = O.filter(function (o) { return o.stage === 'L1' }).map(function (o) { return o.id })
   var r = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1) }), NOW)
-  check(r.aoshu.next && r.aoshu.next.id === 'wenzimi' && r.aoshu.next.no === '43', '学完 L1 接着学应是 43 加减法文字谜：' + JSON.stringify(r.aoshu.next))
+  check(r.aoshu.next && r.aoshu.next.id === 'wenzimi' && r.aoshu.next.no === '46', '学完 L1 接着学应是 46 加减法文字谜：' + JSON.stringify(r.aoshu.next))
   var r10 = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1.slice(0, 12)) }), NOW)
   check(r10.aoshu.next && r10.aoshu.next.id === 'bichang' && r10.aoshu.next.no === '13', '学完前 12 课接着学应是 13 比长短：' + JSON.stringify(r10.aoshu.next))
   O.forEach(function (o) {

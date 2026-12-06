@@ -1421,6 +1421,134 @@ function checkSibian() {
   })
 }
 
+/* 趣味陷阱题（补充）：从 key 独立重算；数字题从题干读出六个数真加起来比 */
+function checkXianjingbc() {
+  if (!A.topics.xianjingbc) return
+  each('xianjingbc', 'who', function (q, d) {
+    var f = q.key.slice(4).split(','), k = f[0], v = f.slice(1).map(Number), want
+    /* 一个一个人数：列出每个人，划掉不算的 */
+    var people = []
+    if (k === 'eagle') { for (var i = 0; i < v[0]; i++) people.push(i === 0 ? '鹰' : i === 1 ? '妈' : '鸡'); want = people.filter(function (p) { return p === '鸡' }).length }
+    else if (k === 'teacher') { want = 0; for (var a = 0; a < v[0]; a++) want++; for (var b = 0; b < v[1]; b++) want++; want++ }
+    else if (k === 'hide') { want = 0; for (var h = 0; h < v[0]; h++) if (h !== 0 && h > v[1]) want++ }
+    else { want = 0; for (var u = 0; u < v[0]; u++) if (u >= 2 + v[1]) want++ }
+    if (q.answer !== want) bad('趣味陷阱补充 数清楚有谁答案错：' + q.key + ' 给的 ' + q.answer + ' 算出 ' + want)
+    if (want < 1) bad('趣味陷阱补充 数清楚有谁答案不是正数：' + q.key)
+    if (d === 'L1' && (k === 'hide' || k === 'bus')) bad('趣味陷阱补充 入门出了捉迷藏 / 公交车：' + q.key)
+  })
+  each('xianjingbc', 'self', function (q, d) {
+    var f = q.key.slice(5).split(','), k = f[0], v = f.slice(1).map(Number)
+    var want = k === 'talk' ? v[0] + v[1] + 1 : k === 'leave' ? v[0] + 1 - v[1] : v[0] + 1
+    if (q.answer !== want) bad('趣味陷阱补充 数上自己答案错：' + q.key + ' 给的 ' + q.answer + ' 算出 ' + want)
+    if (d === 'L1' && (k === 'talk' || k === 'leave')) bad('趣味陷阱补充 入门出了说话 / 走人：' + q.key)
+    if (d === 'L1' && want > 20) bad('趣味陷阱补充 入门数太大：' + q.key)
+  })
+  each('xianjingbc', 'same', function (q) {
+    var f = q.key.slice(5).split(','), k = f[0], v = f.slice(1).map(Number)
+    var want = k === 'two' ? v[1] + v[2] : v[1]
+    if (q.answer !== want) bad('趣味陷阱补充 一起做答案错：' + q.key + ' 给的 ' + q.answer + ' 算出 ' + want)
+    if (v[0] === v[1]) bad('趣味陷阱补充 一起做人数和时间一样：' + q.key)
+  })
+  each('xianjingbc', 'move', function (q) {
+    var f = q.key.slice(5).split(','), k = f[0], v = f.slice(1).map(Number), want
+    if (k === 'bird') { var t1 = v[0] - v[1], t2 = v[1]; want = t1 + t2; if (v[1] >= v[0]) bad('趣味陷阱补充 飞走的比总数多：' + q.key) }
+    else { var x = v[0], y = v[1]; x -= v[2]; y += v[2]; if (k === 'back') { y -= v[3]; x += v[3]; if (y < 0) bad('趣味陷阱补充 梨筐不够拿：' + q.key) } if (x < 0) bad('趣味陷阱补充 不够拿：' + q.key); want = x + y }
+    if (q.answer !== want) bad('趣味陷阱补充 搬来搬去答案错：' + q.key + ' 给的 ' + q.answer + ' 算出 ' + want)
+  })
+  each('xianjingbc', 'digit', function (q) {
+    var n = nums(q.stem).filter(function (x) { return x >= 10 })
+    if (n.length !== 6) return bad('趣味陷阱补充 彩纸题读不出六个数：' + q.stem)
+    var s1 = n[0] + n[1] + n[2], s2 = n[3] + n[4] + n[5]
+    var names = /^(.+?)有 /.exec(q.stem)[1], other = /彩纸，(.+?)有 /.exec(q.stem)[1]
+    var want = s1 === s2 ? '一样多' : (s1 > s2 ? names : other) + '多'
+    if (q.answer !== want) bad('趣味陷阱补充 彩纸答案错：' + q.stem + ' 给的 ' + q.answer + ' 应为 ' + want)
+    if (Math.abs(s1 - s2) > 1) bad('趣味陷阱补充 彩纸差得多，不用看数字也行：' + q.stem)
+    /* 十位数字一定一样（只是换了位置） */
+    var t1 = n.slice(0, 3).map(function (x) { return Math.floor(x / 10) }).sort().join(), t2 = n.slice(3).map(function (x) { return Math.floor(x / 10) }).sort().join()
+    if (t1 !== t2) bad('趣味陷阱补充 彩纸十位数字不一样：' + q.stem)
+  })
+}
+
+/* 至少和至多：枚举所有买法 / 拿法 / 摸法（不用公式） */
+function checkZhishao() {
+  if (!A.topics.zhishao) return
+  each('zhishao', 'buy', function (q, d) {
+    var f = q.key.slice(4).split(','), ask = f[0], n = +f[1], ps = f[2].split('-').map(Number)
+    /* 每千克挑一种，枚举全部买法 */
+    var lo = Infinity, hi = -Infinity
+    ;(function go(k, sum) {
+      if (k === n) { lo = Math.min(lo, sum); hi = Math.max(hi, sum); return }
+      ps.forEach(function (p) { go(k + 1, sum + p) })
+    })(0, 0)
+    var want = ask === 'min' ? lo : ask === 'max' ? hi : hi - lo
+    if (q.answer !== want) bad('至少至多 买东西答案错：' + q.key + ' 给的 ' + q.answer + ' 算出 ' + want)
+    if (new Set(ps).size !== ps.length) bad('至少至多 单价有重复：' + q.key)
+    if (d !== 'L3' && ask === 'diff') bad('至少至多 入门 / 提高出了差价：' + q.key)
+  })
+  each('zhishao', 'take', function (q, d) {
+    var f = q.key.slice(5).split(','), cnt = f[0].split('-').map(Number), ti = +f[1], t = +f[2]
+    /* 枚举每种拿几个，总数是 t 的所有拿法里，第 ti 种最少拿几个 */
+    var best = Infinity
+    ;(function go(i, left, mine) {
+      if (i === cnt.length) { if (left === 0) best = Math.min(best, mine); return }
+      for (var c = 0; c <= Math.min(cnt[i], left); c++) go(i + 1, left - c, i === ti ? c : mine)
+    })(0, t, 0)
+    if (q.answer !== best) bad('至少至多 拿走答案错：' + q.key + ' 给的 ' + q.answer + ' 算出 ' + best)
+    if (best < 1) bad('至少至多 拿走答案是 0：' + q.key)
+    if (d !== 'L3' && cnt.length > 2) bad('至少至多 入门 / 提高出了三种：' + q.key)
+  })
+  each('zhishao', 'ball', function (q, d) {
+    var f = q.key.slice(5).split(','), kind = f[0], cnt = f[1].split('-').map(Number)
+    /* 最倒霉：枚举所有「还没达成」的摸法，最多能摸几个；答案 = 它 + 1 */
+    var worst = 0
+    ;(function go(i, take) {
+      if (i === cnt.length) {
+        var tot = take.reduce(function (a, b) { return a + b }, 0), kinds = take.filter(function (x) { return x > 0 }).length
+        var ok = kind === 'one' ? take[0] > 0 : kind === 'two' ? kinds >= 2 : kinds === cnt.length
+        if (!ok) worst = Math.max(worst, tot)
+        return
+      }
+      for (var c = 0; c <= cnt[i]; c++) go(i + 1, take.concat([c]))
+    })(0, [])
+    if (q.answer !== worst + 1) bad('至少至多 摸球答案错：' + q.key + ' 给的 ' + q.answer + ' 算出 ' + (worst + 1))
+    if (d === 'L1' && cnt.length !== 2) bad('至少至多 入门不是两种颜色：' + q.key)
+  })
+  if (A.topics.zhishao.lesson.think.a.indexOf('1、2、3、4、5') < 0) bad('至少至多 拓展想一想答案不对')
+}
+
+/* 空瓶换水（补充）：一瓶一瓶地喝、换、借（借的空瓶喝完就还） */
+function checkKongpingbc() {
+  if (!A.topics.kongpingbc) return
+  function drinkAll(empties, r) {
+    var drank = 0, e = empties, owe = 0
+    for (var guard = 0; guard < 500; guard++) {
+      if (e >= r) { e -= r; drank++; e++; continue } // 换 1 瓶喝掉，多 1 个空瓶
+      if (owe === 0 && e + 1 >= r) { e += 1; owe = 1; continue } // 借 1 个
+      break
+    }
+    if (owe) { if (e < 1) return -1; e -= 1 } // 还回去
+    return drank
+  }
+  each('kongpingbc', 'buy', function (q, d) {
+    var f = q.key.slice(4).split(',').map(Number), r = f[0], m = f[1]
+    var want = m + drinkAll(m, r)
+    if (q.answer !== want) bad('空瓶补充 买几瓶答案错：' + q.key + ' 给的 ' + q.answer + ' 算出 ' + want)
+    if (d === 'L1' && r > 4) bad('空瓶补充 入门兑换数太大：' + q.key)
+  })
+  each('kongpingbc', 'empty', function (q) {
+    var f = q.key.slice(6).split(',').map(Number), r = f[0], k = f[1]
+    var want = drinkAll(k, r)
+    if (q.answer !== want) bad('空瓶补充 空瓶答案错：' + q.key + ' 给的 ' + q.answer + ' 算出 ' + want)
+  })
+  each('kongpingbc', 'least', function (q, d) {
+    var f = q.key.slice(6).split(',').map(Number), r = f[0], D = f[1]
+    var m = 0
+    while (m + drinkAll(m, r) < D) m++
+    if (q.answer !== m) bad('空瓶补充 至少买几瓶答案错：' + q.key + ' 给的 ' + q.answer + ' 算出 ' + m)
+    if (d === 'L1' && r !== 3) bad('空瓶补充 入门不是 3 个换 1 瓶：' + q.key)
+  })
+}
+
 function checkFloors() {
   each('daxiao', 'num', function (q) {
     var n = nums(q.stem)
@@ -2328,6 +2456,9 @@ checkDiefang()
 checkFanzhuan()
 checkWoniu()
 checkJiangebc()
+checkXianjingbc()
+checkZhishao()
+checkKongpingbc()
 checkRenxian()
 checkRenjiao()
 checkSanjiao()

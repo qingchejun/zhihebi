@@ -145,7 +145,7 @@
 
   var YUSHU1 = {
     id: 'yushu1',
-    no: '49',
+    no: '52',
     stage: 'L2',
     name: '余数的应用（一）',
     lesson: {

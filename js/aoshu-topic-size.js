@@ -171,7 +171,7 @@
 
   var SIZE = {
     id: 'size',
-    no: '48',
+    no: '51',
     stage: 'L2',
     name: '四则混合运算',
     lesson: {
