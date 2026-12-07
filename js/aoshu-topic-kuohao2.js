@@ -153,7 +153,7 @@
 
   var KUOHAO2 = {
     id: 'kuohao2',
-    no: '50',
+    no: '54',
     stage: 'L2',
     name: '加减法添去括号（二）',
     lesson: {

@@ -119,7 +119,7 @@
 
   var KONGPING = {
     id: 'kongping',
-    no: '43',
+    no: '47',
     stage: 'L1',
     name: '空瓶换水',
     lesson: {

@@ -148,6 +148,19 @@
   max-height: 24mm;
 }
 
+/* 图形找规律（补充）：一排图 + 选项、九宫格；卷子上一格约 12mm，讲解页缩小免得一个例题占半页 */
+.aq-stem svg.fig-tb {
+  max-height: 36mm;
+}
+
+.sol-stem svg.fig-tb {
+  max-height: 20mm;
+}
+
+.lesson-stem svg.fig-tb {
+  max-height: 24mm;
+}
+
 /* 两条路线上下叠放，每格要大到能用手指点着数 */
 .aq-stem svg.fig-route {
   max-height: 56mm;

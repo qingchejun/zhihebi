@@ -500,7 +500,7 @@
 
   var BIZHONG = {
     id: 'bizhong',
-    no: '16',
+    no: '18',
     stage: 'L1',
     name: '推理比较：比轻重',
     lesson: {

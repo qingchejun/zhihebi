@@ -115,7 +115,7 @@
 
   var JIOU = {
     id: 'jiou',
-    no: '57',
+    no: '61',
     stage: 'L2',
     name: '奇数与偶数',
     lesson: {

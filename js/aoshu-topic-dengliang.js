@@ -123,7 +123,7 @@
 
   var DENGLIANG = {
     id: 'dengliang',
-    no: '17',
+    no: '19',
     stage: 'L1',
     name: '等量代换',
     lesson: {

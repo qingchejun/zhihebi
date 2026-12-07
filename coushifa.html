@@ -19,7 +19,7 @@
   <meta property="og:url" content="https://zhihebi.com/kousuan/coushifa" />
   <link rel="stylesheet" href="css/app.css?v=60f513cc69" />
   <link rel="stylesheet" href="css/sheet.css?v=7040ab0612" />
-  <link rel="stylesheet" href="css/aoshu.css?v=060d4142fc" />
+  <link rel="stylesheet" href="css/aoshu.css?v=503d090df5" />
   <link rel="stylesheet" href="css/video.css?v=114a5a8b19" />
   <!-- 奥数页固定 A4 纵向（文字题横向排版无意义），不像口算页那样动态切换 -->
   <style>@page { size: A4 portrait; margin: 15mm; }</style>
@@ -74,8 +74,8 @@
     </div>
     <div class="progress" aria-hidden="true"><i id="learned-bar"></i></div>
     <div class="stage-tabs" id="stage-tabs">
-      <button type="button" class="stage-tab" data-stage="L1" title="L1 · 一年级，01～47 课">L1 基础</button>
-      <button type="button" class="stage-tab" data-stage="L2" title="L2 · 思维启蒙，48～67 课">L2 思维</button>
+      <button type="button" class="stage-tab" data-stage="L1" title="L1 · 一年级，01～51 课">L1 基础</button>
+      <button type="button" class="stage-tab" data-stage="L2" title="L2 · 思维启蒙，52～71 课">L2 思维</button>
     </div>
     <button type="button" class="next-topic" id="btn-next" hidden></button>
   </div>
@@ -211,7 +211,7 @@
 <script src="js/sheets.js?v=bdd782ebcd"></script>
 <script src="js/shell.js?v=eb99c24c2c"></script>
 <script src="js/render.js?v=81dddda319"></script>
-<script src="js/aoshu-topics.js?v=2da42db418"></script>
+<script src="js/aoshu-topics.js?v=d9aac1ffd7"></script>
 <script src="js/aoshu-videos.js?v=b75b554439"></script>
 <script src="js/aoshu-topic-daxiao.js?v=54fd6a1305"></script>
 <script src="js/aoshu-topic-coushi.js?v=45d2d3e1a6"></script>
@@ -220,55 +220,59 @@
 <script src="js/aoshu-topic-shuzimi.js?v=29610f7ccc"></script>
 <script src="js/aoshu-topic-shuzimi2.js?v=08a4513112"></script>
 <script src="js/aoshu-topic-xulie.js?v=afd0d6f42f"></script>
-<script src="js/aoshu-topic-tuxing.js?v=07d1dbf22f"></script>
-<script src="js/aoshu-topic-dengliang.js?v=4746c0c271"></script>
-<script src="js/aoshu-topic-chongdie.js?v=ffc01723db"></script>
-<script src="js/aoshu-topic-meiju.js?v=4bfc227ce2"></script>
-<script src="js/aoshu-topic-fendui.js?v=e80acd1d9d"></script>
-<script src="js/aoshu-topic-kongping.js?v=48e30b03c5"></script>
-<script src="js/aoshu-topic-huochai.js?v=1677c75d4e"></script>
-<script src="js/aoshu-topic-xianjing.js?v=e01f1dca16"></script>
-<script src="js/aoshu-topic-fenzu.js?v=9d7058c968"></script>
-<script src="js/aoshu-topic-jiange.js?v=d52eed061c"></script>
-<script src="js/aoshu-topic-paidui.js?v=a1355b3c3f"></script>
+<script src="js/aoshu-topic-xuliebc.js?v=463677a30c"></script>
+<script src="js/aoshu-topic-tuxing.js?v=e4a99fa86d"></script>
+<script src="js/aoshu-topic-tuxingbc.js?v=4436804aa2"></script>
+<script src="js/aoshu-topic-dengliang.js?v=3491d9d8eb"></script>
+<script src="js/aoshu-topic-dengliangbc.js?v=1a251c704d"></script>
+<script src="js/aoshu-topic-chongdie.js?v=710e1ccc9a"></script>
+<script src="js/aoshu-topic-meiju.js?v=440221d5c4"></script>
+<script src="js/aoshu-topic-fendui.js?v=9a37b0336f"></script>
+<script src="js/aoshu-topic-kongping.js?v=e01be9120f"></script>
+<script src="js/aoshu-topic-huochai.js?v=d318fdb240"></script>
+<script src="js/aoshu-topic-xianjing.js?v=2de0c19728"></script>
+<script src="js/aoshu-topic-fenzu.js?v=af6371948f"></script>
+<script src="js/aoshu-topic-jiange.js?v=572cc1a9e7"></script>
+<script src="js/aoshu-topic-paidui.js?v=e284263cb8"></script>
+<script src="js/aoshu-topic-paiduibc.js?v=71c7076ea8"></script>
 <script src="js/aoshu-topic-hebubian.js?v=ba85ef7060"></script>
-<script src="js/aoshu-topic-bichang.js?v=2eb28231da"></script>
-<script src="js/aoshu-topic-bizhong.js?v=46905f05fe"></script>
-<script src="js/aoshu-topic-zhongbiao.js?v=14cab33e80"></script>
-<script src="js/aoshu-topic-zhongbiao2.js?v=7d6e1ea0a6"></script>
-<script src="js/aoshu-topic-duichen.js?v=93dee6df98"></script>
-<script src="js/aoshu-topic-jingzi.js?v=563f4af2c3"></script>
-<script src="js/aoshu-topic-diefang.js?v=2461305f6d"></script>
-<script src="js/aoshu-topic-fanzhuan.js?v=a502e98641"></script>
-<script src="js/aoshu-topic-woniu.js?v=7eea346500"></script>
-<script src="js/aoshu-topic-jiangebc.js?v=f85253c51f"></script>
-<script src="js/aoshu-topic-renxian.js?v=2522fd42ed"></script>
-<script src="js/aoshu-topic-renjiao.js?v=3c4413ea77"></script>
-<script src="js/aoshu-topic-sanjiao.js?v=dd5d7f0908"></script>
-<script src="js/aoshu-topic-sibian.js?v=fbc3ffec91"></script>
+<script src="js/aoshu-topic-bichang.js?v=7df7084fcf"></script>
+<script src="js/aoshu-topic-bizhong.js?v=036c9e8995"></script>
+<script src="js/aoshu-topic-zhongbiao.js?v=7086e97fe4"></script>
+<script src="js/aoshu-topic-zhongbiao2.js?v=025fa3e075"></script>
+<script src="js/aoshu-topic-duichen.js?v=b300c7299b"></script>
+<script src="js/aoshu-topic-jingzi.js?v=f0075220a9"></script>
+<script src="js/aoshu-topic-diefang.js?v=6b35a2b73b"></script>
+<script src="js/aoshu-topic-fanzhuan.js?v=9cd2d48dd4"></script>
+<script src="js/aoshu-topic-woniu.js?v=3f0f3f8c9a"></script>
+<script src="js/aoshu-topic-jiangebc.js?v=4bff40baf5"></script>
+<script src="js/aoshu-topic-renxian.js?v=30bfb21439"></script>
+<script src="js/aoshu-topic-renjiao.js?v=5777591672"></script>
+<script src="js/aoshu-topic-sanjiao.js?v=54094f8f80"></script>
+<script src="js/aoshu-topic-sibian.js?v=bb0b9556e7"></script>
 <script src="js/shudu-core.js?v=7f6d470344"></script>
-<script src="js/aoshu-topic-shudufa.js?v=037bf4a54b"></script>
-<script src="js/aoshu-topic-qiefang.js?v=2c0608c718"></script>
-<script src="js/aoshu-topic-wenzimi.js?v=c860c5c91e"></script>
-<script src="js/aoshu-topic-kuohao1.js?v=798c3a1de1"></script>
-<script src="js/aoshu-topic-kuohao2.js?v=b5a8188142"></script>
-<script src="js/aoshu-topic-chengfa.js?v=951765d67d"></script>
-<script src="js/aoshu-topic-chufa.js?v=5597702e27"></script>
-<script src="js/aoshu-topic-size.js?v=73f3c4dc1e"></script>
-<script src="js/aoshu-topic-yushu1.js?v=556cd42089"></script>
-<script src="js/aoshu-topic-yushu2.js?v=eaef25b82e"></script>
-<script src="js/aoshu-topic-huajia.js?v=d12aff542f"></script>
-<script src="js/aoshu-topic-jiou.js?v=49cbc531e5"></script>
-<script src="js/aoshu-topic-yibihua.js?v=3970e6a6e0"></script>
-<script src="js/aoshu-topic-huanyuan.js?v=54ad98f979"></script>
-<script src="js/aoshu-topic-shuzhen.js?v=ea905bab7b"></script>
-<script src="js/aoshu-topic-cuozhong.js?v=38ad3443cc"></script>
-<script src="js/aoshu-topic-tongchou.js?v=0ab17722e4"></script>
-<script src="js/aoshu-topic-jishu.js?v=22d571422a"></script>
-<script src="js/aoshu-topic-xianduan1.js?v=dde60dbe31"></script>
-<script src="js/aoshu-topic-xianduan2.js?v=266f8fb335"></script>
-<script src="js/aoshu-topic-paixu.js?v=4364a8bdc6"></script>
-<script src="js/aoshu-topic-liebiao.js?v=f5b881aa8c"></script>
+<script src="js/aoshu-topic-shudufa.js?v=150dd4b14f"></script>
+<script src="js/aoshu-topic-qiefang.js?v=a40a4c5770"></script>
+<script src="js/aoshu-topic-wenzimi.js?v=0c87d02a93"></script>
+<script src="js/aoshu-topic-kuohao1.js?v=8ad66779fb"></script>
+<script src="js/aoshu-topic-kuohao2.js?v=91e8b73fce"></script>
+<script src="js/aoshu-topic-chengfa.js?v=5821a1ae2f"></script>
+<script src="js/aoshu-topic-chufa.js?v=225eb3c341"></script>
+<script src="js/aoshu-topic-size.js?v=3d1c71af60"></script>
+<script src="js/aoshu-topic-yushu1.js?v=2d0653bd36"></script>
+<script src="js/aoshu-topic-yushu2.js?v=45d2ea5430"></script>
+<script src="js/aoshu-topic-huajia.js?v=7f0ffd73fe"></script>
+<script src="js/aoshu-topic-jiou.js?v=5a79daeef4"></script>
+<script src="js/aoshu-topic-yibihua.js?v=82afc53efa"></script>
+<script src="js/aoshu-topic-huanyuan.js?v=d8d9b593b1"></script>
+<script src="js/aoshu-topic-shuzhen.js?v=3cb04e8e22"></script>
+<script src="js/aoshu-topic-cuozhong.js?v=2dc67c0d97"></script>
+<script src="js/aoshu-topic-tongchou.js?v=6e43ec9397"></script>
+<script src="js/aoshu-topic-jishu.js?v=58cf4ad955"></script>
+<script src="js/aoshu-topic-xianduan1.js?v=da3653e7ec"></script>
+<script src="js/aoshu-topic-xianduan2.js?v=f328de20ff"></script>
+<script src="js/aoshu-topic-paixu.js?v=457474bd7e"></script>
+<script src="js/aoshu-topic-liebiao.js?v=83050b5552"></script>
 <script src="js/aoshu-settings.js?v=c50f93b023"></script>
 <script src="js/aoshu-batch.js?v=b48b24f30b"></script>
 <script src="js/aoshu-render.js?v=37d0764d13"></script>
@@ -276,7 +280,7 @@
 <script src="js/video-player.js?v=951ce0d68f"></script>
 <script src="js/aoshu-main.js?v=bbd34936c3"></script>
 <script src="js/backup.js?v=dffaccd4e3"></script>
-<script src="js/help.js?v=165a663680"></script>
+<script src="js/help.js?v=6f2caf11ca"></script>
 <script src="js/account.js?v=1aef6dfa70"></script>
 <script src="js/pay.js?v=2892c9c41f"></script>
 <script src="js/account-ui.js?v=62a6e71a23"></script>

@@ -283,7 +283,7 @@
 
   var YIBIHUA = {
     id: 'yibihua',
-    no: '58',
+    no: '62',
     stage: 'L2',
     name: '一笔作画问题',
     lesson: {

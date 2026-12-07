@@ -287,7 +287,7 @@
 
   var JISHU = {
     id: 'jishu',
-    no: '59',
+    no: '63',
     stage: 'L2',
     name: '图形计数初步',
     lesson: {

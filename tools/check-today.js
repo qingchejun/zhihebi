@@ -55,16 +55,16 @@ var NOW = new Date(2026, 9, 4, 20, 30)
 /* ---------- 空浏览器 ---------- */
 
 var empty = T.build(fakeStorage({}), NOW)
-/* 2026-12-04 课程重排：L1 补充并进 L1，按主题排、共 40 课；2026-12-06 插入 02 第几个和摆数、04 加减法应用后共 42 课；2026-12-07 插入 42 空瓶换水（补充）、44 趣味陷阱题（补充）、45 至少和至多后共 45 课；同日插入 08 加减混合运算、09 巧算加减法后共 47 课；学完 L1 接着学 L2 第 48 课，学完前 14 课接着学 15 比长短 */
+/* 2026-12-04 课程重排：L1 补充并进 L1，按主题排、共 40 课；2026-12-06 插入 02 第几个和摆数、04 加减法应用后共 42 课；2026-12-07 插入 42 空瓶换水（补充）、44 趣味陷阱题（补充）、45 至少和至多后共 45 课；同日插入 08 加减混合运算、09 巧算加减法后共 47 课；同日插入 14 数列找规律（补充）、16 图形找规律（补充）、20 等量代换（补充）、45 排队问题（补充）后共 51 课；学完 L1 接着学 L2 第 52 课，学完前 16 课接着学 17 比长短 */
 ;(function () {
   var O = globalThis.SumSum.aoshu.OUTLINE
-  check(O.filter(function (o) { return o.stage === 'L1' }).length === 47 && O.every(function (o) { return o.stage === 'L1' || o.stage === 'L2' }), '大纲只有 L1（47 课）和 L2')
+  check(O.filter(function (o) { return o.stage === 'L1' }).length === 51 && O.every(function (o) { return o.stage === 'L1' || o.stage === 'L2' }), '大纲只有 L1（51 课）和 L2')
   check(O.every(function (o, i) { return o.no === (i < 9 ? '0' : '') + (i + 1) }), '大纲课号要从 01 连续编到 ' + O.length)
   var A1 = O.filter(function (o) { return o.stage === 'L1' }).map(function (o) { return o.id })
   var r = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1) }), NOW)
-  check(r.aoshu.next && r.aoshu.next.id === 'wenzimi' && r.aoshu.next.no === '48', '学完 L1 接着学应是 48 加减法文字谜：' + JSON.stringify(r.aoshu.next))
-  var r10 = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1.slice(0, 14)) }), NOW)
-  check(r10.aoshu.next && r10.aoshu.next.id === 'bichang' && r10.aoshu.next.no === '15', '学完前 14 课接着学应是 15 比长短：' + JSON.stringify(r10.aoshu.next))
+  check(r.aoshu.next && r.aoshu.next.id === 'wenzimi' && r.aoshu.next.no === '52', '学完 L1 接着学应是 52 加减法文字谜：' + JSON.stringify(r.aoshu.next))
+  var r10 = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1.slice(0, 16)) }), NOW)
+  check(r10.aoshu.next && r10.aoshu.next.id === 'bichang' && r10.aoshu.next.no === '17', '学完前 16 课接着学应是 17 比长短：' + JSON.stringify(r10.aoshu.next))
   O.forEach(function (o) {
     var t = globalThis.SumSum.aoshu.topics[o.id]
     if (t) check(t.no === o.no && t.stage === o.stage, o.id + ' 知识点文件的课号 / 阶段和大纲不一致：' + t.no + ' ' + t.stage)

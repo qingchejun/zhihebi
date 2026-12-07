@@ -2496,6 +2496,133 @@ function checkJiajian() {
   if (A.topics.jiajian.lesson.think.a.indexOf('小兔最大') < 0) bad('04 拓展想一想答案不是小兔')
 }
 
+/* 数列找规律（补充）：三串数、图形里的数，从 key 独立重算；另一种看法说得通的题不许出 */
+function checkXuliebc() {
+  if (!A.topics.xuliebc) return
+  function ar(a) { for (var i = 2; i < a.length; i++) if (a[i] - a[i - 1] !== a[1] - a[0]) return false; return true }
+  function ev(a, k, r) { var o = []; for (var i = r; i < a.length; i += k) o.push(a[i]); return o }
+  each('xuliebc', 'sanchong', function (q, d) {
+    var f = q.key.split(':'), t = f[1].split(',').map(Number), b = +f[2]
+    if (![0, 1, 2].every(function (g) { return ar(ev(t, 3, g)) })) bad('数列补充 三串不是各自等差：' + q.key)
+    if (q.answer !== t[b]) bad('数列补充 三串答案错：' + q.key)
+    var dd = []; for (var i = 1; i < t.length; i++) dd.push(t[i] - t[i - 1])
+    if (ar(t) || ar(dd) || (ar(ev(t, 2, 0)) && ar(ev(t, 2, 1)))) bad('数列补充 三串题用别的看法也说得通：' + q.key)
+    if (t.some(function (x) { return x < 0 || x > U.diff({ difficulty: d }).numMax })) bad('数列补充 三串数超范围：' + q.key)
+    var shown = (q.stem.match(/\d+|（　）/g) || [])
+    if (shown.length !== t.length || shown[b] !== '（　）') bad('数列补充 三串题干和 key 对不上：' + q.stem)
+    if (ev(t, 3, b % 3).every(function (x) { return x === t[b] }) && ev(t, 3, b % 3).length < 3) bad('数列补充 空挖在太短的串：' + q.key)
+  })
+  function figs(str) { return str.split(',').map(function (x) { return x.split('-').map(Number) }) }
+  each('xuliebc', 'tuxin', function (q) {
+    var f = q.key.split(':'), op = f[1], F = figs(f[2]), fi = +f[3][0], pos = f[3][1]
+    var keys = op === 'sum3' ? ['t', 'l', 'b', 'r'] : ['t', 'l', 'r']
+    F.forEach(function (x) {
+      var ok = op === 'sum' ? x[0] === x[1] + x[2] : op === 'diff' ? x[0] === x[1] - x[2] : x[0] === x[1] + x[2] + x[3]
+      if (!ok || x.some(function (v) { return v < 1 })) bad('数列补充 图里算一算有个图不合规律：' + q.key)
+    })
+    var pi = keys.indexOf(pos)
+    if (q.answer !== F[fi][pi]) bad('数列补充 图里算一算答案错：' + q.key)
+    if (ar(F.filter(function (_, i) { return i !== fi }).map(function (x) { return x[pi] }))) bad('数列补充 图里算一算按位置看也说得通：' + q.key)
+    if ((q.stemHTML.match(/>\?</g) || []).length !== 1) bad('数列补充 图里算一算问号不是一个：' + q.key)
+  })
+  each('xuliebc', 'weizhi', function (q) {
+    var f = q.key.split(':'), F = figs(f[1]), fi = +f[2][0], pi = ['t', 'l', 'r'].indexOf(f[2][1])
+    ;[0, 1, 2].forEach(function (k) { if (!ar(F.map(function (x) { return x[k] }))) bad('数列补充 位置不是等差：' + q.key) })
+    if (q.answer !== F[fi][pi]) bad('数列补充 位置答案错：' + q.key)
+    var vis = F.filter(function (_, i) { return i !== fi })
+    var rules = [function (x) { return x[0] === x[1] + x[2] }, function (x) { return x[0] === x[1] - x[2] }, function (x) { return x[0] === x[2] - x[1] }, function (x) { return x[1] === x[0] + x[2] }, function (x) { return x[2] === x[0] + x[1] }]
+    if (rules.some(function (r) { return vis.every(r) })) bad('数列补充 位置题在一个图里也算得出：' + q.key)
+  })
+}
+
+/* 图形找规律（补充）：转一转 / 缺谁填谁 / 叠一叠，从 key 重算，再量题干 SVG 里的角度 */
+function checkTuxingbc() {
+  if (!A.topics.tuxingbc) return
+  each('tuxingbc', 'rotate', function (q) {
+    var f = q.key.split(':'), p = f[1].split(','), N = +p[1], k0 = +p[2], st = +p[3], n = +p[4]
+    var opts = f[2].split('-').map(Number)
+    var right = (((k0 + n * st) % N) + N) % N
+    if (q.answer !== opts.indexOf(right) + 1 || opts.indexOf(right) < 0) bad('图形补充 转一转答案错：' + q.key)
+    if (new Set(opts).size !== 4) bad('图形补充 转一转选项重复：' + q.key)
+    var angs = (q.stemHTML.match(/rotate\(([\d.]+) 20 20\)/g) || []).map(function (x) { return +x.match(/[\d.]+/)[0] })
+    var want = []
+    for (var i = 0; i < n; i++) want.push(((((k0 + i * st) % N) + N) % N) * 360 / N)
+    opts.forEach(function (k) { want.push(k * 360 / N) })
+    if (angs.join(',') !== want.join(',')) bad('图形补充 转一转画的角度和 key 不一致：' + q.key + ' 画了 ' + angs.join(','))
+    if (n < 3) bad('图形补充 转一转给的图太少：' + q.key)
+  })
+  var CH = { o: '○', t: '△', s: '□', d: '◇', b: '●', x: '×' }
+  each('tuxingbc', 'latin', function (q) {
+    var f = q.key.split(':'), rows = f[1].split(','), br = +f[2][0], bc = +f[2][1]
+    var set = rows[0].split('').sort().join('')
+    rows.forEach(function (r, i) {
+      if (r.split('').sort().join('') !== set) bad('图形补充 缺谁填谁有一行不齐：' + q.key)
+      var col = rows.map(function (x) { return x[i] }).sort().join('')
+      if (col !== set) bad('图形补充 缺谁填谁有一列不齐：' + q.key)
+    })
+    if (br < 1) bad('图形补充 缺谁填谁空在第一行：' + q.key)
+    if (q.answer !== CH[rows[br][bc]]) bad('图形补充 缺谁填谁答案错：' + q.key)
+  })
+  each('tuxingbc', 'overlay', function (q) {
+    var f = q.key.split(':'), rows = f[1].split(',').map(function (r) { return r.split('-').map(Number) }), br = +f[2][0], bc = +f[2][1], opts = f[3].split('-').map(Number)
+    rows.forEach(function (r) { if ((r[0] & r[1]) || (r[0] | r[1]) !== r[2] || !r[0] || !r[1]) bad('图形补充 叠一叠有一行叠不对：' + q.key) })
+    var right = rows[br][bc]
+    if (opts.filter(function (m) { return m === right }).length !== 1 || q.answer !== opts.indexOf(right) + 1) bad('图形补充 叠一叠答案错：' + q.key)
+    if (new Set(opts).size !== 4) bad('图形补充 叠一叠选项重复：' + q.key)
+  })
+}
+
+/* 等量代换（补充）：给每样东西定重量（最轻的那样算 1）独立重算 */
+function checkDengliangbc() {
+  if (!A.topics.dengliangbc) return
+  function ints(k) { return k.split(':')[1].split(',').slice(1).map(Number) }
+  each('dengliangbc', 'duo', function (q) {
+    var kind = q.key.split(':')[1].split(',')[0], v = ints(q.key), want
+    if (kind === 'one') { var a = v[0], b = v[1], c = v[2]; if (b % a) bad('等量补充 几个换几个除不尽：' + q.key); want = c * b / a }
+    else { var m = v[0], a2 = v[1], b2 = v[2], k = v[3]; if (b2 % a2) bad('等量补充 几个换几个除不尽：' + q.key); var Y = 1, X = b2 / a2 * Y, Z = m * X; want = k * Z }
+    if (q.answer !== want) bad('等量补充 几个换几个答案错：' + q.key + ' 给 ' + q.answer + ' 算出 ' + want)
+  })
+  each('dengliangbc', 'bu', function (q) {
+    var v = q.key.split(':')[1].split(',').map(Number), m = v[0], a = v[1], b = v[2], have = v[3]
+    var total = m * (b / a)
+    if (b % a || q.answer !== total - have || q.answer < 1 || have < 1) bad('等量补充 还要放几个答案错：' + q.key)
+  })
+  each('dengliangbc', 'gong', function (q) {
+    var v = q.key.split(':')[1].split(',').map(Number), n = v[0], p = v[1], qq = v[2], c = v[3]
+    if (qq % p || p <= n || q.answer !== c * qq / p) bad('等量补充 都和同一样答案错：' + q.key)
+  })
+  each('dengliangbc', 'mix', function (q) {
+    var p = q.key.split(':')[1].split(','), kind = p[0], v = p.slice(1).map(Number)
+    var want = kind === 'add' ? v[0] + v[1] : v[3] * (v[0] * v[1] - v[2])
+    if (q.answer !== want || want < 2) bad('等量补充 盘里两样答案错：' + q.key)
+  })
+}
+
+/* 排队问题（补充）：照 key 摆一整队，一个一个数 */
+function checkPaiduibc() {
+  if (!A.topics.paiduibc) return
+  each('paiduibc', 'dao', function (q) {
+    var p = q.key.split(':')[1].split(','), kind = p[0], N = +p[1], m = +p[2]
+    var line = []; for (var i = 1; i <= N; i++) line.push(i)
+    var who = kind === 'prev' ? m - 1 : m
+    var fromBack = line.slice().reverse().indexOf(who) + 1
+    if (q.answer !== fromBack) bad('排队补充 倒过来数答案错：' + q.key)
+  })
+  each('paiduibc', 'liang', function (q) {
+    var p = q.key.split(':')[1].split(','), kind = p[0], N = +p[1], m = +p[2], n = +p[3]
+    var a = m, b = N - n + 1
+    if (b <= a + 1) bad('排队补充 两个人挨得太近或顺序反了：' + q.key)
+    var cnt = 0; for (var i = 1; i <= N; i++) if (kind === 'between' ? i > a && i < b : i >= a && i <= b) cnt++
+    if (q.answer !== cnt) bad('排队补充 两个人答案错：' + q.key)
+  })
+  each('paiduibc', 'aizhe', function (q) {
+    var v = q.key.split(':')[1].split(',').map(Number), m = v[0], n = v[1], g = v[2]
+    var pB = m + g, N = pB + n - 1
+    if (q.answer !== N || pB < 1 || m > N) bad('排队补充 挨着答案错：' + q.key)
+    if (q.answer === m + n - 1) bad('排队补充 挨着题直接两头相加也对（没考到换主角）：' + q.key)
+  })
+}
+
 var t0 = Date.now()
 checkGroups()
 checkGroupAnswers()
@@ -2518,6 +2645,10 @@ checkZhishao()
 checkKongpingbc()
 checkHunhe()
 checkQiaosuan()
+checkXuliebc()
+checkTuxingbc()
+checkDengliangbc()
+checkPaiduibc()
 checkRenxian()
 checkRenjiao()
 checkSanjiao()
