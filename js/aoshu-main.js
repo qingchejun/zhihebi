@@ -693,6 +693,30 @@
     return { questions: out, shortfall: s.count - out.length, topicCount: ids.length }
   }
 
+  /* 综合复习卷当天定死（2026-12-07 站长定）：当天第一次出的那张原样记下（题目、顺序、数字），当天再打开直接拿出来，
+     去单课卷改题型勾选、开关来回切、当天打完分、网站更新都不变；只有点「重新生成」、或在综合卷里亲手改范围 / 去掉的题型 /
+     题量 / 难度才换（换完的那张成为当天新的定死卷）；第二天自动换新。只存一份（今天的），存在本机 */
+  var DAY_KEY = 'sumsum:aoshu:composite-day:v1'
+  function compositeSig(s) {
+    return JSON.stringify([s.difficulty, s.count, s.reviewTopics || '', s.reviewOff || ''])
+  }
+  function frozenComposite(s, genSeed) {
+    var f = null
+    try { f = S.store.get(DAY_KEY) } catch (e) { f = null }
+    if (!f || f.date !== ymd(new Date()) || f.sig !== compositeSig(s) || !Array.isArray(f.questions) || !f.questions.length) return null
+    return { questions: f.questions, shortfall: f.shortfall || 0, topicCount: f.topicCount, genSeed: f.genSeed || genSeed }
+  }
+  function freezeComposite(s, genSeed, result) {
+    if (!result.questions.length) return
+    try {
+      S.store.set(DAY_KEY, { date: ymd(new Date()), sig: compositeSig(s), genSeed: genSeed,
+        questions: result.questions, shortfall: result.shortfall, topicCount: result.topicCount })
+    } catch (e) { /* 存不下（隐私模式）就照旧每次现算 */ }
+  }
+  function unfreezeComposite() {
+    try { S.store.remove ? S.store.remove(DAY_KEY) : S.store.set(DAY_KEY, null) } catch (e) {}
+  }
+
   function registerSheet(s, topic, result, seed) {
     if (!S.sheets || !s.practicePage || !result.questions.length || inTrial(s)) return
     var units = []
@@ -712,7 +736,8 @@
     S.sheets.use({
       module: 'aoshu',
       title: s.title || (s.review ? '综合复习' : topicLabel(topic.id)),
-      idParts: JSON.stringify([s, seed, result.questions.length, items.map(function (it) { return it.unit })]),
+      /* 综合卷只拿它自己的设置算纸号：单课卷那边改了题型勾选，当天定死的这张纸号也不变 */
+      idParts: JSON.stringify([useComposite(s) ? ['composite', compositeSig(s)] : s, seed, result.questions.length, items.map(function (it) { return it.unit })]),
       units: units,
       items: items,
       ref: CUOTI && s.review ? { review: true, cuoti: true } : { review: !!s.review }
@@ -862,9 +887,14 @@
     var genSeed = composite ? (String(seed) + '|' + ymd(new Date())).split('').reduce(function (h, c) {
       return (Math.imul(h ^ c.charCodeAt(0), 16777619)) >>> 0
     }, 2166136261) || 1 : seed
-    var result = S.aoshu.util.withSeed(genSeed, function () {
-      return composite ? generateComposite(settings) : settings.review ? generateReview(settings) : topic.generate(settings)
-    })
+    var result = composite ? frozenComposite(settings, genSeed) : null
+    if (result) genSeed = result.genSeed
+    else {
+      result = S.aoshu.util.withSeed(genSeed, function () {
+        return composite ? generateComposite(settings) : settings.review ? generateReview(settings) : topic.generate(settings)
+      })
+      if (composite) freezeComposite(settings, genSeed, result)
+    }
     var pages = S.aoshu.render.render($('preview'), settings, result.questions, {
       review: settings.review,
       topicCount: result.topicCount,
@@ -910,6 +940,7 @@
   $('btn-regen').addEventListener('click', function () {
     var batch = S.aoshu.batch
     batch.roll(batch.keyOf(settings), batch.sigOf(settings))
+    if (useComposite(settings)) unfreezeComposite()
     refresh()
   })
 

@@ -126,6 +126,40 @@ with sync_playwright() as p:
     close_help(page)
     check('今天这张打完分再打开不变', items(page) == got, items(page))
 
+    # 当天定死（2026-12-07）：去单课卷改题型勾选、再切回综合卷，题目一字不差；点「重新生成」才换
+    html0 = page.inner_text('#preview')
+    page.evaluate("""() => {
+      const s = JSON.parse(SumSum.store.getString('sumsum:aoshu:v1'))
+      const t = SumSum.aoshu.topics.tianfu
+      t.variants.forEach(v => { s[v.setting] = !s[v.setting] })
+      SumSum.store.set('sumsum:aoshu:v1', s)
+    }""")
+    page.goto(BASE + '/aoshu?topic=tianfu&review=false')
+    page.wait_for_function("document.getElementById('lesson-title').textContent.indexOf('综合') < 0", timeout=15000)
+    page.goto(BASE + '/aoshu?review=true')
+    page.wait_for_function("document.getElementById('lesson-title').textContent === '综合复习卷'", timeout=15000)
+    close_help(page)
+    h2 = page.inner_text('#preview')
+    if h2 != html0:
+        import difflib
+        i = next(k for k in range(min(len(h2), len(html0))) if h2[k] != html0[k])
+        print('  DIFF at', i, repr(html0[i-80:i+80]), '\n   vs', repr(h2[i-80:i+80]))
+    check('改了单课卷的题型勾选再回来，综合卷题目一字不差', h2 == html0)
+    check('「复」字标记还在', page.evaluate("document.querySelectorAll('#preview .aq-review').length") == 3)
+    page.click('#btn-regen')
+    page.wait_for_timeout(500)
+    check('点「重新生成」换了一批', page.inner_text('#preview') != html0)
+    html1 = page.inner_text('#preview')
+    page.goto(BASE + '/aoshu?review=true')
+    page.wait_for_function("document.getElementById('lesson-title').textContent === '综合复习卷'", timeout=15000)
+    close_help(page)
+    h3 = page.inner_text('#preview')
+    if h3 != html1:
+        i = next((k for k in range(min(len(h3), len(html1))) if h3[k] != html1[k]), min(len(h3), len(html1)))
+        print('  DIFF at', i, len(html1), len(h3), repr(html1[i-100:i+100]), '\n   vs', repr(h3[i-100:i+100]))
+    check('重新生成的那张成了当天新的定死卷', h3 == html1)
+    got = items(page)
+
     # 去掉 A 课那种错过的题型：展开 A 课题型、取消勾选
     page.click(f'[data-scope-open="{a}"]')
     page.wait_for_selector(f'[data-off="{a}:{plan["aV1"]}"]')
