@@ -294,6 +294,14 @@ check(V.of('hunhe').src === '/v/aoshu/hunhe.mp4' && V.of('hunhe').dur === '3:59'
   V.of('hunhe').poster === 'https://video.zhihebi.com/aoshu/hunhe.jpg', '加减混合运算视频：' + JSON.stringify(V.of('hunhe')))
 check(V.of('qiaosuan').src === '/v/aoshu/qiaosuan.mp4' && V.of('qiaosuan').dur === '4:09' &&
   V.of('qiaosuan').poster === 'https://video.zhihebi.com/aoshu/qiaosuan.jpg', '巧算加减法视频：' + JSON.stringify(V.of('qiaosuan')))
+check(V.of('xuliebc').src === '/v/aoshu/xuliebc.mp4' && V.of('xuliebc').dur === '4:09' &&
+  V.of('xuliebc').poster === 'https://video.zhihebi.com/aoshu/xuliebc.jpg', '数列找规律（补充）视频：' + JSON.stringify(V.of('xuliebc')))
+check(V.of('tuxingbc').src === '/v/aoshu/tuxingbc.mp4' && V.of('tuxingbc').dur === '3:38' &&
+  V.of('tuxingbc').poster === 'https://video.zhihebi.com/aoshu/tuxingbc.jpg', '图形找规律（补充）视频：' + JSON.stringify(V.of('tuxingbc')))
+check(V.of('dengliangbc').src === '/v/aoshu/dengliangbc.mp4' && V.of('dengliangbc').dur === '3:32' &&
+  V.of('dengliangbc').poster === 'https://video.zhihebi.com/aoshu/dengliangbc.jpg', '等量代换（补充）视频：' + JSON.stringify(V.of('dengliangbc')))
+check(V.of('paiduibc').src === '/v/aoshu/paiduibc.mp4' && V.of('paiduibc').dur === '4:37' &&
+  V.of('paiduibc').poster === 'https://video.zhihebi.com/aoshu/paiduibc.jpg', '排队问题（补充）视频：' + JSON.stringify(V.of('paiduibc')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
