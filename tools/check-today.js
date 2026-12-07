@@ -290,6 +290,10 @@ check(V.of('xianjingbc').src === '/v/aoshu/xianjingbc.mp4' && V.of('xianjingbc')
   V.of('xianjingbc').poster === 'https://video.zhihebi.com/aoshu/xianjingbc.jpg', '趣味陷阱题（补充）视频：' + JSON.stringify(V.of('xianjingbc')))
 check(V.of('zhishao').src === '/v/aoshu/zhishao.mp4' && V.of('zhishao').dur === '3:53' &&
   V.of('zhishao').poster === 'https://video.zhihebi.com/aoshu/zhishao.jpg', '至少和至多视频：' + JSON.stringify(V.of('zhishao')))
+check(V.of('hunhe').src === '/v/aoshu/hunhe.mp4' && V.of('hunhe').dur === '3:59' &&
+  V.of('hunhe').poster === 'https://video.zhihebi.com/aoshu/hunhe.jpg', '加减混合运算视频：' + JSON.stringify(V.of('hunhe')))
+check(V.of('qiaosuan').src === '/v/aoshu/qiaosuan.mp4' && V.of('qiaosuan').dur === '4:09' &&
+  V.of('qiaosuan').poster === 'https://video.zhihebi.com/aoshu/qiaosuan.jpg', '巧算加减法视频：' + JSON.stringify(V.of('qiaosuan')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
