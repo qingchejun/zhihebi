@@ -128,7 +128,7 @@
     if (opts.done && !d.editing) {
       return '<p class="rate-done"><b>已打分：' + esc(opts.result) + '</b>' +
         (opts.canEdit ? '<button type="button" class="link-btn" data-sheet="' + esc(rec.id) + '" data-rate-edit>改一下</button>' : '') +
-        '</p>' + (opts.editHint && !opts.canEdit ? '<p class="rule">' + esc(opts.editHint) + '</p>' : '') +
+        '</p>' + (opts.extra || '') + (opts.editHint && !opts.canEdit ? '<p class="rule">' + esc(opts.editHint) + '</p>' : '') +
         (opts.effect ? '<p class="effect">' + opts.effect + '</p>' : '')
     }
     var n = d.wrong.length

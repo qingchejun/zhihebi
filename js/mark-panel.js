@@ -248,6 +248,17 @@
       return ''
     }
 
+    /* 识字：错的是哪几个字（纸记录的 wrong 就是字本身）。历史每行、展开的卡片里都印出来，方便几天对比（2026-12-07 站长要） */
+    function wrongChars(rec) {
+      if (rec.module !== 'shizi' || !SC().isDone(rec) || rec.skipped || !Array.isArray(rec.wrong)) return []
+      var seen = {}
+      return rec.wrong.filter(function (ch) {
+        if (!ch || seen[ch]) return false
+        seen[ch] = 1
+        return true
+      })
+    }
+
     function bodyHTML(rec, recs) {
       var kind = SC().MODULE_KIND[rec.module]
       var done = SC().isDone(rec)
@@ -274,6 +285,8 @@
         result: SC().resultText(rec),
         canEdit: !why,
         editHint: why,
+        extra: wrongChars(rec).length
+          ? '<p class="rate-wrongs">没认出的字：<span class="rate-wrong-chars">' + wrongChars(rec).map(esc).join(' ') + '</span></p>' : '',
         effect: effectHTML(rec)
       })
     }
@@ -290,9 +303,11 @@
     function histRow(rec, recs) {
       var r = SC().resultText(rec)
       var open = opened[rec.id]
+      var wc = wrongChars(rec)
       return '<li class="hrow' + (open ? ' is-open' : '') + '">' +
         '<button type="button" class="hrow-btn" data-open="' + esc(rec.id) + '" aria-expanded="' + !!open + '">' +
-          '<span class="hrow-date">' + md(rec.date) + '</span><span class="hrow-title">' + esc(rec.title) + '</span>' +
+          '<span class="hrow-date">' + md(rec.date) + '</span><span class="hrow-title' + (wc.length ? ' has-chars' : '') + '">' + esc(rec.title) + '</span>' +
+          (wc.length ? '<span class="hrow-chars">' + wc.map(esc).join(' ') + '</span>' : '') +
           '<span class="hrow-st' + (r === '没打分' ? ' is-none' : r === '全对' ? ' is-ok' : ' is-bad') + '">' + r + '</span></button>' +
         (open ? cardHTML(rec, recs) : '') + '</li>'
     }

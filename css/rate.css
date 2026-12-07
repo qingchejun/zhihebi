@@ -164,6 +164,34 @@
   white-space: nowrap;
 }
 
+.mpanel .hrow-title.has-chars {
+  flex: none;
+}
+
+/* 识字历史：这一天没认出的字，楷体，放不下的省略号 */
+.mpanel .hrow-chars {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--red-deep);
+  font: 17px/1.2 var(--kai);
+  letter-spacing: 1px;
+}
+
+.rate-wrongs {
+  margin: 6px 0 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.rate-wrong-chars {
+  color: var(--red-deep);
+  font: 22px/1.4 var(--kai);
+  letter-spacing: 2px;
+}
+
 .mpanel .hrow-st {
   flex: none;
   font-size: 13px;
