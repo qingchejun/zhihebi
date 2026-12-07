@@ -46,7 +46,7 @@
   }
   var SHUDU_MIN = { s4: 3, s6: 6, s9: 15 }  /* 每盘分钟 */
   var GAME_MIN = {                           /* 每题分钟，按关卡 L1–L4 */
-    huochai: [1, 1, 1.5, 1.5],
+    huochai: [1, 1, 1.5, 1.5, 1.5], /* 第 5 个是 L5「三个数」（下拉里排在 L3 和 L4 中间） */
     mima: [1, 1.25, 1.5, 2],
     migong: [1, 2, 3, 4],
     zhizhi: [1.25, 2.5, 4, 6]
@@ -247,7 +247,7 @@
   /* 数独以外几个游戏的关卡名：照抄各 *-core.js 的 LEVELS 与板块页下拉框（check-today 对着下拉框校验）。
      首页不为三行字加载三个题目引擎，所以设置也在这里按同样的钳位规则读 */
   var GAME_LEVELS = {
-    huochai: [{ name: '拿走一根', note: '10 以内' }, { name: '添上一根', note: '10 以内' }, { name: '挪一挪', note: '10 以内' }, { name: '两位数', note: '20 以内' }],
+    huochai: [{ name: '拿走一根', note: '10 以内' }, { name: '添上一根', note: '10 以内' }, { name: '挪一挪', note: '10 以内' }, { name: '两位数', note: '20 以内' }, { name: '三个数', note: '10 以内' }],
     mima: [{ name: '单色点' }, { name: '双色点' }, { name: '读题破译' }, { name: '大侦探' }],
     zhizhi: [{ name: '迷你涂画', note: '5×5' }, { name: '小小图案', note: '8×8' }, { name: '大发现', note: '10×10' }, { name: '像素大师', note: '12×12' }],
     migong: [{ name: '小小迷宫', note: '8×8' }, { name: '小探险', note: '12×12' }, { name: '大迷宫', note: '16×16' }, { name: '超大迷宫', note: '20×20' }]
@@ -268,7 +268,7 @@
   function gameCard(storage, key) {
     var raw = readJson(storage, 'sumsum:' + key + ':v1')
     var s = isObj(raw) ? raw : {}
-    var no = /^L[1-4]$/.test(s.level) ? Number(s.level.slice(1)) : 1
+    var no = /^L\d$/.test(s.level) && GAME_LEVELS[key][Number(s.level.slice(1)) - 1] ? Number(s.level.slice(1)) : 1
     var lv = GAME_LEVELS[key][no - 1]
     var count = clamp(s.count, 1, GAME_RULES[key].max, GAME_RULES[key].def || 4)
     var copies = clamp(s.copies, 1, 2, 2)
@@ -278,7 +278,7 @@
     return {
       key: key,
       level: no,
-      title: ['入门', '简单', '中等', '挑战'][no - 1] + ' · ' + lv.name, /* 四档难度，不叫「第几关」（2026-11-25） */
+      title: ['入门', '简单', '中等', '挑战', '进阶'][no - 1] + ' · ' + lv.name, /* 四档难度（火柴 12-07 加了第五档 L5「进阶 · 三个数」），不叫「第几关」（2026-11-25） */
       meta: meta.join(' · '),
       minutes: minutes(count * GAME_MIN[key][no - 1]),
       href: key + '.html',

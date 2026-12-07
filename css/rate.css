@@ -213,6 +213,20 @@
   grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
 }
 
+/* 奥数：每格下面一行答案，格子放宽 */
+.rate-aoshu {
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+}
+
+.rate-ans {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-soft);
+  word-break: break-all;
+}
+
 .rate-pinyin {
   grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
 }
@@ -258,6 +272,10 @@
 
 .rate-item.on {
   text-decoration: line-through;
+}
+
+.rate-item.on .rate-ans {
+  color: inherit;
 }
 
 .rate-foot {

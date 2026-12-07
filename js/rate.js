@@ -75,7 +75,14 @@
 
   function itemBtn(rec, it, on, cls) {
     return '<button type="button" class="' + cls + (on ? ' on' : '') + '" data-sheet="' + esc(rec.id) +
-      '" data-rate-item="' + esc(it.key) + '" aria-pressed="' + on + '">' + esc(it.label) + '</button>'
+      '" data-rate-item="' + esc(it.key) + '" aria-pressed="' + on + '">' + esc(it.label) + ansHTML(rec, it) + '</button>'
+  }
+
+  /* 奥数打分时每道题下面带上答案（只有答案、不带过程），家长对着纸就能判（2026-12-07 站长要）。
+     答案是打印时记下的（11-29 以后的纸才有；超过 40 字的不记，就不显示） */
+  function ansHTML(rec, it) {
+    if (rec.module !== 'aoshu' || it.answer == null || it.answer === '') return ''
+    return '<small class="rate-ans">' + esc(it.answer) + '</small>'
   }
 
   function gridHTML(rec, kind, d) {
@@ -93,7 +100,8 @@
         return { unit: u, items: items.filter(function (it) { return it.unit === u.key }) }
       }).filter(function (g) { return g.items.length })
       : [{ unit: null, items: items }]
-    var cls = rec.module === 'kousuan' ? 'rate-items rate-kousuan' : kind === 'pinyin' ? 'rate-items rate-pinyin' : 'rate-items rate-no'
+    var cls = rec.module === 'kousuan' ? 'rate-items rate-kousuan' : kind === 'pinyin' ? 'rate-items rate-pinyin'
+      : rec.module === 'aoshu' && items.some(function (it) { return it.answer }) ? 'rate-items rate-aoshu' : 'rate-items rate-no'
     return groups.map(function (g) {
       var head = g.unit ? '<p class="rate-unit">' + esc(g.unit.label) +
         (g.unit.when ? '<small>' + esc(g.unit.when) + '</small>' : '') + '</p>' : ''

@@ -82,9 +82,10 @@ function changeText(list) {
 }
 
 function parseEq(t) {
-  var m = /^(\d+)([+-])(\d+)=(\d+)$/.exec(t)
+  var m = /^(\d+)([+-])(\d+)(?:([+-])(\d+))?=(\d+)$/.exec(t)
   if (!m) fail('火柴例题写法不对：' + t)
-  return { a: +m[1], op: m[2], b: +m[3], c: +m[4] }
+  if (m[4]) return { a: +m[1], op: m[2], b: +m[3], op2: m[4], b2: +m[5], c: +m[6] }
+  return { a: +m[1], op: m[2], b: +m[3], c: +m[6] }
 }
 
 function hcExample(level, text) {

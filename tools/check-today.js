@@ -332,6 +332,8 @@ Object.keys(V.list).forEach(function (id) {
     'sumsum:zhizhi:v1': '{坏了',
     'sumsum:migong:v1': JSON.stringify({ level: 'L9', count: 99, copies: 'x' })
   }), NOW).games
+  var r5 = T.build(fakeStorage({ 'sumsum:huochai:v1': JSON.stringify({ level: 'L5' }) }), NOW).games[0]
+  check(r5.title === '进阶 · 三个数' && /10 以内/.test(r5.meta), '火柴第五档「三个数」：' + JSON.stringify(r5))
   check(r[0].title === '挑战 · 两位数' && r[0].meta === '10 题 · 20 以内 · 1 份', '火柴读设置并钳位：' + JSON.stringify(r[0]))
   check(r[1].title === '中等 · 读题破译' && r[1].meta === '6 题 · 1 份', '密码读设置：' + JSON.stringify(r[1]))
   check(r[3].title === '入门 · 迷你涂画', '数织坏数据退回默认：' + JSON.stringify(r[3]))
@@ -340,7 +342,7 @@ Object.keys(V.list).forEach(function (id) {
   ;['huochai', 'mima', 'zhizhi', 'migong'].forEach(function (m, i) {
     var html = fs.readFileSync(require('path').join(__dirname, '..', m + '.html'), 'utf8')
     T.GAME_LEVELS[m].forEach(function (lv, j) {
-      var re = new RegExp('<option value="L' + (j + 1) + '"[^>]*>' + ['入门', '简单', '中等', '挑战'][j] + ' · ' + lv.name)
+      var re = new RegExp('<option value="L' + (j + 1) + '"[^>]*>' + ['入门', '简单', '中等', '挑战', '进阶'][j] + ' · ' + lv.name)
       check(re.test(html), m + ' L' + (j + 1) + ' 关卡名与下拉框对不上：' + lv.name)
     })
   })

@@ -167,7 +167,7 @@ try {
   want.forEach(function (s, d) {
     check(mask(H.SEG[d]) === mask(s), '七段表 ' + d + ' 应为 ' + s + '，core 是 ' + H.SEG[d])
   })
-  check(H.LEVEL_ORDER.join() === 'L1,L2,L3,L4', '关卡顺序')
+  check(H.LEVEL_ORDER.join() === 'L1,L2,L3,L5,L4', '关卡顺序（三个数排在挪一挪和两位数中间）')
 
   Object.keys(LV).forEach(function (key) {
     var lv = LV[key]
@@ -252,6 +252,89 @@ try {
   })
 })()
 
+/* ---------- 三个数（L5，2026-12-07）：正着穷举原式，独立位掩码求解，与 core（倒着从对的式子挪出来）逐条对证 ---------- */
+;(function checkThree() {
+  var M = 10
+  function slots3(e) {
+    var out = []
+    function num(n) { String(n).split('').forEach(function (ch) { out.push({ k: 'd', m: DIGIT_MASK[+ch] }) }) }
+    num(e.a); out.push({ k: 'o', m: OP_MASK[e.op] }); num(e.b); out.push({ k: 'o', m: OP_MASK[e.op2] }); num(e.b2)
+    out.push({ k: '=', m: 0 }); num(e.c)
+    return out
+  }
+  function read3(sl) {
+    var parts = ['']
+    var ops = []
+    for (var i = 0; i < sl.length; i++) {
+      var s = sl[i]
+      if (s.k === 'd') {
+        if (!(s.m in MASK_DIGIT)) return null
+        parts[parts.length - 1] += MASK_DIGIT[s.m]
+      } else if (s.k === 'o') {
+        if (s.m === 3) ops.push('+'); else if (s.m === 1) ops.push('-'); else return null
+        parts.push('')
+      } else parts.push('')
+    }
+    if (ops.length !== 2) return null
+    for (var j = 0; j < 4; j++) if (!parts[j] || (parts[j].length > 1 && parts[j][0] === '0')) return null
+    return { a: +parts[0], op: ops[0], b: +parts[1], op2: ops[1], b2: +parts[2], c: +parts[3] }
+  }
+  function f(x, op, y) { return op === '+' ? x + y : x - y }
+  function left3(e) { return f(f(e.a, e.op, e.b), e.op2, e.b2) }
+  function txt3(e) { return e.a + e.op + e.b + e.op2 + e.b2 + '=' + e.c }
+  /* 一年级能看的式子：四个数 1–10，先算的一步和结果都在 0–10 */
+  function ok3(e) {
+    var mid = f(e.a, e.op, e.b)
+    return [e.a, e.b, e.b2, e.c].every(function (n) { return n >= 1 && n <= M }) && mid >= 0 && mid <= M &&
+      left3(e) >= 0 && left3(e) <= M
+  }
+  var self = {}
+  variants(slots3({ a: 7, op: '+', b: 1, op2: '-', b2: 4, c: 10 }), 'move').forEach(function (n) {
+    var r = read3(n); if (r && left3(r) === r.c) self[txt3(r)] = 1
+  })
+  if (Object.keys(self).join() !== '7-1+4=10') {
+    console.log('✗ 校验器自检失败：学校原题 7+1-4=10 移一根应只有 7-1+4=10，得到 ' + Object.keys(self))
+    process.exit(1)
+  }
+  var expect = {}
+  var OPS = ['+', '-']
+  for (var a = 1; a <= M; a++) for (var b = 1; b <= M; b++) for (var b2 = 1; b2 <= M; b2++) for (var c = 1; c <= M; c++) {
+    for (var o = 0; o < 4; o++) {
+      var e = { a: a, op: OPS[o >> 1], b: b, op2: OPS[o & 1], b2: b2, c: c }
+      if (!ok3(e) || left3(e) === c) continue
+      var sol = {}
+      variants(slots3(e), 'move').forEach(function (n) {
+        var r = read3(n); if (r && left3(r) === r.c) sol[txt3(r)] = r
+      })
+      var ks = Object.keys(sol)
+      if (ks.length !== 1 || !ok3(sol[ks[0]])) continue
+      expect[txt3(e)] = ks[0]
+    }
+  }
+  var pool = H.poolOf('L5')
+  var got = {}
+  pool.forEach(function (p) { got[txt3(p.from)] = txt3(p.to) })
+  var miss = Object.keys(expect).filter(function (k) { return got[k] !== expect[k] })
+  var extra = Object.keys(got).filter(function (k) { return !(k in expect) })
+  check(!miss.length, 'L5 core 题池缺题或答案不符 ' + miss.length + ' 道，如 ' + miss.slice(0, 3))
+  check(!extra.length, 'L5 core 题池多出不合格的题 ' + extra.length + ' 道，如 ' + extra.slice(0, 3))
+  check(got['7+1-4=10'] === '7-1+4=10', 'L5 题池里应有学校原题 7+1-4=10')
+  var swaps = pool.filter(function (p) { return p.swap })
+  check(swaps.length >= 20, 'L5 加减互换的题只有 ' + swaps.length + ' 道')
+  swaps.forEach(function (p) { check(p.from.op !== p.to.op && p.from.op2 !== p.to.op2, 'L5 标成互换但符号没换：' + p.key) })
+  console.log('  L5 题池 ' + Object.keys(expect).length + ' 道，其中加减互换 ' + swaps.length + ' 道')
+  for (var t = 0; t < 300; t++) {
+    var seed = Math.floor(Math.random() * 999999998) + 1
+    ;[1, 5, 10].forEach(function (count) {
+      var r1 = H.generate({ level: 'L5', count: count, copies: 2, answerPage: true, seed: seed, title: '' })
+      check(r1.puzzles.length === count, 'L5 种子 ' + seed + ' 没出满 ' + count + ' 题')
+      check(r1.puzzles.some(function (p) { return p.swap }), 'L5 种子 ' + seed + ' ' + count + ' 题里没有加减互换')
+      var seen = {}
+      r1.puzzles.forEach(function (p) { check(!seen[p.key], 'L5 同卷重复 ' + p.key); seen[p.key] = 1 })
+    })
+  }
+})()
+
 /* ---------- 设置钳位 ---------- */
 ;(function checkSettings() {
   var ok = true
@@ -314,4 +397,4 @@ if (problems.length) {
   problems.slice(0, 40).forEach(function (p) { console.log('  - ' + p) })
   process.exit(1)
 }
-console.log('✓ 火柴棒：自检 / 四关题池对证 / 出卷 / 设置 / 卷面 全部通过')
+console.log('✓ 火柴棒：自检 / 五档题池对证 / 出卷 / 设置 / 卷面 全部通过')
