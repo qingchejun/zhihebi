@@ -2871,6 +2871,126 @@ function checkDengliangjj() {
   })
 }
 
+/* 火柴棒游戏（进阶）：另写一套七段穷举（数字按「每根火柴的位置」画成 7 位 0/1 串），从 key 重算 */
+function checkHuochaijj() {
+  if (!A.topics.huochaijj) return
+  var SH = ['1111110', '0110000', '1101101', '1111001', '0110011', '1011011', '1011111', '1110000', '1111111', '1111011']
+  var ONE_L = '0000110' // 1 摆在左边一竖
+  function cnt(str) { return str.split('').reduce(function (a, c) { return a + SH[+c].split('1').length - 1 }, 0) }
+  function diff(x, y) { var r = 0, a = 0; for (var i = 0; i < 7; i++) { if (x[i] === '1' && y[i] === '0') r++; if (x[i] === '0' && y[i] === '1') a++ } return [r, a] }
+  /* 把 src 的每一位都换成 0～9 试一遍（位数不变，不以 0 开头），看拿走 / 添上 / 移动 k 根能得到的全部数 */
+  function reach(src, k, mode, alt) {
+    var n = src.length, out = []
+    var top = Math.pow(10, n), lo = n > 1 ? Math.pow(10, n - 1) : 0
+    for (var x = lo; x < top; x++) {
+      var t = String(x)
+      if (t.length !== n || t === src) continue
+      /* 每一位可能有两种摆法（1），任选一种 */
+      var combos = [[0, 0]]
+      for (var i = 0; i < n; i++) {
+        var cs = [SH[+t[i]]]
+        if (alt && t[i] === '1') cs.push(ONE_L)
+        var nx = []
+        combos.forEach(function (c) { cs.forEach(function (sh) { var d = diff(SH[+src[i]], sh); nx.push([c[0] + d[0], c[1] + d[1]]) }) })
+        combos = nx
+      }
+      if (combos.some(function (c) { return mode === 'rem' ? c[0] === k && c[1] === 0 : mode === 'add' ? c[1] === k && c[0] === 0 : c[0] === k && c[1] === k })) out.push(t)
+    }
+    return out
+  }
+  function evalEq(eq) {
+    var s = eq.replace(/ /g, '').replace(/−/g, '-').split('=')
+    if (s.length !== 2) return null
+    function v(x) {
+      var toks = x.match(/\d+|[+-]/g), r = null, op = '+'
+      for (var i = 0; i < toks.length; i++) {
+        if (i % 2) { op = toks[i]; continue }
+        if (toks[i].length > 1 && toks[i][0] === '0') return null
+        r = r === null ? +toks[i] : op === '+' ? r + +toks[i] : r - +toks[i]
+        if (r < 0) return null
+      }
+      return r
+    }
+    var l = v(s[0]), r = v(s[1])
+    return l !== null && l === r
+  }
+  /* 算式每个字符的火柴：数字 7 位，加号 2 位（横、竖），减号 = 横 + 空竖，等号不动 */
+  function sticks(eq) {
+    return eq.split('').map(function (c) {
+      if (c === '+') return '11'
+      if (c === '-') return '10'
+      if (c === '=') return '='
+      return SH[+c]
+    })
+  }
+  function unsticks(arr) {
+    var s = ''
+    for (var i = 0; i < arr.length; i++) {
+      var x = arr[i]
+      if (x === '=') { s += '='; continue }
+      if (x.length === 2) { if (x === '11') s += '+'; else if (x === '10') s += '-'; else return null; continue }
+      var d = SH.indexOf(x)
+      if (d < 0) return null
+      s += d
+    }
+    return s
+  }
+  function allOneMoveTrue(eq) {
+    var st = sticks(eq), out = {}
+    for (var i = 0; i < st.length; i++) for (var p = 0; p < st[i].length; p++) {
+      if (st[i] === '=' || st[i][p] !== '1') continue
+      if (st[i].length === 2 && p === 0) continue // 加减号的横不动
+      for (var j = 0; j < st.length; j++) for (var q2 = 0; q2 < st[j].length; q2++) {
+        if (st[j] === '=' || (st[j].length === 2 && q2 === 0)) continue
+        var c = st.slice()
+        c[i] = c[i].slice(0, p) + '0' + c[i].slice(p + 1)
+        if (c[j][q2] !== '0') continue
+        if (i === j && p === q2) continue
+        c[j] = c[j].slice(0, q2) + '1' + c[j].slice(q2 + 1)
+        var e = unsticks(c)
+        if (e && e !== eq && evalEq(e)) out[e] = 1
+      }
+    }
+    return Object.keys(out)
+  }
+  each('huochaijj', 'shu', function (q, d) {
+    var k = q.key.split(':'), kind = k[1], L = +k[2], n = +k[3]
+    function list(l) { var r = []; for (var x = l === 1 ? 0 : Math.pow(10, l - 1); x < Math.pow(10, l); x++) if (cnt(String(x)) === n) r.push(x); return r }
+    var want
+    if (kind === 'max' || kind === 'min') { var xs = list(L); want = kind === 'max' ? xs[xs.length - 1] : xs[0]; if (xs.length < 3) bad('火柴进阶 根数一定可摆的太少：' + q.key) }
+    else if (kind === 'cnt') want = list(L).length
+    else if (kind === 'cntall') want = [1, 2, 3, 4].reduce(function (a, l) { return a + list(l).length }, 0)
+    else if (kind === 'maxany') { var best = ''; for (var l = 1; l <= 6; l++) { var ys = list(l); if (ys.length) best = String(ys[ys.length - 1]) } want = best }
+    else if (kind === 'diff') { var zs = list(3); want = zs[zs.length - 1] - zs[0] }
+    if (String(q.answer) !== String(want)) bad('火柴进阶 根数答案错：' + q.key + ' 给 ' + q.answer + ' 应 ' + want)
+    if (d === 'L1' && L !== 2) bad('火柴进阶 入门出了不是两位数的：' + q.key)
+  })
+  ;['bian', 'yi'].forEach(function (vid) {
+    each('huochaijj', vid, function (q, d) {
+      var k = q.key.split(':'), mode = k[1], src = k[2], kk = +k[3], want = k[4]
+      var r1 = reach(src, kk, mode, false), r2 = reach(src, kk, mode, true)
+      if (!r1.length) return bad('火柴进阶 变不出来：' + q.key)
+      var a1 = want === 'max' ? r1[r1.length - 1] : r1[0]
+      var a2 = want === 'max' ? r2[r2.length - 1] : r2[0]
+      if (String(q.answer) !== String(+a1)) bad('火柴进阶 拿添移答案错：' + q.key + ' 给 ' + q.answer + ' 应 ' + a1)
+      if (a1 !== a2) bad('火柴进阶 1 摆左边答案不一样：' + q.key)
+      if ((vid === 'yi') !== (mode === 'move')) bad('火柴进阶 题型和 key 对不上：' + q.key)
+      if (q.stem.indexOf(' ' + src + '（如图）') < 0 || (q.stemHTML.match(/<circle /g) || []).length !== cnt(src)) bad('火柴进阶 图和题对不上：' + q.key)
+    })
+  })
+  each('huochaijj', 'suan', function (q, d) {
+    var k = q.key.split(':'), kind = k[1], F = k.slice(2).join(':')
+    var sols = allOneMoveTrue(F)
+    if (sols.length !== 1) return bad('火柴进阶 算式改法不唯一：' + q.key + ' → ' + sols.join(' / '))
+    var got = String(q.answer).replace(/ /g, '').replace(/−/g, '-')
+    if (got !== sols[0]) bad('火柴进阶 算式答案错：' + q.key + ' 给 ' + q.answer + ' 应 ' + sols[0])
+    if (kind === 'keep' ? !evalEq(F) : evalEq(F)) bad('火柴进阶 算式对错和题干对不上：' + q.key)
+    var nNum = F.split(/[+\-=]/).length
+    if ((kind === 'fix3' || kind === 'keep') !== (nNum === 4)) bad('火柴进阶 算式几个数不对：' + q.key)
+    if (d === 'L1' && kind !== 'fix') bad('火柴进阶 入门出了难的算式：' + q.key)
+  })
+}
+
 /* 排队问题（补充）：照 key 摆一整队，一个一个数 */
 function checkPaiduibc() {
   if (!A.topics.paiduibc) return
@@ -3047,6 +3167,7 @@ checkTujian()
 checkPinfen()
 checkDengliangbc()
 checkDengliangjj()
+checkHuochaijj()
 checkPaiduibc()
 checkRenxian()
 checkRenjiao()

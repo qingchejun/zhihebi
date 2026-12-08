@@ -1253,3 +1253,48 @@
     display: none;
   }
 }
+
+/* 火柴棒游戏（进阶）：火柴摆的数和算式（fig-hc）、0～9 摆法小条（fig-hcr）、解析和讲解页里的小图（fig-hcs）；卷子 / 解析 / 讲解页三档 */
+.aq-stem svg.fig-hc {
+  height: 11mm;
+  width: auto;
+  max-width: 100%;
+}
+
+.sol-stem svg.fig-hc {
+  height: 6mm;
+  width: auto;
+}
+
+.lesson-stem svg.fig-hc {
+  height: 12mm;
+  width: auto;
+  max-width: 100%;
+}
+
+.aq-stem svg.fig-hcr {
+  height: 7mm;
+  width: auto;
+}
+
+.sol-stem svg.fig-hcr {
+  display: none;
+}
+
+.lesson-stem svg.fig-hcr {
+  height: 6mm;
+  width: auto;
+}
+
+svg.fig-hcs {
+  height: 7mm;
+  width: auto;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.hc-note {
+  margin-left: 2mm;
+  font-size: 11px;
+  color: #666;
+}

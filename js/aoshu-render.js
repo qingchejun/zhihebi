@@ -59,7 +59,9 @@
       return '<div class="aq-ans">' + p.esc(q.ansLabel) + ' ' + slots.join(' &gt; ') + '</div>'
     }
     if (q.ansFields) {
+      /* 一项写成 [名字, 'wide'] 时给长横线（火柴棒游戏（进阶）写整个算式） */
       return '<div class="aq-ans">' + q.ansFields.map(function (f) {
+        if (Array.isArray(f)) return p.esc(f[0]) + '：<span class="blank blank-expr"></span>'
         return p.esc(f) + '：<span class="blank blank-mid"></span>'
       }).join('　') + '</div>'
     }

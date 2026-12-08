@@ -424,7 +424,7 @@
 
   var TOPIC = {
     id: 'zhengfang',
-    no: '39',
+    no: '40',
     stage: 'L1',
     name: '立体图形：正方体展开图',
     lesson: {
