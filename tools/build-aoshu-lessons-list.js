@@ -16,8 +16,7 @@ function hasVideo(id) {
   try { return !!(V && V.of && V.of(id)) } catch (e) { return false }
 }
 function li(o) {
-  return '<li><span>' + o.no + '</span>' + (o.adv ? o.name.replace(/（进阶）$/, '') : o.name) +
-    (o.adv ? '<small class="adv">进阶</small>' : '') +
+  return '<li><span>' + o.no + '</span>' + o.name +
     (hasVideo(o.id) ? '<small>有视频</small>' : '') +
     (A.FREE.indexOf(o.id) >= 0 ? '<small class="free">免费</small>' : '') + '</li>'
 }

@@ -151,7 +151,8 @@
   var LOCK_SVG = '<svg class="lock" viewBox="0 0 24 24" aria-label="会员"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>'
   var TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>'
 
-  var ADV_TAG = '<span class="adv-tag">进阶</span>'
+  /* 进阶课课名自带「（进阶）」，不再另加标签（2026-12-08 站长：标签把课名挡住了） */
+  var ADV_TAG = ''
   var query = ''
 
   function rowHTML(o, withStage) {
