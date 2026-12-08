@@ -310,7 +310,7 @@
 
   var TOPIC = {
     id: 'shutu',
-    no: '29',
+    no: '30',
     stage: 'L1',
     name: '图形计数：线段、三角形和长方形',
     lesson: {

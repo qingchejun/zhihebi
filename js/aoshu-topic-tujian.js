@@ -483,7 +483,7 @@
 
   var TOPIC = {
     id: 'tujian',
-    no: '32',
+    no: '33',
     stage: 'L1',
     name: '图形的加减',
     lesson: {

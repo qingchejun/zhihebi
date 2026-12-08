@@ -397,7 +397,7 @@
 
   var ZHONGBIAO2 = {
     id: 'zhongbiao2',
-    no: '24',
+    no: '25',
     stage: 'L1',
     name: '认识钟表：几时几分',
     lesson: {

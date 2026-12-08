@@ -187,6 +187,31 @@
   max-height: 24mm;
 }
 
+/* 等量代换（进阶）：平的天平（记号写在盘上，一行两架）、找最重的斜天平（两行）；卷子 / 解析 / 讲解页三档 */
+.aq-stem svg.fig-dj {
+  max-height: 30mm;
+}
+
+.sol-stem svg.fig-dj {
+  max-height: 17mm;
+}
+
+.lesson-stem svg.fig-dj {
+  max-height: 24mm;
+}
+
+.aq-stem svg.fig-djz {
+  max-height: 50mm;
+}
+
+.sol-stem svg.fig-djz {
+  max-height: 26mm;
+}
+
+.lesson-stem svg.fig-djz {
+  max-height: 32mm;
+}
+
 /* 两条路线上下叠放，每格要大到能用手指点着数 */
 .aq-stem svg.fig-route {
   max-height: 56mm;

@@ -2794,6 +2794,83 @@ function checkDengliangbc() {
   })
 }
 
+/* 等量代换（进阶）：从 key 独立重算（分数重量 / 单价连乘 / 解两个天平；zui 枚举 1～9 的全部重量） */
+function checkDengliangjj() {
+  if (!A.topics.dengliangjj) return
+  function pairs(t) { return t.split('.').map(function (x) { return x.split('-').map(Number) }) }
+  each('dengliangjj', 'lian', function (q, d) {
+    var k = q.key.split(':'), links = pairs(k[2]), kk = +k[3], nx = +k[4]
+    /* 最后一样重 1，往前推：a 个 S[i] = b 个 S[i+1] → S[i] = b/a × S[i+1] */
+    var w = 1
+    for (var i = links.length - 1; i >= 0; i--) w = w * links[i][1] / links[i][0]
+    var want = kk * w
+    if (Math.abs(want - Math.round(want)) > 1e-9) return bad('等量进阶 凑一样多答案不是整数：' + q.key)
+    if (q.answer !== Math.round(want)) bad('等量进阶 凑一样多答案错：' + q.key + ' 给 ' + q.answer + ' 应 ' + want)
+    /* 不能是补充课「先变成 1 个」就做完的：至少有一层要凑 */
+    var need = links.some(function (l, j) { return (l[0] > 1 && l[1] % l[0]) || (j + 1 < links.length && l[1] % links[j + 1][0]) })
+    if (!need) bad('等量进阶 凑一样多没有要凑的：' + q.key)
+    if (k[1] === 'cut' && (nx < 1 || (q.stem.match(/◆/g) || []).length !== 2)) bad('等量进阶 两边都有的东西没画对：' + q.stem)
+    if (d === 'L1' && k[1] !== 'two1') bad('等量进阶 入门出了难的：' + q.key)
+  })
+  each('dengliangjj', 'qian', function (q, d) {
+    var k = q.key.split(':'), want
+    if (k[1] === 'lu') {
+      var links = pairs(k[2]), r = +k[3], kk = +k[4], c = kk
+      links.forEach(function (l) { c = c * l[1] / l[0] })
+      want = c * r
+      if (Math.abs(c - Math.round(c)) > 1e-9) bad('等量进阶 换成钱个数不是整数：' + q.key)
+    } else {
+      var v = k[2].split('-').map(Number), x = v[0], a = v[1], y = v[2], b = v[3]
+      want = +k[3] * (x / a) / (y / b)
+      if (x % a === 0 || y % b === 0) bad('等量进阶 钱凑一样多单价是整数，用不着凑：' + q.key)
+      if (d === 'L1') bad('等量进阶 入门出了钱凑一样多：' + q.key)
+    }
+    if (Math.abs(q.answer - want) > 1e-9) bad('等量进阶 换成钱答案错：' + q.key + ' 给 ' + q.answer + ' 应 ' + want)
+  })
+  each('dengliangjj', 'chai', function (q, d) {
+    var k = q.key.split(':'), c = k[2].split('.').map(function (x) { return x.split('-').map(Number) })
+    /* 两个天平：左 − 右 = 0，Z 当 1，解 X、Y */
+    function row(L, Rr) { return [L[0] - Rr[0], L[1] - Rr[1], Rr[2] - L[2]] }
+    var e1 = row(c[0], c[1]), e2 = row(c[2], c[3])
+    var det = e1[0] * e2[1] - e1[1] * e2[0]
+    if (!det) return bad('等量进阶 拆一块两个天平推不出唯一答案：' + q.key)
+    var X = (e1[2] * e2[1] - e1[1] * e2[2]) / det, Y = (e1[0] * e2[2] - e1[2] * e2[0]) / det
+    if (X <= 0 || Y <= 0) bad('等量进阶 拆一块重量不是正的：' + q.key)
+    var T = c[4], want = T[0] * X + T[1] * Y + T[2]
+    if (Math.abs(q.answer - want) > 1e-9) bad('等量进阶 拆一块答案错：' + q.key + ' 给 ' + q.answer + ' 应 ' + want)
+    /* 要的那一堆不能就是某个天平的一边 */
+    if ([c[0], c[2]].some(function (s) { return s.join() === T.join() })) bad('等量进阶 拆一块要的就是现成的一边：' + q.key)
+  })
+  each('dengliangjj', 'zui', function (q, d) {
+    var k = q.key.split(':'), names = k[1].split('/'), n = names.length, ask = k[3]
+    var sc = k[2].split(',').map(function (t) {
+      var m = t.match(/^([\d+]+)([<>])([\d+]+)$/)
+      return { L: m[1].split('+').map(Number), R: m[3].split('+').map(Number), s: m[2] === '>' ? 1 : -1 }
+    })
+    var w = [], found = 0, okAll = true
+    function rec(i) {
+      if (i === n) {
+        for (var t = 0; t < sc.length; t++) {
+          var l = 0, r = 0
+          sc[t].L.forEach(function (x) { l += w[x] }); sc[t].R.forEach(function (x) { r += w[x] })
+          if ((l > r ? 1 : l < r ? -1 : 0) !== sc[t].s) return
+        }
+        found++
+        var best = 0
+        for (var j = 1; j < n; j++) if (ask === 'max' ? w[j] > w[best] : w[j] < w[best]) best = j
+        for (var j2 = 0; j2 < n; j2++) if (j2 !== best && w[j2] === w[best]) best = -1
+        if (best < 0 || names[best] !== q.answer) okAll = false
+        return
+      }
+      for (var v = 1; v <= 9; v++) { w[i] = v; rec(i + 1) }
+    }
+    rec(0)
+    if (!found || !okAll) bad('等量进阶 找最重推不出唯一答案：' + q.key + ' 给 ' + q.answer)
+    var drawn = (String(q.stemHTML).match(/<circle /g) || []).length
+    if (drawn !== sc.length) bad('等量进阶 找最重画的天平数不对：' + q.key)
+  })
+}
+
 /* 排队问题（补充）：照 key 摆一整队，一个一个数 */
 function checkPaiduibc() {
   if (!A.topics.paiduibc) return
@@ -2969,6 +3046,7 @@ checkTuxingbc()
 checkTujian()
 checkPinfen()
 checkDengliangbc()
+checkDengliangjj()
 checkPaiduibc()
 checkRenxian()
 checkRenjiao()
