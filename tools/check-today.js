@@ -55,12 +55,12 @@ var NOW = new Date(2026, 9, 4, 20, 30)
 /* ---------- 空浏览器 ---------- */
 
 var empty = T.build(fakeStorage({}), NOW)
-/* 2026-12-04 课程重排：L1 补充并进 L1，按主题排、共 40 课；2026-12-06 插入 02 第几个和摆数、04 加减法应用后共 42 课；2026-12-07 插入 42 空瓶换水（补充）、44 趣味陷阱题（补充）、45 至少和至多后共 45 课；同日插入 08 加减混合运算、09 巧算加减法后共 47 课；同日插入 14 数列找规律（补充）、16 图形找规律（补充）、20 等量代换（补充）、45 排队问题（补充）后共 51 课；2026-12-08 插入 30 图形的加减、39 图形的拼和分后共 53 课；同日插入 10 巧算加减法（进阶）后共 54 课；同日插入 18 找规律（进阶）后共 55 课；学完一年级上接着学二年级，学完前 18 课接着学 19 比长短；
+/* 2026-12-04 课程重排：L1 补充并进 L1，按主题排、共 40 课；2026-12-06 插入 02 第几个和摆数、04 加减法应用后共 42 课；2026-12-07 插入 42 空瓶换水（补充）、44 趣味陷阱题（补充）、45 至少和至多后共 45 课；同日插入 08 加减混合运算、09 巧算加减法后共 47 课；同日插入 14 数列找规律（补充）、16 图形找规律（补充）、20 等量代换（补充）、45 排队问题（补充）后共 51 课；2026-12-08 插入 30 图形的加减、39 图形的拼和分后共 53 课；同日插入 10 巧算加减法（进阶）后共 54 课；同日插入 18 找规律（进阶）后共 55 课；同日插入 23 等量代换（进阶）后共 56 课；学完一年级上接着学二年级，学完前 18 课接着学 19 比长短；
    2026-12-08 分册：一年级上（L1）/ 一年级下（L1B）/ 二年级（L2），课号每册从 01 连续编；进阶课（adv）不进「接着学」，
    首页卡片的进度按下一课所在的册算 */
 ;(function () {
   var O = globalThis.SumSum.aoshu.OUTLINE
-  check(O.filter(function (o) { return o.stage === 'L1' }).length === 55 && O.every(function (o) { return o.stage === 'L1' || o.stage === 'L1B' || o.stage === 'L2' }), '大纲只有一年级上（55 课）、一年级下、二年级')
+  check(O.filter(function (o) { return o.stage === 'L1' }).length === 56 && O.every(function (o) { return o.stage === 'L1' || o.stage === 'L1B' || o.stage === 'L2' }), '大纲只有一年级上（56 课）、一年级下、二年级')
   globalThis.SumSum.aoshu.STAGES.forEach(function (st) {
     var B = O.filter(function (o) { return o.stage === st.code })
     check(B.every(function (o, i) { return o.no === (i < 9 ? '0' : '') + (i + 1) }), st.name + '的课号要从 01 连续编到 ' + B.length)
@@ -78,7 +78,7 @@ var empty = T.build(fakeStorage({}), NOW)
   var r = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1) }), NOW)
   check(r.aoshu.next && r.aoshu.next.id === 'wenzimi' && r.aoshu.next.no === '01' && r.aoshu.next.tag === '二年级 01', '学完一年级上接着学应是二年级 01 加减法文字谜：' + JSON.stringify(r.aoshu.next))
   var r10 = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1.slice(0, 18)) }), NOW)
-  check(r10.aoshu.next && r10.aoshu.next.id === 'bichang' && r10.aoshu.next.no === '19' && r10.aoshu.next.lessonNo === '一上 · 第 19 课' && r10.aoshu.total === 55 && r10.aoshu.book === '一年级上', '学完前 18 课接着学应是一上 19 比长短，进度按一年级上 55 课算：' + JSON.stringify(r10.aoshu.next))
+  check(r10.aoshu.next && r10.aoshu.next.id === 'bichang' && r10.aoshu.next.no === '19' && r10.aoshu.next.lessonNo === '一上 · 第 19 课' && r10.aoshu.total === 56 && r10.aoshu.book === '一年级上', '学完前 18 课接着学应是一上 19 比长短，进度按一年级上 56 课算：' + JSON.stringify(r10.aoshu.next))
   /* 进阶课：找规律的普通课学完（进阶课没学），接着学跳过找规律（进阶）走比长短，并提示找规律（进阶）；还差一课没学不提示 */
   var A = globalThis.SumSum.aoshu
   var at = O.map(function (o) { return o.id }).indexOf('guilvjj')
@@ -100,7 +100,7 @@ var empty = T.build(fakeStorage({}), NOW)
 })()
 check(empty.date === '10 月 4 日 星期日', '日期：' + empty.date)
 
-check(empty.aoshu.learned === 0 && empty.aoshu.total === 55, '空浏览器 奥数进度：' + empty.aoshu.learned + '/' + empty.aoshu.total)
+check(empty.aoshu.learned === 0 && empty.aoshu.total === 56, '空浏览器 奥数进度：' + empty.aoshu.learned + '/' + empty.aoshu.total)
 check(empty.aoshu.next && empty.aoshu.next.id === 'daxiao', '空浏览器 奥数接着学应是第 01 课：' + JSON.stringify(empty.aoshu.next))
 check(empty.aoshu.href === 'aoshu.html?topic=daxiao&review=false', '空浏览器 奥数链接：' + empty.aoshu.href)
 check(empty.aoshu.printHref === empty.aoshu.href + '#print', '奥数打印链接要带 #print：' + empty.aoshu.printHref)
@@ -338,6 +338,8 @@ check(V.of('qiaosuanjj').src === '/v/aoshu/qiaosuanjj.mp4' && V.of('qiaosuanjj')
   V.of('qiaosuanjj').poster === 'https://video.zhihebi.com/aoshu/qiaosuanjj.jpg', '巧算加减法（进阶）视频：' + JSON.stringify(V.of('qiaosuanjj')))
 check(V.of('guilvjj').src === '/v/aoshu/guilvjj.mp4' && V.of('guilvjj').dur === '7:59' &&
   V.of('guilvjj').poster === 'https://video.zhihebi.com/aoshu/guilvjj.jpg', '找规律（进阶）视频：' + JSON.stringify(V.of('guilvjj')))
+check(V.of('dengliangjj').src === '/v/aoshu/dengliangjj.mp4' && V.of('dengliangjj').dur === '7:43' &&
+  V.of('dengliangjj').poster === 'https://video.zhihebi.com/aoshu/dengliangjj.jpg', '等量代换（进阶）视频：' + JSON.stringify(V.of('dengliangjj')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
