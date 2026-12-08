@@ -336,6 +336,8 @@ check(V.of('pinfen').src === '/v/aoshu/pinfen.mp4' && V.of('pinfen').dur === '3:
   V.of('pinfen').poster === 'https://video.zhihebi.com/aoshu/pinfen.jpg', '图形的拼和分视频：' + JSON.stringify(V.of('pinfen')))
 check(V.of('qiaosuanjj').src === '/v/aoshu/qiaosuanjj.mp4' && V.of('qiaosuanjj').dur === '7:20' &&
   V.of('qiaosuanjj').poster === 'https://video.zhihebi.com/aoshu/qiaosuanjj.jpg', '巧算加减法（进阶）视频：' + JSON.stringify(V.of('qiaosuanjj')))
+check(V.of('guilvjj').src === '/v/aoshu/guilvjj.mp4' && V.of('guilvjj').dur === '7:59' &&
+  V.of('guilvjj').poster === 'https://video.zhihebi.com/aoshu/guilvjj.jpg', '找规律（进阶）视频：' + JSON.stringify(V.of('guilvjj')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
