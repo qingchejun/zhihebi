@@ -67,13 +67,17 @@
         if (typeof id === 'string') learned[id] = true
       })
     }
+    /* 主线只走普通课：进阶课（adv）不进「接着学」，由家长自己点（2026-12-08 分册）；
+       进度按下一课所在的册算（「一年级上 已学 12 / 53」），全学完就按最后一册算 */
     var outline = A.OUTLINE
-    var done = outline.filter(function (o) {
+    var nextEntry = outline.filter(function (o) {
+      return !o.adv && !learned[o.id]
+    })[0]
+    var stage = (nextEntry || outline[outline.length - 1]).stage
+    var book = outline.filter(function (o) { return o.stage === stage })
+    var done = book.filter(function (o) {
       return learned[o.id]
     }).length
-    var nextEntry = outline.filter(function (o) {
-      return !learned[o.id]
-    })[0]
 
     /* 讲解页 / 解析页的开关沿用上次的设置；练习题总是印的 */
     var s = readJson(storage, 'sumsum:aoshu:v1')
@@ -83,11 +87,14 @@
     parts.push('练习')
     if (s.answerPage !== false) parts.push('解析')
 
-    var next = nextEntry ? { no: nextEntry.no, id: nextEntry.id, name: nextEntry.name } : null
+    var next = nextEntry ? { no: nextEntry.no, tag: A.lessonTag(nextEntry), lessonNo: A.lessonNo(nextEntry), id: nextEntry.id, name: nextEntry.name } : null
+    var adv = A.advReady(function (id) { return !!learned[id] })
     var href = next ? 'aoshu.html?topic=' + next.id + '&review=false' : 'aoshu.html?review=true'
     return {
       learned: done,
-      total: outline.length,
+      total: book.length,
+      book: A.stageOf(stage).name,
+      adv: adv ? { id: adv.id, name: adv.name, theme: adv.theme } : null,
       next: next,
       video: next ? V.of(next.id) : null,
       parts: parts.join(' + '),

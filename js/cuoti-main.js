@@ -78,7 +78,7 @@
   var OUTLINE = (S.aoshu && S.aoshu.OUTLINE) || []
   function topicName(id) {
     var e = OUTLINE.filter(function (o) { return o.id === id })[0]
-    return e ? e.no + ' ' + e.name : id
+    return e ? S.aoshu.lessonTag(e) + ' ' + e.name : id
   }
 
   function aoshuData(recs) {

@@ -219,7 +219,7 @@
   function lessonName(id) {
     var A = root.SumSum && root.SumSum.aoshu
     var o = A && A.OUTLINE ? A.OUTLINE.find(function (x) { return x.id === id }) : null
-    return o ? o.no + ' ' + o.name : id
+    return o ? A.lessonTag(o) + ' ' + o.name : id
   }
   function lessonNo(id) {
     var A = root.SumSum && root.SumSum.aoshu

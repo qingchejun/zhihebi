@@ -100,7 +100,7 @@
 
   var CHUFA = {
     id: 'chufa',
-    no: '58',
+    no: '05',
     stage: 'L2',
     name: '除法的三层含义',
     lesson: {

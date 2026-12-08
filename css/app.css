@@ -2142,6 +2142,7 @@ select.input {
   color: var(--ink-soft);
 }
 .bi-lessons small.free { color: var(--blue); }
+.bi-lessons small.adv { color: #a35a00; }
 @media (max-width: 760px) {
   .board-intro { padding: 24px 18px 16px; }
   .bi-lessons { grid-template-columns: 1fr; }

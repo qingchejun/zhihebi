@@ -115,8 +115,8 @@
   }
 
   /*
-   * 知识点目录：L1/L2 页签 + 按大纲一行一课的列表。
-   * viewStage 是纯浏览状态（看哪个页签），与当前选中的知识点无关；
+   * 知识点目录：顶上下拉选册（一年级上 / 一年级下 / 二年级，2026-12-08）+ 搜索框 + 按大纲一行一课的列表。
+   * viewStage 是纯浏览状态（看哪一册），与当前选中的知识点无关；搜索框有字时跨册列出课名里带这几个字的课；
    * 未实现的知识点（OUTLINE 里有、topics 里没有）渲染为灰色不可点。
    */
   var viewStage = (S.aoshu.topics[settings.topic] || { stage: 'L1' }).stage
@@ -151,43 +151,69 @@
   var LOCK_SVG = '<svg class="lock" viewBox="0 0 24 24" aria-label="会员"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>'
   var TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>'
 
-  /* 目录文字全来自大纲常量（OUTLINE），没有用户输入，可以直接拼 HTML */
+  var ADV_TAG = '<span class="adv-tag">进阶</span>'
+  var query = ''
+
+  function rowHTML(o, withStage) {
+    var done = learned.has(o.id)
+    var ready = !!S.aoshu.topics[o.id]
+    var shut = ready && !isOpen(o.id)
+    var cls = 'tp' + (done ? ' done' : '') + (shut ? ' shut' : '') + (ready && o.id === settings.topic && !settings.review ? ' cur' : '')
+    var dot = ready && !shut
+      ? '<button type="button" class="tp-dot" data-learn="' + o.id + '" title="' +
+        (done ? '取消「已学」标记' : '标为已学') + '" aria-pressed="' + done + '">' + TICK_SVG + '</button>'
+      : '<span class="tp-dot" aria-hidden="true"></span>'
+    var name = '<span class="no">' + (withStage ? S.aoshu.lessonTag(o) : o.no) + '</span><span class="nm">' + o.name + '</span>' +
+      (o.adv ? ADV_TAG : '') + (S.aoshuVideos.of(o.id) ? CAM_SVG : '') + (shut ? LOCK_SVG : '')
+    var btn = ready
+      ? '<button type="button" class="tp-name" data-pick="' + o.id + '">' + name + '</button>'
+      : '<button type="button" class="tp-name" disabled title="还没做好，敬请期待">' + name + '</button>'
+    return '<div class="' + cls + '">' + dot + btn + '</div>'
+  }
+
+  /* 下拉：只列有课的册，每册后面带「学了几课 / 一共几课」 */
+  function renderStagePick() {
+    var sel = $('f-stage')
+    sel.innerHTML = S.aoshu.stagesWithLessons().map(function (st) {
+      var rows = S.aoshu.OUTLINE.filter(function (o) { return o.stage === st.code })
+      var n = rows.filter(function (o) { return learned.has(o.id) }).length
+      return '<option value="' + st.code + '">' + st.name + '　' + n + ' / ' + rows.length + '</option>'
+    }).join('')
+    sel.value = viewStage
+  }
+
+  /* 目录文字全来自大纲常量（OUTLINE），没有用户输入，可以直接拼 HTML；搜索词只拿来比对，不进 HTML */
   function renderCatalog() {
     var wrap = $('topic-list')
-    var lastTheme = ''
-    wrap.innerHTML = S.aoshu.OUTLINE.filter(function (o) {
-      return o.stage === viewStage
-    }).map(function (o) {
-      /* L1 按主题分组（2026-12-04 课程重排）：主题变了就先插一行小标题 */
-      var head = o.theme && o.theme !== lastTheme ? '<div class="tp-theme">' + o.theme + '</div>' : ''
-      lastTheme = o.theme || ''
-      var done = learned.has(o.id)
-      var ready = !!S.aoshu.topics[o.id]
-      var shut = ready && !isOpen(o.id)
-      var cls = 'tp' + (done ? ' done' : '') + (shut ? ' shut' : '') + (ready && o.id === settings.topic && !settings.review ? ' cur' : '')
-      var dot = ready && !shut
-        ? '<button type="button" class="tp-dot" data-learn="' + o.id + '" title="' +
-          (done ? '取消「已学」标记' : '标为已学') + '" aria-pressed="' + done + '">' + TICK_SVG + '</button>'
-        : '<span class="tp-dot" aria-hidden="true"></span>'
-      var name = '<span class="no">' + o.no + '</span><span class="nm">' + o.name + '</span>' +
-        (S.aoshuVideos.of(o.id) ? CAM_SVG : '') + (shut ? LOCK_SVG : '')
-      var btn = ready
-        ? '<button type="button" class="tp-name" data-pick="' + o.id + '">' + name + '</button>'
-        : '<button type="button" class="tp-name" disabled title="还没做好，敬请期待">' + name + '</button>'
-      return head + '<div class="' + cls + '">' + dot + btn + '</div>'
-    }).join('')
+    var q = query.replace(/\s+/g, '')
+    if (q) {
+      var hits = S.aoshu.OUTLINE.filter(function (o) { return o.name.replace(/\s+/g, '').indexOf(q) >= 0 })
+      var lastStage = ''
+      wrap.innerHTML = hits.length ? hits.map(function (o) {
+        var head = o.stage !== lastStage ? '<div class="tp-theme">' + S.aoshu.stageOf(o.stage).name + '</div>' : ''
+        lastStage = o.stage
+        return head + rowHTML(o, false)
+      }).join('') : '<p class="tp-none">没有课名里带这几个字的课</p>'
+    } else {
+      var lastTheme = ''
+      wrap.innerHTML = S.aoshu.OUTLINE.filter(function (o) {
+        return o.stage === viewStage
+      }).map(function (o) {
+        /* 按主题分组（2026-12-04 课程重排）：主题变了就先插一行小标题 */
+        var head = o.theme && o.theme !== lastTheme ? '<div class="tp-theme">' + o.theme + '</div>' : ''
+        lastTheme = o.theme || ''
+        return head + rowHTML(o, false)
+      }).join('')
+    }
 
-    /* 已学进度：只数大纲里有的，老数据里残留的 id 不算 */
-    var total = S.aoshu.OUTLINE.length
-    var n = S.aoshu.OUTLINE.filter(function (o) {
+    /* 已学进度：只数这一册大纲里有的，老数据里残留的 id 不算 */
+    var rows = S.aoshu.OUTLINE.filter(function (o) { return o.stage === viewStage })
+    var n = rows.filter(function (o) {
       return learned.has(o.id)
     }).length
-    $('learned-n').textContent = '已学 ' + n + ' / ' + total
-    $('learned-bar').style.width = (n / total) * 100 + '%'
-
-    Array.prototype.forEach.call(doc.querySelectorAll('.stage-tab'), function (b) {
-      b.classList.toggle('active', b.getAttribute('data-stage') === viewStage)
-    })
+    $('learned-n').textContent = '' /* 已学几课写在下拉的选项里了，这里不重复 */
+    $('learned-bar').style.width = (rows.length ? (n / rows.length) * 100 : 0) + '%'
+    renderStagePick()
     renderNextHint()
   }
 
@@ -213,24 +239,37 @@
     toggleLearned(settings.topic)
   })
 
-  /* 「接着学」：按大纲顺序指向第一个还没标已学的知识点，省得自己翻目录 */
+  /* 「接着学」：按大纲顺序指向第一个还没标已学的普通课（进阶课不进主线，2026-12-08），省得自己翻目录 */
   function renderNextHint() {
     var btn = $('btn-next')
     var next = S.aoshu.OUTLINE.filter(function (o) {
-      return S.aoshu.topics[o.id] && !learned.has(o.id)
+      return S.aoshu.topics[o.id] && !o.adv && !learned.has(o.id)
     })[0]
     if (!next || (next.id === settings.topic && !settings.review)) {
       btn.hidden = true
+    } else {
+      btn.hidden = false
+      btn.textContent = '接着学 → ' + S.aoshu.lessonTag(next) + ' ' + next.name + (isOpen(next.id) ? (S.aoshuVideos.of(next.id) ? '（有视频）' : '') : '（试看）')
+      btn.onclick = function () {
+        if (settings.review) {
+          settings = S.aoshu.settings.sanitize(Object.assign({}, settings, { review: false }))
+          if (next.id === settings.topic) return refresh()
+        }
+        selectTopic(next.id)
+      }
+    }
+    /* 一个主题的普通课都学完了、这个主题还有进阶课没学：提示一句，点了才去 */
+    var adv = S.aoshu.advReady(function (id) { return learned.has(id) }, function (id) { return !!S.aoshu.topics[id] })
+    var hint = $('adv-hint')
+    if (!adv || (adv.id === settings.topic && !settings.review)) {
+      hint.hidden = true
       return
     }
-    btn.hidden = false
-    btn.textContent = '接着学 → ' + next.no + ' ' + next.name + (isOpen(next.id) ? (S.aoshuVideos.of(next.id) ? '（有视频）' : '') : '（试看）')
-    btn.onclick = function () {
-      if (settings.review) {
-        settings = S.aoshu.settings.sanitize(Object.assign({}, settings, { review: false }))
-        if (next.id === settings.topic) return refresh()
-      }
-      selectTopic(next.id)
+    hint.hidden = false
+    hint.innerHTML = '「' + adv.theme + '」学完了，可以挑战 <button type="button" class="linkish">' + adv.name + '</button>'
+    hint.querySelector('button').onclick = function () {
+      if (settings.review) settings = S.aoshu.settings.sanitize(Object.assign({}, settings, { review: false }))
+      selectTopic(adv.id)
     }
   }
 
@@ -252,7 +291,7 @@
     return t.variants.filter(function (v) { return v.review !== false })
   }
 
-  /* 勾选清单按 L1 / L2 分两组；课名来自大纲常量，没有用户输入，可以直接拼 HTML */
+  /* 勾选清单按册分组；课名来自大纲常量，没有用户输入，可以直接拼 HTML */
   function renderScope(s) {
     var box = $('review-scope')
     box.hidden = !s.review
@@ -267,13 +306,12 @@
       return S.aoshu.topics[o.id]
     })
     var html = ''
-    var STAGE_NAME = { L1: 'L1', L2: 'L2' }
-    ;['L1', 'L2'].forEach(function (stage) {
+    S.aoshu.STAGES.forEach(function (st) {
       var rows = ready.filter(function (o) {
-        return o.stage === stage
+        return o.stage === st.code
       })
       if (!rows.length) return
-      html += '<div class="scope-stage">' + STAGE_NAME[stage] + '</div>' + rows.map(function (o) {
+      html += '<div class="scope-stage">' + st.name + '</div>' + rows.map(function (o) {
         var vs = reviewVariants(S.aoshu.topics[o.id])
         var nOn = vs.filter(function (v) { return !off[o.id + ':' + v.id] }).length
         /* 题型（2026-12-02）：选上的课可以再去掉几种题型；文字来自注册表常量 */
@@ -288,7 +326,7 @@
           : ''
         return '<div class="scope-row"><label class="tick"><input type="checkbox" data-scope="' + o.id + '"' +
           (on[o.id] ? ' checked' : '') + ' /><span><span class="scope-no">' + o.no + '</span>' +
-          o.name + '</span></label>' + sub + '</div>' + list
+          o.name + (o.adv ? ADV_TAG : '') + '</span></label>' + sub + '</div>' + list
       }).join('')
     })
     $('scope-list').innerHTML = html
@@ -345,11 +383,15 @@
     else if (act === 'none') setScope([])
   })
 
-  Array.prototype.forEach.call(doc.querySelectorAll('.stage-tab'), function (b) {
-    b.addEventListener('click', function () {
-      viewStage = b.getAttribute('data-stage')
-      renderCatalog()
-    })
+  $('f-stage').addEventListener('change', function () {
+    viewStage = $('f-stage').value
+    if (query) { query = ''; $('topic-q').value = '' }
+    renderCatalog()
+    $('topic-list').scrollTop = 0
+  })
+  $('topic-q').addEventListener('input', function () {
+    query = $('topic-q').value
+    renderCatalog()
   })
 
   /* 变式勾选区：由当前知识点的 variants 动态渲染，checkbox 对应设置字段 */
@@ -447,7 +489,7 @@
       videoFor = null
       var back = outlineOf(s.topic)
       group.innerHTML = '<p class="video-none">' + CAM_SVG + '复习卷混了好几课，没有讲解视频。</p>' +
-        (back ? '<button type="button" class="btn btn-sm video-back" data-act="back">回到第 ' + back.no + ' 课' +
+        (back ? '<button type="button" class="btn btn-sm video-back" data-act="back">回到' + S.aoshu.lessonNo(back).replace(' · ', '') +
           (S.aoshuVideos.of(s.topic) ? '（有视频）' : '') + '</button>' : '')
       return
     }
@@ -468,7 +510,7 @@
         '<div class="row-between"><div class="group-title">讲解视频</div>' +
           '<span class="lbl">' + durText(v.dur) + ' · 会员可看</span></div>' +
         '<div class="video-locked">' + (v.poster ? '<img src="' + v.poster + '" alt="" loading="lazy">' : '') +
-          '<span>' + LOCK_SVG + '第 ' + o.no + ' 课讲解视频 · 开通会员后可看</span></div>'
+          '<span>' + LOCK_SVG + S.aoshu.lessonNo(o) + '讲解视频 · 开通会员后可看</span></div>'
       return
     }
     /* 文字来自大纲常量和视频登记表，没有用户输入 */
@@ -476,7 +518,7 @@
       '<div class="row-between"><div class="group-title">讲解视频</div>' +
         '<span class="lbl">' + durText(v.dur) + ' · 只在屏幕播放</span></div>' +
       '<div class="video-box" id="video-box">' +
-        '<div class="video-top"><span>第 ' + o.no + ' 课 · ' + o.name + ' · 讲解视频</span>' +
+        '<div class="video-top"><span>' + S.aoshu.lessonNo(o) + ' · ' + o.name + ' · 讲解视频</span>' +
           '<button type="button" class="btn" data-act="small">收起（Esc）</button></div>' +
         '<video controls preload="metadata" playsinline' + (v.poster ? ' poster="' + v.poster + '"' : '') + ' src="' + v.src + '"></video>' +
         chaptersHTML(v.chapters) +
@@ -507,7 +549,7 @@
   function paintHead(s, pages) {
     var o = outlineOf(s.topic)
     /* 单课内页、没登录时（搜索引擎看到的就是这样）H1 用网页里写死的；课名放进顶栏小字 */
-    var lessonName = s.review ? '综合复习卷' : '第 ' + o.no + ' 课 · ' + o.name
+    var lessonName = s.review ? '综合复习卷' : S.aoshu.lessonNo(o) + ' · ' + o.name
     if (!FIXED && LOGGED_IN) $('lesson-title').textContent = lessonName
     var parts = []
     if (pages.lesson) parts.push('讲解 ' + pages.lesson + ' 页')
@@ -547,7 +589,7 @@
       var entry = S.aoshu.OUTLINE.filter(function (o) {
         return o.id === id
       })[0]
-      return entry.no + ' ' + entry.name
+      return S.aoshu.lessonTag(entry) + ' ' + entry.name
     }
 
     /* 从某一课出 n 道全卷没出过的题；出不够就返回几道算几道 */
@@ -592,7 +634,7 @@
      复习卷 → 每课一个；题目按所属课登记，点错的题让那一课进「待复习」 */
   function topicLabel(id) {
     var entry = S.aoshu.OUTLINE.filter(function (o) { return o.id === id })[0]
-    return entry ? entry.no + ' ' + entry.name : id
+    return entry ? S.aoshu.lessonTag(entry) + ' ' + entry.name : id
   }
 
   /* 错题复习（2026-12-02 站长定，替换 11-29 的「单课卷末尾挂复习题」）：
@@ -798,8 +840,8 @@
     bar.setAttribute('data-key', key)
     /* 文字来自大纲常量，没有用户输入 */
     bar.innerHTML =
-      '<div class="trial-head"><b>第 ' + o.no + ' 课「' + o.name + '」是会员内容，现在是试看</b>' +
-        '<p>讲解页能看全；练习题只显示前 ' + TRIAL_KEEP + ' 道，解析只显示第 1 题。开通会员后，56 课都能整课打印，带讲解视频。</p></div>' +
+      '<div class="trial-head"><b>' + S.aoshu.lessonNo(o) + '「' + o.name + '」是会员内容，现在是试看</b>' +
+        '<p>讲解页能看全；练习题只显示前 ' + TRIAL_KEEP + ' 道，解析只显示第 1 题。开通会员后，每一课都能整课打印，带讲解视频。</p></div>' +
       '<div class="trial-ways">' +
         '<div class="trial-way"><span>朋友给了邀请码</span>' +
           (guest
@@ -843,7 +885,7 @@
     /* 记一笔试看了哪一课（访问统计的自定义事件，只记课号，不记账号）：12-08 定收费时看家长最常点开哪几课 */
     if (trial && !trialTracked[s.topic]) {
       trialTracked[s.topic] = 1
-      try { if (root.rybbit && root.rybbit.event) root.rybbit.event('aoshu_trial', { lesson: outlineOf(s.topic).no }) } catch (e) { /* 统计没加载就算了 */ }
+      try { if (root.rybbit && root.rybbit.event) root.rybbit.event('aoshu_trial', { lesson: S.aoshu.lessonTag(outlineOf(s.topic)) }) } catch (e) { /* 统计没加载就算了 */ }
     }
   }
   /* 在弹框里注册、登录完（页面不刷新）：会员直接刷新；免费版把试看条换成登录后的样子 */
@@ -869,7 +911,7 @@
     var switched = builtTopicId !== topic.id
     if (switched) {
       buildVariantList(topic) // 切换知识点时重建变式勾选区
-      viewStage = topic.stage // 并把目录页签切到该知识点所在阶段
+      viewStage = topic.stage // 并把目录切到该知识点所在的册
     }
     renderCatalog()
     /* 从「今天」或「接着学」跳过来时，当前这一课可能在目录下半截，滚到看得见 */

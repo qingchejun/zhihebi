@@ -4,7 +4,7 @@
  *
  * 新增知识点时：新建 js/aoshu-topic-<id>.js（在本文件之后、aoshu-settings.js 之前加载），
  * 用 SumSum.aoshu.util 里的工具写生成器，往 SumSum.aoshu.topics / topicList 注册即可。
- * 知识点对象：{ id, no(大纲序号,如'03'), stage('L1'|'L2'), name(与大纲一致),
+ * 知识点对象：{ id, no(本册里的课号,如'03'), stage(册:'L1'一年级上|'L1B'一年级下|'L2'二年级), name(与大纲一致),
  *              lesson(讲解页内容), variants: [{id, setting, label, def?, gen}], generate, titleFor }
  *
  * 奥数题对象（文字应用题，与口算的 tokens 模型不同）：
@@ -787,31 +787,81 @@
     { no: '51', stage: 'L1', theme: '生活中的数学', id: 'xianjing', name: '趣味陷阱题' },
     { no: '52', stage: 'L1', theme: '生活中的数学', id: 'xianjingbc', name: '趣味陷阱题（补充）' },
     { no: '53', stage: 'L1', theme: '生活中的数学', id: 'zhishao', name: '至少和至多' },
-    { no: '54', stage: 'L2', id: 'wenzimi', name: '加减法文字谜' },
-    { no: '55', stage: 'L2', id: 'kuohao1', name: '加减法添去括号（一）' },
-    { no: '56', stage: 'L2', id: 'kuohao2', name: '加减法添去括号（二）' },
-    { no: '57', stage: 'L2', id: 'chengfa', name: '乘法的意义与性质' },
-    { no: '58', stage: 'L2', id: 'chufa', name: '除法的三层含义' },
-    { no: '59', stage: 'L2', id: 'size', name: '四则混合运算' },
-    { no: '60', stage: 'L2', id: 'yushu1', name: '余数的应用（一）' },
-    { no: '61', stage: 'L2', id: 'yushu2', name: '余数的应用（二）' },
-    { no: '62', stage: 'L2', id: 'huajia', name: '化加为乘' },
-    { no: '63', stage: 'L2', id: 'jiou', name: '奇数与偶数' },
-    { no: '64', stage: 'L2', id: 'yibihua', name: '一笔作画问题' },
-    { no: '65', stage: 'L2', id: 'jishu', name: '图形计数初步' },
-    { no: '66', stage: 'L2', id: 'huanyuan', name: '还原问题初步' },
-    { no: '67', stage: 'L2', id: 'tongchou', name: '统筹优化初步' },
-    { no: '68', stage: 'L2', id: 'shuzhen', name: '数阵图初步' },
-    { no: '69', stage: 'L2', id: 'cuozhong', name: '错中求解问题' },
-    { no: '70', stage: 'L2', id: 'xianduan1', name: '线段图应用（一）' },
-    { no: '71', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' },
-    { no: '72', stage: 'L2', id: 'paixu', name: '排序推理' },
-    { no: '73', stage: 'L2', id: 'liebiao', name: '列表推理' }
+    { no: '01', stage: 'L2', id: 'wenzimi', name: '加减法文字谜' },
+    { no: '02', stage: 'L2', id: 'kuohao1', name: '加减法添去括号（一）' },
+    { no: '03', stage: 'L2', id: 'kuohao2', name: '加减法添去括号（二）' },
+    { no: '04', stage: 'L2', id: 'chengfa', name: '乘法的意义与性质' },
+    { no: '05', stage: 'L2', id: 'chufa', name: '除法的三层含义' },
+    { no: '06', stage: 'L2', id: 'size', name: '四则混合运算' },
+    { no: '07', stage: 'L2', id: 'yushu1', name: '余数的应用（一）' },
+    { no: '08', stage: 'L2', id: 'yushu2', name: '余数的应用（二）' },
+    { no: '09', stage: 'L2', id: 'huajia', name: '化加为乘' },
+    { no: '10', stage: 'L2', id: 'jiou', name: '奇数与偶数' },
+    { no: '11', stage: 'L2', id: 'yibihua', name: '一笔作画问题' },
+    { no: '12', stage: 'L2', id: 'jishu', name: '图形计数初步' },
+    { no: '13', stage: 'L2', id: 'huanyuan', name: '还原问题初步' },
+    { no: '14', stage: 'L2', id: 'tongchou', name: '统筹优化初步' },
+    { no: '15', stage: 'L2', id: 'shuzhen', name: '数阵图初步' },
+    { no: '16', stage: 'L2', id: 'cuozhong', name: '错中求解问题' },
+    { no: '17', stage: 'L2', id: 'xianduan1', name: '线段图应用（一）' },
+    { no: '18', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' },
+    { no: '19', stage: 'L2', id: 'paixu', name: '排序推理' },
+    { no: '20', stage: 'L2', id: 'liebiao', name: '列表推理' }
   ]
+
+  /*
+   * 分册（2026-12-08 站长定）：目录按「一年级上 / 一年级下 / 二年级」分册，下拉切换；
+   * 课号每册各自从 01 编起（插课只影响本册）。stage 是册的代号：L1 = 一年级上（学而思 1 级等），
+   * L1B = 一年级下（学而思 2 级，一下有课之前不在下拉里出现），L2 = 二年级。
+   * 进阶课（大白本）在大纲里写 adv: true，课名带「（进阶）」，插在同主题普通课后面；
+   * 「接着学」只沿普通课走，进阶课由家长自己点（主题的普通课学完后会提示一句）。
+   * 网页上一册里写「第 12 课」；打印、跨册的地方（复习卷题目出处、首页卡片、错题本）写「一上 12」。
+   */
+  var STAGES = [
+    { code: 'L1', name: '一年级上', short: '一上' },
+    { code: 'L1B', name: '一年级下', short: '一下' },
+    { code: 'L2', name: '二年级', short: '二年级' }
+  ]
+  function stageOf(code) {
+    return STAGES.filter(function (x) { return x.code === code })[0] || STAGES[0]
+  }
+  /* 「一上 12」：跨册也分得清的短课号 */
+  function lessonTag(o) {
+    return stageOf(o.stage).short + ' ' + o.no
+  }
+  /* 「一上 · 第 12 课」 */
+  function lessonNo(o) {
+    return stageOf(o.stage).short + ' · 第 ' + o.no + ' 课'
+  }
+  /* 有课的册（一下还没课时不出现在下拉里） */
+  function stagesWithLessons() {
+    return STAGES.filter(function (x) {
+      return OUTLINE.some(function (o) { return o.stage === x.code })
+    })
+  }
+  /*
+   * 进阶提示：某主题的普通课都学完了、这个主题还有没学的进阶课 → 返回第一节这样的进阶课。
+   * learned(id) → 是否已学；ready(id) → 课是否已上线（可选）。
+   */
+  function advReady(learned, ready) {
+    var hit = null
+    OUTLINE.forEach(function (o) {
+      if (hit || !o.adv || learned(o.id) || (ready && !ready(o.id))) return
+      var same = OUTLINE.filter(function (x) { return x.stage === o.stage && x.theme === o.theme && !x.adv })
+      if (same.length && same.every(function (x) { return learned(x.id) })) hit = o
+    })
+    return hit
+  }
 
   root.SumSum = root.SumSum || {}
   root.SumSum.aoshu = root.SumSum.aoshu || {}
   root.SumSum.aoshu.OUTLINE = OUTLINE
+  root.SumSum.aoshu.STAGES = STAGES
+  root.SumSum.aoshu.stageOf = stageOf
+  root.SumSum.aoshu.lessonTag = lessonTag
+  root.SumSum.aoshu.lessonNo = lessonNo
+  root.SumSum.aoshu.stagesWithLessons = stagesWithLessons
+  root.SumSum.aoshu.advReady = advReady
   /* 免费公开的课（2026-11-25 站长定前三课；2026-12-06 插入 02 第几个和摆数后改成前四课 + 数独；同日插入 04 加减法应用，原来免费的移多补少（基础篇）顺延到 05 仍免费，成了前五课 + 数独）：没登录、免费版都能出题打印，有视频的也公开（functions/v 的 FREE_VIDEO_IDS）。
      服务器那边各有一份：server/gate.js 放行 /aoshu，functions/v 放行这几课的视频 */
   root.SumSum.aoshu.FREE = ['daxiao', 'dijige', 'coushi', 'jiajian', 'yiduobushao', 'shudufa']

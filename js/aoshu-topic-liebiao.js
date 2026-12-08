@@ -218,7 +218,7 @@
 
   var LIEBIAO = {
     id: 'liebiao',
-    no: '73',
+    no: '20',
     stage: 'L2',
     name: '列表推理',
     lesson: {

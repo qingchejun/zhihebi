@@ -71,19 +71,21 @@
       (a.review ? '学过的课混合出题，到期的错题先出' : a.next ? (a.video ? '<span class="dk-vid">' + PLAY_SVG + '讲解视频 ' + a.video.dur + '</span>' : '') + esc(a.parts)
         : '从学过的课里混合出题') + '</p>' +
       '<div class="dk-prog"><div class="progress"><i style="width:' + (a.learned / a.total) * 100 + '%"></i></div>' +
-      '<span>已学 ' + a.learned + ' / ' + a.total + '</span></div>' +
+      '<span>' + esc(a.book || '') + ' 已学 ' + a.learned + ' / ' + a.total + '</span></div>' +
+      /* 主题的普通课学完了，提示可以挑战进阶课（不进主线，点了才去） */
+      (a.adv && !a.review ? '<p class="dk-note">「' + esc(a.adv.theme) + '」学完了，可以挑战 <a href="aoshu.html?topic=' + encodeURIComponent(a.adv.id) + '&review=false">' + esc(a.adv.name) + '</a></p>' : '') +
       /* 周末有事、改在一三五学新课（站长 12-03）：综合卷卡片上留一条直达下一课的链接 */
-      (a.review ? '<p class="dk-note">今天要学新课：<a href="aoshu.html?topic=' + encodeURIComponent(a.next.id) + '&review=false#print">第 ' +
-        esc(a.next.no) + ' 课 · ' + esc(a.next.name) + '</a></p>' : '')
+      (a.review ? '<p class="dk-note">今天要学新课：<a href="aoshu.html?topic=' + encodeURIComponent(a.next.id) + '&review=false#print">' +
+        esc(a.next.lessonNo) + ' · ' + esc(a.next.name) + '</a></p>' : '')
     var face = '<div class="pp-sec">讲解</div>' + rows(3, 'pp-ln') +
       '<div class="pp-figs"><span></span><span></span><span></span></div>' +
       '<div class="pp-sec">练习</div>' + rows(2, 'pp-ln') + '<div class="pp-figs pp-figs-sm"><span></span><span></span></div>' + rows(2, 'pp-ln')
     return paper({
       name: '奥数', mins: a.minutes, kind: a.review ? '综合复习' : a.next ? '接着学' : '全部学完',
       href: a.href, printHref: a.printHref, cls: 'pp-aoshu', off: off,
-      sheetTitle: lesson ? '第 ' + a.next.no + ' 课 · ' + a.next.name : '综合复习',
+      sheetTitle: lesson ? a.next.lessonNo + ' · ' + a.next.name : '综合复习',
       face: face,
-      title: lesson ? '第 ' + a.next.no + ' 课 · ' + a.next.name : a.review ? '综合复习卷' : '出一张综合复习卷',
+      title: lesson ? a.next.lessonNo + ' · ' + a.next.name : a.review ? '综合复习卷' : '出一张综合复习卷',
       lines: lines,
       printText: lesson ? '打印本课' : '打印复习卷',
       more: '换一课'
