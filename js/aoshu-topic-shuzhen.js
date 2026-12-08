@@ -224,7 +224,7 @@
 
   var SHUZHEN = {
     id: 'shuzhen',
-    no: '66',
+    no: '68',
     stage: 'L2',
     name: '数阵图初步',
     lesson: {

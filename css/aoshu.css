@@ -161,6 +161,19 @@
   max-height: 24mm;
 }
 
+/* 图形的加减、图形的拼和分：方格图形 + 一排选项，卷子上一格约 5mm 好数；解析、讲解页缩小 */
+.aq-stem svg.fig-tj {
+  max-height: 50mm;
+}
+
+.sol-stem svg.fig-tj {
+  max-height: 22mm;
+}
+
+.lesson-stem svg.fig-tj {
+  max-height: 36mm;
+}
+
 /* 两条路线上下叠放，每格要大到能用手指点着数 */
 .aq-stem svg.fig-route {
   max-height: 56mm;

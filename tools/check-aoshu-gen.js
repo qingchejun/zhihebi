@@ -2623,6 +2623,127 @@ function checkPaiduibc() {
   })
 }
 
+/* 图形的加减、图形的拼和分：方格图形另写一套（转、翻、比形状、铺满），不调出题器里的函数 */
+var PG = (function () {
+  function parse(k) { return k ? k.split(';').map(function (x) { return x.split(',').map(Number) }) : [] }
+  function nm(c) {
+    var r0 = Math.min.apply(null, c.map(function (p) { return p[0] })), c0 = Math.min.apply(null, c.map(function (p) { return p[1] }))
+    return c.map(function (p) { return [p[0] - r0, p[1] - c0] }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] })
+  }
+  function str(c) { return nm(c).map(function (p) { return p.join(',') }).join(';') }
+  var M = [[1, 0, 0, 1], [0, 1, -1, 0], [-1, 0, 0, -1], [0, -1, 1, 0], [1, 0, 0, -1], [0, 1, 1, 0], [-1, 0, 0, 1], [0, -1, -1, 0]]
+  function all(c) {
+    var seen = {}, out = []
+    M.forEach(function (m) {
+      var t = nm(c.map(function (p) { return [m[0] * p[0] + m[1] * p[1], m[2] * p[0] + m[3] * p[1]] }))
+      var k = str(t)
+      if (!seen[k]) { seen[k] = 1; out.push(t) }
+    })
+    return out
+  }
+  function same(a, b) { var kb = str(b); return a.length === b.length && all(a).some(function (t) { return str(t) === kb }) }
+  function has(c) { var o = {}; c.forEach(function (p) { o[p.join(',')] = 1 }); return o }
+  /* 把 b（各种朝向）放进 big 里，剩下的是否能和 want 一样 */
+  function minusTo(big, b, want) {
+    var H = has(big), ok = false
+    all(b).forEach(function (t) {
+      for (var dr = -6; dr <= 6 && !ok; dr++) for (var dc = -6; dc <= 6 && !ok; dc++) {
+        var pl = t.map(function (p) { return [p[0] + dr, p[1] + dc] })
+        if (!pl.every(function (p) { return H[p.join(',')] })) continue
+        var P = has(pl)
+        var rest = big.filter(function (p) { return !P[p.join(',')] })
+        if (rest.length && same(rest, want)) ok = true
+      }
+    })
+    return ok
+  }
+  /* 用 pieces（各种朝向）铺满 target；stars 每块正好一个 */
+  function tiles(target, pieces, stars) {
+    var left = has(target), n = target.length, used = pieces.map(function () { return 0 })
+    if (pieces.reduce(function (a, p) { return a + p.length }, 0) !== n) return false
+    function go(rem) {
+      if (!rem) return true
+      var e = null
+      Object.keys(left).forEach(function (k) { if (!left[k]) return; var p = k.split(',').map(Number); if (!e || p[0] < e[0] || (p[0] === e[0] && p[1] < e[1])) e = p })
+      for (var i = 0; i < pieces.length; i++) {
+        if (used[i]) continue
+        var ts = all(pieces[i])
+        for (var j = 0; j < ts.length; j++) {
+          var t = ts[j], dr = e[0] - t[0][0], dc = e[1] - t[0][1]
+          var ks = t.map(function (p) { return (p[0] + dr) + ',' + (p[1] + dc) })
+          if (!ks.every(function (k) { return left[k] })) continue
+          if (stars && ks.filter(function (k) { return stars[k] }).length !== 1) continue
+          ks.forEach(function (k) { left[k] = 0 }); used[i] = 1
+          if (go(rem - t.length)) return true
+          ks.forEach(function (k) { left[k] = 1 }); used[i] = 0
+        }
+      }
+      return false
+    }
+    return go(n)
+  }
+  function conn(c) {
+    var H = has(c), seen = {}, st = [c[0]], n = 0
+    seen[c[0].join(',')] = 1
+    while (st.length) { var p = st.pop(); n++; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var k = (p[0] + d[0]) + ',' + (p[1] + d[1]); if (H[k] && !seen[k]) { seen[k] = 1; st.push(k.split(',').map(Number)) } }) }
+    return n === c.length
+  }
+  return { parse: parse, same: same, minusTo: minusTo, tiles: tiles, conn: conn }
+})()
+
+function checkTujian() {
+  if (!A.topics.tujian) return
+  each('tujian', 'fuhao', function (q, d) {
+    var f = q.key.split(':'), rows = f[2].split(','), bc = +f[3], opts = f[4].split('-')
+    var g = rows[2].slice(0, 2), op = rows[2][2]
+    var right = bc === 2 ? g + (op === '+' ? 'd' : 'h') : g + 'w'
+    if (opts.filter(function (o) { return o === right }).length !== 1 || q.answer !== opts.indexOf(right) + 1) bad('图形的加减 看符号答案错：' + q.key)
+    if (new Set(opts).size !== 4) bad('图形的加减 看符号选项重复：' + q.key)
+    if (d === 'L1' ? (rows[0][2] !== op && rows[1][2] !== op) : rows[0][2] === rows[1][2]) bad('图形的加减 看符号前两行看不出规律：' + q.key)
+    if (new Set(rows.map(function (r) { return r.slice(0, 2) })).size !== 3) bad('图形的加减 看符号三行形状重复：' + q.key)
+  })
+  ;['jian', 'bu'].forEach(function (vid) {
+    each('tujian', vid, function (q, d) {
+      var f = q.key.split(':'), Ac = PG.parse(f[2]), Bc = PG.parse(f[3]), Rc = PG.parse(f[4]), opts = f[5].split('|').map(PG.parse)
+      if (Rc.length !== Ac.length - Bc.length || !PG.conn(Rc) || !PG.minusTo(Ac, Bc, Rc)) bad('图形的加减 剩下的不是 A − B：' + q.key)
+      var ok = opts.map(function (o) { return vid === 'jian' ? PG.minusTo(Ac, Bc, o) : PG.minusTo(o, Bc, Rc) })
+      if (ok.filter(Boolean).length !== 1 || q.answer !== ok.indexOf(true) + 1) bad('图形的加减 ' + vid + ' 答案不唯一或错：' + q.key + ' ' + ok)
+      var want = vid === 'jian' ? Rc.length : Ac.length
+      var wrong = opts.filter(function (o) { return o.length !== want }).length
+      if ((d === 'L1' && wrong !== 2) || (d === 'L2' && wrong !== 1) || (d === 'L3' && wrong !== 0)) bad('图形的加减 ' + vid + ' 格数不对的选项个数不合难度：' + q.key)
+      for (var i = 0; i < 4; i++) for (var j = i + 1; j < 4; j++) if (PG.same(opts[i], opts[j])) bad('图形的加减 选项有两个一样的形状：' + q.key)
+    })
+  })
+}
+
+function checkPinfen() {
+  if (!A.topics.pinfen) return
+  each('pinfen', 'pin', function (q, d) {
+    var f = q.key.split(':'), k = +f[2], groups = f[3].split('|').map(function (g) { return g.split('+').map(PG.parse) })
+    var sq = []
+    for (var r = 0; r < k; r++) for (var c = 0; c < k; c++) sq.push([r, c])
+    var ok = groups.map(function (g) { return PG.tiles(sq, g) })
+    if (ok.filter(Boolean).length !== 1 || q.answer !== ok.indexOf(true) + 1) bad('图形的拼和分 拼一拼答案不唯一或错：' + q.key + ' ' + ok)
+    var wrong = groups.filter(function (g) { return g.reduce(function (a, p) { return a + p.length }, 0) !== k * k }).length
+    if ((d === 'L1' && wrong !== 2) || (d === 'L2' && wrong !== 1) || (d === 'L3' && wrong !== 0)) bad('图形的拼和分 拼一拼格数不对的组数不合难度：' + q.key)
+  })
+  ;['fen', 'fenxing'].forEach(function (vid) {
+    each('pinfen', vid, function (q, d) {
+      var f = q.key.split(':'), k = +f[2], cells = PG.parse(f[3]), stars = null, opts = f[5].split('|').map(PG.parse)
+      if (f[4]) { stars = {}; f[4].split(';').forEach(function (s) { stars[s] = 1 }) }
+      if (vid === 'fenxing' && (!stars || Object.keys(stars).length !== k)) bad('图形的拼和分 ★ 个数不对：' + q.key)
+      if (!PG.conn(cells)) bad('图形的拼和分 图形没连成一片：' + q.key)
+      var many = function (p) { var a = []; for (var i = 0; i < k; i++) a.push(p); return a }
+      var ok = opts.map(function (o) { return PG.tiles(cells, many(o), stars) })
+      if (ok.filter(Boolean).length !== 1 || q.answer !== ok.indexOf(true) + 1) bad('图形的拼和分 ' + vid + ' 答案不唯一或错：' + q.key + ' ' + ok)
+      if (stars && !opts.some(function (o, i) { return !ok[i] && PG.tiles(cells, many(o)) })) bad('图形的拼和分 每块一个 ★ 的题，★ 没起作用：' + q.key)
+      var size = cells.length / k
+      var wrong = opts.filter(function (o) { return o.length !== size }).length
+      if (vid === 'fen' && ((d === 'L1' && wrong !== 2) || (d === 'L2' && wrong !== 1) || (d === 'L3' && wrong !== 0))) bad('图形的拼和分 分一分格数不对的选项个数不合难度：' + q.key)
+    })
+  })
+}
+
 var t0 = Date.now()
 checkGroups()
 checkGroupAnswers()
@@ -2647,6 +2768,8 @@ checkHunhe()
 checkQiaosuan()
 checkXuliebc()
 checkTuxingbc()
+checkTujian()
+checkPinfen()
 checkDengliangbc()
 checkPaiduibc()
 checkRenxian()

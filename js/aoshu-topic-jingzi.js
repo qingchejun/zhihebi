@@ -300,7 +300,7 @@
 
   var JINGZI = {
     id: 'jingzi',
-    no: '31',
+    no: '32',
     stage: 'L1',
     name: '镜子里的对称',
     lesson: {

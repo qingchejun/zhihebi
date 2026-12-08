@@ -122,7 +122,7 @@
 
   var CHONGDIE = {
     id: 'chongdie',
-    no: '38',
+    no: '40',
     stage: 'L1',
     name: '重叠问题',
     lesson: {

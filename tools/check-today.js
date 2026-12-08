@@ -55,14 +55,14 @@ var NOW = new Date(2026, 9, 4, 20, 30)
 /* ---------- 空浏览器 ---------- */
 
 var empty = T.build(fakeStorage({}), NOW)
-/* 2026-12-04 课程重排：L1 补充并进 L1，按主题排、共 40 课；2026-12-06 插入 02 第几个和摆数、04 加减法应用后共 42 课；2026-12-07 插入 42 空瓶换水（补充）、44 趣味陷阱题（补充）、45 至少和至多后共 45 课；同日插入 08 加减混合运算、09 巧算加减法后共 47 课；同日插入 14 数列找规律（补充）、16 图形找规律（补充）、20 等量代换（补充）、45 排队问题（补充）后共 51 课；学完 L1 接着学 L2 第 52 课，学完前 16 课接着学 17 比长短 */
+/* 2026-12-04 课程重排：L1 补充并进 L1，按主题排、共 40 课；2026-12-06 插入 02 第几个和摆数、04 加减法应用后共 42 课；2026-12-07 插入 42 空瓶换水（补充）、44 趣味陷阱题（补充）、45 至少和至多后共 45 课；同日插入 08 加减混合运算、09 巧算加减法后共 47 课；同日插入 14 数列找规律（补充）、16 图形找规律（补充）、20 等量代换（补充）、45 排队问题（补充）后共 51 课；2026-12-08 插入 30 图形的加减、39 图形的拼和分后共 53 课；学完 L1 接着学 L2 第 54 课，学完前 16 课接着学 17 比长短 */
 ;(function () {
   var O = globalThis.SumSum.aoshu.OUTLINE
-  check(O.filter(function (o) { return o.stage === 'L1' }).length === 51 && O.every(function (o) { return o.stage === 'L1' || o.stage === 'L2' }), '大纲只有 L1（51 课）和 L2')
+  check(O.filter(function (o) { return o.stage === 'L1' }).length === 53 && O.every(function (o) { return o.stage === 'L1' || o.stage === 'L2' }), '大纲只有 L1（53 课）和 L2')
   check(O.every(function (o, i) { return o.no === (i < 9 ? '0' : '') + (i + 1) }), '大纲课号要从 01 连续编到 ' + O.length)
   var A1 = O.filter(function (o) { return o.stage === 'L1' }).map(function (o) { return o.id })
   var r = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1) }), NOW)
-  check(r.aoshu.next && r.aoshu.next.id === 'wenzimi' && r.aoshu.next.no === '52', '学完 L1 接着学应是 52 加减法文字谜：' + JSON.stringify(r.aoshu.next))
+  check(r.aoshu.next && r.aoshu.next.id === 'wenzimi' && r.aoshu.next.no === '54', '学完 L1 接着学应是 54 加减法文字谜：' + JSON.stringify(r.aoshu.next))
   var r10 = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1.slice(0, 16)) }), NOW)
   check(r10.aoshu.next && r10.aoshu.next.id === 'bichang' && r10.aoshu.next.no === '17', '学完前 16 课接着学应是 17 比长短：' + JSON.stringify(r10.aoshu.next))
   O.forEach(function (o) {
@@ -302,6 +302,10 @@ check(V.of('dengliangbc').src === '/v/aoshu/dengliangbc.mp4' && V.of('dengliangb
   V.of('dengliangbc').poster === 'https://video.zhihebi.com/aoshu/dengliangbc.jpg', '等量代换（补充）视频：' + JSON.stringify(V.of('dengliangbc')))
 check(V.of('paiduibc').src === '/v/aoshu/paiduibc.mp4' && V.of('paiduibc').dur === '4:37' &&
   V.of('paiduibc').poster === 'https://video.zhihebi.com/aoshu/paiduibc.jpg', '排队问题（补充）视频：' + JSON.stringify(V.of('paiduibc')))
+check(V.of('tujian').src === '/v/aoshu/tujian.mp4' && V.of('tujian').dur === '3:12' &&
+  V.of('tujian').poster === 'https://video.zhihebi.com/aoshu/tujian.jpg', '图形的加减视频：' + JSON.stringify(V.of('tujian')))
+check(V.of('pinfen').src === '/v/aoshu/pinfen.mp4' && V.of('pinfen').dur === '3:35' &&
+  V.of('pinfen').poster === 'https://video.zhihebi.com/aoshu/pinfen.jpg', '图形的拼和分视频：' + JSON.stringify(V.of('pinfen')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]

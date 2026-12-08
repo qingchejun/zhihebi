@@ -198,7 +198,7 @@
 
   var CUOZHONG = {
     id: 'cuozhong',
-    no: '67',
+    no: '69',
     stage: 'L2',
     name: '错中求解问题',
     lesson: {
