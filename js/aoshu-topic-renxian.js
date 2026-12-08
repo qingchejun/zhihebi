@@ -771,7 +771,7 @@
 
   var RENXIAN = {
     id: 'renxian',
-    no: '24',
+    no: '25',
     stage: 'L1',
     name: '线角初步：认识线',
     lesson: {

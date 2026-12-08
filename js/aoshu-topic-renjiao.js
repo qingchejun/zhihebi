@@ -435,7 +435,7 @@
 
   var RENJIAO = {
     id: 'renjiao',
-    no: '25',
+    no: '26',
     stage: 'L1',
     name: '线角初步：认识角',
     lesson: {

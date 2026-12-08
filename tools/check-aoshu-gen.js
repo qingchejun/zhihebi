@@ -1699,6 +1699,109 @@ function checkQiaosuanjj() {
   })
 }
 
+/* 找规律（进阶）：从 key 独立重算（不调生成器里的函数）；火柴图数一数每个图的 <line> 根数 */
+function checkGuilvjj() {
+  if (!A.topics.guilvjj) return
+  var STICK = { tri: function (n) { return 2 * n + 1 }, sq: function (n) { return 3 * n + 1 }, house: function (n) { return 5 * n + 1 }, ladder: function (n) { return 5 * n + 2 } }
+  var SEAT = { fang: function (n) { return 2 * n + 2 }, liu: function (n) { return 4 * n + 2 }, chang: function (n) { return 6 * n + 2 } }
+  each('guilvjj', 'duo', function (q, d) {
+    var k = q.key.split(':'), kind = k[1], n = +k[2], fwd = k[3] === 'f'
+    var figs = String(q.stemHTML).split('<g class="gl-fig">').slice(1)
+    if (figs.length !== 3) return bad('找规律进阶 火柴图不是 3 个：' + q.key)
+    figs.forEach(function (g, i) {
+      var c = (g.split('</g>')[0].match(/<line /g) || []).length
+      if (c !== STICK[kind](i + 1)) bad('找规律进阶 第 ' + (i + 1) + ' 个火柴图画了 ' + c + ' 根，应是 ' + STICK[kind](i + 1) + '：' + q.key)
+    })
+    var shown = (String(q.stemHTML).match(/>(\d+) 根<\/text>/g) || []).map(function (x) { return +x.replace(/\D/g, '') })
+    if (shown.length && shown.join() !== [1, 2, 3].map(STICK[kind]).join()) bad('找规律进阶 火柴图下面标的根数不对：' + shown + ' ' + q.key)
+    if (d === 'L1' && shown.length !== 3) bad('找规律进阶 入门火柴图要标根数：' + q.key)
+    var want = fwd ? STICK[kind](n) : n
+    if (q.answer !== want) bad('找规律进阶 火柴答案错：' + q.key + ' 给 ' + q.answer + ' 应 ' + want)
+    if (!fwd && nums(q.stem).indexOf(STICK[kind](n)) < 0) bad('找规律进阶 倒过来问的根数不在题干里：' + q.stem)
+    if (d === 'L1' && n < 6) bad('找规律进阶 入门第几个太小：' + q.key)
+    if (d !== 'L1' && n < 12) bad('找规律进阶 提高/挑战第几个太小：' + q.key)
+  })
+  each('guilvjj', 'ci', function (q, d) {
+    var k = q.key.split(':'), want
+    if (k[1] === 'si') {
+      var m = +k[2], n = +k[3], pieces = 1
+      for (var i = 0; i < n; i++) pieces += m - 1
+      want = k[4] === 'f' ? pieces : n
+      if (k[4] === 'r' && q.stem.indexOf('正好有 ' + pieces + ' 片') < 0) bad('找规律进阶 撕纸片数不在题干里：' + q.stem)
+    } else if (k[1] === 'zhuo') {
+      var nz = +k[3]
+      want = k[4] === 'f' ? SEAT[k[2]](nz) : nz
+      if (k[4] === 'r' && q.stem.indexOf('正好坐 ' + SEAT[k[2]](nz) + ' 人') < 0) bad('找规律进阶 拼桌子人数不在题干里：' + q.stem)
+    } else {
+      var a = +k[2], st = +k[3], b = +k[4], cnt = 0, dig = 0
+      for (var v = a; v <= b; v += st) { cnt++; dig += String(v).length }
+      if ((b - a) % st) bad('找规律进阶 最后一个数不在这串数里：' + q.key)
+      want = k[1] === 'ge' ? cnt : dig
+    }
+    if (q.answer !== want) bad('找规律进阶 撕纸/拼桌/写数答案错：' + q.key + ' 给 ' + q.answer + ' 应 ' + want)
+  })
+  each('guilvjj', 'bi', function (q, d) {
+    var p = q.key.split(':')[1].split(',').map(Number)
+    var A0 = p[0], dA = p[1], B0 = p[2], e = p[3], tri = p[4], show = p[5]
+    var a = A0, b = B0, inc = e, t = 1, colsA = [a], colsB = [b]
+    while (b <= a && t < 60) { t++; a += dA; b += inc; if (tri) inc++; colsA.push(a); colsB.push(b) }
+    if (q.answer !== t) bad('找规律进阶 列表比一比答案错：' + q.key + ' 给 ' + q.answer + ' 应 ' + t)
+    if (t <= show) bad('找规律进阶 表里已经看得到答案：' + q.key)
+    var cells = (String(q.stemHTML).match(/>(\d+)<\/text>/g) || []).map(function (x) { return +x.replace(/\D/g, '') })
+    for (var i = 0; i < show; i++) if (cells.indexOf(colsA[i]) < 0 || cells.indexOf(colsB[i]) < 0) bad('找规律进阶 表里的数和规律对不上：' + q.key)
+  })
+  each('guilvjj', 'lun', function (q, d) {
+    var k = q.key.split(':')
+    if (k[1] === 'zu3') {
+      var T = +k[2], N = +k[3], seq = [1, T]
+      while (seq.length < N) seq.push(Math.abs(seq[seq.length - 1] - seq[seq.length - 2]))
+      if (q.answer !== seq[N - 1]) bad('找规律进阶 三个一组答案错：' + q.key + ' 给 ' + q.answer + ' 应 ' + seq[N - 1])
+      if (seq.some(function (x) { return x <= 0 })) bad('找规律进阶 三个一组算出 0：' + q.key)
+      return
+    }
+    var style = k[1], cols = +k[2], a0 = +k[3], st = +k[4], V = +k[5]
+    /* 一行一行地排：full 每行 cols 个，skip 每行 cols − 1 个、第一行从 B 起，下一行从倒数第二列往回 */
+    var row = 0, col = style === 'full' ? 0 : 1, dir = 1, x = a0, where = null
+    var perRow = style === 'full' ? cols : cols - 1, inRow = 0
+    while (x <= V) {
+      if (x === V) where = 'ABCDEF'[col]
+      inRow++
+      x += st
+      if (inRow === perRow) {
+        inRow = 0; row++; dir = -dir
+        col = style === 'full' ? (dir > 0 ? 0 : cols - 1) : (dir > 0 ? 1 : cols - 2)
+      } else col += dir
+    }
+    if (q.answer !== where) bad('找规律进阶 蛇形表答案错：' + q.key + ' 给 ' + q.answer + ' 应 ' + where)
+  })
+  each('guilvjj', 'zhen', function (q, d) {
+    var k = q.key.split(':'), want
+    if (k[1] === 'pyr') {
+      var n = +k[2], g = k[3] ? k[3].split('.').length : 0
+      var drawn = (String(q.stemHTML).match(/<circle /g) || []).length
+      var black = (String(q.stemHTML).match(/fill="#000"/g) || []).length
+      if (drawn !== n * n || black !== g) bad('找规律进阶 金字塔画的人数不对：' + q.key)
+      want = n * n - g
+    } else if (k[1] === 'pyrT') { var s1 = 0; for (var i = 1; i <= +k[2]; i++) s1 += 2 * i - 1; want = s1 }
+    else if (k[1] === 'pyrR') { want = 2 * +k[2] - 1 }
+    else if (k[1] === 'xie') {
+      var r = +k[2], c = +k[3], v = 0, D = r + c - 1
+      for (var dd = 1; dd <= D; dd++) {
+        for (var j = 0; j < dd; j++) {
+          v++
+          var rr = dd % 2 === 0 ? 1 + j : dd - j, cc = dd + 1 - rr
+          if (rr === r && cc === c) want = v
+        }
+      }
+    } else {
+      var rows = [[1]]
+      while (rows.length < +k[2]) { var pr = rows[rows.length - 1], nx = [1]; for (var t = 1; t < pr.length; t++) nx.push(pr[t - 1] + pr[t]); nx.push(1); rows.push(nx) }
+      want = rows[+k[2] - 1][+k[3] - 1]
+    }
+    if (q.answer !== want) bad('找规律进阶 数阵答案错：' + q.key + ' 给 ' + q.answer + ' 应 ' + want)
+  })
+}
+
 function checkFloors() {
   each('daxiao', 'num', function (q) {
     var n = nums(q.stem)
@@ -2860,6 +2963,7 @@ checkKongpingbc()
 checkHunhe()
 checkQiaosuan()
 checkQiaosuanjj()
+checkGuilvjj()
 checkXuliebc()
 checkTuxingbc()
 checkTujian()
