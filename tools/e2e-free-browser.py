@@ -109,7 +109,7 @@ with sync_playwright() as p:
         time.sleep(1.5)
     close_help(page)
     shelves = page.inner_text('#today-cards')
-    check('今天页：免费版摆识字、口算、拼音和五个游戏', all(k in shelves for k in ['识字', '口算', '拼音', '数独', '火柴', '密码', '迷宫', '数织']), shelves[:300])
+    check('今天页：免费版摆识字、口算、拼音和五个游戏（12-08 起不放数织、加了左右）', all(k in shelves for k in ['识字', '口算', '拼音', '数独', '火柴', '密码', '迷宫', '左右']) and '数织' not in shelves, shelves[:300])
     locked_list = page.eval_on_selector_all('.dk-lock-list a b', 'els => els.map(e => e.textContent)')
     check('今天页：会员功能列在下面', locked_list == ['打分和错题复习', '错题本', '奥数', '识字 · 单元检查与错字集', '拼音 · 课程与专题'], locked_list)
     check('今天页：说体验已结束', '体验已结束' in page.inner_text('#today-marks'))
@@ -118,7 +118,7 @@ with sync_playwright() as p:
     page.goto(BASE + '/fuxi')
     page.wait_for_selector('#preview .sheet', timeout=15000)
     check('免费版复习卷：能出卷、能打印，纸上没有二维码', not page.is_disabled('#btn-print') and page.query_selector('#preview .has-qr') is None)
-    for path in ['/huochai', '/mima', '/migong', '/zhizhi']:
+    for path in ['/huochai', '/mima', '/migong', '/zhizhi', '/zuoyou']:
         page.goto(BASE + path)
         page.wait_for_selector('#preview .sheet', timeout=15000)
         check('免费版打开 ' + path + ' → 直接能出题', page.query_selector('.lk-card') is None)

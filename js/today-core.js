@@ -49,7 +49,8 @@
     huochai: [1, 1, 1.5, 1.5, 1.5], /* 第 5 个是 L5「三个数」（下拉里排在 L3 和 L4 中间） */
     mima: [1, 1.25, 1.5, 2],
     migong: [1, 2, 3, 4],
-    zhizhi: [1.25, 2.5, 4, 6]
+    zhizhi: [1.25, 2.5, 4, 6],
+    zuoyou: [5, 5, 5, 5] /* 左右练习按页算：一页五分钟左右 */
   }
   function minutes(raw) {
     return Math.max(5, Math.round(raw / 5) * 5)
@@ -257,13 +258,15 @@
     huochai: [{ name: '拿走一根', note: '10 以内' }, { name: '添上一根', note: '10 以内' }, { name: '挪一挪', note: '10 以内' }, { name: '两位数', note: '20 以内' }, { name: '三个数', note: '10 以内' }],
     mima: [{ name: '单色点' }, { name: '双色点' }, { name: '读题破译' }, { name: '大侦探' }],
     zhizhi: [{ name: '迷你涂画', note: '5×5' }, { name: '小小图案', note: '8×8' }, { name: '大发现', note: '10×10' }, { name: '像素大师', note: '12×12' }],
-    migong: [{ name: '小小迷宫', note: '8×8' }, { name: '小探险', note: '12×12' }, { name: '大迷宫', note: '16×16' }, { name: '超大迷宫', note: '20×20' }]
+    migong: [{ name: '小小迷宫', note: '8×8' }, { name: '小探险', note: '12×12' }, { name: '大迷宫', note: '16×16' }, { name: '超大迷宫', note: '20×20' }],
+    zuoyou: [{ name: '我的左右', note: '看背影' }, { name: '排排队', note: '一排东西' }, { name: '走格子', note: '5×5 方格' }, { name: '面对面', note: '看正面' }]
   }
   var GAME_RULES = {
     huochai: { unit: '题', max: 10, def: 5 },
     mima: { unit: '题', max: 12 },
     zhizhi: { unit: '幅', max: 8 },
-    migong: { unit: '张', max: 8 }
+    migong: { unit: '张', max: 8 },
+    zuoyou: { unit: '页', max: 3, def: 1, copies: 1 } /* 左右练习按页数出；默认一份（孩子自己练，不对战） */
   }
 
   function clamp(v, min, max, fallback) {
@@ -278,7 +281,7 @@
     var no = /^L\d$/.test(s.level) && GAME_LEVELS[key][Number(s.level.slice(1)) - 1] ? Number(s.level.slice(1)) : 1
     var lv = GAME_LEVELS[key][no - 1]
     var count = clamp(s.count, 1, GAME_RULES[key].max, GAME_RULES[key].def || 4)
-    var copies = clamp(s.copies, 1, 2, 2)
+    var copies = clamp(s.copies, 1, 2, GAME_RULES[key].copies || 2)
     var meta = [count + ' ' + GAME_RULES[key].unit]
     if (lv.note) meta.push(lv.note)
     meta.push(copies > 1 ? '2 份（同题对战）' : '1 份')
@@ -331,7 +334,7 @@
       kousuan: kousuanCard(storage),
       shudu: shuduCard(storage),
       pinyin: pinyinCard(storage, now),
-      games: ['huochai', 'mima', 'migong', 'zhizhi'].map(function (k) { return gameCard(storage, k) })
+      games: ['huochai', 'migong', 'zuoyou', 'mima'].map( /* 12-08 站长：今天页不放数织（侧栏照旧能进） */function (k) { return gameCard(storage, k) })
     }
   }
 

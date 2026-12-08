@@ -23,6 +23,7 @@ GAMES = [
     ('/mima', '密码推理题：', '密码推理题', '密码'),
     ('/migong', '儿童迷宫打印：', '儿童迷宫', '迷宫'),
     ('/zhizhi', '数织游戏：', '数织游戏', '数织'),
+    ('/zuoyou', '左右练习题：', '左右练习', '左右'),
 ]
 
 # ---------- 源码（不跑脚本）----------
@@ -35,7 +36,7 @@ for path, title, h1, _ in GAMES:
     check(path + ' 可收录（没有 noindex）', 'noindex' not in (resp.headers.get('x-robots-tag') or '') and 'noindex' not in raw)
 
 sitemap = urllib.request.urlopen(BASE + '/sitemap.xml').read().decode('utf-8')
-check('站点地图列上了四个游戏页', all('https://zhihebi.com' + g[0] + '<' in sitemap for g in GAMES))
+check('站点地图列上了全部游戏页', all('https://zhihebi.com' + g[0] + '<' in sitemap for g in GAMES))
 
 with sync_playwright() as p:
     br = p.chromium.launch()
@@ -82,6 +83,14 @@ with sync_playwright() as p:
                 r = page.evaluate("""() => { const s = document.querySelector('.sheet-migong'); const it = s.querySelectorAll('.migong-item');
                   return [it[it.length - 1].getBoundingClientRect().bottom, s.querySelector('.sheet-foot').getBoundingClientRect().top] }""")
                 check('迷宫 ' + lv + ' 放得进一页纸（屏幕预览）', r[0] <= r[1], r)
+        if path == '/zuoyou':  # 2026-12-08 左右练习：四档每页的题都在页脚上面，答案页条数对
+            for lv, per in [('L1', 9), ('L2', 8), ('L3', 6), ('L4', 9)]:
+                page.goto(BASE + '/zuoyou?level=' + lv + '&count=2&answerPage=true')
+                page.wait_for_selector('#preview .zy-item', timeout=10000)
+                r = page.evaluate("""() => [...document.querySelectorAll('.sheet-zuoyou')].map(s => { const it = s.querySelectorAll('.zy-item');
+                  return [it.length, it[it.length - 1].getBoundingClientRect().bottom <= s.querySelector('.sheet-foot').getBoundingClientRect().top] })""")
+                n_ans = len(page.query_selector_all('.sheet-zuoyou-ans .zy-ans-item'))
+                check('左右 ' + lv + '：两页各 %d 题、都放得进一页纸，答案页 %d 条' % (per, per * 2), r == [[per, True], [per, True]] and n_ans == per * 2, [r, n_ans])
         ctx.close()
     check('全程没有脚本报错', not errs, errs)
     br.close()

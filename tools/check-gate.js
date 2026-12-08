@@ -29,7 +29,7 @@ Promise.all([import('../server/gate.js'), import('../functions/_middleware.js'),
   check('没登录打开还没开放的板块 → 原网址显示会员说明页', ['/shizi', '/pinyin.html', '/pinyin/'].every(function (p) {
     return d(p, '?seed=3', false).action === 'locked'
   }))
-  check('口算、数独、游戏组和奥数（前五课和数独公开）没登录也放行（免登录出题打印）', ['/kousuan', '/kousuan.html', '/shudu', '/shudu.html', '/huochai', '/mima/', '/migong.html', '/zhizhi', '/aoshu', '/aoshu.html'].every(function (p) {
+  check('口算、数独、游戏组和奥数（前五课和数独公开）没登录也放行（免登录出题打印）', ['/kousuan', '/kousuan.html', '/shudu', '/shudu.html', '/huochai', '/mima/', '/migong.html', '/zhizhi', '/zuoyou', '/zuoyou.html', '/aoshu', '/aoshu.html'].every(function (p) {
     return d(p, '?seed=3', false).action === 'pass'
   }))
   check('使用说明没登录也放行（2026-11-25：想免费打印的人要看打印帮助）', ['/help', '/help.html'].every(function (p) { return d(p, '', false).action === 'pass' }))
@@ -81,7 +81,7 @@ Promise.all([import('../server/gate.js'), import('../functions/_middleware.js'),
 
   /* --- 免费版（2026-11-24 放开注册）：白名单，每个网页 × 各种写法都试 --- */
   var fs = require('fs')
-  var FREE_OK = ['index', 'kousuan', 'aoshu', 'shizi', 'xiezi', 'pinyin', 'cuoti', 'fuxi', 'shudu', 'huochai', 'mima', 'migong', 'zhizhi', 'mark', 'help', 'privacy', 'terms', 'huiyuan', '404']
+  var FREE_OK = ['index', 'kousuan', 'aoshu', 'shizi', 'xiezi', 'pinyin', 'cuoti', 'fuxi', 'shudu', 'huochai', 'mima', 'migong', 'zhizhi', 'zuoyou', 'mark', 'help', 'privacy', 'terms', 'huiyuan', '404']
   var htmls = fs.readdirSync(require('path').join(__dirname, '..')).filter(function (f) { return /\.html$/.test(f) })
   var free = { ok: true, plan: 'free' }, full = { ok: true, plan: 'full' }
   var leaks = []
@@ -121,7 +121,7 @@ Promise.all([import('../server/gate.js'), import('../functions/_middleware.js'),
   var sideSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'sidebar.js'), 'utf8')
   var freeMods = JSON.parse(/FREE_MODULES = (\[[^\]]*\])/.exec(sideSrc)[1].replace(/'/g, '"'))
   var guestMods = JSON.parse(/GUEST_MODULES = (\[[^\]]*\])/.exec(sideSrc)[1].replace(/'/g, '"'))
-  var BOARD_PATH = { 口算: '/kousuan', 奥数: '/aoshu', 识字: '/shizi', 拼音: '/pinyin', 数独: '/shudu', 火柴: '/huochai', 密码: '/mima', 迷宫: '/migong', 数织: '/zhizhi' }
+  var BOARD_PATH = { 口算: '/kousuan', 奥数: '/aoshu', 识字: '/shizi', 拼音: '/pinyin', 数独: '/shudu', 火柴: '/huochai', 密码: '/mima', 迷宫: '/migong', 数织: '/zhizhi', 左右: '/zuoyou' }
   check('侧栏的锁和服务器规则一致（没登录、免费版）', Object.keys(BOARD_PATH).every(function (m) {
     return (d(BOARD_PATH[m], '', false).action === 'pass') === (guestMods.indexOf(m) >= 0) &&
       (d(BOARD_PATH[m], '', { ok: true, plan: 'free' }).action === 'pass') === (freeMods.indexOf(m) >= 0)

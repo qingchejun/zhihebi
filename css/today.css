@@ -67,6 +67,14 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
+/* 游戏 6 张（12-08 加了左右）：特宽屏一行 6 张，窄一点就两行各 3 张 */
+.dk-row-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+@media (max-width: 1599px) {
+  .dk-row-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 /* ---------- 一张纸 ---------- */
 
 .dk-item {
@@ -251,6 +259,13 @@
   display: block;
   width: 62%;
   margin: 3cqw auto 8cqw;
+}
+
+/* 左右：左右两个箭头 */
+.pp-lr {
+  display: block;
+  width: 56%;
+  margin: 4cqw auto 8cqw;
 }
 
 /* 火柴：一道小火柴算式 */
@@ -614,7 +629,8 @@
   .today { padding: 20px 16px 0; }
   .today-foot { margin: auto -16px 0; }
   .dk-row,
-  .dk-row-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 18px; }
+  .dk-row-5,
+  .dk-row-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 18px; }
   .ti-steps { grid-template-columns: 1fr; gap: 12px; }
   .tn-day { grid-template-columns: 1fr; gap: 4px; }
   .tn-more { margin-left: 0; }

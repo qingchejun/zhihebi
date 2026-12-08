@@ -1,0 +1,265 @@
+/*
+ * 左右练习纸。卷面件（.zy-*）屏幕预览与打印共用，只用黑灰两色。
+ * 注意：body 的 font/line-height 是卷面继承的，不许在本文件改动。
+ */
+
+.zy-rule {
+  font-size: 12px;
+  color: #444;
+  margin: 0 0 4mm;
+}
+
+.zy-item {
+  position: relative;
+  border: 0.3mm solid #999;
+  border-radius: 2mm;
+  break-inside: avoid;
+}
+
+.zy-no {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.zy-q {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.zy-q b {
+  font-size: 17px;
+}
+
+/* 文字里夹的小图 */
+.zy-ic {
+  display: inline-block;
+  width: 6.5mm;
+  height: 6.5mm;
+  vertical-align: -1.8mm;
+  margin: 0 0.6mm;
+  fill: none;
+  stroke: #111;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.zy-ic-solid {
+  fill: #111;
+  stroke: none;
+}
+
+/* 东西的线条（小朋友手里、格子里） */
+.zy-thing {
+  fill: none;
+  stroke: #111;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 勾选框：左手 □ 右手 □ */
+.zy-picks {
+  margin: 1.5mm 0 0;
+  display: flex;
+  gap: 6mm;
+  font-size: 15px;
+}
+.zy-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5mm;
+}
+.zy-pick i,
+.zy-write i {
+  display: inline-block;
+  width: 5.5mm;
+  height: 5.5mm;
+  border: 0.35mm solid #222;
+  border-radius: 0.8mm;
+}
+
+/* ---------- 我的左右 / 面对面：3×3 ---------- */
+.zy-list-body {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4mm;
+}
+.zy-body-item {
+  padding: 2mm 3mm 3mm;
+  text-align: center;
+}
+.zy-body-item .zy-no {
+  position: absolute;
+  left: 2.5mm;
+  top: 1.5mm;
+}
+.zy-body-item .zy-q {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.zy-body-item .zy-picks {
+  justify-content: center;
+  font-size: 15px;
+}
+.zy-sticker {
+  stroke: #fff;
+  stroke-width: 1.2;
+}
+.zy-fig {
+  display: block;
+  width: 50mm;
+  height: 46.9mm;
+  margin: 1mm auto 1.5mm;
+  overflow: visible;
+}
+.zy-line,
+.zy-shoe,
+.zy-hand {
+  fill: none;
+  stroke: #111;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.zy-hand {
+  fill: #fff;
+}
+.zy-face {
+  fill: #fff;
+}
+.zy-hair,
+.zy-solid {
+  fill: #333;
+  stroke: none;
+}
+.zy-fig .zy-thing {
+  stroke-width: 1.9;
+}
+
+/* ---------- 排排队：一行一题 ---------- */
+.zy-list-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3mm;
+}
+.zy-row-item {
+  display: flex;
+  gap: 3mm;
+  padding: 2mm 4mm 2.5mm;
+}
+.zy-row-item > .zy-no {
+  flex: 0 0 6mm;
+  padding-top: 0.6mm;
+}
+.zy-row-main {
+  flex: 1;
+}
+.zy-row-line {
+  display: flex;
+  align-items: center;
+  gap: 8mm;
+  margin-top: 1mm;
+}
+.zy-row {
+  display: flex;
+  gap: 2.5mm;
+}
+.zy-cell {
+  width: 13mm;
+  height: 13mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.zy-big {
+  width: 11mm;
+  height: 11mm;
+  fill: none;
+  stroke: #111;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.zy-row-line .zy-picks {
+  margin: 0;
+}
+.zy-write {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5mm;
+  font-size: 15px;
+}
+.zy-write i {
+  width: 9mm;
+  height: 9mm;
+}
+
+/* ---------- 走格子：2×3 ---------- */
+.zy-list-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4mm;
+}
+.zy-grid-item {
+  padding: 2.5mm 4mm 3.5mm;
+}
+.zy-grid-item .zy-q {
+  font-size: 14px;
+  line-height: 1.55;
+  min-height: 13mm;
+}
+.zy-grid-item .zy-no {
+  margin-right: 1.5mm;
+}
+.zy-grid {
+  display: block;
+  width: 52mm;
+  height: 52mm;
+  margin: 2mm auto 0;
+}
+.zy-grid-box,
+.zy-grid-line {
+  fill: none;
+  stroke: #555;
+  stroke-width: 0.03;
+}
+.zy-grid-box {
+  stroke: #222;
+  stroke-width: 0.05;
+}
+.zy-grid .zy-thing {
+  stroke-width: 1.7;
+}
+.zy-path {
+  fill: none;
+  stroke: #777;
+  stroke-width: 0.09;
+  stroke-dasharray: 0.18 0.12;
+  stroke-linecap: round;
+}
+
+/* ---------- 答案页 ---------- */
+.zy-ans-wrap {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3mm 4mm;
+  font-size: 14px;
+}
+.zy-ans-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5mm;
+  border-bottom: 0.2mm solid #ccc;
+  padding-bottom: 1.5mm;
+}
+.zy-ans-item .ans-no {
+  font-weight: 600;
+  min-width: 6mm;
+}
+.zy-grid-small {
+  width: 30mm;
+  height: 30mm;
+  margin: 1mm 0 0;
+  flex-basis: 100%;
+}

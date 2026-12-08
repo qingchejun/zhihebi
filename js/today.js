@@ -208,6 +208,9 @@
       for (var i = 0; i < 25; i++) cells += '<span' + (heart[i] === '1' ? ' class="on"' : '') + '></span>'
       return '<div class="pp-nono"><div class="pp-board pp-board-fill" style="--n:5">' + cells + '</div></div>'
     },
+    zuoyou: function () { /* 左右两个箭头，跟侧栏图标一样 */
+      return '<svg class="pp-lr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5L4.5 12 9 16.5M4.5 12h5M15 7.5l4.5 4.5-4.5 4.5M19.5 12h-5M12 5v14" fill="none" stroke="#111" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    },
     migong: function () { /* 一张 5×5 小迷宫（左上进、右下出），跟纸上的样子一致 */
       return '<svg class="pp-maze" viewBox="-0.2 -0.2 5.4 5.4" aria-hidden="true"><path d="M0 0v1M1 0h1M1 0v1M2 0h1M3 0h1M3 0v1M4 0h1M5 0v1M0 1v1M1 1v1M2 1v1M3 1v1M4 1v1M5 1v1M0 2v1M2 2h1M2 2v1M3 2h1M4 2v1M5 2v1M0 3v1M1 3h1M2 3v1M3 3v1M4 3v1M5 3v1M0 4h1M0 4v1M0 5h1M1 5h1M2 5h1M3 4v1M3 5h1M5 4v1" fill="none" stroke="#111" stroke-width="0.09" stroke-linecap="square"/></svg>'
     }
@@ -216,14 +219,15 @@
     huochai: { name: '火柴', note: '动一根火柴让算式变对', more: '换难度' },
     mima: { name: '密码', note: '看线索推出密码', more: '换难度' },
     zhizhi: { name: '数织', note: '涂完是一幅小图', more: '换难度' },
-    migong: { name: '迷宫', note: '拿笔从起点画到出口', more: '换难度' }
+    migong: { name: '迷宫', note: '拿笔从起点画到出口', more: '换难度' },
+    zuoyou: { name: '左右', note: '分清左手和右手', more: '换难度' }
   }
   function gameCard(g) {
     var t = GAME_TEXT[g.key]
     return paper({
       name: t.name, mins: g.minutes, kind: '上次的设置',
       href: g.href, printHref: g.printHref, cls: 'pp-games pp-' + g.key,
-      sheetTitle: t.name + ' · ' + ['入门', '简单', '中等', '挑战'][g.level - 1], face: GAME_FACE[g.key](),
+      sheetTitle: t.name + ' · ' + g.title.split(' · ')[0], face: GAME_FACE[g.key](),
       title: g.title,
       lines: '<p class="dk-meta">' + esc(g.meta) + '</p><p class="dk-note">' + t.note + '</p>',
       printText: '打印',
