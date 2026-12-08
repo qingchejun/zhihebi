@@ -113,7 +113,7 @@
     return '<section class="group"><div class="group-title">' + title + '</div><p class="hint">' + text + '</p>' +
       '<dl class="py-stats"><div><dt>已掌握</dt><dd>' + c.solid + '</dd></div><div><dt>还在练</dt><dd>' + c.due + '</dd></div>' +
       '<div><dt>没练过</dt><dd>' + c.fresh + '</dd></div></dl>' +
-      '<p class="hint">一项要隔两天、换不同的题对两次才算掌握；错了第二天再练。到日子的项，每日一张会自动先出，不用自己挑。</p></section>' +
+      '<p class="hint">一项要隔两天、换不同的题对两次才算掌握。这里的状态只管专题和课程；「今日」那张另有安排（先摸底，卡住的课重学，错过的课练难点，错的题回头再练），不用自己挑。</p></section>' +
       (due.length ? '<section class="group"><div class="group-title">还在练的</div><ul class="py-items">' +
         due.map(id => item(D.directions[id].label, href({ topic: id }), id)).join('') + '</ul></section>' : '')
   }
@@ -194,7 +194,7 @@
   /* ---------- 打分（rate.js）：这张卷换成打分卡要的样子 ---------- */
 
   const KIND = { check: '换题再试', observe: '试一试' }
-  const WHEN = { check: '卡住时才做', observe: '有余量再做' }
+  const WHEN = { check: '卡住时才做', observe: '' } /* 试一试 2026-12-08 起印了就算做了 */
 
   function groupName(entry, g) {
     const normalIdx = entry.groups.filter(x => x.phase !== 'check').indexOf(g)
@@ -268,9 +268,9 @@
     const done = rated(sheet)
     let after = ''
     if (done) {
-      const next = P.makeSheet(P.addDays(today, 1), P.derive(data.sheets, data.marks, P.addDays(today, 1)))
+      const next = P.daily(P.addDays(today, 1), data.sheets, data.marks, { free: pyFree })
       after = '<div class="py-next"><span>下次建议</span><b>' + (next ? esc(next.title) : '休息一天') + '</b>' +
-        '<p>' + (next ? esc(next.reason) : '明天没有到期要复核的内容。') + '</p></div>'
+        '<p>' + (next ? esc(next.reason) : '今天刚练过，也没有到期的错题，明天歇一天。') + '</p></div>'
     }
 
     host.innerHTML =
@@ -278,6 +278,7 @@
         '<h2 class="py-title">' + esc(sheet.title) + '</h2>' +
         '<p class="py-reason"><span>为什么练这个</span>' + esc(sheet.reason) + '</p>' +
         '<p class="py-meta">' + esc(md(sheet.date)) + ' · 卷号 <b>' + esc(sheet.id) + '</b></p>' +
+        (sheet.plan && !pyFree ? '<p class="py-meta">' + esc(P.progressText(data.sheets, data.marks, P.addDays(today, 1))) + '</p>' : '') +
       '</section>' +
       '<section class="group py-rate" id="py-rate"><div class="group-title">这张卷<span class="sub">' +
         (done ? '已打分：' + esc(resultOf(sheet)) : '还没打分') + '</span></div>' +
@@ -325,18 +326,13 @@
     kid.querySelector('button').focus()
   }
 
-  /* 免费版（2026-11-29）：不能打分、不按「该练了」出卷。每日卷按课程顺序一天往后走一项（接着最近一张每日卷） */
+  /* 免费版（2026-11-29）：不能打分。每日卷按课本顺序一天一课往后走（P.daily 的 free） */
   const pyFree = root.__SUMSUM_PLAN === 'free' /* 中间层写进网页的账号版本：页面一开就有 */
-  function freeFocus() {
-    const prev = data.sheets.filter(entry => entry.mode === 'daily' && entry.date < today)
-      .sort((a, b) => a.date.localeCompare(b.date)).pop()
-    const i = prev ? D.order.indexOf(prev.focus) : -1
-    return D.order[(i + 1) % D.order.length]
-  }
 
+  /* 每日一张走 P.daily（2026-12-08：摸底 → 重学 → 难点 → 保持）；专题、课程里点一项照旧 makeSheet */
   function create(focus, mode) {
     const id = P.makeId(today, new Set(data.sheets.map(entry => entry.id)))
-    if (pyFree && mode === 'daily' && !focus) return P.makeSheet(today, Object.create(null), { focus: freeFocus(), id, mode })
+    if (mode === 'daily' && !focus) return P.daily(today, data.sheets, data.marks, { id, free: pyFree })
     return P.makeSheet(today, P.derive(data.sheets, data.marks, today), { focus, id, mode })
   }
 
@@ -551,9 +547,9 @@
       /* 老链接带 #mark（原来从打分页跳过来打分）：直接打开打分抽屉 */
       if (root.location.hash === '#mark' && S.rateDrawer) root.setTimeout(() => S.rateDrawer.open(), 0)
     } else {
-      sumEl.textContent = '今天没有到期的内容'
+      sumEl.textContent = '今天歇一天'
       host.innerHTML = '<section class="group"><div class="empty">' + ICON.rest + '<b>今天可以休息</b>' +
-        '<p>没有到期要复核的内容。想多练，到「专题」或「课程」挑一项。</p>' +
+        '<p>各课都过了，昨天刚练过，也没有到期的错题。想多练，到「专题」或「课程」挑一项。</p>' +
         '<a class="btn btn-sm btn-primary" href="pinyin.html?view=topics">去专题</a></div></section>'
       emptyPaper('今天没有新卷', '到专题或课程里挑一项，纸卷会出现在这里。')
     }

@@ -213,11 +213,12 @@ var py = {
     { key: '5', unit: 'g3' }, { key: '6', unit: 'g4' }, { key: '7', unit: 'g5' }]
 }
 var pr = C.pinyinResults(py, [])
-check(pr['1'] === 'ok' && pr['3'] === 'ok' && pr['4'] === 'unpracticed' && pr['6'] === 'unpracticed' && pr['7'] === 'unpracticed', '拼音全对 ' + JSON.stringify(pr))
+/* 2026-12-08 修：「试一试」印在纸上就算做了，点「全对」要记成 ok（原来记成没做，新内容永远进不来，拼音卡在第 3 课） */
+check(pr['1'] === 'ok' && pr['3'] === 'ok' && pr['4'] === 'ok' && pr['5'] === 'ok' && pr['6'] === 'unpracticed' && pr['7'] === 'unpracticed', '拼音全对 ' + JSON.stringify(pr))
 var pr2 = C.pinyinResults(py, ['2', '5'])
 check(pr2['1'] === 'ok' && pr2['2'] === 'miss', '独立组点了 = miss ' + JSON.stringify(pr2))
 check(pr2['6'] === 'ok' && pr2['7'] === 'unpracticed', '换题再试跟着卡住的那组 ' + JSON.stringify(pr2))
-check(pr2['4'] === 'ok' && pr2['5'] === 'miss', '试一试点了错题才算做过 ' + JSON.stringify(pr2))
+check(pr2['4'] === 'ok' && pr2['5'] === 'miss', '试一试点了错题 = miss ' + JSON.stringify(pr2))
 check(C.pinyinResults(py, ['7'])['7'] === 'miss', '换题再试自己点了错题也算做过')
 
 /* ---------- 错题复习节奏（2026-11-29 第 2 期） ---------- */

@@ -1,5 +1,5 @@
 # 打分抽屉（2026-11-27 打分统一）浏览器验收：练习页顶栏只有一个「打分」入口，点开右侧抽屉，和手机扫码打分页同一个组件。
-#   1. 拼音：右栏不再有打分卡；抽屉里「屏幕上这张」没打印也能打；全对 → 独立组 ok、选做组没做；改一下点一题 → miss；右栏跟着显示结果；
+#   1. 拼音：右栏不再有打分卡；抽屉里「屏幕上这张」没打印也能打；全对 → 独立组和试一试 ok、换题再试没做；改一下点一题 → miss；右栏跟着显示结果；
 #   2. 识字：右栏没有「全对 / 提交 / 撤销 / 作废 / ◀▶」；抽屉里点一个字提交 → 页面自动换成下一张；
 #      刚打的那张能「改一下」；顶栏「换一张」能换掉还没打分的卷；
 #   3. 口算：打印后按钮角标 +1，抽屉里全对提交后角标 -1；
@@ -96,8 +96,9 @@ with sync_playwright() as p:
     d.click(main + '[data-rate-submit]')
     mk = py_marks(d, sheet_id)
     check('全对 → 有题记 ok、没有 miss', 'ok' in mk.values() and 'miss' not in mk.values(), mk)
-    if any(('试一试' in u or '换题再试' in u) for u in units):
-        check('全对 → 选做组记没做', 'unpracticed' in mk.values(), mk)
+    # 2026-12-08 起「试一试」印了就算做了（全对记 ok）；只有「换题再试」（卡住才做）记没做
+    if any('换题再试' in u for u in units):
+        check('全对 → 换题再试记没做', 'unpracticed' in mk.values(), mk)
     check('提交后纸记录存下来了', get(d, 'sumsum:sheet:v1:' + cur['id']) is not None)
     check('右栏显示「已打分：全对」', '已打分：全对' in d.inner_text('#py-rate'), d.inner_text('#py-rate'))
     d.click(main + '[data-rate-edit]')

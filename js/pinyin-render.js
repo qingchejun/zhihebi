@@ -58,7 +58,8 @@
   // Paper cell width: letters fit four to a row, words take half a row, sentences a full row.
   function span(item) {
     const length = Array.from(item.text).length
-    return item.kind === 'write' ? '' : length > 10 ? ' py-full' : length > 5 ? ' py-wide' : ''
+    /* 词语至少占半行：fù mǔ 只有 5 个字符，按长度会挤成两行（2026-12-08） */
+    return item.kind === 'write' ? '' : length > 10 ? ' py-full' : length > 5 || item.kind === 'word' ? ' py-wide' : ''
   }
 
   function cell(item) {
@@ -73,11 +74,16 @@
       .map(item => escape(item.id) + '. ' + escape(item.answer)).join('　')
   }
 
-  const when = { check: '卡住时才做', observe: '有余量再做' }
+  const when = { check: '卡住时才做' } /* 试一试 2026-12-08 起印了就算做了，不再标「有余量再做」 */
 
   function print(sheet) {
     const first = sheet.focus === 'letters'
-    const instructions = sheet.mode === 'lesson'
+    /* 2026-12-08 起的每日卷（带 plan）：每道题都要做，没有选做组 */
+    const instructions = sheet.plan
+      ? (sheet.plan.stage === 'placement'
+        ? '摸底卷：每课一个字母、一个词，让孩子自己读，不提示。读不出、要提示的画 ×，后面会安排重学这一课。'
+        : '让孩子自己读完全部题，词语读完说一说意思。卡住的画 ×，用下面的教学卡讲一讲；错的题过几天会换题再考。')
+      : sheet.mode === 'lesson'
       ? '照下面的教学卡示范并引导，然后盖住家长区，让孩子独立完成上面的题。'
       : first
         ? '先读字母，再拼音节。都顺利就接着做后面的组，有余量再做「试一试」。卡住时选下面对应的一条教学，讲完做「换题再试」，随后可以收工。'

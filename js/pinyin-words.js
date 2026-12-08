@@ -2,6 +2,7 @@
   'use strict'
 
   // Use spaces between syllables on early reading worksheets.
+  // 2026-12-08 末尾补了 21 个只用前 7 课字母的词（爬坡…紫色）：拼音每日卷按课出词，前几课原来只有两三个词可用
   const text = `
 小猫 xiǎo māo
 大米 dà mǐ
@@ -218,6 +219,27 @@
 谢谢 xiè xie
 再见 zài jiàn
 你好 nǐ hǎo
+爬坡 pá pō
+父母 fù mǔ
+瀑布 pù bù
+魔法 mó fǎ
+婆婆 pó po
+土地 tǔ dì
+地图 dì tú
+大路 dà lù
+那里 nà lǐ
+喇叭 lǎ ba
+河马 hé mǎ
+葫芦 hú lu
+姑姑 gū gu
+可乐 kě lè
+骑马 qí mǎ
+菊花 jú huā
+大虾 dà xiā
+大家 dà jiā
+自己 zì jǐ
+丝瓜 sī guā
+紫色 zǐ sè
 `
   root.SumSum = root.SumSum || {}
   root.SumSum.pinyinWords = text.trim().split('\n').map(line => {

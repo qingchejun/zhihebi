@@ -181,22 +181,109 @@ assert.deepEqual(imported, restored)
 assert.deepEqual(P.derive(imported.sheets, imported.marks, d), P.derive(restored.sheets, restored.marks, d))
 console.log('备份恢复保持原卷、题号和复核状态')
 
-// 题量（2026-12-02 站长定）：没有要复习的 8 道，有要复习的最多 10 道；「换题再试」不算；不拿已经过关的凑数
+// 每日一张（2026-12-08 站长定）：摸底 → 重学 → 难点 → 保持，错题池换题再考；起因是原来 18 天只碰到 49 项里的 14 项
 {
-  const day = '2026-12-02'
-  const done = ids => Object.fromEntries(ids.map(id => [id, { observed: true, streak: 2, due: null }]))
-  const due = { observed: true, streak: 0, due: day, reason: 'x' }
-  const count = sheet => sheet.groups.filter(g => g.phase !== 'check').reduce((n, g) => n + g.items.length, 0)
-  const none = P.makeSheet(day, done(D.order.slice(0, 20)))
-  assert.equal(count(none), 8)
-  assert.equal(P.makeSheet(day, {}).groups.filter(g => g.phase !== 'check').reduce((n, g) => n + g.items.length, 0), 8)
-  const withDue = P.makeSheet(day, { ...done(D.order.slice(0, 12)), 'lesson-3': due, 'lesson-8': due })
-  assert.equal(count(withDue), 10)
-  for (const st of [{ ...done(D.order.slice(0, 20)), gk: due }, { letters: due, blend: due }, { ...done(D.order.slice(0, 30)), whole2: due }]) {
-    const sheet = P.makeSheet(day, st)
-    assert.ok(count(sheet) <= 10 && count(sheet) >= 8, String(count(sheet)))
-    const mastered = new Set(Object.keys(st).filter(id => st[id].streak === 2))
-    assert.ok(sheet.groups.every(g => !mastered.has(g.direction)), '不拿已经过关的凑数')
+  const day0 = '2026-12-09'
+  const count = sheet => sheet.groups.reduce((n, g) => n + g.items.length, 0)
+  const sheets = []
+  const marks = {}
+  // 孩子把 wrong 里的题读错，其余全对；每张都打分
+  function play(date, wrong = () => false, opts = {}) {
+    const sheet = P.daily(date, sheets, marks, { id: 'T' + sheets.length, ...opts })
+    if (!sheet) return null
+    sheets.push(sheet)
+    marks[sheet.id] = Object.fromEntries(sheet.groups.flatMap(g => g.items.map(it => [it.id, { result: wrong(it, g) ? 'miss' : 'ok' }])))
+    return sheet
   }
-  console.log('拼音题量 8 / 10 通过')
+
+  assert.equal(P.syllableLesson('dú'), 4)
+  assert.equal(P.syllableLesson('shū'), 8)
+  assert.equal(P.syllableLesson('xué'), 12)
+  assert.equal(P.syllableLesson('yuán'), 13)
+  assert.equal(P.syllableLesson('ér'), 12)
+  assert.equal(P.WORDS.length, D.vocabulary.length, '词表每个词都能算出第几课能读')
+  for (let k = 3; k <= 14; k++) assert.ok(P.WORDS.filter(w => w.lesson === k).length >= 5, '第 ' + k + ' 课的词不少于 5 个')
+
+  // 摸底：三张盖住 14 课，每课两道，卷上每组都是必做
+  const p1 = play(day0, it => it.lesson === 3 && it.kind === 'letter')
+  assert.equal(p1.plan.stage, 'placement')
+  assert.deepEqual(p1.plan.lessons, [1, 2, 3, 4, 5])
+  assert.equal(count(p1), 10)
+  assert.ok(p1.groups.every(g => g.phase === 'independent' && g.items.length === 2))
+  // 没打分的卷不算：同一天再出一张还是这一段
+  assert.deepEqual(P.daily(P.addDays(day0, 1), sheets.concat({ ...p1, id: 'unrated', date: P.addDays(day0, 1) }), marks).plan.lessons, [6, 7, 8, 9, 10])
+  const p2 = play(P.addDays(day0, 1), it => it.lesson === 8 && it.kind === 'word')
+  assert.deepEqual(p2.plan.lessons, [6, 7, 8, 9, 10])
+  const p3 = play(P.addDays(day0, 2))
+  assert.deepEqual(p3.plan.lessons, [11, 12, 13, 14])
+
+  // 重学：只学摸底卡住的第 3、8 课，一天一课；词只用学过的字母；错题第二天换题再考
+  const l3 = play(P.addDays(day0, 3))
+  assert.equal(l3.plan.stage, 'lesson')
+  assert.equal(l3.plan.lesson, 3)
+  assert.deepEqual(l3.groups[0].items.map(it => it.text).sort(), ['b', 'f', 'm', 'p'])
+  assert.ok(l3.groups[1].items.every(it => it.kind === 'word' && it.lesson <= 3 && it.answer))
+  assert.ok(count(l3) <= 10)
+  const review = l3.groups.find(g => g.label === '回头再练')
+  assert.ok(review, '摸底的错题第二天回头再练')
+  const missedWord = p2.groups.flatMap(g => g.items).find(it => it.lesson === 8 && it.kind === 'word')
+  const retested = review.items.find(it => it.pool === missedWord.pool)
+  assert.ok(retested && retested.text !== missedWord.text, '词换一个同一课的再考：' + retested?.text)
+  const l8 = play(P.addDays(day0, 4))
+  assert.equal(l8.plan.lesson, 8)
+
+  // 难点：第一遍错过的课各一张，带对照组和教学卡
+  const h3 = play(P.addDays(day0, 5))
+  assert.equal(h3.plan.stage, 'hard')
+  assert.equal(h3.plan.lesson, 3)
+  assert.ok(h3.groups.some(g => g.label.startsWith('分一分')))
+  assert.ok(h3.cards.length >= 2 && h3.cards.every(card => h3.groups.some(g => g.id === card.group)))
+  assert.equal(play(P.addDays(day0, 6)).plan.lesson, 8)
+
+  // 两组对照的难点卷不带错题（一张 A4 放不下），到期的错题等下一张
+  assert.ok(P.course(sheets, marks, P.addDays(day0, 7)).due.some(entry => entry.key === 'L:b'))
+
+  // 保持：都过了。有到期的错题就出一张（不歇），错题带在前面
+  const k1 = play(P.addDays(day0, 7))
+  assert.equal(k1.plan.stage, 'keep')
+  assert.equal(count(k1), 8)
+  assert.ok(k1.groups[0].label === '回头再练' && k1.groups[0].items.some(it => it.text === 'b'))
+  // 错题池：b 摸底错（12-09）→ 重学卷上对了（12-12，到期了，算第一次）→ 隔 3 天到期，保持卷上再对 → 出池
+  assert.equal(P.course(sheets, marks, P.addDays(day0, 8)).open.length, 0)
+  // 昨天做过、没有到期的错题：歇一天；隔天再出
+  assert.equal(P.daily(P.addDays(day0, 8), sheets, marks), null)
+  assert.equal(play(P.addDays(day0, 9)).plan.stage, 'keep')
+
+  // 进度一行
+  assert.match(P.progressText(sheets, marks, P.addDays(day0, 10)), /摸底已做完 · 重学 2 \/ 2 课 · 难点 2 \/ 2 课/)
+
+  // 全对的孩子：摸底三天就进保持；任何时候一张卷不超过 10 道
+  {
+    const s2 = []
+    const m2 = {}
+    let date = day0
+    for (let i = 0; i < 30; i++, date = P.addDays(date, 1)) {
+      const sheet = P.daily(date, s2, m2, { id: 'A' + i })
+      if (!sheet) continue
+      assert.ok(count(sheet) <= 10)
+      s2.push(sheet)
+      m2[sheet.id] = Object.fromEntries(sheet.groups.flatMap(g => g.items.map(it => [it.id, { result: (i * 7 + Number(it.id)) % 9 === 0 ? 'miss' : 'ok' }])))
+    }
+    assert.ok(s2.length >= 12)
+  }
+
+  // 免费版：不打分，按课本顺序一天一课
+  const f1 = P.daily(day0, [], {}, { free: true, id: 'F1' })
+  assert.equal(f1.plan.lesson, 1)
+  assert.equal(P.daily(P.addDays(day0, 1), [f1], {}, { free: true }).plan.lesson, 2)
+  assert.equal(P.daily(P.addDays(day0, 1), [{ ...f1, plan: { stage: 'lesson', lesson: 14 } }], {}, { free: true }).plan.lesson, 1)
+
+  // 今天页预览（不带卷号）和点开后建的卷（带随机卷号）题目一样
+  const texts = sheet => sheet.groups.flatMap(g => g.items.map(it => it.text)).join('/')
+  assert.equal(texts(P.daily(day0, sheets.slice(0, 3), marks)), texts(P.daily(day0, sheets.slice(0, 3), marks, { id: '1209-ABCD' })))
+  assert.equal(texts(P.daily(day0, [], {})), texts(P.daily(day0, [], {}, { id: '1209-WXYZ' })))
+
+  // 专题里点开一项：不再塞「试一试」
+  assert.ok(D.order.every(focus => P.makeSheet(day0, {}, { focus, mode: 'topic' }).groups.every(g => g.phase !== 'observe')))
+  console.log('每日一张：摸底、重学、难点、保持、错题池通过')
 }

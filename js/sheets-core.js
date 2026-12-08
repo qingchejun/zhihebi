@@ -242,7 +242,8 @@
      units = 纸上的组 { key, phase, parent }，items = 题 { key, unit }。规则（设计稿 1.1 第 6 条）：
        独立组：点了 = miss，没点 = ok；
        换题再试（check，卡住时才做）：它跟着的那组或它自己有错题才算做过，否则全组 unpracticed；
-       试一试（observe，有余量再做）：自己有错题才算做过，否则 unpracticed。 */
+       试一试（observe）：和独立组一样——印在纸上就算做了（2026-12-08 修：原来没点错题就记成没做，
+       点「全对」时新内容永远记不上，拼音每日卷卡在前几课）。 */
   function pinyinResults(rec, wrong) {
     var set = {}
     ;(wrong || []).forEach(function (k) { set[k] = true })
@@ -254,8 +255,7 @@
     ;(rec.items || []).forEach(function (it) {
       var u = unitOf[it.unit] || {}
       var done = u.phase === 'check' ? !!(hasWrong[it.unit] || (u.parent && hasWrong[u.parent]))
-        : u.phase === 'observe' ? !!hasWrong[it.unit]
-          : true
+        : true
       out[it.key] = !done ? 'unpracticed' : set[it.key] ? 'miss' : 'ok'
     })
     return out

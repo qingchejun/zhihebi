@@ -233,7 +233,8 @@
     var date = P.dateKey(now)
     var data = DB.read(storage)
     var saved = DB.current(data, date)
-    var sheet = saved || P.makeSheet(date, P.derive(data.sheets, data.marks, date))
+    var free = root.__SUMSUM_PLAN === 'free'
+    var sheet = saved || P.daily(date, data.sheets, data.marks, { free: free }) /* 2026-12-08 每日一张改走 P.daily */
     if (!sheet) return { title: '今天可以休息', href: 'pinyin.html?view=topics' } /* 休息日不标分钟 */
     var count = sheet.groups.reduce(function (total, group) {
       return total + group.items.filter(function (item) {
@@ -242,7 +243,7 @@
       }).length
     }, 0)
     return {
-      title: root.SumSum.pinyinData.directions[sheet.focus].label,
+      title: sheet.plan ? sheet.title : root.SumSum.pinyinData.directions[sheet.focus].label,
       items: sheet.groups[0].items.slice(0, 4).map(function (item) { return item.text }),
       groups: sheet.groups.filter(function (group) { return group.phase !== 'check' }).length,
       count: count,
