@@ -55,12 +55,12 @@ var NOW = new Date(2026, 9, 4, 20, 30)
 /* ---------- 空浏览器 ---------- */
 
 var empty = T.build(fakeStorage({}), NOW)
-/* 2026-12-04 课程重排：L1 补充并进 L1，按主题排、共 40 课；2026-12-06 插入 02 第几个和摆数、04 加减法应用后共 42 课；2026-12-07 插入 42 空瓶换水（补充）、44 趣味陷阱题（补充）、45 至少和至多后共 45 课；同日插入 08 加减混合运算、09 巧算加减法后共 47 课；同日插入 14 数列找规律（补充）、16 图形找规律（补充）、20 等量代换（补充）、45 排队问题（补充）后共 51 课；2026-12-08 插入 30 图形的加减、39 图形的拼和分后共 53 课；学完 L1 接着学 L2 第 54 课，学完前 16 课接着学 17 比长短；
+/* 2026-12-04 课程重排：L1 补充并进 L1，按主题排、共 40 课；2026-12-06 插入 02 第几个和摆数、04 加减法应用后共 42 课；2026-12-07 插入 42 空瓶换水（补充）、44 趣味陷阱题（补充）、45 至少和至多后共 45 课；同日插入 08 加减混合运算、09 巧算加减法后共 47 课；同日插入 14 数列找规律（补充）、16 图形找规律（补充）、20 等量代换（补充）、45 排队问题（补充）后共 51 课；2026-12-08 插入 30 图形的加减、39 图形的拼和分后共 53 课；同日插入 10 巧算加减法（进阶）后共 54 课；学完一年级上接着学二年级，学完前 17 课接着学 18 比长短；
    2026-12-08 分册：一年级上（L1）/ 一年级下（L1B）/ 二年级（L2），课号每册从 01 连续编；进阶课（adv）不进「接着学」，
    首页卡片的进度按下一课所在的册算 */
 ;(function () {
   var O = globalThis.SumSum.aoshu.OUTLINE
-  check(O.filter(function (o) { return o.stage === 'L1' }).length === 53 && O.every(function (o) { return o.stage === 'L1' || o.stage === 'L1B' || o.stage === 'L2' }), '大纲只有一年级上（53 课）、一年级下、二年级')
+  check(O.filter(function (o) { return o.stage === 'L1' }).length === 54 && O.every(function (o) { return o.stage === 'L1' || o.stage === 'L1B' || o.stage === 'L2' }), '大纲只有一年级上（54 课）、一年级下、二年级')
   globalThis.SumSum.aoshu.STAGES.forEach(function (st) {
     var B = O.filter(function (o) { return o.stage === st.code })
     check(B.every(function (o, i) { return o.no === (i < 9 ? '0' : '') + (i + 1) }), st.name + '的课号要从 01 连续编到 ' + B.length)
@@ -77,8 +77,8 @@ var empty = T.build(fakeStorage({}), NOW)
   var A1 = O.filter(function (o) { return o.stage === 'L1' }).map(function (o) { return o.id })
   var r = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1) }), NOW)
   check(r.aoshu.next && r.aoshu.next.id === 'wenzimi' && r.aoshu.next.no === '01' && r.aoshu.next.tag === '二年级 01', '学完一年级上接着学应是二年级 01 加减法文字谜：' + JSON.stringify(r.aoshu.next))
-  var r10 = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1.slice(0, 16)) }), NOW)
-  check(r10.aoshu.next && r10.aoshu.next.id === 'bichang' && r10.aoshu.next.no === '17' && r10.aoshu.next.lessonNo === '一上 · 第 17 课' && r10.aoshu.total === 53 && r10.aoshu.book === '一年级上', '学完前 16 课接着学应是一上 17 比长短，进度按一年级上 53 课算：' + JSON.stringify(r10.aoshu.next))
+  var r10 = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1.slice(0, 17)) }), NOW)
+  check(r10.aoshu.next && r10.aoshu.next.id === 'bichang' && r10.aoshu.next.no === '18' && r10.aoshu.next.lessonNo === '一上 · 第 18 课' && r10.aoshu.total === 54 && r10.aoshu.book === '一年级上', '学完前 17 课接着学应是一上 18 比长短，进度按一年级上 54 课算：' + JSON.stringify(r10.aoshu.next))
   /* 进阶课：临时在「找规律」末尾插一节假的进阶课，看主线跳过它、主题学完才提示 */
   var A = globalThis.SumSum.aoshu
   var at = O.map(function (o) { return o.id }).indexOf('tuxingbc') + 1
@@ -91,6 +91,10 @@ var empty = T.build(fakeStorage({}), NOW)
   check(!rb.aoshu.adv, '找规律还差一课没学，不提示进阶：' + JSON.stringify(rb.aoshu.adv))
   check(A.lessonTag(O[at]) === '一上 17' && A.lessonNo(O[0]) === '一上 · 第 01 课', '课号写法：' + A.lessonTag(O[at]))
   O.splice(at, 1)
+  /* 真的进阶课：数与计算的普通课都学完（进阶课没学），接着学走找规律，提示巧算加减法（进阶） */
+  var calc = O.filter(function (o) { return o.stage === 'L1' && o.theme === '数与计算' && !o.adv }).map(function (o) { return o.id })
+  var rc = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(calc) }), NOW)
+  check(rc.aoshu.next && rc.aoshu.next.id === 'xulie' && rc.aoshu.adv && rc.aoshu.adv.id === 'qiaosuanjj', '数与计算学完接着学数列找规律、提示巧算加减法（进阶）：' + JSON.stringify(rc.aoshu.next) + JSON.stringify(rc.aoshu.adv))
   O.forEach(function (o) {
     var t = globalThis.SumSum.aoshu.topics[o.id]
     if (t) check(t.no === o.no && t.stage === o.stage, o.id + ' 知识点文件的课号 / 阶段和大纲不一致：' + t.no + ' ' + t.stage)
@@ -98,7 +102,7 @@ var empty = T.build(fakeStorage({}), NOW)
 })()
 check(empty.date === '10 月 4 日 星期日', '日期：' + empty.date)
 
-check(empty.aoshu.learned === 0 && empty.aoshu.total === 53, '空浏览器 奥数进度：' + empty.aoshu.learned + '/' + empty.aoshu.total)
+check(empty.aoshu.learned === 0 && empty.aoshu.total === 54, '空浏览器 奥数进度：' + empty.aoshu.learned + '/' + empty.aoshu.total)
 check(empty.aoshu.next && empty.aoshu.next.id === 'daxiao', '空浏览器 奥数接着学应是第 01 课：' + JSON.stringify(empty.aoshu.next))
 check(empty.aoshu.href === 'aoshu.html?topic=daxiao&review=false', '空浏览器 奥数链接：' + empty.aoshu.href)
 check(empty.aoshu.printHref === empty.aoshu.href + '#print', '奥数打印链接要带 #print：' + empty.aoshu.printHref)
@@ -332,6 +336,8 @@ check(V.of('tujian').src === '/v/aoshu/tujian.mp4' && V.of('tujian').dur === '3:
   V.of('tujian').poster === 'https://video.zhihebi.com/aoshu/tujian.jpg', '图形的加减视频：' + JSON.stringify(V.of('tujian')))
 check(V.of('pinfen').src === '/v/aoshu/pinfen.mp4' && V.of('pinfen').dur === '3:35' &&
   V.of('pinfen').poster === 'https://video.zhihebi.com/aoshu/pinfen.jpg', '图形的拼和分视频：' + JSON.stringify(V.of('pinfen')))
+check(V.of('qiaosuanjj').src === '/v/aoshu/qiaosuanjj.mp4' && V.of('qiaosuanjj').dur === '7:20' &&
+  V.of('qiaosuanjj').poster === 'https://video.zhihebi.com/aoshu/qiaosuanjj.jpg', '巧算加减法（进阶）视频：' + JSON.stringify(V.of('qiaosuanjj')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]

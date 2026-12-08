@@ -90,7 +90,7 @@
 
   var XIANJING = {
     id: 'xianjing',
-    no: '51',
+    no: '52',
     stage: 'L1',
     name: '趣味陷阱题',
     lesson: {

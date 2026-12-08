@@ -172,7 +172,7 @@
 
   var SHUZIMI2 = {
     id: 'shuzimi2',
-    no: '12',
+    no: '13',
     stage: 'L1',
     name: '数字谜问题（提高篇）',
     lesson: {

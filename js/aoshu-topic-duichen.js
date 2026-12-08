@@ -509,7 +509,7 @@
 
   var DUICHEN = {
     id: 'duichen',
-    no: '31',
+    no: '32',
     stage: 'L1',
     name: '轴对称图形',
     lesson: {

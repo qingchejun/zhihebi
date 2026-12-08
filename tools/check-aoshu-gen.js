@@ -1606,6 +1606,99 @@ function checkQiaosuan() {
   })
 }
 
+/* 巧算加减法（进阶）：独立解析题干——省略号按前后的规律展开（步长看前两个数，符号按一周期 1 / 2 / 4 延续），括号照算 */
+function qjExpand(expr) {
+  var segs = expr.split(' … ')
+  function toks(seg, lead) {
+    var m = (lead ? lead + ' ' : '') + seg
+    var out = [], sign = '+'
+    m = m.replace(/^\s*/, '')
+    var parts = m.split(' ')
+    parts.forEach(function (p) { if (p === '+' || p === '−') sign = p; else if (p) { out.push([sign, +p]); sign = '+' } })
+    return out
+  }
+  var all = toks(segs[0])
+  for (var k = 1; k < segs.length; k++) {
+    var seg = segs[k].trim()
+    var nextSign = seg[0]
+    var right = toks(seg.slice(2), nextSign)
+    var signs = all.map(function (t) { return t[0] })
+    var per = signs.every(function (x) { return x === '+' }) ? 1 : signs[1] === '−' && signs[2] === '−' ? 4 : 2
+    var a = all[all.length - 1][1], step = a - all[all.length - 2][1]
+    var target = right[0][1], guard = 0
+    var x = a + step
+    while (x !== target) {
+      if (guard++ > 100000 || step === 0) return null
+      var idx = all.length
+      all.push([per === 1 ? '+' : signs[idx % per], x])
+      x += step
+    }
+    var broke = false
+    right.forEach(function (t) {
+      var want = per === 1 ? '+' : signs[all.length % per]
+      if (want !== t[0]) broke = true
+      all.push(t)
+    })
+    if (broke) return null
+  }
+  return all
+}
+function qjEval(expr) {
+  /* 括号：去掉括号前的符号对里面变号 */
+  var parts = expr.replace(/\(/g, ' ( ').replace(/\)/g, ' ) ').split(/\s+/).filter(Boolean)
+  var stack = [1], sign = 1, sum = 0
+  parts.forEach(function (p) {
+    if (p === '+') sign = 1
+    else if (p === '−') sign = -1
+    else if (p === '(') { stack.push(stack[stack.length - 1] * sign); sign = 1 }
+    else if (p === ')') stack.pop()
+    else { sum += stack[stack.length - 1] * sign * +p; sign = 1 }
+  })
+  return sum
+}
+function checkQiaosuanjj() {
+  if (!A.topics.qiaosuanjj) return
+  ;['cou', 'jin', 'kuo', 'zu', 'pei'].forEach(function (vid) {
+    each('qiaosuanjj', vid, function (q, d) {
+      var m = /^巧算：(.+) = ？$/.exec(q.stem)
+      if (!m) return bad('巧算进阶 题干读不出：' + q.stem)
+      var expr = m[1], v
+      if (expr.indexOf('…') >= 0) {
+        var list = qjExpand(expr)
+        if (!list) return bad('巧算进阶 省略号展不开：' + q.stem)
+        if (list.length < 10) bad('巧算进阶 省略号里没几个数：' + q.stem)
+        v = list.reduce(function (s, t) { return s + (t[0] === '+' ? t[1] : -t[1]) }, 0)
+      } else v = qjEval(expr)
+      if (q.answer !== v) bad('巧算进阶 答案错：' + q.stem + ' 给的 ' + q.answer + ' 算出 ' + v)
+      if (!(v > 0)) bad('巧算进阶 得数不是正数：' + q.stem)
+      if ((vid === 'zu' || (vid === 'pei' && d === 'L3')) && expr.indexOf('…') < 0) bad('巧算进阶 分组题没有省略号：' + q.stem)
+      if (vid === 'kuo' && expr.indexOf('(') < 0) bad('巧算进阶 去括号题没有括号：' + q.stem)
+      if (vid === 'kuo' && /\((\d+) − (\d+)\)/.test(expr)) {
+        var re = /\((\d+) − (\d+)\)/g, mm
+        while ((mm = re.exec(expr))) if (+mm[1] <= +mm[2]) bad('巧算进阶 括号里不够减：' + q.stem)
+      }
+      if (vid === 'jin' && !/^10+ − /.test(expr)) {
+        var ns = expr.match(/\d+/g).map(Number)
+        var near = ns.filter(function (n) { return [10, 100, 1000].some(function (b) { var r = Math.round(n / b) * b; return r > 0 && Math.abs(n - r) <= 5 && Math.abs(n - r) > 0 }) })
+        if (near.length < (/ \+ /.test(expr) ? ns.length : ns.length - 1)) bad('巧算进阶 找补题里有不接近整数的数：' + q.stem)
+      }
+      if (vid === 'cou' || vid === 'kuo') {
+        /* 去掉括号后，至少一对能凑成整百（加加、两个减数）或同尾差整百 */
+        var flat = [], st = [1], sg = 1
+        expr.replace(/\(/g, ' ( ').replace(/\)/g, ' ) ').split(/\s+/).filter(Boolean).forEach(function (p) {
+          if (p === '+') sg = 1; else if (p === '−') sg = -1; else if (p === '(') { st.push(st[st.length - 1] * sg); sg = 1 } else if (p === ')') st.pop(); else { flat.push(st[st.length - 1] * sg * +p); sg = 1 }
+        })
+        var ok = false
+        for (var i = 0; i < flat.length; i++) for (var j = i + 1; j < flat.length; j++) {
+          var s2 = flat[i] + flat[j]
+          if (s2 !== 0 && s2 % 100 === 0 && flat[i] % 100 !== 0) ok = true
+        }
+        if (!ok) bad('巧算进阶 凑不出整百整千：' + q.stem)
+      }
+    })
+  })
+}
+
 function checkFloors() {
   each('daxiao', 'num', function (q) {
     var n = nums(q.stem)
@@ -2766,6 +2859,7 @@ checkZhishao()
 checkKongpingbc()
 checkHunhe()
 checkQiaosuan()
+checkQiaosuanjj()
 checkXuliebc()
 checkTuxingbc()
 checkTujian()

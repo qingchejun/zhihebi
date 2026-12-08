@@ -187,7 +187,7 @@
 
   var DENGLIANGBC = {
     id: 'dengliangbc',
-    no: '20',
+    no: '21',
     stage: 'L1',
     name: '等量代换（补充）',
     lesson: {

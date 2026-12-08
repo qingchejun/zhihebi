@@ -446,7 +446,7 @@
 
   var TOPIC = {
     id: 'qiefang',
-    no: '38',
+    no: '39',
     stage: 'L1',
     name: '切方块',
     lesson: {

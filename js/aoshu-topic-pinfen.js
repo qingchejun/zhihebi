@@ -522,7 +522,7 @@
 
   var TOPIC = {
     id: 'pinfen',
-    no: '39',
+    no: '40',
     stage: 'L1',
     name: '图形的拼和分',
     lesson: {

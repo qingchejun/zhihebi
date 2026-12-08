@@ -325,7 +325,7 @@
 
   var TOPIC = {
     id: 'shutu2',
-    no: '28',
+    no: '29',
     stage: 'L1',
     name: '图形计数：按大小分类',
     lesson: {

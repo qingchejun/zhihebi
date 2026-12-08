@@ -268,7 +268,7 @@
 
   var TUXINGBC = {
     id: 'tuxingbc',
-    no: '16',
+    no: '17',
     stage: 'L1',
     name: '图形找规律（补充）',
     lesson: {

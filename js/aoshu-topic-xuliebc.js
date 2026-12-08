@@ -242,7 +242,7 @@
 
   var XULIEBC = {
     id: 'xuliebc',
-    no: '14',
+    no: '15',
     stage: 'L1',
     name: '数列找规律（补充）',
     lesson: {
