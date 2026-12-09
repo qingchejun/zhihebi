@@ -25,7 +25,7 @@ def check(name, cond, info=''):
 
 def login(page):
     if not page.is_visible('form[data-view="login"]'):
-        page.click('.sh-act a')
+        page.click('.sh-act a.sh-login')
     page.fill('form[data-view="login"] input[name="email"]', EMAIL)
     page.fill('form[data-view="login"] input[name="password"]', PASSWORD)
     page.click('form[data-view="login"] [data-act="submit"]')

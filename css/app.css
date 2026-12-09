@@ -2670,13 +2670,18 @@ select.input {
 .gd-strip span.u { background: #eef0f3; }
 
 /* 限时价名额条（2026-11-29，js/pay.js barHTML）：10 格，抢掉的涂琥珀色 */
-.pay-bar { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-size: 13px; color: var(--ink-soft); }
+.pay-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 12px 0 0; font-size: 13px; color: var(--ink-soft); container-type: inline-size; }
 .pay-bar[hidden] { display: none; }
-.pay-bar-name { color: var(--amber); font-weight: 600; }
+.pay-bar-name { color: var(--amber); font-weight: 600; white-space: nowrap; }
 .pay-bar-cells { display: inline-flex; gap: 3px; }
+/* 窄卡片（上锁页两栏并排时只有两百来像素宽）：名字和「已抢」放一行两头，格子换到下一行，免得文字一字一行竖着排 */
+@container (max-width: 340px) {
+  .pay-bar-num { margin-left: auto; }
+  .pay-bar-cells { order: 3; flex-basis: 100%; }
+}
 .pay-bar-cells i { width: 14px; height: 10px; border-radius: 2px; background: var(--amber-tint); border: 1px solid var(--amber-edge); }
 .pay-bar-cells i.on { background: var(--amber); border-color: var(--amber); }
-.pay-bar-num { color: var(--amber); font-variant-numeric: tabular-nums; }
+.pay-bar-num { color: var(--amber); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* 打分是会员功能（2026-11-29，js/pay.js openRateGate / 打分页） */
 .rate-gate .pay-card { position: relative; max-width: 420px; }

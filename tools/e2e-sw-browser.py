@@ -81,7 +81,7 @@ async def main():
         # 登录后存下网页，再让登录失效（服务器那边），网页这边不知道
         await pg.goto(BASE + '/')
         if not await pg.is_visible('form[data-view="login"]'):
-            await pg.click('.sh-act a')
+            await pg.click('.sh-act a.sh-login')
         await pg.fill('form[data-view="login"] input[name="email"]', EMAIL)
         await pg.fill('form[data-view="login"] input[name="password"]', PASSWORD)
         await pg.click('form[data-view="login"] [data-act="submit"]')

@@ -118,7 +118,7 @@ with sync_playwright() as p:
         time.sleep(wait)
     apis2 = []
     page2.on('response', lambda r: apis2.append(r) if '/api/' in r.url else None)
-    page2.click('.sh-act a')  # 退出后回到首页，登录是弹出框
+    page2.click('.sh-act a.sh-login')  # 退出后回到首页，登录是弹出框
     page2.click('form[data-view="login"] [data-goto="forgot"]')
     page2.fill('form[data-view="forgot"] input[name="email"]', EMAIL)
     page2.click('form[data-view="forgot"] [data-act="submit"]')

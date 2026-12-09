@@ -165,7 +165,7 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(BASE + '/')
     if not pg.is_visible('form[data-view="login"]'):
-        pg.click('.sh-act a')
+        pg.click('.sh-act a.sh-login')
     pg.fill('form[data-view="login"] input[name="email"]', 'preview@local.test')
     pg.fill('form[data-view="login"] input[name="password"]', 'preview123')
     pg.click('form[data-view="login"] [data-act="submit"]')
