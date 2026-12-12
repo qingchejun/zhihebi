@@ -342,6 +342,8 @@ check(V.of('dengliangjj').src === '/v/aoshu/dengliangjj.mp4' && V.of('dengliangj
   V.of('dengliangjj').poster === 'https://video.zhihebi.com/aoshu/dengliangjj.jpg', '等量代换（进阶）视频：' + JSON.stringify(V.of('dengliangjj')))
 check(V.of('huochaijj').src === '/v/aoshu/huochaijj.mp4' && V.of('huochaijj').dur === '7:52' &&
   V.of('huochaijj').poster === 'https://video.zhihebi.com/aoshu/huochaijj.jpg', '火柴棒游戏（进阶）视频：' + JSON.stringify(V.of('huochaijj')))
+check(V.of('shutujj').src === '/v/aoshu/shutujj.mp4' && V.of('shutujj').dur === '6:20' &&
+  V.of('shutujj').poster === 'https://video.zhihebi.com/aoshu/shutujj.jpg', '图形计数（进阶）视频：' + JSON.stringify(V.of('shutujj')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
