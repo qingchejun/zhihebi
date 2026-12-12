@@ -241,7 +241,7 @@
 
   var JIANGEBC = {
     id: 'jiangebc',
-    no: '52',
+    no: '53',
     stage: 'L1',
     name: '间隔问题（补充）',
     lesson: {

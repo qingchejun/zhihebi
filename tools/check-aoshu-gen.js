@@ -3137,6 +3137,150 @@ function checkPinfen() {
   })
 }
 
+/* 图形的拼和分（进阶）：从 key 另算一遍（不调出题器的函数） */
+function checkPinfenjj() {
+  if (!A.topics.pinfenjj) return
+  function kk(p) { return p[0] + ',' + p[1] }
+  /* 所有和 seed 连着、n 格的格子组（只在 free 里） */
+  function grow(seed, free, n) {
+    var res = {}, out = []
+    function go(set) {
+      var ks = Object.keys(set).sort().join(';')
+      if (res[ks]) return
+      res[ks] = 1
+      var arr = Object.keys(set).map(function (k) { return k.split(',').map(Number) })
+      if (arr.length === n) { out.push(arr); return }
+      arr.forEach(function (p) {
+        ;[[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(function (d) {
+          var k = (p[0] + d[0]) + ',' + (p[1] + d[1])
+          if (free[k] && !set[k]) { var s2 = Object.assign({}, set); s2[k] = 1; go(s2) }
+        })
+      })
+    }
+    var s0 = {}; s0[kk(seed)] = 1
+    go(s0)
+    return out
+  }
+  each('pinfenjj', 'hefen', function (q, d) {
+    var f = q.key.split(':'), k = +f[2], m = +f[3], S = +f[4], ask = f[6]
+    var lab = {}, cells = []
+    f[5].split(';').forEach(function (x) { var a = x.split('='), p = a[0].split(',').map(Number); cells.push(p); lab[a[0]] = /^\d+$/.test(a[1]) ? +a[1] : a[1] })
+    if (cells.length !== k * m) bad('拼和分进阶 和一样 格数不对：' + q.key)
+    var tot = 0
+    cells.forEach(function (p) { if (typeof lab[kk(p)] === 'number') tot += lab[kk(p)] })
+    if (tot !== S * k) bad('拼和分进阶 和一样 总和不是 ' + k + ' 个 ' + S + '：' + q.key)
+    function count(useSum) {
+      var found = [], free = {}
+      cells.forEach(function (p) { free[kk(p)] = 1 })
+      function go(blocks) {
+        if (found.length > 1) return
+        var left = Object.keys(free).filter(function (x) { return free[x] }).map(function (x) { return x.split(',').map(Number) })
+        if (!left.length) { found.push(blocks.slice()); return }
+        left.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] })
+        grow(left[0], free, m).forEach(function (B) {
+          if (blocks.length && !PG.same(blocks[0], B)) return
+          var L = B.filter(function (p) { return typeof lab[kk(p)] === 'string' }).length
+          var sm = B.reduce(function (a, p) { var v = lab[kk(p)]; return a + (typeof v === 'number' ? v : 0) }, 0)
+          if (L !== 1 || (useSum && sm !== S)) return
+          B.forEach(function (p) { free[kk(p)] = 0 })
+          blocks.push(B); go(blocks); blocks.pop()
+          B.forEach(function (p) { free[kk(p)] = 1 })
+        })
+      }
+      go([])
+      return found
+    }
+    var full = count(true)
+    if (full.length !== 1) { bad('拼和分进阶 和一样 分法不唯一：' + q.key + ' ' + full.length); return }
+    if (count(false).length < 2) bad('拼和分进阶 和一样 不看和也只有一种分法：' + q.key)
+    var blk = full[0].filter(function (B) { return B.some(function (p) { return lab[kk(p)] === ask }) })[0]
+    var mx = Math.max.apply(null, blk.map(function (p) { return lab[kk(p)] }).filter(function (v) { return typeof v === 'number' }))
+    if (q.answer !== mx) bad('拼和分进阶 和一样 答案错：' + q.key + ' 应为 ' + mx)
+  })
+  each('pinfenjj', 'xiaoge', function (q, d) {
+    var f = q.key.split(':'), k = +f[2], cells = PG.parse(f[3]), opts = f[4].split('|').map(PG.parse)
+    var R = []
+    cells.forEach(function (p) { R.push([2 * p[0], 2 * p[1]], [2 * p[0] + 1, 2 * p[1]], [2 * p[0], 2 * p[1] + 1], [2 * p[0] + 1, 2 * p[1] + 1]) })
+    if (cells.length % k === 0) bad('拼和分进阶 切小格 原来就分得匀：' + q.key)
+    var many = function (o) { var a = []; for (var i = 0; i < k; i++) a.push(o); return a }
+    var ok = opts.map(function (o) { return PG.tiles(R, many(o)) })
+    if (ok.filter(Boolean).length !== 1 || q.answer !== ok.indexOf(true) + 1) bad('拼和分进阶 切小格 答案不唯一或错：' + q.key + ' ' + ok)
+    var wrong = opts.filter(function (o) { return o.length * k !== R.length }).length
+    if ((d === 'L1' && wrong < 2) || (d === 'L2' && wrong !== 1) || (d === 'L3' && wrong !== 0)) bad('拼和分进阶 切小格 小格数不对的选项个数不合难度：' + q.key)
+    for (var i = 0; i < 4; i++) for (var j = i + 1; j < 4; j++) if (PG.same(opts[i], opts[j])) bad('拼和分进阶 切小格 选项重复：' + q.key)
+  })
+  each('pinfenjj', 'sanjiao', function (q, d) {
+    var f = q.key.split(':'), shade = +f[2]
+    var pcs = f[3].split('|').map(function (x) {
+      var m = /^(\w+)\((.*)\)$/.exec(x)
+      return { t: m[1], p: m[2].split(' ').map(function (y) { return y.split(',').map(Number) }) }
+    })
+    function ar(P) { var a = 0; for (var i = 0; i < P.length; i++) { var u = P[i], v = P[(i + 1) % P.length]; a += u[0] * v[1] - v[0] * u[1] } return Math.abs(a) / 2 }
+    function inside(P, x, y) {
+      var sg = 0
+      for (var i = 0; i < P.length; i++) {
+        var u = P[i], v = P[(i + 1) % P.length], c = (v[0] - u[0]) * (y - u[1]) - (v[1] - u[1]) * (x - u[0])
+        if (c === 0) return false
+        if (!sg) sg = c > 0 ? 1 : -1; else if ((c > 0 ? 1 : -1) !== sg) return false
+      }
+      return true
+    }
+    var sum = 0
+    pcs.forEach(function (pc) {
+      sum += ar(pc.p)
+      if (!pc.p.every(function (v) { return v.every(Number.isInteger) })) bad('拼和分进阶 三角形 顶点不在格点：' + q.key)
+      if (pc.t === 'tri') {
+        var A0 = pc.p[0], B0 = pc.p[1], C0 = pc.p[2]
+        var u = [B0[0] - A0[0], B0[1] - A0[1]], v = [C0[0] - A0[0], C0[1] - A0[1]]
+        if (u[0] * v[0] + u[1] * v[1] !== 0 || u[0] * u[0] + u[1] * u[1] !== v[0] * v[0] + v[1] * v[1]) bad('拼和分进阶 三角形 不是等腰直角：' + q.key)
+      }
+    })
+    if (ar(pcs[shade].p) !== 0.5 || pcs[shade].t !== 'tri') bad('拼和分进阶 三角形 阴影不是最小的三角形：' + q.key)
+    /* 不重叠：在细点阵上数每点被几块盖住，盖住的点数和面积对得上 */
+    var xs = [], ys = []
+    pcs.forEach(function (pc) { pc.p.forEach(function (v) { xs.push(v[0]); ys.push(v[1]) }) })
+    var cov = 0, step = 0.125
+    for (var x = Math.min.apply(null, xs) + step / 2 + 0.003; x < Math.max.apply(null, xs); x += step)
+      for (var y = Math.min.apply(null, ys) + step / 2 + 0.001; y < Math.max.apply(null, ys); y += step) {
+        var c = pcs.filter(function (pc) { return inside(pc.p, x, y) }).length
+        if (c > 1) { bad('拼和分进阶 三角形 块重叠：' + q.key); return }
+        cov += c
+      }
+    if (Math.abs(cov * step * step - sum) > 0.3) bad('拼和分进阶 三角形 面积对不上：' + q.key)
+    if (q.answer !== sum * 2) bad('拼和分进阶 三角形 答案错：' + q.key + ' 应为 ' + sum * 2)
+  })
+  each('pinfenjj', 'jianchang', function (q, d) {
+    var f = q.key.split(':'), W = +f[2], H = +f[3], a = +f[4], b = +f[5]
+    /* 另一套回溯：按格子顺序，这格空着或者放一块 */
+    var grid = [], best = 0
+    for (var r = 0; r < H; r++) { grid.push([]); for (var c = 0; c < W; c++) grid[r].push(0) }
+    var bound = Math.floor(W * H / (a * b))
+    function fits(r, c, h, w) {
+      if (r + h > H || c + w > W) return false
+      for (var i = 0; i < h; i++) for (var j = 0; j < w; j++) if (grid[r + i][c + j]) return false
+      return true
+    }
+    function put(r, c, h, w, v) { for (var i = 0; i < h; i++) for (var j = 0; j < w; j++) grid[r + i][c + j] = v }
+    function go(i, cnt, emptyLeft) {
+      if (best >= bound) return
+      if (cnt + Math.floor(emptyLeft / (a * b)) <= best) return
+      while (i < W * H && grid[Math.floor(i / W)][i % W]) i++
+      if (i >= W * H) { best = Math.max(best, cnt); return }
+      var r = Math.floor(i / W), c = i % W
+      ;[[a, b], [b, a]].forEach(function (o) {
+        if (fits(r, c, o[0], o[1])) { put(r, c, o[0], o[1], 1); go(i + 1, cnt + 1, emptyLeft - a * b); put(r, c, o[0], o[1], 0) }
+      })
+      grid[r][c] = 2
+      go(i + 1, cnt, emptyLeft - 1)
+      grid[r][c] = 0
+    }
+    go(0, 0, W * H)
+    if (q.answer !== best || best !== bound) bad('拼和分进阶 剪长方形 答案错：' + q.key + ' 回溯 ' + best + ' 格数 ' + bound)
+    var one = Math.max(Math.floor(W / a) * Math.floor(H / b), Math.floor(W / b) * Math.floor(H / a))
+    if (d === 'L1' ? one !== bound : one >= bound) bad('拼和分进阶 剪长方形 横竖混放的要求不合难度：' + q.key)
+  })
+}
+
 var t0 = Date.now()
 function checkShutujj() {
   var T = A.topics.shutujj
@@ -3605,6 +3749,7 @@ checkXuliebc()
 checkTuxingbc()
 checkTujian()
 checkPinfen()
+checkPinfenjj()
 checkDengliangbc()
 checkDengliangjj()
 checkHuochaijj()

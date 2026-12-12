@@ -1343,3 +1343,8 @@ svg.fig-hcs {
   width: auto;
   max-width: 100%;
 }
+
+/* 图形的拼和分（进阶）：带数的方格、切小格、三角形拼图、剪长方形；卷子上一格约 6mm 好写数 */
+.aq-stem svg.fig-pfj { max-height: 46mm; }
+.sol-stem svg.fig-pfj { max-height: 18mm; }
+.lesson-stem svg.fig-pfj { max-height: 30mm; }
