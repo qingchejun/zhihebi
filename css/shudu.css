@@ -338,6 +338,8 @@
 
   .num-bar {
     position: fixed;
+    /* 电脑上贴顶用的 top: 0 要清掉，否则 top、bottom 同时生效，数字条被拉成一整屏，把标题和「打印」按钮全盖住（2026-12-10） */
+    top: auto;
     left: 50%;
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     width: calc(100vw - 24px);

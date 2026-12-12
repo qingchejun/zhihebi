@@ -77,5 +77,39 @@
     })
   }
 
+  /*
+   * 空格 = 播放 / 暂停（2026-12-12 站长定）：只在「放大播放」铺满屏幕、或浏览器全屏时生效；
+   * 小窗时空格照旧（翻页、打字不受影响）。用捕获阶段抢在按钮前面：不然空格会去「按」刚点过的
+   * 「放大播放」、章节、倍速按钮。按钮的空格点击发生在松开键时，所以 keyup 也拦掉。
+   */
+  var doc = root.document
+  function bigVideo() {
+    var fs = doc.fullscreenElement || doc.webkitFullscreenElement
+    if (fs) return fs.tagName === 'VIDEO' ? fs : fs.querySelector('video')
+    if (!doc.body.classList.contains('video-big')) return null
+    return doc.querySelector('.video-box.is-big video')
+  }
+  function isSpace(ev) {
+    if (ev.key !== ' ' && ev.code !== 'Space') return false
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return false
+    var t = ev.target
+    return !(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))
+  }
+  doc.addEventListener('keydown', function (ev) {
+    if (!isSpace(ev)) return
+    var video = bigVideo()
+    if (!video) return
+    ev.preventDefault()
+    ev.stopPropagation()
+    if (ev.repeat) return
+    if (video.paused || video.ended) {
+      var p = video.play()
+      if (p && p.catch) p.catch(function () {})
+    } else video.pause()
+  }, true)
+  doc.addEventListener('keyup', function (ev) {
+    if (isSpace(ev) && bigVideo()) { ev.preventDefault(); ev.stopPropagation() }
+  }, true)
+
   S.videoPlayer = { chaptersHTML: chaptersHTML, attachChapters: attachChapters, rateHTML: rateHTML, attachRate: attachRate }
 })(window)

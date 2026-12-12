@@ -1256,6 +1256,12 @@ select.input {
   background: rgba(20, 24, 32, 0.45);
 }
 
+/* 微信里点打印的说明（js/shell.js wechatTip） */
+.wx-print { width: min(440px, calc(100vw - 32px)); }
+.wx-print-body { padding: 16px 24px 22px; line-height: 1.7; }
+.wx-print-body p { margin: 0 0 10px; }
+.wx-print-body .help-steps { margin-bottom: 12px; }
+
 .help-head {
   display: flex;
   align-items: center;

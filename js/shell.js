@@ -170,6 +170,48 @@
     printTitle = null
   })
 
+  /* ---------- 微信里点打印：引导到浏览器 ---------- */
+
+  /*
+   * 2026-12-10：微信（含企业微信）内置浏览器不响应 window.print()，点了没反应。
+   * 在微信里把 print 换成一个说明弹窗，教家长换到手机浏览器再打。
+   * 各板块都是在点击时才读 root.print，外壳又先于 main 加载，所以这里换掉就全站生效；
+   * 不走真正的打印，beforeprint 也不会触发，纸不会被记成「已打印」。
+   */
+  var UA = (root.navigator && root.navigator.userAgent) || ''
+  var IN_WECHAT = /MicroMessenger/i.test(UA)
+  var IS_IOS = /iPhone|iPad|iPod/i.test(UA)
+  var wxDlg = null
+
+  function wechatTip() {
+    if (!wxDlg) {
+      wxDlg = doc.createElement('dialog')
+      wxDlg.className = 'account-dialog wx-print'
+      wxDlg.setAttribute('aria-labelledby', 'wx-print-title')
+      wxDlg.innerHTML =
+        '<div class="help-head">' +
+          '<h2 id="wx-print-title">微信里打印不了</h2>' +
+          '<button type="button" class="help-close" aria-label="关闭">×</button>' +
+        '</div>' +
+        '<div class="wx-print-body">' +
+          '<p>微信自带的浏览器不支持打印。请换到手机浏览器里打开这一页：</p>' +
+          '<ol class="help-steps">' +
+            '<li>点右上角的「···」</li>' +
+            '<li>选「' + (IS_IOS ? '在 Safari 中打开' : '在浏览器打开') + '」</li>' +
+            '<li>在浏览器里登录同一个账号，再点「打印」。可以直接连打印机，也可以存成 PDF 发给打印店</li>' +
+          '</ol>' +
+          '<p class="hint">在电脑上打开纸和笔打印也行，纸面最稳。</p>' +
+        '</div>'
+      doc.body.appendChild(wxDlg)
+      wxDlg.querySelector('.help-close').addEventListener('click', function () { wxDlg.close() })
+      wxDlg.addEventListener('click', function (e) { if (e.target === wxDlg) wxDlg.close() })
+    }
+    if (wxDlg.showModal) wxDlg.showModal()
+    else wxDlg.setAttribute('open', '')
+  }
+
+  if (IN_WECHAT) root.print = wechatTip
+
   function init() {
     Array.prototype.forEach.call(doc.querySelectorAll('select[data-seg]'), buildSeg)
     Array.prototype.forEach.call(doc.querySelectorAll('input[data-stepper]'), buildStepper)
