@@ -2,8 +2,8 @@
  * 密码推理练习纸渲染。
  *
  * 每页固定 2 道题（L3 试过 3 道：4 行线索卡 ≈ 70mm，3 张 + 间隔 + 页顶规则
- * = 235mm 超出 222mm 版心，被排版校验拦下）。对战双份（copies===2）在这一层
- * 做：同页连印两份，答案页只印一份（不随份数翻倍——泄题又费纸），与数独一致。
+ * = 235mm 超出 222mm 版心，被排版校验拦下）。多份（copies，最多 6 份）在这一层
+ * 做：按人分好、整套印完一份再印下一份，答案页只印一份（不随份数翻倍——泄题又费纸），与数独一致。
  *
  * buildHTML 是纯字符串函数（node 里可测），render 只做挂 DOM + 收尾。
  */
@@ -147,20 +147,24 @@
     var per = perPageOf(s, puzzles.length)
     var html = []
 
+    var groups = []
     for (var start = 0; start < puzzles.length; start += per) {
       var list = []
       for (var k = start; k < Math.min(start + per, puzzles.length); k++) {
         list.push({ q: puzzles[k], idx: k + 1 })
       }
-      /* 对战：同一页原样再印一份紧跟其后，只有页脚「第 N 份」不同 */
-      for (var c = 1; c <= s.copies; c++) {
+      groups.push(list)
+    }
+    /* 多份（最多 6 份）：按人分好，整套印完一份再印下一份，只有页脚「第 N 份」不同；答案页只印一份 */
+    for (var c = 1; c <= s.copies; c++) {
+      groups.forEach(function (list) {
         html.push(puzzleSheetHTML(list, {
           level: s.level,
           title: title,
           total: puzzles.length,
           copyNo: s.copies > 1 ? c : 0
         }))
-      }
+      })
     }
 
     if (s.answerPage && puzzles.length) {

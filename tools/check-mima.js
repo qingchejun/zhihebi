@@ -240,7 +240,7 @@ function checkSettings(report) {
   if (ST.sanitize({ count: 0 }).count !== 1) report('count=0 没钳到 1')
   if (ST.sanitize({ count: 99 }).count !== 12) report('count=99 没钳到 12')
   if (ST.sanitize({ count: 'abc' }).count !== 4) report('count=abc 没回退默认 4')
-  if (ST.sanitize({ copies: 5 }).copies !== 2) report('copies=5 没钳到 2')
+  if (ST.sanitize({ copies: 9 }).copies !== 6) report('copies=9 没钳到 6')
   if (ST.sanitize({ copies: '1' }).copies !== 1) report("copies='1' 没按数字处理")
   if (ST.sanitize({ noDuplicates: 'false' }).noDuplicates !== false) report("noDuplicates='false' 没转成布尔假")
   if (ST.sanitize({ answerPage: '1' }).answerPage !== true) report("answerPage='1' 没转成布尔真")

@@ -40,6 +40,7 @@
     skiptrivial: $('f-skiptrivial'),
     nodup: $('f-nodup'),
     anspage: $('f-anspage'),
+    copies: $('f-copies'),
     stephint: $('f-stephint'),
     title: $('f-title')
   }
@@ -125,6 +126,7 @@
     els.skiptrivial.checked = s.skipTrivial
     els.nodup.checked = s.noDuplicates
     els.anspage.checked = s.answerPage
+    els.copies.value = String(s.copies)
     if (headAns) headAns.checked = s.answerPage
     els.stephint.checked = s.stepHint
     els.vertical.value = s.vertical ? '1' : '0'
@@ -183,6 +185,7 @@
       skipTrivial: els.skiptrivial.checked,
       noDuplicates: els.nodup.checked,
       answerPage: els.anspage.checked,
+      copies: els.copies.value,
       stepHint: els.stephint.checked,
       vertical: els.vertical.value === '1',
       seed: settings.seed, // 种子不是表单项，改参数时沿用，只有「重新生成」才换
@@ -237,7 +240,7 @@
       return !label.hidden && label.querySelector('input').checked
     }).length
     $('more-count').textContent = '· 已开 ' + on + ' 项'
-    S.shell.summary([r.label, r.engine === 'params' ? S.settings.MODE_LABELS[s.mode] : '', s.count + ' 题', s.columns + ' 列'])
+    S.shell.summary([r.label, r.engine === 'params' ? S.settings.MODE_LABELS[s.mode] : '', s.count + ' 题', s.columns + ' 列', s.copies > 1 ? s.copies + ' 份' : ''])
   }
 
   /* 四则运算里含 × 或 ÷ 的题目占比，用来判断卷面是不是退化成了纯加减 */
@@ -315,6 +318,7 @@
       return result.questions.some(function (q) { return SC.kousuanCat(q) === c })
     }) : []
     S.render.render($('preview'), Object.assign({}, settings, { title: title }), result.questions)
+    S.printCopies.apply($('preview'), settings.copies) /* 多份：题目按人复制，答案页只留一份；要在放二维码之前 */
     if (S.sheets) {
       S.sheets.use({
         module: 'kousuan',

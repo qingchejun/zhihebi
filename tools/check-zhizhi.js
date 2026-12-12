@@ -373,7 +373,7 @@ function main() {
   if (ST.sanitize({ count: 99 }).count !== 8) stProblems.push('count=99 没钳到 8')
   if (ST.sanitize({ count: 'abc' }).count !== 4) stProblems.push('count=abc 没回退默认 4')
   if (ST.sanitize({ count: '' }).count !== 4) stProblems.push("count='' 被当成 0（应回退默认）")
-  if (ST.sanitize({ copies: 5 }).copies !== 2) stProblems.push('copies=5 没钳到 2')
+  if (ST.sanitize({ copies: 9 }).copies !== 6) stProblems.push('copies=9 没钳到 6')
   if (ST.sanitize({ copies: '1' }).copies !== 1) stProblems.push("copies='1' 没按数字处理")
   if (ST.sanitize({ noDuplicates: 'false' }).noDuplicates !== false) stProblems.push("noDuplicates='false' 没转成布尔假")
   if (ST.sanitize({ answerPage: '1' }).answerPage !== true) stProblems.push("answerPage='1' 没转成布尔真")
@@ -440,6 +440,10 @@ function main() {
   var ansN = (h2.match(/sheet sheet-zhizhi-ans"/g) || []).length
   if (sheetN !== 4) rProblems.push('copies=2 时题卷应为 4 张（2 页×2 份），实际 ' + sheetN)
   if (ansN !== 1) rProblems.push('copies=2 时答案页应仍为 1 张，实际 ' + ansN)
+  /* 多份按人分好（2026-12-12）：3 份 × 2 页 = 第 1 份两页、第 2 份两页、第 3 份两页，最后才是答案页 */
+  var h6 = R.buildHTML({ level: 'L1', copies: 3, answerPage: true, title: '' }, p2)
+  var order = (h6.match(/第 \d 份|sheet-zhizhi-ans"/g) || []).join(',')
+  if (order !== '第 1 份,第 1 份,第 2 份,第 2 份,第 3 份,第 3 份,sheet-zhizhi-ans"') rProblems.push('3 份应按人分好、答案页在最后一张，实际 ' + order)
   if ((h2.match(/zhizhi-ans-item/g) || []).length !== 4) rProblems.push('答案页应有 4 个题位')
   if (h2.indexOf(p2[0].art.name) < 0) rProblems.push('答案页没有图案名')
   if (h2.indexOf('zhizhi-hints') < 0) rProblems.push('答案页没有起步提示')

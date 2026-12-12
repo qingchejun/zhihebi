@@ -45,7 +45,8 @@
     /* 语文课本：存过的照旧，没存过按孩子档案（二年级用二上的卷） */
     var ywBook = s.ywBook === 'rj2a' || s.ywBook === 'tb1a' ? s.ywBook : kid && kid.grade >= 2 ? 'rj2a' : 'tb1a'
     Y = ywOf(ywBook)
-    return { subj: subj, book: book, ywBook: ywBook, kind: kind, level: level, upTo: upTo, seed: s.seed || (Date.now() % 100000) + 1, ans: s.ans !== false }
+    return { subj: subj, book: book, ywBook: ywBook, kind: kind, level: level, upTo: upTo, seed: s.seed || (Date.now() % 100000) + 1, ans: s.ans !== false,
+      copies: S.printCopies ? S.printCopies.clamp(s.copies) : 1 /* 打印几份：卷子按人印几份、答案页只印一份（2026-12-12） */ }
   }
   var st = load()
   function save() { if (S.store) S.store.set(KEY, st) }
@@ -406,10 +407,12 @@
     all.forEach(function (p, i) {
       p.querySelector('.sheet-foot').textContent = (i < pages.length ? '' : '答案 · ') + '第 ' + (i + 1) + ' 页 / 共 ' + all.length + ' 页'
     })
+    S.printCopies.apply(box, st.copies) /* 多份：卷子按人复制，答案页只留一份；要在放二维码（registerSheet）之前 */
     var paper = papers[0]
     var calc = paper.sections.filter(function (s) { return s.id === 'calc' })[0]
     var nReview = calc ? calc.items.filter(function (q) { return q.review }).length : 0
-    $('work-sum').textContent = paper.scope.name + ' · 考到' + (st.subj === 'yw' ? paper.scope.unitName.replace(/ .*/, '') : paper.scope.unitName.replace(/^第.单元 /, ''))
+    $('work-sum').textContent = paper.scope.name + ' · 考到' + (st.subj === 'yw' ? paper.scope.unitName.replace(/ .*/, '') : paper.scope.unitName.replace(/^第.单元 /, '')) +
+      (st.copies > 1 ? ' · ' + st.copies + ' 份' : '')
     $('fx-tag').textContent = CUOTI ? ' · 错题练习卷' : ' · ' + (st.subj === 'yw' ? '语文' : '数学') + F.KIND_NAME[st.kind] + '复习卷'
     var note = $('notice')
     var msg = []
@@ -467,6 +470,7 @@
       b.disabled = CUOTI
     })
     $('fx-ans').checked = st.ans
+    $('fx-copies').value = String(st.copies)
     Array.prototype.forEach.call(doc.querySelectorAll('[data-fx-kind]'), function (b) {
       var on = b.getAttribute('data-fx-kind') === st.kind
       b.classList.toggle('active', on)
@@ -509,6 +513,7 @@
   })
   $('fx-upto').addEventListener('change', function () { st.upTo = Number(this.value); save(); render() })
   $('fx-ans').addEventListener('change', function () { st.ans = this.checked; save(); render() })
+  $('fx-copies').addEventListener('change', function () { st.copies = S.printCopies.clamp(this.value); save(); render() })
   $('btn-regen').addEventListener('click', function () {
     if (CUOTI) cuotiSeed = (cuotiSeed * 7 + 13) % 100000 + 1
     else { st.seed = (st.seed * 7 + 13) % 100000 + 1; save() }

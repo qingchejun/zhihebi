@@ -39,7 +39,7 @@
     return {
       level: level,
       count: clampInt(s.count, 1, 8, DEFAULTS.count),
-      copies: clampInt(s.copies, 1, 2, DEFAULTS.copies),
+      copies: clampInt(s.copies, 1, 6, DEFAULTS.copies),
       noDuplicates: toBool(s.noDuplicates, DEFAULTS.noDuplicates),
       answerPage: toBool(s.answerPage, DEFAULTS.answerPage),
       seed: clampInt(s.seed, 0, 999999999, DEFAULTS.seed),

@@ -104,6 +104,11 @@
       </section>
       <section class="group">
         <label class="check"><input type="checkbox" id="fx-ans" /> 打印时附答案页</label>
+        <div class="row-between">
+          <label class="lbl" for="fx-copies">打印份数</label>
+          <input type="number" id="fx-copies" class="input" min="1" max="6" step="1" data-stepper />
+        </div>
+        <p class="hint">几个孩子一起做就印几份，答案页只印一份。打印窗口里的份数保持 1。</p>
         <p class="hint" id="fx-foot-hint">题型照近两年各地一年级期中卷整理：直接写得数、填一填、比大小、选一选、看图列式、画一画、解决问题，最后一道附加题。每次「换一张」题目都不一样。</p>
       </section>
     </aside>
@@ -119,6 +124,7 @@
 <script src="js/mark-panel.js?v=491b171f91"></script>
 <script src="js/rate-drawer.js?v=b692e01ca9"></script>
 <script src="js/shell.js?v=e2e382744c"></script>
+<script src="js/print-copies.js?v=9e8296ccf5"></script>
 <script src="js/profile.js?v=1519cce31c"></script>
 <script src="js/fuxi-core.js?v=d710dd580f"></script>
 <script src="js/fuxi-g2.js?v=acf77518c7"></script>
@@ -128,14 +134,14 @@
 <script src="js/shizi-shi-data.js?v=524699a6f1"></script>
 <script src="js/fuxi-yw2.js?v=75084dbf90"></script>
 <script src="js/backup.js?v=dffaccd4e3"></script>
-<script src="js/help.js?v=ad8f6d65f1"></script>
+<script src="js/help.js?v=c2ec1b0cff"></script>
 <script src="js/account.js?v=1aef6dfa70"></script>
 <script src="js/pay.js?v=2892c9c41f"></script>
 <script src="js/account-ui.js?v=62a6e71a23"></script>
 <script src="js/sync-core.js?v=e40f433fda"></script>
 <script src="js/sync.js?v=f95bbf693b"></script>
 <script src="js/full-lock.js?v=97fd26b800"></script>
-<script src="js/fuxi-main.js?v=9b453572ee"></script>
+<script src="js/fuxi-main.js?v=3a54204dda"></script>
 <script>
 /* 防护：主脚本没跑完（加载失败或新旧文件混跑）时自动刷新一次，仍不行就在顶部提示，避免页面静默空白 */
 (function () {

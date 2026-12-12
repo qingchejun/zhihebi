@@ -2,9 +2,8 @@
  * 儿童迷宫练习纸渲染（2026-11-25 换成普通方格迷宫，墙用 SVG 画，打印清楚）。
  *
  * 每页张数按关卡分两档：L1/L2（8×8、12×12）一页 2 张；L3/L4（16×16、20×20）
- * 一页 1 张，通道宽 8~10mm，孩子拿铅笔画得进去。对战双份（copies===2）
- * 的印法随之不同：一页 2 张的关卡同页连印两份（一张纸裁开就是对战），
- * 一页 1 张的关卡整卷印完第 1 份再印第 2 份（同页装不下两份大迷宫）。
+ * 一页 1 张，通道宽 8~10mm，孩子拿铅笔画得进去。多份（copies，最多 6 份）
+ * 按人分好：整卷印完第 1 份再印第 2 份……（2026-12-12 起，原来一页 2 张的关卡是同页连印）。
  * 答案页只印一份（不随份数翻倍），与数独、密码一致。
  *
  * buildHTML 是纯字符串函数（node 里可测），render 只做挂 DOM + 收尾。
@@ -149,26 +148,13 @@
       return list
     }
 
-    if (per >= 2) {
-      /* 一页多张：对战 = 同页连印两份（一张纸裁开就是对战），与密码一致 */
-      for (var start = 0; start < puzzles.length; start += per) {
-        var list = pageList(start)
-        for (var c = 1; c <= s.copies; c++) {
-          html.push(puzzleSheetHTML(list, {
-            lv: lv, title: title, total: puzzles.length,
-            copyNo: s.copies > 1 ? c : 0
-          }))
-        }
-      }
-    } else {
-      /* 一页一张（大迷宫）：整卷印完一份再印一份，同页装不下两份 */
-      for (var c2 = 1; c2 <= s.copies; c2++) {
-        for (var st = 0; st < puzzles.length; st += per) {
-          html.push(puzzleSheetHTML(pageList(st), {
-            lv: lv, title: title, total: puzzles.length,
-            copyNo: s.copies > 1 ? c2 : 0
-          }))
-        }
+    /* 多份（最多 6 份）：按人分好，整卷印完一份再印下一份（一页多张、一页一张都一样）；答案页只印一份 */
+    for (var c = 1; c <= s.copies; c++) {
+      for (var st = 0; st < puzzles.length; st += per) {
+        html.push(puzzleSheetHTML(pageList(st), {
+          lv: lv, title: title, total: puzzles.length,
+          copyNo: s.copies > 1 ? c : 0
+        }))
       }
     }
 

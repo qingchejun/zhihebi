@@ -79,7 +79,7 @@
       clues: root.SumSum.shudu.clampClues(shape, clues),
       /* 一页一大题，20 题就是 20 页（对战双份则是 40 页），再多没意义 */
       count: clampInt(s.count, 1, 20, DEFAULTS.count),
-      copies: clampInt(s.copies, 1, 2, DEFAULTS.copies),
+      copies: clampInt(s.copies, 1, 6, DEFAULTS.copies),
       /* 上限 4 与 shudu-render 的 MM.maxPerPage 对应。手动挡允许挑到
          比「自动」更挤的排法（九宫格一页 4 道 = 一格 9mm），家长要省纸就随他，
          面板上会实时把格子多大告诉他。 */

@@ -3,7 +3,7 @@
  *
  * 题卡不带外框（mima 的线索卡要边框是因为线索行没形状；涂画网格自身就是形状），
  * 也省出高度：L2 两题纵排时卡片 padding 就够把 222mm 版心顶爆。
- * 对战双份（copies===2）在这一层做：同页连印两份，答案页只印一份
+ * 多份（copies，最多 6 份）在这一层做：按人分好、整套印完一份再印下一份，答案页只印一份
  * （不随份数翻倍——泄题又费纸），与数独/密码一致。
  *
  * buildHTML 是纯字符串函数（node 里可测），render 只做挂 DOM + 收尾。
@@ -153,20 +153,24 @@
     var per = perPageOf(s, puzzles.length)
     var html = []
 
+    var groups = []
     for (var start = 0; start < puzzles.length; start += per) {
       var list = []
       for (var k = start; k < Math.min(start + per, puzzles.length); k++) {
         list.push({ q: puzzles[k], idx: k + 1 })
       }
-      /* 对战：同一页原样再印一份紧跟其后，只有页脚「第 N 份」不同 */
-      for (var c = 1; c <= s.copies; c++) {
+      groups.push(list)
+    }
+    /* 多份（最多 6 份）：按人分好，整套印完一份再印下一份，只有页脚「第 N 份」不同；答案页只印一份 */
+    for (var c = 1; c <= s.copies; c++) {
+      groups.forEach(function (list) {
         html.push(puzzleSheetHTML(list, {
           level: s.level,
           title: title,
           total: puzzles.length,
           copyNo: s.copies > 1 ? c : 0
         }))
-      }
+      })
     }
 
     if (s.answerPage && puzzles.length) {

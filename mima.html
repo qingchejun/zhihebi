@@ -134,12 +134,11 @@
           <label class="lbl" for="f-count">题目数量</label>
           <input type="number" id="f-count" class="input" min="1" max="12" step="1" data-stepper />
         </div>
-        <div class="field"><span>打印份数</span>
-          <select id="f-copies" class="input" data-seg aria-label="打印份数">
-            <option value="1">1 份</option>
-            <option value="2">2 份（同题对战）</option>
-          </select>
+        <div class="row-between">
+          <label class="lbl" for="f-copies">打印份数</label>
+          <input type="number" id="f-copies" class="input" min="1" max="6" step="1" data-stepper />
         </div>
+        <p class="hint">几个孩子一起做就印几份，答案页只印一份。打印窗口里的份数保持 1。</p>
         <p class="hint" id="pages-hint"></p>
       </section>
 
@@ -167,13 +166,13 @@
 <!-- render.js 只为取 parts 零件与 refreshDates，不会渲染口算内容 -->
 <script src="js/store.js?v=0feccb6a9f"></script>
 <script src="js/shell.js?v=e2e382744c"></script>
-<script src="js/render.js?v=81dddda319"></script>
+<script src="js/render.js?v=3b67514a6f"></script>
 <script src="js/mima-core.js?v=f494e67412"></script>
-<script src="js/mima-settings.js?v=0e811a6d3e"></script>
-<script src="js/mima-render.js?v=f68ee032c1"></script>
-<script src="js/mima-main.js?v=7e9b0baa93"></script>
+<script src="js/mima-settings.js?v=d70a4cec9f"></script>
+<script src="js/mima-render.js?v=9bc3c2d34c"></script>
+<script src="js/mima-main.js?v=9f2a0b33c5"></script>
 <script src="js/backup.js?v=dffaccd4e3"></script>
-<script src="js/help.js?v=ad8f6d65f1"></script>
+<script src="js/help.js?v=c2ec1b0cff"></script>
 <script src="js/account.js?v=1aef6dfa70"></script>
 <script src="js/pay.js?v=2892c9c41f"></script>
 <script src="js/account-ui.js?v=62a6e71a23"></script>

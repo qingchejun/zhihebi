@@ -38,7 +38,7 @@
     return {
       level: level,
       count: clampInt(s.count, 1, 10, DEFAULTS.count),
-      copies: clampInt(s.copies, 1, 2, DEFAULTS.copies),
+      copies: clampInt(s.copies, 1, 6, DEFAULTS.copies),
       answerPage: toBool(s.answerPage, DEFAULTS.answerPage),
       seed: clampInt(s.seed, 0, 999999999, DEFAULTS.seed),
       title: String(s.title == null ? '' : s.title).slice(0, 30)

@@ -146,12 +146,11 @@
           <label class="lbl" for="f-count">题目数量</label>
           <input type="number" id="f-count" class="input" min="1" max="20" step="1" data-stepper />
         </div>
-        <div class="field"><span>打印份数</span>
-          <select id="f-copies" class="input" data-seg aria-label="打印份数">
-            <option value="1">1 份</option>
-            <option value="2">2 份（同题对战）</option>
-          </select>
+        <div class="row-between">
+          <label class="lbl" for="f-copies">打印份数</label>
+          <input type="number" id="f-copies" class="input" min="1" max="6" step="1" data-stepper />
         </div>
+        <p class="hint">几个孩子一起做就印几份，答案页只印一份。打印窗口里的份数保持 1。</p>
         <label class="field"><span>每页题数</span>
           <select id="f-perpage" class="input">
             <option value="0">自动（格子尽量大）</option>
@@ -191,18 +190,18 @@
 <!-- render.js 只为取 parts 零件与 refreshDates，不会渲染口算内容 -->
 <script src="js/store.js?v=0feccb6a9f"></script>
 <script src="js/shell.js?v=e2e382744c"></script>
-<script src="js/render.js?v=81dddda319"></script>
+<script src="js/render.js?v=3b67514a6f"></script>
 <script src="js/shudu-core.js?v=7f6d470344"></script>
-<script src="js/shudu-settings.js?v=7d0f374719"></script>
-<script src="js/shudu-render.js?v=a1905864d9"></script>
+<script src="js/shudu-settings.js?v=1b84a00d95"></script>
+<script src="js/shudu-render.js?v=17c6fe490d"></script>
 <script src="js/shudu-play.js?v=d6bf477bd4"></script>
-<script src="js/shudu-main.js?v=4f6d04272c"></script>
+<script src="js/shudu-main.js?v=9d8c096fdb"></script>
 <script src="js/aoshu-videos.js?v=5c86238453"></script>
 <script src="js/video-player.js?v=76ff3317c3"></script>
 <script src="js/video-log.js?v=32cc2cc1a6"></script>
 <script src="js/shudu-video.js?v=dbfddb4d9a"></script>
 <script src="js/backup.js?v=dffaccd4e3"></script>
-<script src="js/help.js?v=ad8f6d65f1"></script>
+<script src="js/help.js?v=c2ec1b0cff"></script>
 <script src="js/account.js?v=1aef6dfa70"></script>
 <script src="js/pay.js?v=2892c9c41f"></script>
 <script src="js/account-ui.js?v=62a6e71a23"></script>

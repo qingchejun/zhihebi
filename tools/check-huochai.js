@@ -350,7 +350,7 @@ try {
   var d = HS.sanitize({})
   check(d.level === 'L1' && d.count === 5 && d.copies === 2 && d.answerPage === false && d.title === '', '默认设置：' + JSON.stringify(d))
   var x = HS.sanitize({ level: 'L9', count: 'abc', copies: 7, answerPage: 'x', title: new Array(50).join('长') })
-  check(x.level === 'L1' && x.count === 5 && x.copies === 2 && x.answerPage === false && x.title.length === 30, '乱填参数钳位：' + JSON.stringify(x))
+  check(x.level === 'L1' && x.count === 5 && x.copies === 6 && x.answerPage === false && x.title.length === 30, '乱填参数钳位：' + JSON.stringify(x))
   check(HS.sanitize({ count: 99 }).count === 10 && HS.sanitize({ count: 0 }).count === 1, '题量钳在 1–10')
 })()
 

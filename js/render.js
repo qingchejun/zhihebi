@@ -187,7 +187,7 @@
       })
       .join('<div class="group-rule"></div>')
     return (
-      '<section class="sheet' + (opts.vertical ? ' sheet-v' : '') + '" data-cols="' + opts.cols + '">' +
+      '<section class="sheet' + (opts.vertical ? ' sheet-v' : '') + (opts.showAnswer ? ' sheet-ans' : '') + '" data-cols="' + opts.cols + '">' +
       '<header class="sheet-head">' +
       '<div class="sheet-title">' + esc(opts.title) + '</div>' +
       metaHTML() +

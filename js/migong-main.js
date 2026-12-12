@@ -60,7 +60,7 @@
     var pages = sheets * s.copies
     var ansPages = s.answerPage ? Math.ceil(count / 4) : 0
     var parts = ['共 ' + (pages + ansPages) + ' 张纸', '每页 ' + per + ' 张']
-    if (s.copies > 1) parts.push('印 2 份')
+    if (s.copies > 1) parts.push('印 ' + s.copies + ' 份')
     if (ansPages) parts.push('含 ' + ansPages + ' 张答案页')
     return parts.join(' · ')
   }
@@ -79,7 +79,7 @@
     S.shell.summary([
       S.migong.levelOf(settings.level).name,
       result.puzzles.length + ' 张',
-      settings.copies > 1 ? '2 份' : ''
+      settings.copies > 1 ? settings.copies + ' 份' : ''
     ])
 
     var notice = $('notice')

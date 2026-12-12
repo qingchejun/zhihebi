@@ -215,7 +215,7 @@
     var s = root.SumSum.shuduSettings.sanitize(isObj(raw) ? raw : {})
     var meta = [
       s.count + ' 题',
-      s.copies > 1 ? '2 份（同题对战）' : '1 份',
+      s.copies + ' 份',
       s.perPage ? s.perPage + ' 题 / 页' : '自动排版'
     ]
     return {
@@ -282,10 +282,10 @@
     var no = /^L\d$/.test(s.level) && GAME_LEVELS[key][Number(s.level.slice(1)) - 1] ? Number(s.level.slice(1)) : 1
     var lv = GAME_LEVELS[key][no - 1]
     var count = clamp(s.count, 1, GAME_RULES[key].max, GAME_RULES[key].def || 4)
-    var copies = clamp(s.copies, 1, 2, GAME_RULES[key].copies || 2)
+    var copies = clamp(s.copies, 1, 6, GAME_RULES[key].copies || 2)
     var meta = [count + ' ' + GAME_RULES[key].unit]
     if (lv.note) meta.push(lv.note)
-    meta.push(copies > 1 ? '2 份（同题对战）' : '1 份')
+    meta.push(copies + ' 份')
     return {
       key: key,
       level: no,

@@ -2,7 +2,7 @@
  * 左右练习纸渲染。只用黑灰线条（打印清楚，不用彩色）。
  *
  * 每页题数按档不同（core 的 perPage）：小朋友 3×3、排排队 8 行、走格子 2×3。
- * 对战双份（copies===2）时同一页连印两份；答案页把整套题的答案印在一页上。
+ * 多份（copies，最多 6 份）按人分好、整套印完一份再印下一份；答案页把整套题的答案印在一页上。
  * buildHTML 是纯字符串函数（node 里可测），render 只做挂 DOM。
  */
 (function (root) {
@@ -234,12 +234,17 @@
     var items = result.items
     var per = result.perPage
     var html = []
+    var groups = []
     for (var start = 0; start < items.length; start += per) {
       var list = []
       for (var k = start; k < Math.min(start + per, items.length); k++) list.push({ q: items[k], idx: k + 1 })
-      for (var c = 1; c <= s.copies; c++) {
+      groups.push(list)
+    }
+    /* 多份（最多 6 份）：按人分好，整套印完一份再印下一份；答案页只印一份 */
+    for (var c = 1; c <= s.copies; c++) {
+      groups.forEach(function (list) {
         html.push(sheetHTML(list, { lv: lv, title: title, total: items.length, copyNo: s.copies > 1 ? c : 0 }))
-      }
+      })
     }
     if (s.answerPage && items.length) {
       html.push(answerSheetHTML(items.map(function (q, i) { return { q: q, idx: i + 1 } }), { lv: lv, title: title }))

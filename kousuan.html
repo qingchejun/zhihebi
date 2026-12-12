@@ -225,6 +225,11 @@
             </select>
           </div>
         </div>
+        <div class="row-between">
+          <label class="lbl" for="f-copies">打印份数</label>
+          <input type="number" id="f-copies" class="input" min="1" max="6" step="1" data-stepper />
+        </div>
+        <p class="hint">几个孩子一起做就印几份，答案页只印一份。打印窗口里的份数保持 1。</p>
         <div class="field"><span>加减法写法</span>
           <select id="f-vertical" class="input" data-seg aria-label="加减法写法">
             <option value="0" data-short="横式">横式（口算）</option>
@@ -302,15 +307,16 @@
 <script src="js/mark-panel.js?v=491b171f91"></script>
 <script src="js/rate-drawer.js?v=b692e01ca9"></script>
 <script src="js/shell.js?v=e2e382744c"></script>
+<script src="js/print-copies.js?v=9e8296ccf5"></script>
 <script src="js/kousuan-tags.js?v=f658030993"></script>
 <script src="js/kousuan-mode.js?v=b9778cf4ca"></script>
 <script src="js/generator.js?v=db5ecd5a03"></script>
-<script src="js/settings.js?v=eeece81edc"></script>
-<script src="js/render.js?v=81dddda319"></script>
+<script src="js/settings.js?v=d104d5ca94"></script>
+<script src="js/render.js?v=3b67514a6f"></script>
 <script src="js/profile.js?v=1519cce31c"></script>
-<script src="js/main.js?v=9a65d8c395"></script>
+<script src="js/main.js?v=255faca17f"></script>
 <script src="js/backup.js?v=dffaccd4e3"></script>
-<script src="js/help.js?v=ad8f6d65f1"></script>
+<script src="js/help.js?v=c2ec1b0cff"></script>
 <script src="js/account.js?v=1aef6dfa70"></script>
 <script src="js/pay.js?v=2892c9c41f"></script>
 <script src="js/account-ui.js?v=62a6e71a23"></script>

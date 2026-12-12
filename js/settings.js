@@ -22,6 +22,7 @@
     skipTrivial: true, // 跳过 +0 / ×1 这类送分题
     blankMode: 'end',
     answerPage: false,
+    copies: 1, // 打印几份：几个孩子一起做，题目按人印几份、答案页只印一份（2026-12-12，js/print-copies.js）
     stepHint: true, // 答案页给进退位题附凑十/破十提示
     vertical: false, // 加减法列竖式（2026-11-30 二年级；js/render.js）
     paper: 'portrait',
@@ -100,6 +101,7 @@
       skipTrivial: toBool(s.skipTrivial, DEFAULTS.skipTrivial),
       blankMode: oneOf(s.blankMode, BLANK, DEFAULTS.blankMode),
       answerPage: toBool(s.answerPage, DEFAULTS.answerPage),
+      copies: clampInt(s.copies, 1, 6, DEFAULTS.copies),
       stepHint: toBool(s.stepHint, DEFAULTS.stepHint),
       vertical: toBool(s.vertical, DEFAULTS.vertical),
       paper: oneOf(s.paper, PAPER, DEFAULTS.paper),

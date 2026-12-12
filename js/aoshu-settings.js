@@ -20,6 +20,7 @@
     lessonPage: true, // 讲解页：新知识点先看讲解再做题，默认开
     practicePage: true, // 练习题：可以关掉，比如看完视频只想单独印一张讲解页
     answerPage: true, // 解析是本板块核心，默认开
+    copies: 1, // 打印几份：练习题按人印几份，讲解页、解析页只印一份（2026-12-12，js/print-copies.js）
     review: false, // 综合复习卷：从 reviewTopics 勾选的知识点里混合出题
     reviewTopics: '', // 复习卷混哪几课：逗号分隔的知识点 id，与「已学」标记互不相干
     reviewOff: '', // 复习卷里去掉的题型（2026-12-02）：逗号分隔的「课:题型」，默认全出；和单课卷的题型勾选互不相干
@@ -98,6 +99,7 @@
       lessonPage: toBool(s.lessonPage, DEFAULTS.lessonPage),
       practicePage: toBool(s.practicePage, DEFAULTS.practicePage),
       answerPage: toBool(s.answerPage, DEFAULTS.answerPage),
+      copies: clampInt(s.copies, 1, 6, DEFAULTS.copies),
       review: toBool(s.review, DEFAULTS.review),
       reviewTopics: cleanTopicList(s.reviewTopics),
       reviewOff: cleanOffList(s.reviewOff),

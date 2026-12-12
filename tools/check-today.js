@@ -171,7 +171,7 @@ check(used.kousuan.title === '20以内进退位', '命中预设时用预设名�
 check(used.kousuan.meta === '加减法混合 · 40 题 · 2 列 · A4 纵向', '口算摘要：' + used.kousuan.meta)
 
 check(used.shudu.title === '六宫格 · 18 个提示', '数独标题：' + used.shudu.title)
-check(used.shudu.meta === '2 题 · 2 份（同题对战） · 自动排版', '数独摘要：' + used.shudu.meta)
+check(used.shudu.meta === '2 题 · 2 份 · 自动排版', '数独摘要：' + used.shudu.meta)
 
 /* 跳着学：第 01 课没学、后面学了一堆，接着学仍然回到 01 */
 var skip = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(['coushi', 'tianfu']) }), NOW)
@@ -374,12 +374,12 @@ Object.keys(V.list).forEach(function (id) {
   var fs = require('fs')
   var g = empty.games
   check(g && g.length === 4 && g.map(function (x) { return x.key }).join() === 'huochai,migong,zuoyou,mima', '游戏卡顺序：' + JSON.stringify(g && g.map(function (x) { return x.key })))
-  check(g[0].title === '入门 · 拿走一根' && g[0].meta === '5 题 · 10 以内 · 2 份（同题对战）' && g[0].printHref === 'huochai.html#print', '火柴默认：' + JSON.stringify(g[0]))
-  check(g[3].title === '入门 · 单色点' && g[3].meta === '4 题 · 2 份（同题对战）' && g[3].printHref === 'mima.html#print', '密码默认：' + JSON.stringify(g[3]))
-  check(g[1].title === '入门 · 小小迷宫' && g[1].meta === '4 张 · 8×8 · 2 份（同题对战）', '迷宫默认：' + JSON.stringify(g[1]))
+  check(g[0].title === '入门 · 拿走一根' && g[0].meta === '5 题 · 10 以内 · 2 份' && g[0].printHref === 'huochai.html#print', '火柴默认：' + JSON.stringify(g[0]))
+  check(g[3].title === '入门 · 单色点' && g[3].meta === '4 题 · 2 份' && g[3].printHref === 'mima.html#print', '密码默认：' + JSON.stringify(g[3]))
+  check(g[1].title === '入门 · 小小迷宫' && g[1].meta === '4 张 · 8×8 · 2 份', '迷宫默认：' + JSON.stringify(g[1]))
   check(g[2].title === '入门 · 我的左右' && g[2].meta === '1 页 · 看背影 · 1 份' && g[2].printHref === 'zuoyou.html#print', '左右默认（按页、默认 1 份）：' + JSON.stringify(g[2]))
   var lr = T.build(fakeStorage({ 'sumsum:zuoyou:v1': JSON.stringify({ level: 'L4', count: 9, copies: 2 }) }), NOW).games[2]
-  check(lr.title === '挑战 · 面对面' && lr.meta === '3 页 · 看正面 · 2 份（同题对战）' && lr.minutes === 15, '左右读设置并钳位：' + JSON.stringify(lr))
+  check(lr.title === '挑战 · 面对面' && lr.meta === '3 页 · 看正面 · 2 份' && lr.minutes === 15, '左右读设置并钳位：' + JSON.stringify(lr))
   var r = T.build(fakeStorage({
     'sumsum:huochai:v1': JSON.stringify({ level: 'L4', count: 99, copies: 1 }),
     'sumsum:mima:v1': JSON.stringify({ level: 'L3', count: 6, copies: 1 }),

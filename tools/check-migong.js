@@ -203,8 +203,8 @@ ok('渲染：页数口径（小迷宫同页双份 / 大迷宫整卷分份）、�
 
 /* ---------- 设置 ---------- */
 var SS = globalThis.SumSum.migongSettings
-var cl = SS.sanitize({ level: 'L9', count: 99, copies: 5 })
-if (cl.level !== 'L1' || cl.count !== 8 || cl.copies !== 2) fail('设置钳位不对：' + JSON.stringify(cl))
+var cl = SS.sanitize({ level: 'L9', count: 99, copies: 9 })
+if (cl.level !== 'L1' || cl.count !== 8 || cl.copies !== 6) fail('设置钳位不对：' + JSON.stringify(cl))
 ok('设置：关卡越界回第 1 关，张数、份数钳位')
 
 console.log('✓ 全部通过')

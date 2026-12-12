@@ -51,7 +51,7 @@
   function pagesHint(s, perPage) {
     var pages = s.count * s.copies + (s.answerPage ? 1 : 0)
     var parts = ['共 ' + pages + ' 张纸', '每页 ' + perPage + ' 题']
-    if (s.copies > 1) parts.push('印 2 份')
+    if (s.copies > 1) parts.push('印 ' + s.copies + ' 份')
     if (s.answerPage) parts.push('含 1 张答案页')
     return parts.join(' · ')
   }
@@ -69,7 +69,7 @@
     S.shell.summary([
       S.zuoyou.levelOf(settings.level).name,
       result.items.length + ' 题',
-      settings.copies > 1 ? '2 份' : ''
+      settings.copies > 1 ? settings.copies + ' 份' : ''
     ])
   }
 

@@ -6,8 +6,8 @@
  * 九宫格放 2 题就只剩 10mm 一格、孩子写不下，所以九宫格仍然一页一题。
  * 用户也可以在面板上直接指定每页几题（见 shudu-settings 的 perPage）。
  *
- * 对战双份（copies === 2）在这一层做：同一页连印两张，父子各一张同题比赛。
- * 页脚标「第 i~j 题 / 共 n 题」而不是页码——双份时页码会翻倍，容易看糊涂。
+ * 多份（copies，最多 6 份）在这一层做：整套印完一份再印下一份（按人分好），答案页只印一份。
+ * 页脚标「第 i~j 题 / 共 n 题」而不是页码——多份时页码会翻倍，容易看糊涂。
  *
  * 答案页是末尾集中的小图，一页 6 个（2 列 × 3 行），家长对答案用。
  */
@@ -276,17 +276,21 @@
     var lay = layout(s.shape, per)
     var html = []
 
-    /* 先按每页几题切成一页一组，再逐页渲染 */
+    /* 先按每页几题切成一页一组 */
+    var groups = []
     for (var start = 0; start < puzzles.length; start += per) {
       var list = []
       for (var k = start; k < Math.min(start + per, puzzles.length); k++) {
         list.push({ q: puzzles[k], idx: k + 1 })
       }
-      /*
-       * 对战模式：同一页原样再印一份紧跟其后，父子各拿一张同题开跑。
-       * 两份内容完全一致，只有页脚的「第 N 份」不同。
-       */
-      for (var c = 1; c <= s.copies; c++) {
+      groups.push(list)
+    }
+    /*
+     * 多份（2026-12-12 起最多 6 份）：按人分好——整套印完一份再印下一份，答案页只印一份。
+     * 各份内容完全一致，只有页脚的「第 N 份」不同。
+     */
+    for (var c = 1; c <= s.copies; c++) {
+      groups.forEach(function (list) {
         html.push(
           puzzleSheetHTML(list, {
             title: title,
@@ -295,7 +299,7 @@
             copyNo: s.copies > 1 ? c : 0
           })
         )
-      }
+      })
     }
 
     if (s.answerPage && puzzles.length) {

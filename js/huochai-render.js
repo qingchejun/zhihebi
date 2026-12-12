@@ -1,7 +1,7 @@
 /**
  * 火柴棒算式练习纸渲染。
  *
- * 卷面每页 5 道，对战双份（copies===2）时同一页连印两份；答案页每页 10 道，
+ * 卷面每页 5 道，多份（copies，最多 6 份）按人分好、整套印完一份再印下一份；答案页每页 10 道，
  * 只印一份（与数独、密码、迷宫一致）。火柴图是内联 SVG：每根火柴一条带
  * 火柴头的粗线；L2–L4 在数字的空段位和减号的竖位印淡虚线，提示能放哪。
  *
@@ -175,12 +175,17 @@
     var lv = H().levelOf(s.level)
     var title = s.title || H().titleFor(s)
     var html = []
+    var groups = []
     for (var start = 0; start < puzzles.length; start += PER_PAGE) {
       var list = []
       for (var k = start; k < Math.min(start + PER_PAGE, puzzles.length); k++) list.push({ q: puzzles[k], idx: k + 1 })
-      for (var c = 1; c <= s.copies; c++) {
+      groups.push(list)
+    }
+    /* 多份（最多 6 份）：按人分好，整套印完一份再印下一份；答案页只印一份 */
+    for (var c = 1; c <= s.copies; c++) {
+      groups.forEach(function (list) {
         html.push(puzzleSheetHTML(list, { lv: lv, title: title, total: puzzles.length, copyNo: s.copies > 1 ? c : 0 }))
-      }
+      })
     }
     if (s.answerPage && puzzles.length) {
       var entries = puzzles.map(function (q, i) { return { q: q, idx: i + 1 } })

@@ -18,6 +18,7 @@
     lessonpage: $('f-lessonpage'),
     practice: $('f-practice'),
     anspage: $('f-anspage'),
+    copies: $('f-copies'),
     review: $('f-review'),
     title: $('f-title')
   }
@@ -424,6 +425,7 @@
     els.lessonpage.checked = s.lessonPage
     els.practice.checked = s.practicePage
     els.anspage.checked = s.answerPage
+    els.copies.value = String(s.copies)
     els.review.checked = s.review
     els.title.value = s.title
     Object.keys(variantEls).forEach(function (k) {
@@ -442,6 +444,7 @@
       lessonPage: els.lessonpage.checked,
       practicePage: els.practice.checked,
       answerPage: els.anspage.checked,
+      copies: els.copies.value,
       review: els.review.checked,
       title: els.title.value.trim()
     })
@@ -554,7 +557,7 @@
     if (!FIXED && LOGGED_IN) $('lesson-title').textContent = lessonName
     var parts = []
     if (pages.lesson) parts.push('讲解 ' + pages.lesson + ' 页')
-    if (pages.practice) parts.push('练习 ' + pages.practice + ' 页')
+    if (pages.practice) parts.push('练习 ' + pages.practice + ' 页' + (s.copies > 1 ? ' × ' + s.copies + ' 份' : ''))
     if (pages.answer) parts.push('解析 ' + pages.answer + ' 页')
     S.shell.summary(!FIXED && !LOGGED_IN ? [lessonName, parts.join(' + ')] : [parts.join(' + ')])
     paintLearnedBtn()
@@ -780,7 +783,7 @@
       module: 'aoshu',
       title: s.title || (s.review ? '综合复习' : topicLabel(topic.id)),
       /* 综合卷只拿它自己的设置算纸号：单课卷那边改了题型勾选，当天定死的这张纸号也不变 */
-      idParts: JSON.stringify([useComposite(s) ? ['composite', compositeSig(s)] : s, seed, result.questions.length, items.map(function (it) { return it.unit })]),
+      idParts: JSON.stringify([useComposite(s) ? ['composite', compositeSig(s)] : Object.assign({}, s, { copies: undefined }) /* 印几份不改纸号 */, seed, result.questions.length, items.map(function (it) { return it.unit })]),
       units: units,
       items: items,
       ref: CUOTI && s.review ? { review: true, cuoti: true } : { review: !!s.review }
@@ -943,6 +946,7 @@
       topicCount: result.topicCount,
       trial: trial ? TRIAL_KEEP : 0
     })
+    S.printCopies.apply($('preview'), settings.copies) /* 多份：练习题按人复制，讲解页、解析页只留一份；要在放二维码之前 */
     fitPreview()
     registerSheet(settings, topic, result, genSeed)
     renderVideo(settings)
