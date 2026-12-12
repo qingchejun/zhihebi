@@ -3138,6 +3138,92 @@ function checkPinfen() {
 }
 
 /* 图形的拼和分（进阶）：从 key 另算一遍（不调出题器的函数） */
+/* 枚举（进阶）：从 key 独立重算（暴力数一遍，不调生成器），再核对卡片张数、树形图打勾数、答句 */
+function checkMeijujj() {
+  if (!A.topics.meijujj) return
+  function ticks(h) { return (String(h).match(/l2 2\.4l3\.8 -5/g) || []).length }
+  function ansOk(q, d) { if (!/答/.test(q.solution[q.solution.length - 1].tag) || q.solution[q.solution.length - 1].text.indexOf(' ' + q.answer + ' ') < 0) bad('meijujj 答句里没有答案 ' + q.key) }
+  each('meijujj', 'kapian', function (q, d) {
+    var f = q.key.split(':'), N = +f[1], k = +f[2], S = +f[3], c = 0
+    for (var m = 0; m < (1 << N); m++) {
+      var bits = 0, sum = 0
+      for (var i = 0; i < N; i++) if (m & (1 << i)) { bits++; sum += i + 1 }
+      if (bits === k && sum === S) c++
+    }
+    if (c !== q.answer) bad('meijujj kapian 答案 ' + q.answer + ' 应为 ' + c + ' ' + q.key)
+    var lim = { L1: [2, 4], L2: [4, 7], L3: [3, 10] }[d]
+    if (c < lim[0] || c > lim[1]) bad('meijujj kapian ' + d + ' 答案越档 ' + c)
+    if ((q.stemHTML.match(/<rect/g) || []).length !== N) bad('meijujj kapian 卡片张数不对 ' + q.key)
+    ansOk(q, d)
+  })
+  each('meijujj', 'shengjiang', function (q, d) {
+    var f = q.key.split(':'), up = f[1] === 'up', ds = f[2].split(',').map(Number), lens = f[3]
+    var seen = {}
+    function go(cur, used) {
+      if (cur.length >= 2) {
+        var okLen = lens === 'all' || cur.length === +lens
+        var mono = true
+        for (var i = 1; i < cur.length; i++) if (up ? cur[i] <= cur[i - 1] : cur[i] >= cur[i - 1]) mono = false
+        if (okLen && mono && cur[0] !== 0) seen[cur.join('')] = 1
+      }
+      for (var j = 0; j < ds.length; j++) if (!used[j]) { used[j] = 1; cur.push(ds[j]); go(cur, used); cur.pop(); used[j] = 0 }
+    }
+    go([], [])
+    var c = Object.keys(seen).length
+    if (c !== q.answer) bad('meijujj shengjiang 答案 ' + q.answer + ' 应为 ' + c + ' ' + q.key)
+    if (c < 2) bad('meijujj shengjiang 送分 ' + q.key)
+    if ((q.stemHTML.match(/<rect/g) || []).length !== ds.length) bad('meijujj shengjiang 卡片张数不对 ' + q.key)
+    if (q.stem.indexOf(up ? '上升数' : '下降数') < 0) bad('meijujj shengjiang 题干和 key 对不上 ' + q.key)
+    ansOk(q, d)
+  })
+  each('meijujj', 'lvxing', function (q, d) {
+    var f = q.key.split(':'), c = 0
+    if (f[0] === 'route') {
+      var legs = f[1].split(',').map(Number), direct = +f[2]
+      c = legs.reduce(function (a, b) { return a * b }, 1) + direct
+      var paths = (q.stemHTML.match(/<path/g) || []).length
+      var want = legs.reduce(function (a, b) { return a + b }, 0) + direct
+      if (paths !== want) bad('meijujj route 图上路数 ' + paths + ' 应为 ' + want + ' ' + q.key)
+      if (direct && d !== 'L3') bad('meijujj route 直达路只在挑战档 ' + q.key)
+    } else {
+      var D = +f[1], P = +f[2], fl = f[3]
+      var tot = Math.pow(P, D)
+      for (var x = 0; x < tot; x++) {
+        var seq = [], y = x
+        for (var t = 0; t < D; t++) { seq.push(y % P); y = Math.floor(y / P) }
+        var ok = true
+        for (var t2 = 1; t2 < D; t2++) if (seq[t2] === seq[t2 - 1]) ok = false
+        if (fl.indexOf('f') >= 0 && seq[0] !== 0) ok = false
+        if (fl.indexOf('l') >= 0 && seq[D - 1] === 0) ok = false
+        if (fl.indexOf('a') >= 0) for (var pp = 0; pp < P; pp++) if (seq.indexOf(pp) < 0) ok = false
+        if (ok) c++
+      }
+      if (q.stem.indexOf('用 ' + D + ' 天') < 0) bad('meijujj lvxing 天数对不上 ' + q.key)
+    }
+    if (c !== q.answer) bad('meijujj lvxing 答案 ' + q.answer + ' 应为 ' + c + ' ' + q.key)
+    var tk = ticks(q.diagramHTML)
+    if (f[0] === 'route' || /[la]$/.test(q.key)) { if (tk !== c) bad('meijujj lvxing 树形图打勾 ' + tk + ' 应为 ' + c + ' ' + q.key) }
+    if (c > 14 || c < 4) bad('meijujj lvxing 答案越界 ' + q.key)
+    ansOk(q, d)
+  })
+  each('meijujj', 'paidui', function (q, d) {
+    var f = q.key.split(':'), n = +f[1], ban = f[2].split(',').map(function (x) { return x ? x.split('').map(Number) : [] })
+    var c = 0, tot = Math.pow(n, n)
+    for (var x = 0; x < tot; x++) {
+      var pos = [], y = x
+      for (var t = 0; t < n; t++) { pos.push(y % n); y = Math.floor(y / n) }
+      var dup = pos.some(function (v, i) { return pos.indexOf(v) !== i })
+      if (dup) continue
+      if (pos.every(function (who, j) { return ban[who].indexOf(j) < 0 })) c++
+    }
+    if (c !== q.answer) bad('meijujj paidui 答案 ' + q.answer + ' 应为 ' + c + ' ' + q.key)
+    ban.forEach(function (b, w) { b.forEach(function (j) { if (q.stem.indexOf('第 ' + (j + 1) + ' 个') < 0) bad('meijujj paidui 题干漏了条件 ' + q.key) }) })
+    if (n === 3 && ticks(q.diagramHTML) !== c) bad('meijujj paidui 树形图打勾 ' + ticks(q.diagramHTML) + ' 应为 ' + c + ' ' + q.key)
+    ansOk(q, d)
+  })
+  if (A.topics.meijujj._test.frog(3, 4) !== 6) bad('meijujj 拓展想一想青蛙跳应是 6 种')
+}
+
 function checkPinfenjj() {
   if (!A.topics.pinfenjj) return
   function kk(p) { return p[0] + ',' + p[1] }
@@ -3750,6 +3836,7 @@ checkTuxingbc()
 checkTujian()
 checkPinfen()
 checkPinfenjj()
+checkMeijujj()
 checkDengliangbc()
 checkDengliangjj()
 checkHuochaijj()

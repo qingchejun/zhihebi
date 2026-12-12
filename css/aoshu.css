@@ -1348,3 +1348,11 @@ svg.fig-hcs {
 .aq-stem svg.fig-pfj { max-height: 46mm; }
 .sol-stem svg.fig-pfj { max-height: 18mm; }
 .lesson-stem svg.fig-pfj { max-height: 30mm; }
+
+/* 枚举（进阶）：数字卡片一排、走路线的图 */
+.aq-stem svg.fig-mjk { max-height: 10mm; width: auto; }
+.sol-stem svg.fig-mjk { max-height: 7mm; width: auto; }
+.lesson-stem svg.fig-mjk { max-height: 9mm; width: auto; }
+.aq-stem svg.fig-mjr { max-height: 30mm; width: auto; }
+.sol-stem svg.fig-mjr { max-height: 16mm; width: auto; }
+.lesson-stem svg.fig-mjr { max-height: 24mm; width: auto; }
