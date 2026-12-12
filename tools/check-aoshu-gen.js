@@ -3418,6 +3418,166 @@ function checkZhengfangjj() {
   })
 }
 
+/* 数独（进阶）：另写一套从 key 重建规则、按格子顺序回溯数解，核对唯一、答案、图上的数，以及 ★ 只靠普通排除定不下来 */
+function checkShudujj() {
+  var T = A.topics.shudujj
+  if (!T) return
+  function build(n, o) {
+    var groups = []
+    for (var r = 0; r < n; r++) { var a = []; for (var c = 0; c < n; c++) a.push(r * n + c); groups.push(a) }
+    for (var c2 = 0; c2 < n; c2++) { var b = []; for (var r2 = 0; r2 < n; r2++) b.push(r2 * n + c2); groups.push(b) }
+    var basic = groups.length
+    if (o.box) {
+      var bh = 2, bw = n === 4 ? 2 : 3
+      for (var by = 0; by < n / bh; by++) for (var bx = 0; bx < n / bw; bx++) {
+        var g = []
+        for (var y = 0; y < bh; y++) for (var x = 0; x < bw; x++) g.push((by * bh + y) * n + bx * bw + x)
+        groups.push(g)
+      }
+      basic = groups.length
+    }
+    if (o.regions) for (var k = 0; k < n; k++) groups.push(o.regions.map(function (v, i) { return v === k ? i : -1 }).filter(function (i) { return i >= 0 }))
+    if (o.diag) {
+      var d1 = [], d2 = []
+      for (var t = 0; t < n; t++) { d1.push(t * n + t); d2.push(t * n + n - 1 - t) }
+      groups.push(d1, d2)
+    }
+    return { n: n, groups: groups, basic: basic, cages: o.cages || [], lt: o.lt || [], sky: o.sky || null }
+  }
+  function seen(vals) { var m = 0, c = 0; vals.forEach(function (v) { if (v > m) { m = v; c++ } }); return c }
+  function skyLine(n, side, k) {
+    var o = []
+    for (var d = 0; d < n; d++) o.push(side === 0 ? d * n + k : side === 1 ? (n - 1 - d) * n + k : side === 2 ? k * n + d : k * n + n - 1 - d)
+    return o
+  }
+  function valid(B, g) {
+    var n = B.n
+    for (var a = 0; a < B.groups.length; a++) {
+      var got = {}
+      for (var b = 0; b < B.groups[a].length; b++) { var v = g[B.groups[a][b]]; if (v && got[v]) return false; got[v] = 1 }
+    }
+    for (var c = 0; c < B.cages.length; c++) {
+      var cg = B.cages[c], s = 0, full = true, gg = {}
+      cg.cells.forEach(function (x) { if (g[x]) { s += g[x]; if (gg[g[x]]) s = 1e9; gg[g[x]] = 1 } else full = false })
+      if (s > cg.sum || (full && s !== cg.sum)) return false
+    }
+    for (var e = 0; e < B.lt.length; e++) { var p = B.lt[e]; if (g[p[0]] && g[p[1]] && !(g[p[0]] < g[p[1]])) return false }
+    if (B.sky) for (var sd = 0; sd < 4; sd++) for (var k = 0; k < n; k++) {
+      var cl = B.sky[sd][k]
+      if (!cl) continue
+      var vals = skyLine(n, sd, k).map(function (x) { return g[x] })
+      if (vals.indexOf(0) < 0 && seen(vals) !== cl) return false
+    }
+    return true
+  }
+  function solve(B, p) {
+    var g = p.slice(), n = B.n, out = [], cnt = 0
+    if (!valid(B, g)) return { cnt: 0 }
+    /* 每次挑能填的数最少的空格（不然六宫要试很久） */
+    ;(function rec() {
+      if (cnt > 1) return
+      var best = -1, bv = null
+      for (var i = 0; i < n * n; i++) {
+        if (g[i]) continue
+        var vs = []
+        for (var v = 1; v <= n; v++) { g[i] = v; if (valid(B, g)) vs.push(v); g[i] = 0 }
+        if (!bv || vs.length < bv.length) { best = i; bv = vs }
+        if (!vs.length) return
+      }
+      if (best < 0) { cnt++; out = g.slice(); return }
+      for (var t = 0; t < bv.length; t++) { g[best] = bv[t]; rec(); g[best] = 0 }
+    })()
+    return { cnt: cnt, sol: out }
+  }
+  function basicCand(B, g, i, upto) {
+    var o = []
+    for (var v = 1; v <= B.n; v++) {
+      var hit = false
+      for (var a = 0; a < upto; a++) if (B.groups[a].indexOf(i) >= 0 && B.groups[a].some(function (x) { return x !== i && g[x] === v })) hit = true
+      if (!hit) o.push(v)
+    }
+    return o
+  }
+  function digitsOf(html) {
+    var o = {}
+    html.replace(/<text class="d" data-i="(\d+)"[^>]*>(\d)<\/text>/g, function (m, i, x) { o[i] = +x })
+    return o
+  }
+  var SIZE = { zu: { L1: 4, L2: 5, L3: 6 }, jiafa: { L1: 4, L2: 4, L3: 6 }, budeng: { L1: 4, L2: 5, L3: 6 }, loushu: { L1: 4, L2: 4, L3: 4 } }
+  DIFFS.forEach(function (d) {
+    T.variants.forEach(function (v) {
+      sample(T, v.id, d, 30).forEach(function (q) {
+        var k = q.key.split(':'), tag = 'shudujj ' + q.key
+        if (/undefined|NaN/.test(q.solution.map(function (z) { return z.text }).join('') + q.stemHTML)) bad(tag + ' 有 undefined')
+        var B, p, star = -1, n
+        if (v.id === 'zu') {
+          n = +k[2]
+          var kind = k[3]
+          B = build(n, { box: kind === 'boxdiag', diag: kind !== 'jig', regions: kind === 'jig' ? k[4].split('').map(Number) : null })
+          p = k[5].split('').map(Number); star = +k[6]
+          if (kind === 'jig' && (q.stemHTML.match(/stroke-width="1.8"/g) || []).length !== 1) bad(tag + ' 拐弯宫的粗线没画')
+          if (kind !== 'jig' && (q.stemHTML.match(/class="dg"/g) || []).length !== 1) bad(tag + ' 对角线没画')
+        } else if (v.id === 'jiafa') {
+          n = +k[2]
+          var cages = k[4].split(',').map(function (c) { var z = c.split('='); return { cells: z[0].split('.').map(Number), sum: +z[1] } })
+          B = build(n, { box: true, cages: cages })
+          p = k[3].split('').map(Number); star = +k[5]
+          if ((q.stemHTML.match(/class="cg"/g) || []).length !== cages.length) bad(tag + ' 框数不对')
+          var sums = []
+          q.stemHTML.replace(/<text class="cs"[^>]*>(\d+)<\/text>/g, function (m, x) { sums.push(+x) })
+          if (sums.sort().join() !== cages.map(function (c) { return c.sum }).sort().join()) bad(tag + ' 框里的和画错')
+          /* ★ 只看行列宫定不下来；★ 的框只有一种拆法 */
+          if (basicCand(B, p, star, B.basic).length < 2) bad(tag + ' ★ 不用拆和也能定')
+          var cg = cages.filter(function (c) { return c.cells.indexOf(star) >= 0 })[0]
+          var ways = 0
+          ;(function rec(start, left, sum) { if (!left) { if (sum === cg.sum) ways++; return } for (var x = start; x <= n; x++) rec(x + 1, left - 1, sum + x) })(1, cg.cells.length, 0)
+          if (ways !== 1) bad(tag + ' ★ 的框不止一种拆法')
+          cages.forEach(function (c) { c.cells.forEach(function (x) { if (p[x]) bad(tag + ' 框里给了数') }) })
+        } else if (v.id === 'budeng') {
+          n = +k[2]
+          var lt = k[4].split(',').map(function (z) { return z.split('<').map(Number) })
+          B = build(n, { lt: lt })
+          p = k[3].split('').map(Number); star = +k[5]
+          if ((q.stemHTML.match(/class="iq"/g) || []).length !== lt.length) bad(tag + ' 大小号个数不对')
+          /* 尖头朝小的：data-a 是小的那格 */
+          q.stemHTML.replace(/class="iq" data-a="(\d+)" data-b="(\d+)"/g, function (m, a, b2) { if (!lt.some(function (z) { return z[0] === +a && z[1] === +b2 })) bad(tag + ' 尖头画反') })
+          lt.forEach(function (z) { var dd = Math.abs(z[0] - z[1]); if (dd !== 1 && dd !== n) bad(tag + ' 大小号不挨着') })
+          if (basicCand(B, p, star, B.basic).length < 2) bad(tag + ' ★ 不用大小号也能定')
+        } else {
+          n = 4
+          var sk = k[3].split('-').map(function (z) { return z.split('').map(Number) })
+          B = build(4, { sky: sk })
+          p = k[2].split('').map(Number)
+          var nums = 0
+          q.stemHTML.replace(/class="sk"/g, function () { nums++ })
+          if (nums !== sk.reduce(function (a, z) { return a + z.filter(Boolean).length }, 0)) bad(tag + ' 边上的数个数不对')
+          if (d === 'L3' && nums > 12) bad(tag + ' 挑战档边上的数太多')
+          if (d !== 'L3' && nums !== 16) bad(tag + ' 边上的数不齐')
+        }
+        if (n !== SIZE[v.id][d]) bad(tag + ' 盘的大小不对')
+        var dg = digitsOf(q.stemHTML)
+        p.forEach(function (x, i) { if ((dg[i] || 0) !== x) bad(tag + ' 图上的数和题面对不上') })
+        var r = solve(B, p)
+        if (r.cnt !== 1) { bad(tag + ' 解的个数 ' + r.cnt); return }
+        if (v.id === 'loushu') {
+          var row = +k[4]
+          var want = r.sol.slice(row * 4, row * 4 + 4).join('')
+          if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + '，重算 ' + want)
+          if (q.stem.indexOf('第 ' + (row + 1) + ' 行') < 0) bad(tag + ' 问的行不对')
+        } else {
+          if (p[star]) bad(tag + ' ★ 格给了数')
+          if (q.answer !== r.sol[star]) bad(tag + ' 答案 ' + q.answer + '，重算 ' + r.sol[star])
+          if ((q.stemHTML.match(/>★<\/text>/g) || []).length !== 1) bad(tag + ' ★ 不是一个')
+          if (v.id === 'zu') {
+            if (basicCand(B, p, star, B.basic).length < 2) bad(tag + ' ★ 不看拐弯宫 / 对角线也能定')
+            if (basicCand(B, p, star, B.groups.length).indexOf(r.sol[star]) < 0) bad(tag + ' 排除排掉了答案')
+          }
+        }
+      })
+    })
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -3455,6 +3615,7 @@ checkRenjiao()
 checkSanjiao()
 checkSibian()
 checkShudufa()
+checkShudujj()
 checkQiefang()
 checkLiti()
 checkZhengfang()

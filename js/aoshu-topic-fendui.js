@@ -116,7 +116,7 @@
 
   var FENDUI = {
     id: 'fendui',
-    no: '48',
+    no: '49',
     stage: 'L1',
     name: '分堆与枚举',
     lesson: {

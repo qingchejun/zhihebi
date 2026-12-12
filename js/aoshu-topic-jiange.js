@@ -131,7 +131,7 @@
 
   var JIANGE = {
     id: 'jiange',
-    no: '50',
+    no: '51',
     stage: 'L1',
     name: '间隔问题',
     lesson: {

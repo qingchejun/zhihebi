@@ -148,6 +148,14 @@
   max-height: 24mm;
 }
 
+/* 数独（进阶）：拐弯宫、对角线、加法框、看楼、大小号的盘（fig-sdj 四宫五宫，fig-sdj6 六宫）；卷子一格约 9～10mm 好写数 */
+.aq-stem svg.fig-sdj { max-height: 46mm; }
+.sol-stem svg.fig-sdj { max-height: 24mm; }
+.lesson-stem svg.fig-sdj { max-height: 28mm; }
+.aq-stem svg.fig-sdj6 { max-height: 56mm; }
+.sol-stem svg.fig-sdj6 { max-height: 28mm; }
+.lesson-stem svg.fig-sdj6 { max-height: 34mm; }
+
 /* 正方体展开图（进阶）：带图案的展开图（fig-zfj）、四个选项正方体（fig-zfo）、一排 4 个展开图（fig-zfr）、骰子（fig-zfd）、一排木块（fig-zfc）；卷子 / 解析 / 讲解页三档 */
 .zfj-pick svg { display: block; }
 .zfj-pick svg.fig-zfo { margin-top: 2mm; }
