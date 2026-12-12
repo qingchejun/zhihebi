@@ -148,6 +148,25 @@
   max-height: 24mm;
 }
 
+/* 正方体展开图（进阶）：带图案的展开图（fig-zfj）、四个选项正方体（fig-zfo）、一排 4 个展开图（fig-zfr）、骰子（fig-zfd）、一排木块（fig-zfc）；卷子 / 解析 / 讲解页三档 */
+.zfj-pick svg { display: block; }
+.zfj-pick svg.fig-zfo { margin-top: 2mm; }
+.aq-stem svg.fig-zfj { max-height: 34mm; }
+.sol-stem svg.fig-zfj { max-height: 18mm; }
+.lesson-stem svg.fig-zfj { max-height: 22mm; }
+.aq-stem svg.fig-zfo { max-height: 24mm; }
+.sol-stem svg.fig-zfo { max-height: 14mm; }
+.lesson-stem svg.fig-zfo { max-height: 17mm; }
+.aq-stem svg.fig-zfr { max-height: 34mm; }
+.sol-stem svg.fig-zfr { max-height: 18mm; }
+.lesson-stem svg.fig-zfr { max-height: 22mm; }
+.aq-stem svg.fig-zfd { max-height: 28mm; }
+.sol-stem svg.fig-zfd { max-height: 16mm; }
+.lesson-stem svg.fig-zfd { max-height: 20mm; }
+.aq-stem svg.fig-zfc { max-height: 26mm; }
+.sol-stem svg.fig-zfc { max-height: 15mm; }
+.lesson-stem svg.fig-zfc { max-height: 18mm; }
+
 /* 图形找规律（补充）：一排图 + 选项、九宫格；卷子上一格约 12mm，讲解页缩小免得一个例题占半页 */
 .aq-stem svg.fig-tb {
   max-height: 36mm;

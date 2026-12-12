@@ -109,7 +109,7 @@
 
   var PAIDUI = {
     id: 'paidui',
-    no: '51',
+    no: '52',
     stage: 'L1',
     name: '排队问题',
     lesson: {

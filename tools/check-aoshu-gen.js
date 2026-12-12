@@ -3261,6 +3261,163 @@ function checkShutujj() {
   })
 }
 
+/* 正方体展开图（进阶）：另写一套折一折（法向量）重算对面和「从外面看三个面顺时针」，不调出题器的函数 */
+function checkZhengfangjj() {
+  var T = A.topics.zhengfangjj
+  if (!T) return
+  function cellsOf(k) { return k.split('_').map(function (p) { return p.split('.').map(Number) }) }
+  function at(S, x, y) { for (var i = 0; i < S.length; i++) if (S[i][0] === x && S[i][1] === y) return i; return -1 }
+  function neg(v) { return [-v[0], -v[1], -v[2]] }
+  function eq(a, b) { return a[0] === b[0] && a[1] === b[1] && a[2] === b[2] }
+  function dt(a, b, c) { return a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]) }
+  /* 纸平放、屏幕右 = x、屏幕下 = y、朝上 = z（这套坐标是左手的），立方体在纸上滚，再把印着图案的一面翻到外面（又镜像一次）：
+     两次镜像抵消，所以印花朝外的正方体上「上 → 右 → 前」顺时针 ⇔ 这套坐标里 det < 0 */
+  function normals(S) {
+    var fr = S.map(function () { return null })
+    fr[0] = { n: [0, 0, -1], e: [1, 0, 0], s: [0, 1, 0] }
+    var Q = [0]
+    while (Q.length) {
+      var i = Q.shift(), f = fr[i]
+      ;[[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (dd) {
+        var j = at(S, S[i][0] + dd[0], S[i][1] + dd[1])
+        if (j < 0 || fr[j]) return
+        var g
+        if (dd[0] === 1) g = { n: f.e, e: neg(f.n), s: f.s }
+        else if (dd[0] === -1) g = { n: neg(f.e), e: f.n, s: f.s }
+        else if (dd[1] === 1) g = { n: f.s, e: f.e, s: neg(f.n) }
+        else g = { n: neg(f.s), e: f.e, s: f.n }
+        fr[j] = g
+        Q.push(j)
+      })
+    }
+    var N = fr.map(function (f) { return f.n })
+    for (var a = 0; a < 6; a++) for (var b = a + 1; b < 6; b++) if (eq(N[a], N[b])) return null
+    return N
+  }
+  function isOpp(N, a, b) { return eq(N[a], neg(N[b])) }
+  function viewOk(N, v) {
+    if (isOpp(N, v[0], v[1]) || isOpp(N, v[1], v[2]) || isOpp(N, v[0], v[2])) return false
+    return dt(N[v[0]], N[v[1]], N[v[2]]) < 0
+  }
+  /* L 角：三个面在展开图上拐成 L（两个都挨着同一格、一横一竖） */
+  function inL(S, v) {
+    var ok = false
+    ;[0, 1, 2].forEach(function (k) {
+      var p = S[v[k]], q = S[v[(k + 1) % 3]], r = S[v[(k + 2) % 3]]
+      var dq = [q[0] - p[0], q[1] - p[1]], dr = [r[0] - p[0], r[1] - p[1]]
+      if (Math.abs(dq[0]) + Math.abs(dq[1]) === 1 && Math.abs(dr[0]) + Math.abs(dr[1]) === 1 && dq[0] * dr[0] + dq[1] * dr[1] === 0) ok = true
+    })
+    return ok
+  }
+  function zEnds(S) {
+    var o = []
+    var D = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+    S.forEach(function (p, i) {
+      D.forEach(function (u) {
+        D.forEach(function (w) {
+          if (u[0] * w[0] + u[1] * w[1] !== 0) return
+          if (at(S, p[0] + u[0], p[1] + u[1]) >= 0 && at(S, p[0] + u[0] + w[0], p[1] + u[1] + w[1]) >= 0) {
+            var j = at(S, p[0] + 2 * u[0] + w[0], p[1] + 2 * u[1] + w[1])
+            if (j >= 0) o.push([i, j])
+          }
+        })
+      })
+    })
+    return o
+  }
+  function geEnds(S) {
+    var o = []
+    S.forEach(function (p, i) {
+      ;[[1, 0], [0, 1]].forEach(function (dd) {
+        var j = at(S, p[0] + 2 * dd[0], p[1] + 2 * dd[1])
+        if (at(S, p[0] + dd[0], p[1] + dd[1]) >= 0 && j >= 0) o.push([i, j])
+      })
+    })
+    return o
+  }
+  function touches(P, t) { return P.some(function (x) { return x[0] === t || x[1] === t }) }
+  DIFFS.forEach(function (d) {
+    T.variants.forEach(function (v) {
+      sample(T, v.id, d, 40).forEach(function (q) {
+        var k = q.key.split(':'), tag = 'zhengfangjj ' + q.key
+        if (q.solution.map(function (z) { return z.text }).join('').indexOf('undefined') >= 0) bad(tag + ' 解析有 undefined')
+        if (v.id === 'zfind') {
+          var S = cellsOf(k[2]), lab = k[3].split(''), t = +k[4], N = normals(S)
+          if (!N) { bad(tag + ' 折不成'); return }
+          var o = -1
+          for (var j = 0; j < 6; j++) if (j !== t && isOpp(N, t, j)) o = j
+          if (q.answer !== +lab[o]) bad(tag + ' 答案 ' + q.answer + '，重算 ' + lab[o])
+          var Z = zEnds(S), G = geEnds(S)
+          if (touches(G, t)) bad(tag + ' 问的格隔一个就能找到')
+          if (d !== 'L3' && !Z.some(function (x) { return (x[0] === t && x[1] === o) || (x[1] === t && x[0] === o) })) bad(tag + ' 不是 Z 字两头')
+          if (d === 'L3' && touches(Z, t)) bad(tag + ' 挑战应该是剩下两个')
+          Z.concat(G).forEach(function (x) { if (!isOpp(N, x[0], x[1])) bad(tag + ' 孩子的招找错对面') })
+          var lb = {}
+          q.stemHTML.replace(/<text class="lb" data-i="(\d)"[^>]*>(\d)<\/text>/g, function (m, i, x) { lb[i] = x })
+          lab.forEach(function (l, i) { if (lb[i] !== l) bad(tag + ' 图上数字不对') })
+        } else if (v.id === 'zbad') {
+          var list = k[2].split(',').map(cellsOf)
+          var badIdx = []
+          list.forEach(function (S, i) { if (!normals(S)) badIdx.push(i + 1) })
+          if (badIdx.length !== 1 || q.answer !== badIdx[0]) bad(tag + ' 答案 ' + q.answer + '，折不成的是 ' + badIdx)
+          var got = []
+          q.stemHTML.replace(/<g class="it" data-k="([0-9._]+)"/g, function (m, x) { got.push(x) })
+          if (got.join(',') !== k[2]) bad(tag + ' 图和 key 对不上')
+          var B = list[badIdx[0] - 1]
+          var cnt = {}
+          zEnds(B).concat(geEnds(B)).forEach(function (x) { cnt[x[0]] = cnt[x[0]] || {}; cnt[x[0]][x[1]] = 1; cnt[x[1]] = cnt[x[1]] || {}; cnt[x[1]][x[0]] = 1 })
+          var two = Object.keys(cnt).some(function (i) { return Object.keys(cnt[i]).length > 1 })
+          var tian = B.some(function (p) { return at(B, p[0] + 1, p[1]) >= 0 && at(B, p[0], p[1] + 1) >= 0 && at(B, p[0] + 1, p[1] + 1) >= 0 })
+          if (!two && !tian) bad(tag + ' 折不成的图孩子看不出来')
+        } else if (v.id === 'xuanmian' || v.id === 'xuanxu') {
+          var S2 = cellsOf(k[2]), syms = k[3].split('.'), opts = k[4].split(',').map(function (x) { return x.split('').map(Number) })
+          var N2 = normals(S2)
+          var oks = opts.map(function (o2) { return viewOk(N2, o2) })
+          var nOk = oks.filter(Boolean).length
+          if (nOk !== 1 || q.answer !== 'ABCD'[oks.indexOf(true)]) bad(tag + ' 答案 ' + q.answer + '，重算 ' + oks)
+          opts.forEach(function (o2, i) {
+            if (oks[i]) { if (v.id === 'xuanxu' && !inL(S2, o2)) bad(tag + ' 对的选项展开图上不是 L 角'); return }
+            var hasO = isOpp(N2, o2[0], o2[1]) || isOpp(N2, o2[1], o2[2]) || isOpp(N2, o2[0], o2[2])
+            if (v.id === 'xuanmian' && !hasO) bad(tag + ' 错的选项没有露出对面')
+            if (v.id === 'xuanxu' && !hasO && !inL(S2, o2)) bad(tag + ' 顺序反的选项展开图上不是 L 角，孩子没法对')
+          })
+          var gs = []
+          q.stemHTML.replace(/class="opt" data-v="([\d,]+)"/g, function (m, x) { gs.push(x.split(',').join('')) })
+          if (gs.join(',') !== k[4]) bad(tag + ' 选项图和 key 对不上')
+          var ss = {}
+          q.stemHTML.replace(/class="sym" data-i="(\d)" data-s="(\w+)"/g, function (m, i, x) { ss[i] = x })
+          syms.forEach(function (x, i) { if (ss[i] !== x) bad(tag + ' 展开图图案不对') })
+          if (d === 'L1' && (zEnds(S2).length || geEnds(S2).length < 2)) bad(tag + ' 入门应该是 141 型')
+        } else if (v.id === 'shaizi') {
+          var tv = k[2].split('').map(Number), want
+          var m3 = q.stemHTML.match(/class="die" data-v="(\d),(\d),(\d)"/)
+          if (!m3 || +m3[1] !== tv[0] || +m3[2] !== tv[1] || +m3[3] !== tv[2]) bad(tag + ' 骰子图不对')
+          if (d === 'L1') want = 7 - ({ xia: tv[0], hou: tv[2], zuo: tv[1] })[k[4]]
+          else if (d === 'L2') want = 21 - tv[0] - tv[1] - tv[2]
+          else {
+            var s1 = +k[4], s2 = +k[5], bot = s1 - tv[0], left = s2 - tv[1]
+            var used = [tv[0], bot, tv[1], left, tv[2]]
+            var rest = [1, 2, 3, 4, 5, 6].filter(function (x) { return used.indexOf(x) < 0 })
+            if (rest.length !== 1 || new Set(used).size !== 5) bad(tag + ' 特别骰子推不出唯一')
+            want = rest[0]
+          }
+          if (d !== 'L3' && [[0, 1], [0, 2], [1, 2]].some(function (pp) { return tv[pp[0]] + tv[pp[1]] === 7 || tv[pp[0]] === tv[pp[1]] })) bad(tag + ' 看得见的面里有对面')
+          if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + '，重算 ' + want)
+        } else if (v.id === 'jieli') {
+          var n = +k[2], Sm = +k[3], x = +k[4]
+          for (var b2 = 0; b2 < n; b2++) {
+            if (x < 1 || x > 6) bad(tag + ' 中间出现 ' + x)
+            var r = 7 - x
+            if (b2 < n - 1) x = Sm - r
+            else if (q.answer !== r) bad(tag + ' 答案 ' + q.answer + '，重算 ' + r)
+          }
+          if ((q.stemHTML.match(/class="blk"/g) || []).length !== n) bad(tag + ' 木块个数不对')
+        }
+      })
+    })
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -3301,6 +3458,7 @@ checkShudufa()
 checkQiefang()
 checkLiti()
 checkZhengfang()
+checkZhengfangjj()
 checkShutu()
 checkShutu2()
 checkSupply()
