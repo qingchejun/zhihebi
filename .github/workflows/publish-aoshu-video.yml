@@ -11,6 +11,8 @@
 #
 # 特例 publish/assets（2026-12-04）：素材提交里只放 _publish/assets/<文件>（如做视频用的背景音乐 bgm.mp3），
 #   传到公开的 lianxizhi-poster 桶 assets/<文件>（https://video.zhihebi.com/assets/<文件>），不登记、不推 main。
+# 特例 publish/posters（2026-12-13）：只补封面、不动视频。素材提交里只放 _publish/posters/<文件名>.jpg（文件名同视频，
+#   如 xulie-3.jpg），传到 lianxizhi-poster 桶 aoshu/<文件名>.jpg、比大小，再像视频一样把登记提交（POSTER）推到 main。
 #
 # 一次性设置（仓库 Settings → Secrets and variables → Actions）：
 #   CLOUDFLARE_API_TOKEN   只给 R2 编辑权限的 API 令牌
@@ -49,6 +51,12 @@ jobs:
             ls -la _publish/assets
             exit 0
           fi
+          if [ "$ID" = "posters" ]; then
+            echo "kind=posters" >> "$GITHUB_OUTPUT"
+            if git diff --name-only HEAD~1 HEAD | grep -v '^_publish/posters/.*\.jpg$'; then echo "::error::顶端提交里有 _publish/posters/*.jpg 以外的改动"; exit 1; fi
+            ls -la _publish/posters
+            exit 0
+          fi
           echo "kind=video" >> "$GITHUB_OUTPUT"
           test -f "_publish/$ID.mp4" || { echo "::error::缺少 _publish/$ID.mp4"; exit 1; }
           # 顶端提交只能动 _publish/，防止把别的改动当素材扔掉
@@ -75,6 +83,21 @@ jobs:
             npx --yes wrangler@4 r2 object put "lianxizhi-poster/assets/$n" --file="$f" --content-type="$ct" --remote
             want=$(stat -c %s "$f")
             got=$(curl -fsSI "https://video.zhihebi.com/assets/$n?v=$GITHUB_RUN_ID" | tr -d '\r' | awk 'tolower($1)=="content-length:"{print $2}')
+            echo "$n 本地 $want 字节，线上 $got 字节"
+            [ "$want" = "$got" ] || { echo "::error::$n 大小不一致"; exit 1; }
+          done
+
+      - name: 传封面（publish/posters）
+        if: steps.meta.outputs.kind == 'posters'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          for f in _publish/posters/*.jpg; do
+            n=$(basename "$f")
+            npx --yes wrangler@4 r2 object put "lianxizhi-poster/aoshu/$n" --file="$f" --content-type=image/jpeg --cache-control="public, max-age=2592000" --remote
+            want=$(stat -c %s "$f")
+            got=$(curl -fsSI "https://video.zhihebi.com/aoshu/$n?v=$GITHUB_RUN_ID" | tr -d '\r' | awk 'tolower($1)=="content-length:"{print $2}')
             echo "$n 本地 $want 字节，线上 $got 字节"
             [ "$want" = "$got" ] || { echo "::error::$n 大小不一致"; exit 1; }
           done
@@ -112,7 +135,7 @@ jobs:
           fi
 
       - name: 登记提交推到 main
-        if: steps.meta.outputs.kind == 'video'
+        if: steps.meta.outputs.kind == 'video' || steps.meta.outputs.kind == 'posters'
         run: |
           ID="${{ steps.meta.outputs.id }}"
           git config user.name "github-actions[bot]"

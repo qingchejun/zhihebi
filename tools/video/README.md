@@ -74,6 +74,8 @@ git push origin publish/<id>
 
 重做已上线的视频：**别用原文件名覆盖**。`/v/` 在 Cloudflare 节点按路径缓存 30 天，封面也公开缓存 30 天，覆盖后很多人还会看到旧版。新版换文件名 `<id>-2`（再改就 `-3`…）：推 `publish/<id>-2` 分支，`_publish/<id>-2.mp4` 和同名 `.jpg`；登记提交里在 `js/aoshu-videos.js` 的 `FILE` 加 `<id>: '<id>-2'`、按新成片改 `LIST` 时长，`tools/check-today.js` 里这一课那条自检改成新文件名。旧文件留在桶里不用删。
 
+只补封面、不动视频（2026-12-13）：推 `publish/posters` 分支，顶端提交只放 `_publish/posters/<视频文件名>.jpg`（如 `xulie-3.jpg`），下面一个提交在 `js/aoshu-videos.js` 的 `POSTER` 里登记；workflow 传封面、比大小，再把登记提交推到 main。
+
 手动备用：`npx wrangler r2 object put lianxizhi-video/aoshu/<id>.mp4 --file=… --content-type=video/mp4 --remote`；封面 `npx wrangler r2 object put lianxizhi-poster/aoshu/<id>.jpg --file=… --content-type=image/jpeg --remote`（封面别传进 lianxizhi-video，那个桶已不公开）。再登记推 main。
 
 ## 读音核对（19 课起）

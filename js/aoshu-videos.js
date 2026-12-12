@@ -193,6 +193,11 @@
 
   /* 有封面图的课（aoshu/<文件名>.jpg） */
   var POSTER = Object.freeze({
+    yiduobushao2: true,
+    shuzimi: true,
+    shuzimi2: true,
+    xulie: true,
+    tuxing: true,
     dengliang: true,
     chongdie: true,
     meiju: true,
