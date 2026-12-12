@@ -3138,6 +3138,129 @@ function checkPinfen() {
 }
 
 var t0 = Date.now()
+function checkShutujj() {
+  var T = A.topics.shutujj
+  if (!T) return
+  var X = T._test
+  /* 另一套：点和点之间连着 = 中间均匀取点，每个都落在某条画出的线段上 */
+  function onSeg(p, s) {
+    var a = s[0], b = s[1]
+    var cr = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+    var len = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (Math.abs(cr) / len > 1e-4) return false
+    var t = ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (len * len)
+    return t > -1e-6 && t < 1 + 1e-6
+  }
+  function joined(segs, p, q) {
+    for (var i = 0; i <= 24; i++) {
+      var r = [p[0] + (q[0] - p[0]) * i / 24, p[1] + (q[1] - p[1]) * i / 24]
+      if (!segs.some(function (s) { return onSeg(r, s) })) return false
+    }
+    return true
+  }
+  function points(segs) {
+    var P = []
+    function add(p) { if (!P.some(function (q) { return Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-4 })) P.push(p) }
+    segs.forEach(function (s) { add(s[0]); add(s[1]) })
+    for (var i = 0; i < segs.length; i++) for (var j = i + 1; j < segs.length; j++) {
+      var a = segs[i][0], b = segs[i][1], c = segs[j][0], d = segs[j][1]
+      var den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0])
+      if (Math.abs(den) < 1e-9) continue
+      var t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den
+      var p = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
+      if (onSeg(p, segs[i]) && onSeg(p, segs[j])) add(p)
+    }
+    return P
+  }
+  function tris(segs) {
+    var P = points(segs), n = 0
+    for (var i = 0; i < P.length; i++) for (var j = i + 1; j < P.length; j++) {
+      if (!joined(segs, P[i], P[j])) continue
+      for (var k = j + 1; k < P.length; k++) {
+        var ar = (P[j][0] - P[i][0]) * (P[k][1] - P[i][1]) - (P[k][0] - P[i][0]) * (P[j][1] - P[i][1])
+        if (Math.abs(ar) < 1e-6) continue
+        if (joined(segs, P[i], P[k]) && joined(segs, P[j], P[k])) n++
+      }
+    }
+    return n
+  }
+  function angs(segs) {
+    var P = points(segs), n = 0
+    P.forEach(function (p) {
+      var dirs = []
+      P.forEach(function (q) {
+        if (q === p || !joined(segs, p, q)) return
+        var a = Math.atan2(q[1] - p[1], q[0] - p[0])
+        if (!dirs.some(function (b) { return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 1e-4 })) dirs.push(a)
+      })
+      for (var i = 0; i < dirs.length; i++) for (var j = i + 1; j < dirs.length; j++) {
+        var g = Math.abs(Math.atan2(Math.sin(dirs[i] - dirs[j]), Math.cos(dirs[i] - dirs[j])))
+        if (Math.abs(g - Math.PI) > 1e-4) n++
+      }
+    })
+    return n
+  }
+  function sqDots(c, r) {
+    var P = []
+    for (var x = 0; x < c; x++) for (var y = 0; y < r; y++) P.push([x, y])
+    var n = 0
+    function d2(a, b) { return (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) }
+    for (var a = 0; a < P.length; a++) for (var b = a + 1; b < P.length; b++) for (var e = b + 1; e < P.length; e++) for (var f = e + 1; f < P.length; f++) {
+      var Q = [P[a], P[b], P[e], P[f]], D = []
+      for (var i = 0; i < 4; i++) for (var j = i + 1; j < 4; j++) D.push(d2(Q[i], Q[j]))
+      D.sort(function (u, v) { return u - v })
+      if (D[0] > 0 && D[0] === D[3] && D[4] === D[5] && D[4] === 2 * D[0]) n++
+    }
+    return n
+  }
+  var memo = {}
+  var RANGE = { L1: [4, 30], L2: [9, 60], L3: [15, 100] }
+  DIFFS.forEach(function (d) {
+    for (var t = 0; t < 40; t++) {
+      T.variants.forEach(function (v) {
+        var q = v.gen({ difficulty: d })
+        if (!q) { bad('shutujj ' + v.id + ' ' + d + ' 出不来题'); return }
+        var k = q.key, m = k.split(':'), want = memo[k]
+        if (want === undefined) {
+          if (m[0] === 'fa') {
+            var cr = m[1].split('x').map(Number), n = 0
+            for (var s = 1; s <= 10; s++) for (var x = 0; x + s <= cr[0]; x++) for (var y = 0; y + s <= cr[1]; y++) n++
+            want = n
+          } else if (m[0] === 'di') {
+            var dr = m[1].split('x').map(Number)
+            want = sqDots(dr[0], dr[1])
+          } else if (m[0] === 'xi') {
+            want = tris(X.starFig(m[1]).segs)
+          } else if (m[0] === 'ji') {
+            var mm = m[1].match(/^([a-z]+)(\d)$/)
+            want = angs(X.angleFig(mm[1], +mm[2]))
+          }
+          memo[k] = want
+        }
+        if (q.answer !== want) bad('shutujj ' + k + ' 答案 ' + q.answer + '，重算 ' + want)
+        var R = RANGE[d]
+        if (q.answer < R[0] || q.answer > R[1]) bad('shutujj ' + k + ' ' + d + ' 答案 ' + q.answer + ' 超出 ' + R)
+        /* 图和题对得上 */
+        var html = q.stemHTML
+        if (m[0] === 'fa') {
+          var c2 = m[1].split('x').map(Number)
+          if ((html.match(/class="gl"/g) || []).length !== c2[0] + c2[1] + 2) bad('shutujj ' + k + ' 方格线条数不对')
+        } else if (m[0] === 'di') {
+          var c3 = m[1].split('x').map(Number)
+          if ((html.match(/class="nail"/g) || []).length !== c3[0] * c3[1]) bad('shutujj ' + k + ' 钉子个数不对')
+          if (q.stem.indexOf(String(c3[0] * c3[1])) < 0) bad('shutujj ' + k + ' 题干钉子数不对')
+        } else if (m[0] === 'xi') {
+          if ((html.match(/<line /g) || []).length !== X.starFig(m[1]).segs.length) bad('shutujj ' + k + ' 线条数不对')
+        } else if (m[0] === 'ji') {
+          var mm2 = m[1].match(/^([a-z]+)(\d)$/)
+          if ((html.match(/<line /g) || []).length !== X.angleFig(mm2[1], +mm2[2]).length) bad('shutujj ' + k + ' 线条数不对')
+        }
+        if (q.solution.join && q.solution.map(function (z) { return z.text }).join('').indexOf('undefined') >= 0) bad('shutujj ' + k + ' 解析有 undefined')
+      })
+    }
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -3168,6 +3291,7 @@ checkPinfen()
 checkDengliangbc()
 checkDengliangjj()
 checkHuochaijj()
+checkShutujj()
 checkPaiduibc()
 checkRenxian()
 checkRenjiao()

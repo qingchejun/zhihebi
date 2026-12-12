@@ -1298,3 +1298,21 @@ svg.fig-hcs {
   font-size: 11px;
   color: #666;
 }
+
+/* 图形计数（进阶）：大方格、钉子板、星形图、数角的图（fig-stj）；卷子 / 解析 / 讲解页三档 */
+.aq-stem svg.fig-stj {
+  max-height: 46mm;
+  width: auto;
+  max-width: 100%;
+}
+
+.sol-stem svg.fig-stj {
+  max-height: 22mm;
+  width: auto;
+}
+
+.lesson-stem svg.fig-stj {
+  max-height: 32mm;
+  width: auto;
+  max-width: 100%;
+}

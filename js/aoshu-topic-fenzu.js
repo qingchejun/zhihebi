@@ -124,7 +124,7 @@
 
   var FENZU = {
     id: 'fenzu',
-    no: '47',
+    no: '48',
     stage: 'L1',
     name: '合理分组问题',
     lesson: {

@@ -926,7 +926,7 @@
 
   var DIEFANG = {
     id: 'diefang',
-    no: '37',
+    no: '38',
     stage: 'L1',
     name: '叠加覆盖：叠放顺序',
     lesson: {
