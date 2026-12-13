@@ -849,17 +849,19 @@
     })
   }
   /*
-   * 进阶提示：某主题的普通课都学完了、这个主题还有没学的进阶课 → 返回第一节这样的进阶课。
-   * learned(id) → 是否已学；ready(id) → 课是否已上线（可选）。
+   * 进阶提示：从头数，排在「接着学」那节普通课前面、还没学的第一节进阶课（它前面的普通课自然都学完了）。
+   * 2026-12-13 站长定：课程重排后早先学过的课散在后面，只看「本主题普通课学完」会越过前面没学的课
+   * 去提示后面主题的进阶课，所以改成按大纲顺序、不越过没学的普通课。
+   * learned(id) → 是否已学；ready(id) → 课是否已上线（可选，只用来跳过没上线的进阶课）。
    */
   function advReady(learned, ready) {
-    var hit = null
-    OUTLINE.forEach(function (o) {
-      if (hit || !o.adv || learned(o.id) || (ready && !ready(o.id))) return
-      var same = OUTLINE.filter(function (x) { return x.stage === o.stage && x.theme === o.theme && !x.adv })
-      if (same.length && same.every(function (x) { return learned(x.id) })) hit = o
-    })
-    return hit
+    for (var i = 0; i < OUTLINE.length; i++) {
+      var o = OUTLINE[i]
+      if (learned(o.id)) continue
+      if (!o.adv) return null /* 碰到第一节没学的普通课：前面没有待挑战的进阶课 */
+      if (!ready || ready(o.id)) return o
+    }
+    return null
   }
 
   root.SumSum = root.SumSum || {}

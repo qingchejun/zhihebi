@@ -93,6 +93,14 @@ var empty = T.build(fakeStorage({}), NOW)
   var calc = O.filter(function (o) { return o.stage === 'L1' && o.theme === '数与计算' && !o.adv }).map(function (o) { return o.id })
   var rc = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(calc) }), NOW)
   check(rc.aoshu.next && rc.aoshu.next.id === 'xulie' && rc.aoshu.adv && rc.aoshu.adv.id === 'qiaosuanjj', '数与计算学完接着学数列找规律、提示巧算加减法（进阶）：' + JSON.stringify(rc.aoshu.next) + JSON.stringify(rc.aoshu.adv))
+  /* 2026-12-13 站长截图：课程重排后，早先按老顺序学过的课散在后面（11～14、16、21、33、48、49、51），01～06 学了、07 没学。
+     推荐「从头数第一节没学的」= 07；后面「计数与枚举」普通课虽然学完了，也不能提示去挑战一上 50 枚举（进阶） */
+  var L1 = O.filter(function (o) { return o.stage === 'L1' })
+  var scattered = L1.filter(function (o) { return ['01', '02', '03', '04', '05', '06', '11', '12', '13', '14', '16', '21', '33'].indexOf(o.no) >= 0 || (o.theme === '计数与枚举' && !o.adv) }).map(function (o) { return o.id })
+  var rs = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(scattered) }), NOW)
+  check(rs.aoshu.next && rs.aoshu.next.no === '07' && rs.aoshu.next.tag === '一上 07', '01～06 学了、07 没学，接着学应是一上 07：' + JSON.stringify(rs.aoshu.next))
+  check(!rs.aoshu.adv, '前面还有课没学，不提示后面主题的进阶课：' + JSON.stringify(rs.aoshu.adv))
+  check(!A.advReady(function (id) { return scattered.indexOf(id) >= 0 }), 'advReady 也不能越过没学的普通课')
   O.forEach(function (o) {
     var t = globalThis.SumSum.aoshu.topics[o.id]
     if (t) check(t.no === o.no && t.stage === o.stage, o.id + ' 知识点文件的课号 / 阶段和大纲不一致：' + t.no + ' ' + t.stage)
