@@ -53,13 +53,13 @@
 
   /* 拼音这张卷每题的结果（sumsum:pinyin:mark:v1:<卷号>:<题号>） */
   var PY_MARK = 'sumsum:pinyin:mark:v1:'
-  function pinyinMarks(sheetId) {
+  function pinyinMarks(sheetId, field) {
     var out = {}
     var pre = PY_MARK + sheetId + ':'
     S.store.keys().forEach(function (k) {
       if (k.indexOf(pre) !== 0) return
       var v = S.store.get(k)
-      if (v && v.result) out[k.slice(pre.length)] = v.result
+      if (v && v[field || 'result'] != null) out[k.slice(pre.length)] = v[field || 'result']
     })
     return out
   }
@@ -81,10 +81,14 @@
     }
     if (rec.module === 'pinyin' && rec.ref && rec.ref.sheetId && !pinyinLegacy(rec)) {
       var mk = pinyinMarks(rec.ref.sheetId)
+      var syl = pinyinMarks(rec.ref.sheetId, 'syl') /* 题号 → 错的是词里第几个音 */
       var keys = Object.keys(mk)
       return Object.assign({}, rec, {
         done: keys.length > 0,
-        wrong: keys.filter(function (k) { return mk[k] === 'miss' || mk[k] === 'hint' }),
+        /* 点了词里某几个音的（2026-12-13），错题键还原成 '题号.第几个音'，改一下时亮的还是那几个音 */
+        wrong: keys.filter(function (k) { return mk[k] === 'miss' || mk[k] === 'hint' }).reduce(function (a, k) {
+          return a.concat(Array.isArray(syl[k]) && syl[k].length ? syl[k].map(function (i) { return k + '.' + i }) : [k])
+        }, []),
         draftId: 'py-' + rec.ref.sheetId
       })
     }
@@ -149,8 +153,12 @@
     } else if (rec.module === 'pinyin') {
       if (!pinyinSheetHere(rec)) return
       var res = SC().pinyinResults(rec, wrong)
+      /* 2026-12-13 词语按字点：记下错的是词里哪几个音（pinyin-core missLesson 按它定位到课） */
+      var syl = SC().pinyinSyllables(rec, wrong)
       var sheet = { id: rec.ref.sheetId, date: rec.ref.date }
-      Object.keys(res).forEach(function (k) { S.pinyinStorage.saveMark(sheet, k, { result: res[k] }) })
+      Object.keys(res).forEach(function (k) {
+        S.pinyinStorage.saveMark(sheet, k, syl[k] && res[k] === 'miss' ? { result: res[k], syl: syl[k] } : { result: res[k] })
+      })
       /* 同一张卷隔天重印过（纸号不同）：那几条纸记录一起标成已打分 */
       SC().records(S.store).forEach(function (r) {
         if (r.id === rec.id || r.module !== 'pinyin' || !r.ref || r.ref.sheetId !== rec.ref.sheetId) return
@@ -259,6 +267,22 @@
       })
     }
 
+    /* 拼音：卡住的是哪几个音（点了词里某个字的只列那个音，整题点的列整题） */
+    function wrongPinyin(rec) {
+      if (rec.module !== 'pinyin' || !SC().isDone(rec) || rec.skipped || !Array.isArray(rec.wrong)) return []
+      var text = {}
+      ;(rec.items || []).forEach(function (it) { text[it.key] = it.label })
+      var out = []
+      rec.wrong.forEach(function (k) {
+        var p = String(k).split('.')
+        var t = text[p[0]]
+        if (t == null) return
+        var s = p.length === 2 ? t.split(' ')[Number(p[1])] : t
+        if (s && out.indexOf(s) < 0) out.push(s)
+      })
+      return out
+    }
+
     function bodyHTML(rec, recs) {
       var kind = SC().MODULE_KIND[rec.module]
       var done = SC().isDone(rec)
@@ -286,7 +310,9 @@
         canEdit: !why,
         editHint: why,
         extra: wrongChars(rec).length
-          ? '<p class="rate-wrongs">没认出的字：<span class="rate-wrong-chars">' + wrongChars(rec).map(esc).join(' ') + '</span></p>' : '',
+          ? '<p class="rate-wrongs">没认出的字：<span class="rate-wrong-chars">' + wrongChars(rec).map(esc).join(' ') + '</span></p>'
+          : wrongPinyin(rec).length
+            ? '<p class="rate-wrongs">卡住的音：<span class="pinyin-text">' + wrongPinyin(rec).map(esc).join('、') + '</span></p>' : '',
         effect: effectHTML(rec)
       })
     }

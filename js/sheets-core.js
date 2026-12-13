@@ -212,7 +212,10 @@
   /* 卡片上的结论：全对 / 错 N 题 / 没打分 */
   function resultText(rec) {
     if (!isDone(rec) || rec.skipped) return '没打分'
-    var n = Array.isArray(rec.wrong) ? rec.wrong.length : 0
+    var w = Array.isArray(rec.wrong) ? rec.wrong : []
+    /* 拼音一个词点了几个音也只算错 1 题 */
+    if (rec.module === 'pinyin') w = w.map(wrongItemKey).filter(function (k, i, a) { return a.indexOf(k) === i })
+    var n = w.length
     return n ? '错 ' + n + ' 题' : '全对'
   }
 
@@ -244,9 +247,26 @@
        换题再试（check，卡住时才做）：它跟着的那组或它自己有错题才算做过，否则全组 unpracticed；
        试一试（observe）：和独立组一样——印在纸上就算做了（2026-12-08 修：原来没点错题就记成没做，
        点「全对」时新内容永远记不上，拼音每日卷卡在前几课）。 */
+  /* 2026-12-13 拼音词语按字点：错题键 '2.1' = 第 2 题的第 2 个音（从 0 数）。换回题号 */
+  function wrongItemKey(k) {
+    return String(k).split('.')[0]
+  }
+
+  /* 每题错的是哪几个音：{ 题号: [音的序号] }。只点整题的（老草稿、单个音节）不在里面 */
+  function pinyinSyllables(rec, wrong) {
+    var out = {}
+    ;(wrong || []).forEach(function (k) {
+      var p = String(k).split('.')
+      if (p.length !== 2 || !/^\d+$/.test(p[1])) return
+      ;(out[p[0]] = out[p[0]] || []).push(Number(p[1]))
+    })
+    Object.keys(out).forEach(function (k) { out[k].sort(function (a, b) { return a - b }) })
+    return out
+  }
+
   function pinyinResults(rec, wrong) {
     var set = {}
-    ;(wrong || []).forEach(function (k) { set[k] = true })
+    ;(wrong || []).forEach(function (k) { set[wrongItemKey(k)] = true })
     var hasWrong = {}
     ;(rec.items || []).forEach(function (it) { if (set[it.key]) hasWrong[it.unit] = true })
     var unitOf = {}
@@ -770,6 +790,8 @@
     submit: submit,
     levelsFor: levelsFor,
     pinyinResults: pinyinResults,
+    pinyinSyllables: pinyinSyllables,
+    wrongItemKey: wrongItemKey,
     lastRatedUnused: lastRatedUnused,
     reviewState: reviewState,
     reviewBook: reviewBook,

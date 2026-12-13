@@ -120,7 +120,9 @@
           if (!m || (m.result !== 'miss' && m.result !== 'hint')) return
           var d = dirs[g.direction] || (dirs[g.direction] = { key: g.direction, n: 0, texts: [], first: sheet.date, last: sheet.date })
           d.n++
-          if (d.texts.indexOf(it.text) < 0) d.texts.push(it.text)
+          /* 词语按字点过的（2026-12-13）只列错的那几个音 */
+          var parts = Array.isArray(m.syl) && m.syl.length ? m.syl.map(function (i) { return it.text.split(' ')[i] }).filter(Boolean) : []
+          ;(parts.length ? parts : [it.text]).forEach(function (t) { if (d.texts.indexOf(t) < 0) d.texts.push(t) })
           if (sheet.date < d.first) d.first = sheet.date
           if (sheet.date > d.last) d.last = sheet.date
         })

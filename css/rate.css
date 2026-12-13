@@ -259,6 +259,44 @@
   grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
 }
 
+/* 2026-12-13 拼音词语按字点：一个词连成一块，里面每个音单独一格（js/rate.js pinyinBtn）。
+   词宽度不一，改成按行排 */
+.rate-pinyin.rate-grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.rate-pinyin > .rate-item {
+  min-width: 64px;
+}
+
+.rate-word {
+  display: inline-flex;
+}
+
+.rate-word .rate-syl {
+  min-width: 48px;
+  border-radius: 0;
+}
+
+.rate-word .rate-syl + .rate-syl {
+  margin-left: -1px;
+  border-left-style: dashed;
+}
+
+.rate-word .rate-syl:first-child {
+  border-radius: 10px 0 0 10px;
+}
+
+.rate-word .rate-syl:last-child {
+  border-radius: 0 10px 10px 0;
+}
+
+.rate-word .rate-syl.on {
+  position: relative;
+  z-index: 1;
+}
+
 .rate-chars {
   grid-template-columns: repeat(5, 1fr);
   margin: 12px 0 4px;

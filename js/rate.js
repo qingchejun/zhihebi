@@ -70,7 +70,7 @@
   var RULE = {
     three: '孩子做完，全对就选「全对」；有错就点出做错的题。再点「提交」。',
     chars: '全认识就选「全对」；有没认出的字就点出来。再点「提交」。',
-    pinyin: '全对就选「全对」；有卡住的（要提示或读不出）就点出来。再点「提交」。'
+    pinyin: '全对就选「全对」；有卡住的（要提示或读不出）就点出来，词语只点卡住的那个字。再点「提交」。'
   }
 
   function itemBtn(rec, it, on, cls) {
@@ -102,11 +102,24 @@
       : [{ unit: null, items: items }]
     var cls = rec.module === 'kousuan' ? 'rate-items rate-kousuan' : kind === 'pinyin' ? 'rate-items rate-pinyin'
       : rec.module === 'aoshu' && items.some(function (it) { return it.answer }) ? 'rate-items rate-aoshu' : 'rate-items rate-no'
+    /* 2026-12-13 拼音词语按字点：一个词里每个音一个格子（键 '题号.第几个音'），只错一个字就只点那个字。
+       老草稿 / 改一下时整题点过的（键就是题号）：这个词的每个音都亮 */
+    function pinyinBtn(it) {
+      var parts = String(it.label).split(' ')
+      if (parts.length < 2) return itemBtn(rec, it, !!wrong[it.key], 'rate-item pinyin-text')
+      return '<span class="rate-word">' + parts.map(function (p, i) {
+        var k = it.key + '.' + i
+        var on = !!(wrong[k] || wrong[it.key])
+        return '<button type="button" class="rate-item rate-syl pinyin-text' + (on ? ' on' : '') + '" data-sheet="' + esc(rec.id) +
+          '" data-rate-item="' + esc(k) + '" aria-pressed="' + on + '">' + esc(p) + '</button>'
+      }).join('') + '</span>'
+    }
     return groups.map(function (g) {
       var head = g.unit ? '<p class="rate-unit">' + esc(g.unit.label) +
         (g.unit.when ? '<small>' + esc(g.unit.when) + '</small>' : '') + '</p>' : ''
       return head + '<div class="rate-grid ' + cls + '">' + g.items.map(function (it) {
-        return itemBtn(rec, it, !!wrong[it.key], 'rate-item' + (kind === 'pinyin' ? ' pinyin-text' : ''))
+        if (kind === 'pinyin') return pinyinBtn(it)
+        return itemBtn(rec, it, !!wrong[it.key], 'rate-item')
       }).join('') + '</div>'
     }).join('')
   }
@@ -131,7 +144,10 @@
         '</p>' + (opts.extra || '') + (opts.editHint && !opts.canEdit ? '<p class="rule">' + esc(opts.editHint) + '</p>' : '') +
         (opts.effect ? '<p class="effect">' + opts.effect + '</p>' : '')
     }
-    var n = d.wrong.length
+    /* 拼音一个词点了几个音也只算错 1 题 */
+    var n = rec.module === 'pinyin'
+      ? d.wrong.map(function (k) { return String(k).split('.')[0] }).filter(function (k, i, a) { return a.indexOf(k) === i }).length
+      : d.wrong.length
     var ready = d.all || n > 0
     return '<p class="rule">' + RULE[opts.kind] + '</p>' +
       gridHTML(rec, opts.kind, d) +
@@ -162,6 +178,13 @@
     var d = draft(rec)
     if (b.hasAttribute('data-rate-item')) {
       var k = b.getAttribute('data-rate-item')
+      /* 拼音：整题点过的（老草稿）再点其中一个音，先拆成每个音都点了，再取消这一个 */
+      var base = k.split('.')[0]
+      var whole = base !== k ? d.wrong.indexOf(base) : -1
+      if (whole >= 0) {
+        d.wrong.splice(whole, 1)
+        b.parentNode.querySelectorAll('[data-rate-item]').forEach(function (x) { d.wrong.push(x.getAttribute('data-rate-item')) })
+      }
       var i = d.wrong.indexOf(k)
       if (i >= 0) d.wrong.splice(i, 1)
       else d.wrong.push(k)

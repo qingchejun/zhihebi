@@ -311,6 +311,16 @@
     return result === 'ok' ? 'ok' : result === 'miss' || result === 'hint' ? 'miss' : null
   }
 
+  /* 词语错在哪一课（2026-12-13 按字点）：打分时点了词里的哪几个音（mark.syl），就按这几个音里学得最晚的那课算；
+     没点到音（整题点、老记录）照旧按整个词 */
+  function missLesson(item, mark) {
+    const syl = Array.isArray(mark?.syl) ? mark.syl : []
+    if (item.kind !== 'word' || !syl.length) return item.lesson
+    const parts = item.text.split(' ')
+    const levels = syl.map(i => syllableLesson(parts[i] || '')).filter(Boolean)
+    return levels.length ? Math.max(...levels) : item.lesson
+  }
+
   /* 进度：只看 date 之前带 plan 的每日卷（今天这张不算，免得做完再打开卷子自己变了） */
   function course(sheets, marks, date) {
     const list = sheets.filter(sheet => sheet.plan && sheet.mode === 'daily' && sheet.date < date)
@@ -338,10 +348,13 @@
           if (!item.pool) continue
           const entry = pool[item.pool]
           if (result === 'miss') {
+            const lesson = missLesson(item, marks[sheet.id][item.id])
             /* 难点只看第一遍（摸底、重学）错在哪课；之后错的只进错题池，不再整课回炉 */
-            if (item.lesson && !group.review && ['placement', 'lesson'].includes(sheet.plan.stage)) wrongLessons.add(item.lesson)
-            pool[item.pool] = { key: item.pool, kind: item.kind, text: item.text, lesson: item.lesson,
-              stage: 1, due: addDays(sheet.date, 1), n: (entry?.n || 0) + 1 }
+            if (lesson && !group.review && ['placement', 'lesson'].includes(sheet.plan.stage)) wrongLessons.add(lesson)
+            const key = lesson !== item.lesson && item.kind === 'word' ? 'W:' + Math.max(3, lesson) : item.pool
+            const old = pool[key]
+            pool[key] = { key, kind: item.kind, text: item.text, lesson: item.kind === 'word' ? Math.max(3, lesson) : lesson,
+              stage: 1, due: addDays(sheet.date, 1), n: (old?.n || 0) + 1 }
           } else if (entry && entry.stage > 0 && sheet.date >= entry.due) {
             /* 到期了才算复查（没到期碰巧做对不算），同口算：第二天对了隔 3 天再查，再对就出池 */
             if (entry.stage === 1) Object.assign(entry, { stage: 2, due: addDays(sheet.date, 3) })

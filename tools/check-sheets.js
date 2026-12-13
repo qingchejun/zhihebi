@@ -220,6 +220,14 @@ check(pr2['1'] === 'ok' && pr2['2'] === 'miss', '独立组点了 = miss ' + JSON
 check(pr2['6'] === 'ok' && pr2['7'] === 'unpracticed', '换题再试跟着卡住的那组 ' + JSON.stringify(pr2))
 check(pr2['4'] === 'ok' && pr2['5'] === 'miss', '试一试点了错题 = miss ' + JSON.stringify(pr2))
 check(C.pinyinResults(py, ['7'])['7'] === 'miss', '换题再试自己点了错题也算做过')
+/* 2026-12-13 词语按字点：点了词里的某个音（键 '2.1' = 第 2 题第 2 个音），这个词算 miss，并记下是哪几个音 */
+var pr3 = C.pinyinResults(py, ['2.1', '3.0', '3.1'])
+check(pr3['2'] === 'miss' && pr3['3'] === 'miss' && pr3['1'] === 'ok', '点了词里的音 = 这个词 miss ' + JSON.stringify(pr3))
+check(pr3['6'] === 'ok', '点了音也算这组有错题，换题再试跟着做 ' + JSON.stringify(pr3))
+var syl = C.pinyinSyllables(py, ['2.1', '3.0', '3.1', '5'])
+check(JSON.stringify(syl) === JSON.stringify({ '2': [1], '3': [0, 1] }), '记下错的是哪几个音 ' + JSON.stringify(syl))
+check(C.wrongItemKey('2.1') === '2' && C.wrongItemKey('5') === '5', 'wrongItemKey')
+check(C.resultText({ module: 'pinyin', done: true, wrong: ['2.1', '3.0', '3.1'] }) === '错 2 题', '拼音按词数错几题 ' + C.resultText({ module: 'pinyin', done: true, wrong: ['2.1', '3.0', '3.1'] }))
 
 /* ---------- 错题复习节奏（2026-11-29 第 2 期） ---------- */
 ;(function () {

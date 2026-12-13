@@ -254,6 +254,29 @@ console.log('备份恢复保持原卷、题号和复核状态')
   assert.equal(P.daily(P.addDays(day0, 8), sheets, marks), null)
   assert.equal(play(P.addDays(day0, 9)).plan.stage, 'keep')
 
+  // 2026-12-13 词语按字点：只错了词里学得早的那个音，难点记在那个音的课上，错题池也按它出
+  {
+    const s3 = []
+    const m3 = {}
+    const q1 = P.daily(day0, s3, m3, { id: 'Q1' })
+    s3.push(q1)
+    m3[q1.id] = Object.fromEntries(q1.groups.flatMap(g => g.items.map(it => [it.id, { result: 'ok' }])))
+    const q2 = P.daily(P.addDays(day0, 1), s3, m3, { id: 'Q2' })
+    s3.push(q2)
+    const words = q2.groups.flatMap(g => g.items).filter(it => it.kind === 'word')
+    const mixed = words.map(it => ({ it, levels: it.text.split(' ').map(P.syllableLesson) }))
+      .find(x => Math.min(...x.levels) < x.it.lesson && Math.min(...x.levels) >= 3)
+    assert.ok(mixed, '第二张摸底卷里有一个词的几个音不在同一课')
+    const low = mixed.levels.indexOf(Math.min(...mixed.levels))
+    m3[q2.id] = Object.fromEntries(q2.groups.flatMap(g => g.items.map(it => [it.id, it === mixed.it ? { result: 'miss', syl: [low] } : { result: 'ok' }])))
+    const c3 = P.course(s3, m3, P.addDays(day0, 2))
+    assert.deepEqual([...c3.wrongLessons], [mixed.levels[low]], '难点记在错的那个音的课上：' + mixed.it.text)
+    assert.ok(c3.pool['W:' + mixed.levels[low]], '错题池按错的那个音的课出词')
+    // 老记录没有 syl：照旧按整个词算
+    m3[q2.id][mixed.it.id] = { result: 'miss' }
+    assert.deepEqual([...P.course(s3, m3, P.addDays(day0, 2)).wrongLessons], [mixed.it.lesson])
+  }
+
   // 进度一行
   assert.match(P.progressText(sheets, marks, P.addDays(day0, 10)), /摸底已做完 · 重学 2 \/ 2 课 · 难点 2 \/ 2 课/)
 
