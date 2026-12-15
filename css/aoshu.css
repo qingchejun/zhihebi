@@ -1418,3 +1418,8 @@ svg.fig-ssms { max-height: 17mm; width: auto; }
 .aq-stem svg.fig-pin { max-height: 30mm; width: auto; max-width: 100%; }
 .sol-stem svg.fig-pin, .sol-diagram svg.fig-pin { max-height: 16mm; width: auto; }
 .lesson-stem svg.fig-pin { max-height: 22mm; width: auto; }
+
+/* 立体图形计数（一下 20、21）：斜着看的正方体堆 */
+.aq-stem svg.fig-lt { max-height: 36mm; width: auto; }
+.sol-stem svg.fig-lt { max-height: 18mm; width: auto; }
+.lesson-stem svg.fig-lt, .lx-fig svg.fig-lt { max-height: 24mm; width: auto; }

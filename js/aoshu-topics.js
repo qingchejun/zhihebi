@@ -815,6 +815,7 @@
     { no: '17', stage: 'L1B', theme: '认识钟表', id: 'shijian', name: '时间的计算：再过多久' },
     { no: '18', stage: 'L1B', theme: '认识钟表', id: 'jingguo', name: '时间的计算：经过多长时间' },
     { no: '19', stage: 'L1B', theme: '线与图形', id: 'jianpin', name: '剪拼和七巧板' },
+    { no: '20', stage: 'L1B', theme: '对称与空间', id: 'litishu', name: '立体图形计数' },
     { no: '01', stage: 'L2', id: 'wenzimi', name: '加减法文字谜' },
     { no: '02', stage: 'L2', id: 'kuohao1', name: '加减法添去括号（一）' },
     { no: '03', stage: 'L2', id: 'kuohao2', name: '加减法添去括号（二）' },

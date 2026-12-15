@@ -4680,6 +4680,29 @@ function checkJianpin() {
   })
 }
 
+/* 一下 20、21 立体图形计数：从 key 的每摞高度另加；查往右往前不变高（顶都看得见）；画出来的面 = 块数 × 3 */
+function ltParse(s) { return s.split('/').map(function (r) { return r.split('').map(Number) }) }
+function ltMono(h) {
+  for (var y = 0; y < h.length; y++) for (var x = 0; x < h[y].length; x++) {
+    if (x && h[y][x] > h[y][x - 1]) return false
+    if (y && h[y][x] > (h[y - 1][x] || 0)) return false
+  }
+  return true
+}
+function ltSum(h) { var s = 0; h.forEach(function (r) { r.forEach(function (n) { s += n }) }); return s }
+function checkLitishu() {
+  if (!A.topics.litishu) return
+  ;['ceng', 'lie'].forEach(function (v) {
+    each('litishu', v, function (q, d) {
+      var h = ltParse(q.key.split(':')[1]), tag = '立体计数 ' + v + ' ' + d + ' ' + q.key
+      if (!ltMono(h)) bad(tag + ' 有一摞被挡住看不见顶')
+      var want = ltSum(h)
+      if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+      if ((q.stemHTML.match(/<polygon/g) || []).length !== want * 3) bad(tag + ' 画的方块数不对')
+    })
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4745,6 +4768,7 @@ checkTuilijj()
 checkShijian()
 checkJingguo()
 checkJianpin()
+checkLitishu()
 checkSupply()
 
 if (problems.length) {
