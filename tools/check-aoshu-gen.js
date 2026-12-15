@@ -4271,6 +4271,41 @@ function checkBianhua() {
   })
 }
 
+/* 一下 09 奇数和偶数：从 key 独立重算 */
+function checkJioushu() {
+  if (!A.topics.jioushu) return
+  function par(n) { return n % 2 ? '奇数' : '偶数' }
+  each('jioushu', 'ji', function (q, d) {
+    var k = q.key.split(':'), tag = '奇偶 ji ' + d + ' ' + q.key, v
+    if (k[1] === 'e') { v = 0; (k[2].match(/[+−]\d+/g) || []).forEach(function (t) { v += t[0] === '−' ? -t.slice(1) : +t.slice(1) }) }
+    else if (k[1] === 'r') { v = 0; for (var i = 0; i < +k[3]; i++) v += +k[2] + i }
+    else if (k[1] === 'b') { v = 0; for (var j = 1; j <= +k[2]; j++) v += j }
+    else return bad(tag + ' 不认识的题型')
+    if (q.answer !== par(v)) bad(tag + ' 答案 ' + q.answer + ' 应 ' + par(v))
+  })
+  each('jioushu', 'fen', function (q, d) {
+    var k = q.key.split(':').map(Number), N = k[1], n = k[2], odd = k[3], tag = '奇偶 fen ' + d + ' ' + q.key
+    /* 枚举：每人 1～N，前 odd 人奇数、后面偶数，和为 N */
+    var ok = false
+    ;(function rec(i, left) {
+      if (ok) return
+      if (i === n) { if (left === 0) ok = true; return }
+      for (var x = 1; x <= left; x++) if ((x % 2 === 1) === (i < odd)) rec(i + 1, left - x)
+    })(0, N)
+    if (q.answer !== (ok ? '能' : '不能')) bad(tag + ' 答案 ' + q.answer + ' 应 ' + (ok ? '能' : '不能'))
+  })
+  each('jioushu', 'lian', function (q, d) {
+    var k = q.key.split(':'), kind = k[1], cnt = +k[2], S = +k[3], step = kind === 'int' ? 1 : 2, hits = []
+    for (var a = 1; a <= 60; a++) {
+      if (kind === 'odd' && a % 2 === 0) continue
+      if (kind === 'even' && a % 2 === 1) continue
+      var t = 0; for (var i = 0; i < cnt; i++) t += a + i * step
+      if (t === S) hits.push(a)
+    }
+    if (hits.length !== 1 || q.answer !== hits[0]) bad('奇偶 lian ' + d + ' ' + q.key + ' 答案 ' + q.answer + ' 应 ' + hits)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4325,6 +4360,7 @@ checkTuwen()
 checkTuwenjj()
 checkDaotui()
 checkBianhua()
+checkJioushu()
 checkSupply()
 
 if (problems.length) {
