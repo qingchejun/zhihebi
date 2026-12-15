@@ -4416,6 +4416,40 @@ function checkHanzimi() {
   })
 }
 
+/* 一下 13 巧数点阵：数 SVG 里的圆点 + 从 key 用公式重算 */
+function checkDianzhen() {
+  if (!A.topics.dianzhen) return
+  function circles(q) { return ((q.stemHTML || '').match(/<circle/g) || []).length }
+  each('dianzhen', 'ceng', function (q, d) {
+    var k = q.key.split(':'), tag = '点阵 ceng ' + d + ' ' + q.key, want
+    if (k[1] === 'back') { var t = +k[2], n = 0, acc = 0; while (acc < t) { n++; acc += n } if (acc !== t) return bad(tag + ' 总数不是 1 加到几'); want = n }
+    else if (k[1] === 'tang') { var kk = +k[2], nd = kk * (kk + 1) / 2; if (+k[3] >= nd) bad(tag + ' 糖够了'); want = nd - +k[3] }
+    else {
+      var rows = k[2].split(',').map(Number)
+      want = rows.reduce(function (a, b) { return a + b }, 0)
+      var df = rows.slice(1).map(function (r, i) { return r - rows[i] })
+      if (df.some(function (x) { return x !== df[0] })) bad(tag + ' 每排差不一样')
+      if (k[1] !== 'story' && circles(q) !== want) bad(tag + ' 图里 ' + circles(q) + ' 个点')
+    }
+    if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+  each('dianzhen', 'xie', function (q, d) {
+    var k = q.key.split(':'), m = +k[1], n = +k[2], h = k[3] === '-' ? null : k[3].split(',').map(Number), tag = '点阵 xie ' + d + ' ' + q.key
+    var want = m * n - (h ? h[2] * h[3] : 0)
+    if (h && (h[0] < 1 || h[1] < 1 || h[0] + h[2] > m - 1 || h[1] + h[3] > n - 1)) bad(tag + ' 洞贴边')
+    if (circles(q) !== want) bad(tag + ' 图里 ' + circles(q) + ' 个点，应 ' + want)
+    if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+  each('dianzhen', 'bu', function (q, d) {
+    var k = q.key.split(':'), tag = '点阵 bu ' + d + ' ' + q.key, want
+    if (k[1] === 'kuang') { var n = +k[2]; want = n * n - (n - 2) * (n - 2) }
+    else if (k[1] === 'liang') { var n2 = +k[2]; want = n2 * n2 - (n2 - 4) * (n2 - 4) }
+    else { var p = k[2].split(',').map(Number); want = p[0] * p[1] - p[2] * p[3]; if (p[4] < 1 || p[5] < 1 || p[4] + p[2] > p[0] - 1 || p[5] + p[3] > p[1] - 1) bad(tag + ' 洞贴边') }
+    if (circles(q) !== want) bad(tag + ' 图里 ' + circles(q) + ' 个点，应 ' + want)
+    if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4474,6 +4508,7 @@ checkJioushu()
 checkKaiguan()
 checkShushimi()
 checkHanzimi()
+checkDianzhen()
 checkSupply()
 
 if (problems.length) {
