@@ -36,9 +36,10 @@
   }
   function distinct(p) { return new Set(p).size === p.length }
   function allSame(p) { return p.every(function (x) { return x === p[0] }) }
+  var LIST_ROWS = 4
   function mk(v, q, ans, sol, key) {
     sol = sol.concat([{ tag: '答', text: '一共有 ' + ans + ' 种。' }])
-    return { topic: 'chaifen', variant: v, stem: q, workLabel: '列一列', answer: ans, unit: '种', ansLabel: '答：一共有', ansSuffix: '种。', solution: sol, key: key }
+    return { topic: 'chaifen', variant: v, stem: q, listRows: LIST_ROWS, answer: ans, unit: '种', ansLabel: '答：一共有', ansSuffix: '种。', solution: sol, key: key }
   }
 
   /* ================= ① 从 1 开始按顺序拆 ================= */

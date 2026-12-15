@@ -58,7 +58,7 @@
       { tag: '列一列', text: rows.join('；') + '。' },
       { tag: '答', text: '一共 ' + cs.length + ' 种。' }
     ]
-    return { topic: 'fuqian2', variant: 'fa', stem: q, answer: cs.length, unit: '种', ansLabel: '答：一共有', ansSuffix: '种。', solution: sol, key: 'fa:' + vals.join(',') + ':' + lims.join(',') + ':' + T }
+    return { topic: 'fuqian2', variant: 'fa', stem: q, listRows: d === 'L1' ? 3 : 4, answer: cs.length, unit: '种', ansLabel: '答：一共有', ansSuffix: '种。', solution: sol, key: 'fa:' + vals.join(',') + ':' + lims.join(',') + ':' + T }
   }
 
   /* ================= ② 花光了买了什么 ================= */

@@ -4701,6 +4701,15 @@ function checkLitishu() {
       if ((q.stemHTML.match(/<polygon/g) || []).length !== want * 3) bad(tag + ' 画的方块数不对')
     })
   })
+  each('litishu', 'fu', function (q, d) {
+    var k = q.key.split(':'), g = ltParse(k[2]), tag = '立体计数 fu ' + d + ' ' + q.key
+    var nums = (q.stemHTML.match(/class="lt-n"[^>]*>(\d+)</g) || []).map(function (x) { return +x.match(/>(\d+)</)[1] })
+    var sum = ltSum(g), cells = 0, mx = 0
+    g.forEach(function (r) { r.forEach(function (n) { if (n) { cells++; mx = Math.max(mx, n) } }) })
+    if (nums.length !== cells || nums.reduce(function (a, b) { return a + b }, 0) !== sum) bad(tag + ' 图上的数不对')
+    var want = k[1] === 'sum' ? sum : g.length * g[0].length * mx - sum
+    if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
 }
 
 function checkLitishujj() {

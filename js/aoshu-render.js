@@ -85,6 +85,18 @@
     return q.isReview ? '<span class="aq-review" title="错题再练：这种题之前做错过">复</span>' : ''
   }
 
+  /*
+   * 要一种一种列出来才数得清的题（数的拆分、有几种付法、拿几个有几种结果……）：q.listRows 行虚线横格，
+   * 左上角小字「列一列」。行数按难度档定、不看答案（不然格子数就泄露了答案）。
+   * 横格写在题块里，装页量高度时一并算进去（2026-12-15 站长定）。
+   */
+  function listRowsHTML(q) {
+    if (!q.listRows) return ''
+    var rows = []
+    for (var i = 0; i < q.listRows; i++) rows.push('<div class="aq-list-row"></div>')
+    return '<div class="aq-list"><span class="aq-list-tag">列一列</span>' + rows.join('') + '</div>'
+  }
+
   function questionBlockHTML(q, idx, mm, workMM) {
     var p = P()
     return (
@@ -92,6 +104,7 @@
       '<div class="aq-stem">' + aqTopic(q) + '<span class="aq-num">' + p.numLabel(idx) + '</span>' + aqReview(q) +
       stemHTML(q) + '</div>' +
       '<div class="aq-work"' + heightStyle(workMM) + '></div>' +
+      listRowsHTML(q) +
       ansRowHTML(q) +
       '<div class="aq-tail"></div>' +
       '</div>'

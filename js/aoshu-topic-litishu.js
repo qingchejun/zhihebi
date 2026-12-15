@@ -118,6 +118,56 @@
     return mk('lie', q, stackSVG(h), tot, sol, 'lie:' + h.map(function (r) { return r.join('') }).join('/'))
   }
 
+  /* ================= ③ 看俯视图上的数（不会有看不见的歧义） ================= */
+  /* 从上往下看的方格，每格写这一摞有几层；空格是 0（不画数） */
+  function topSVG(g) {
+    var S = 30, P = 4, rows = g.length, cols = g[0].length
+    var o = ['<svg class="fig-ltf" viewBox="0 0 ' + (cols * S + 2 * P) + ' ' + (rows * S + 2 * P) + '" width="' + (cols * S + 2 * P) * 1.5 + '" height="' + (rows * S + 2 * P) * 1.5 + '">']
+    g.forEach(function (r, y) {
+      r.forEach(function (n, x) {
+        if (!n) return
+        o.push('<rect x="' + (P + x * S) + '" y="' + (P + y * S) + '" width="' + S + '" height="' + S + '" fill="#fff" stroke="#000" stroke-width="1.4"/>')
+        o.push('<text class="lt-n" x="' + (P + x * S + S / 2) + '" y="' + (P + y * S + S / 2 + 6) + '" font-size="17" text-anchor="middle">' + n + '</text>')
+      })
+    })
+    o.push('</svg>')
+    return o.join('')
+  }
+  function genFu(s) {
+    var d = s.difficulty || 'L1'
+    var rows = d === 'L1' ? R(1, 2) : R(2, 3), cols = d === 'L1' ? R(2, 3) : 3
+    var g = []
+    for (var y = 0; y < rows; y++) { var r = []; for (var x = 0; x < cols; x++) r.push(R(d === 'L1' ? 1 : 0, d === 'L1' ? 3 : 4)); g.push(r) }
+    var cells = [].concat.apply([], g).filter(function (n) { return n })
+    if (cells.length < 3) return null
+    if (!g.every(function (r) { return r.some(function (n) { return n }) })) return null
+    for (var x2 = 0; x2 < cols; x2++) if (!g.some(function (r) { return r[x2] })) return null
+    var tot = cells.reduce(function (a, b) { return a + b }, 0)
+    var mx = Math.max.apply(null, cells)
+    var q, ans, sol
+    if (d === 'L3') {
+      /* 补成每摞都一样高的长方体（每个格都要搭）还要几块 */
+      var all = rows * cols * mx
+      ans = all - tot
+      q = '下面是从上往下看一堆小正方体的样子，格子里的数是这一摞有几层（没画格的地方没有方块）。要把它补成 ' + rows + ' 行 ' + cols + ' 列、每摞都是 ' + mx + ' 层的长方体，还要添几块？'
+      sol = [
+        { tag: '想一想', text: '补好以后一共有：每摞 ' + mx + ' 块，' + rows * cols + ' 摞。再减去已经有的。' },
+        { tag: '补好的', text: Array(rows * cols + 1).join(mx + ' + ').replace(/ \+ $/, '') + ' = ' + all + '。' },
+        { tag: '已经有', text: cells.join(' + ') + ' = ' + tot + '。' },
+        { tag: '算一算', text: all + ' − ' + tot + ' = ' + ans + '。' },
+        { tag: '答', text: ans + ' 块。' }
+      ]
+      return { topic: 'litishu', variant: 'fu', stem: q, stemHTML: q + '<div>' + topSVG(g) + '</div>', answer: ans, unit: '块', ansLabel: '答：还要添', ansSuffix: '块。', solution: sol, key: 'fu:bu:' + g.map(function (r) { return r.join('') }).join('/') }
+    }
+    q = '下面是从上往下看一堆小正方体的样子，格子里的数是这一摞有几层（没画格的地方没有方块）。这堆一共有多少个小正方体？'
+    sol = [
+      { tag: '想一想', text: '按列数的好帮手：每格的数就是这一摞的块数，被挡住的也都算进去了，加起来就行。' },
+      { tag: '加起来', text: cells.join(' + ') + ' = ' + tot + '。' },
+      { tag: '答', text: tot + ' 个。' }
+    ]
+    return { topic: 'litishu', variant: 'fu', stem: q, stemHTML: q + '<div>' + topSVG(g) + '</div>', answer: tot, unit: '个', ansLabel: '答：', ansSuffix: '个。', solution: sol, key: 'fu:sum:' + g.map(function (r) { return r.join('') }).join('/') }
+  }
+
   function mk(v, q, svg, ans, sol, key) {
     return { topic: 'litishu', variant: v, stem: q, stemHTML: q + '<div>' + svg + '</div>', answer: ans, unit: '个', ansLabel: '答：', ansSuffix: '个。', solution: sol, key: key }
   }
@@ -157,15 +207,16 @@
           name: '按列数',
           tip: '一摞一摞看：每一摞几层高就是几块，几摞加起来。',
           steps: ['从左往右（从后往前）找出每一摞。', '数每一摞有几层高。', '加起来。'],
-          pitfall: '前面矮的一摞挡住了后面高的一摞的下半截，后面那摞还是从地上数起。',
+          pitfall: '前面矮的一摞挡住了后面高的一摞的下半截，后面那摞还是从地上数起。从上往下看、每格写着层数的图（俯视图）最清楚：每格的数就是这一摞的块数。',
           figHTML: stackSVG([[3, 2, 1]]),
-          variants: ['lie']
+          variants: ['lie', 'fu']
         },
         {
           kind: 'pick',
           rows: [
             ['堆成好几层的一大堆', '分层数', ['ceng']],
-            ['一排排高高低低的柱子', '按列数', ['lie']]
+            ['一排排高高低低的柱子', '按列数', ['lie']],
+            ['从上往下看，格子里写着层数', '按列数', ['fu']]
           ]
         },
         { kind: 'chant', chant: '立体图形数方块，看不见的也要算；上面一块下面托，一层一层往下数，一摞一摞加起来。' }
@@ -173,7 +224,8 @@
     },
     variants: [
       { id: 'ceng', setting: 'vLtCeng', label: '分层数方块', idea: '从上往下一层一层数，上面有一块下面就有一块托着。', gen: retry(genCeng) },
-      { id: 'lie', setting: 'vLtLie', label: '按列数方块', idea: '一摞一摞看有几层高，加起来；被挡住的下半截也算。', gen: retry(genLie) }
+      { id: 'lie', setting: 'vLtLie', label: '按列数方块', idea: '一摞一摞看有几层高，加起来；被挡住的下半截也算。', gen: retry(genLie) },
+      { id: 'fu', setting: 'vLtFu', label: '看俯视图上的数', idea: '从上往下看，每格写着这一摞有几层，几格的数加起来就是一共几块；补成长方体就用一共的减已有的。', gen: retry(genFu) }
     ],
     generate: function (s) {
       return U.generateFrom(TOPIC.variants, s)

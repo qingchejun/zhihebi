@@ -206,7 +206,7 @@
     if (uniq.some(function (l) { return !nonnegStr(l) })) sol.push({ tag: '小心陷阱', text: '有的填法从左往右算中间不够减（像开头 1 − 2），带着符号搬家，先加后减，照样成立，也算一种。' })
     sol.push({ tag: '答', text: '一共有 ' + cnt + ' 种填法' })
     return {
-      topic: 'tianfudt', variant: 'zhong',
+      topic: 'tianfudt', variant: 'zhong', listRows: d === 'L3' ? 4 : 3,
       stem: '在 ' + circ(nums, r) + ' 的 ○ 里填上 + 或 −，使算式成立。一共有几种不同的填法？',
       answer: cnt, unit: '种', ansLabel: '答：一共有', ansSuffix: '种填法。', ansFields: ['一共有几种'],
       solution: sol, key: 'zhong:' + nums.join(',') + '=' + r

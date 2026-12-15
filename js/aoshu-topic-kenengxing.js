@@ -147,7 +147,7 @@
       { tag: '列一列', text: res.map(function (r) { return (r[0] ? r[0] + ' 个' + nm1 : '') + (r[0] && r[1] ? '、' : '') + (r[1] ? r[1] + ' 个' + nm2 : '') }).join('；') + '。' },
       { tag: '答', text: '一共 ' + res.length + ' 种。' }
     ]
-    return { topic: 'kenengxing', variant: 'jie', stem: q, answer: res.length, unit: '种', ansLabel: '答：一共有', ansSuffix: '种。', solution: sol, key: 'jie:' + a + ':' + b + ':' + k }
+    return { topic: 'kenengxing', variant: 'jie', stem: q, listRows: d === 'L1' ? 2 : 3, answer: res.length, unit: '种', ansLabel: '答：一共有', ansSuffix: '种。', solution: sol, key: 'jie:' + a + ':' + b + ':' + k }
   }
 
   var TOPIC = {

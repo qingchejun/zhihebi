@@ -1437,3 +1437,11 @@ svg.fig-ssms { max-height: 17mm; width: auto; }
 .sol-stem svg.fig-knx { max-height: 16mm; width: auto; }
 .lx-fig svg.fig-knx, .lesson-stem svg.fig-knx { max-height: 22mm; width: auto; }
 .aq-stem svg.fig-jp { max-height: 26mm; width: auto; } .sol-diagram svg.fig-jp { max-height: 14mm; width: auto; }
+
+/* 列一列的横格（q.listRows，aoshu-render.js 的 listRowsHTML）：虚线不靠背景色，浏览器不印背景也看得见 */
+.aq-list { position: relative; margin: 1mm 0 1.5mm; }
+.aq-list-row { height: 7mm; border-bottom: 0.3mm dashed #999; }
+.aq-list-tag { position: absolute; left: 0; top: 0; font-size: 9pt; color: #777; }
+.aq-stem svg.fig-ltf { max-height: 30mm; width: auto; }
+.sol-stem svg.fig-ltf { max-height: 16mm; width: auto; }
+.lesson-stem svg.fig-ltf { max-height: 22mm; width: auto; }
