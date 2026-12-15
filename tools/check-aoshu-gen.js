@@ -4137,6 +4137,60 @@ function checkTuwen() {
   })
 }
 
+/* 一下 06 图文代换（进阶）：从 key 独立重算（试 1～20、枚举 1～9 / 0～9 的不同数字），不调出题器的函数 */
+function checkTuwenjj() {
+  if (!A.topics.tuwenjj) return
+  each('tuwenjj', 'si', function (q, d) {
+    var k = q.key.split(':'), tag = '图文代换进阶 si ' + d + ' ' + q.key, want = null, hits = []
+    for (var x = 1; x <= 30; x++) {
+      if (k[1] === 'as' && 2 * x + 0 + +k[3] === +k[2]) hits.push(x)
+      if (k[1] === 'four' && 2 * x + 0 + x * x + 1 === +k[2]) hits.push(x)
+      if (k[1] === 'mul' && +k[2] * x === +k[3]) hits.push(+k[4] - x)
+      if (k[1] === 'sq' && x * x === +k[2] * x) hits.push(x + +k[3])
+    }
+    if (hits.length !== 1) return bad(tag + ' 解有 ' + hits.length + ' 个')
+    if (q.answer !== hits[0]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + hits[0])
+    if (d === 'L1' && /[×÷]/.test(q.stem)) bad(tag + ' 入门出了乘除')
+    if (hits[0] < 1) bad(tag + ' 答案不是正数')
+  })
+  each('tuwenjj', 'zi', function (q, d) {
+    var k = q.key.split(':'), ws = k[1].split(''), s1 = +k[2], s2 = +k[3], pat = k[4].split(''), mx = k[5] === 'max'
+    var tag = '图文代换进阶 zi ' + d + ' ' + q.key, best = null
+    ;(function rec(i, used, v) {
+      if (i === 5) {
+        if (v[0] + v[1] + v[2] !== s1 || v[3] + v[4] !== s2) return
+        var m = {}; ws.forEach(function (c, j) { m[c] = v[j] })
+        var n = +pat.map(function (c) { return m[c] }).join('')
+        if (best === null || (mx ? n > best : n < best)) best = n
+        return
+      }
+      for (var x = 1; x <= 9; x++) if (used.indexOf(x) < 0) rec(i + 1, used.concat(x), v.concat(x))
+    })(0, [], [])
+    if (q.answer !== best) bad(tag + ' 答案 ' + q.answer + ' 应 ' + best)
+    if ([6, 24].indexOf(s1) < 0) bad(tag + ' 三个字的和定不了范围')
+  })
+  each('tuwenjj', 'biao', function (q, d) {
+    var k = q.key.split(':'), g = k[1].split('/').map(function (r) { return r.split('').map(Number) })
+    var rs = k[2].split(',').map(Number), cs = k[3].split(',').map(Number), order = k[4].split('').map(Number)
+    var n = g.length, tag = '图文代换进阶 biao ' + d + ' ' + q.key, sols = []
+    ;(function rec(i, v) {
+      if (sols.length > 1) return
+      if (i === n) {
+        for (var a = 0; a < n; a++) { var t = 0; for (var c = 0; c < n; c++) t += v[g[a][c]]; if (t !== rs[a]) return }
+        for (var c2 = 0; c2 < n; c2++) { var t2 = 0; for (var b = 0; b < n; b++) t2 += v[g[b][c2]]; if (t2 !== cs[c2]) return }
+        sols.push(v.slice()); return
+      }
+      for (var x = 0; x <= 9; x++) if (v.indexOf(x) < 0) rec(i + 1, v.concat(x))
+    })(0, [])
+    if (sols.length !== 1) return bad(tag + ' 解有 ' + sols.length + ' 组')
+    var want = +order.map(function (i) { return sols[0][i] }).join('')
+    if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+    if (String(want).length !== n) bad(tag + ' 组成的数位数不对（最高位是 0）')
+    var cells = (q.stemHTML.match(/<rect /g) || []).length
+    if (cells !== n * n) bad(tag + ' 表格画了 ' + cells + ' 格')
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4188,6 +4242,7 @@ checkTianshu()
 checkTianfudt()
 checkQiaoyi()
 checkTuwen()
+checkTuwenjj()
 checkSupply()
 
 if (problems.length) {

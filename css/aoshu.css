@@ -1374,3 +1374,8 @@ svg.fig-hcs {
 /* 图文代换（一下 05）：几条图形算式一行一条，图形放大一点好认 */
 .tw-eqs { margin: 1mm 0 1mm 4mm; font-size: 1.12em; line-height: 1.7; letter-spacing: 0.5px; }
 .sol-stem .tw-eqs, .lesson-stem .tw-eqs { margin: 0.5mm 0 0.5mm 3mm; font-size: 1em; line-height: 1.45; }
+
+/* 图文代换（进阶）（一下 06）：图形表格，外面写行和、列和 */
+.aq-stem svg.fig-twb { max-height: 40mm; width: auto; }
+.sol-stem svg.fig-twb { max-height: 18mm; width: auto; }
+.lesson-stem svg.fig-twb { max-height: 26mm; width: auto; }
