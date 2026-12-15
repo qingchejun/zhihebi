@@ -3984,6 +3984,65 @@ function checkTianshu() {
   })
 }
 
+/* 一下 03 巧填算符：倒推和抵消：从 key 独立重算（自己枚举 + − 填法），不调出题器的函数 */
+function checkTianfudt() {
+  if (!A.topics.tianfudt) return
+  function parse(k) {
+    var m = /^\w+:([\d,]+)=(\d+)$/.exec(k)
+    return m ? { nums: m[1].split(',').map(Number), r: +m[2] } : null
+  }
+  /* 所有填法：返回 [{ s: 填好的算式, ok: 从左往右不出负数 }] */
+  function fills(nums, r) {
+    var out = []
+    var n = nums.length
+    for (var m = 0; m < (1 << (n - 1)); m++) {
+      var v = nums[0], str = String(nums[0]), neg = false
+      for (var i = 1; i < n; i++) {
+        var minus = (m >> (i - 1)) & 1
+        v += minus ? -nums[i] : nums[i]
+        if (v < 0) neg = true
+        str += (minus ? ' − ' : ' + ') + nums[i]
+      }
+      if (v === r) out.push({ s: str + ' = ' + r, ok: !neg })
+    }
+    return out
+  }
+  each('tianfudt', 'dao', function (q, d) {
+    var k = parse(q.key), tag = '倒推抵消 dao ' + d + ' ' + q.key
+    if (!k) return bad(tag + ' key 读不出')
+    var f = fills(k.nums, k.r).filter(function (x) { return x.ok })
+    if (f.length !== 1) return bad(tag + ' 从左往右能算的填法有 ' + f.length + ' 种')
+    if (q.answer !== f[0].s) bad(tag + ' 答案 ' + q.answer + ' 应 ' + f[0].s)
+    if (k.nums.length !== { L1: 4, L2: 5, L3: 6 }[d]) bad(tag + ' 数的个数不对')
+    if (q.stem.indexOf(k.nums.join(' ○ ') + ' = ' + k.r) < 0) bad(tag + ' 题干和 key 对不上')
+  })
+  each('tianfudt', 'di', function (q, d) {
+    var k = parse(q.key), tag = '倒推抵消 di ' + d + ' ' + q.key
+    if (!k) return bad(tag + ' key 读不出')
+    var f = fills(k.nums, k.r)
+    if (!f.length) return bad(tag + ' 填不成')
+    /* 每种填法里减号的数加起来都一样，就是答案 */
+    var hs = new Set(f.map(function (x) {
+      return x.s.split(' = ')[0].split(' ').reduce(function (acc, t, i, arr) { return arr[i - 1] === '−' ? acc + +t : acc }, 0)
+    }))
+    if (hs.size !== 1) return bad(tag + ' 减号的数的和不唯一')
+    var h = Array.from(hs)[0]
+    if (q.answer !== h) bad(tag + ' 答案 ' + q.answer + ' 应 ' + h)
+    if (h < 3) bad(tag + ' 减号的数太少')
+  })
+  each('tianfudt', 'zhong', function (q, d) {
+    var k = parse(q.key), tag = '倒推抵消 zhong ' + d + ' ' + q.key
+    if (!k) return bad(tag + ' key 读不出')
+    var f = fills(k.nums, k.r)
+    var uniq = new Set(f.map(function (x) { return x.s }))
+    if (q.answer !== uniq.size) bad(tag + ' 答案 ' + q.answer + ' 应 ' + uniq.size)
+    if (uniq.size < 2) bad(tag + ' 只有一种填法')
+    /* 解析里把每种填法都列出来了 */
+    var listed = q.solution.filter(function (z) { return /^第 \d+ 种$/.test(z.tag) }).map(function (z) { return z.text })
+    if (listed.length !== uniq.size || listed.some(function (t) { return !uniq.has(t) })) bad(tag + ' 解析列的填法不对')
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4032,6 +4091,7 @@ checkShutu()
 checkShutu2()
 checkShushi()
 checkTianshu()
+checkTianfudt()
 checkSupply()
 
 if (problems.length) {

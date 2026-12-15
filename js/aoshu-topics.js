@@ -798,6 +798,7 @@
     { no: '62', stage: 'L1', theme: '生活中的数学', id: 'zhishao', name: '至少和至多' },
     { no: '01', stage: 'L1B', theme: '数与计算', id: 'shushi', name: '竖式加减和改错' },
     { no: '02', stage: 'L1B', theme: '数与计算', id: 'tianshu', name: '括号里填几' },
+    { no: '03', stage: 'L1B', theme: '数与计算', id: 'tianfudt', name: '巧填算符：倒推和抵消' },
     { no: '01', stage: 'L2', id: 'wenzimi', name: '加减法文字谜' },
     { no: '02', stage: 'L2', id: 'kuohao1', name: '加减法添去括号（一）' },
     { no: '03', stage: 'L2', id: 'kuohao2', name: '加减法添去括号（二）' },
