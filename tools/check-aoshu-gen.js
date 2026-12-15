@@ -4703,6 +4703,33 @@ function checkLitishu() {
   })
 }
 
+function checkLitishujj() {
+  if (!A.topics.litishujj) return
+  each('litishujj', 'tai', function (q, d) {
+    var h = ltParse(q.key.split(':')[1]), tag = '立体进阶 tai ' + d + ' ' + q.key
+    if (!ltMono(h)) bad(tag + ' 顶看不见')
+    if (q.answer !== ltSum(h)) bad(tag + ' 答案 ' + q.answer)
+    if ((q.stemHTML.match(/<polygon/g) || []).length !== ltSum(h) * 3) bad(tag + ' 画的块数不对')
+  })
+  each('litishujj', 'jiao', function (q, d) {
+    var k = q.key.split(':'), h = ltParse(k[1]), tag = '立体进阶 jiao ' + d + ' ' + q.key, n = h.length, want
+    /* 墙角塔：第 y 行第 x 摞高 n − x − y */
+    h.forEach(function (r, y) { r.forEach(function (v, x) { if (v !== n - x - y) bad(tag + ' 不是墙角塔') }) })
+    /* 从上往下第 t 层：高度 ≥ n − t + 1 的摞数 */
+    function lay(t) { var c = 0; h.forEach(function (r) { r.forEach(function (v) { if (v >= n - t + 1) c++ }) }); return c }
+    if (k[2][0] === 'c') want = lay(+k[2].slice(1))
+    else { want = 0; for (var t = +k[2] + 1; t <= n; t++) want += lay(t) }
+    if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+  each('litishujj', 'bu', function (q, d) {
+    var k = q.key.split(':'), n = +k[1], h = ltParse(k[2]), tag = '立体进阶 bu ' + d + ' ' + q.key
+    if (!ltMono(h)) bad(tag + ' 顶看不见')
+    h.forEach(function (r) { r.forEach(function (v) { if (v > n) bad(tag + ' 超出大正方体') }) })
+    if (h.length > n || h.some(function (r) { return r.length > n })) bad(tag + ' 超出大正方体')
+    if (q.answer !== n * n * n - ltSum(h)) bad(tag + ' 答案 ' + q.answer)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4769,6 +4796,7 @@ checkShijian()
 checkJingguo()
 checkJianpin()
 checkLitishu()
+checkLitishujj()
 checkSupply()
 
 if (problems.length) {
