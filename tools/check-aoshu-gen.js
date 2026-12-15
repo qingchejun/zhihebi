@@ -4857,6 +4857,35 @@ function checkKenengxing() {
   })
 }
 
+/* 一下 26 付钱：另写 DP 算最少张数、另加钱数 */
+function checkFuqian() {
+  if (!A.topics.fuqian) return
+  var V = [500, 200, 100, 50, 10, 5, 1]
+  function yuanS(j) { var y = Math.floor(j / 10), a = j % 10; return (y ? y + '元' : '') + (a ? a + '角' : '') || '0元' }
+  function minCoins(total, lim) {
+    /* 有界背包 DP */
+    var INF = 1e9, dp = [0]; for (var t = 1; t <= total; t++) dp.push(INF)
+    V.forEach(function (v, i) {
+      var c = lim[i]
+      for (var u = 0; u < c && u < 200; u++) for (var t2 = total; t2 >= v; t2--) if (dp[t2 - v] + 1 < dp[t2]) dp[t2] = dp[t2 - v] + 1
+    })
+    return dp[total]
+  }
+  each('fuqian', 'huan', function (q, d) {
+    var u = q.key.split(':')[1].split(',').map(Number), tot = 0
+    u.forEach(function (k, i) { tot += k * V[i] })
+    if (q.answer !== yuanS(tot)) bad('付钱 huan ' + q.key + ' 答案 ' + q.answer + ' 应 ' + yuanS(tot))
+  })
+  each('fuqian', 'shao', function (q, d) {
+    var p = +q.key.split(':')[1], want = minCoins(p, [99, 99, 99, 99, 99, 99, 99])
+    if (q.answer !== want) bad('付钱 shao ' + q.key + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+  each('fuqian', 'you', function (q, d) {
+    var k = q.key.split(':'), p = +k[1], lim = k[2].split(',').map(Number), want = minCoins(p, lim)
+    if (q.answer !== want) bad('付钱 you ' + q.key + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4928,6 +4957,7 @@ checkShuzhenfs()
 checkShuzhenfb()
 checkChaifen()
 checkKenengxing()
+checkFuqian()
 checkSupply()
 
 if (problems.length) {
