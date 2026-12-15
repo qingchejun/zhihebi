@@ -4099,6 +4099,44 @@ function checkQiaoyi() {
   })
 }
 
+/* 一下 05 图文代换：从 key 独立解析几条式子，每个图形试 1～40，只能有一组解，答案是问的那个 */
+function checkTuwen() {
+  if (!A.topics.tuwen) return
+  function sideVal(str, v) {
+    var toks = str.trim().split(' '), s = 0, sg = 1
+    toks.forEach(function (t, i) {
+      if (t === '+') { sg = 1; return }
+      if (t === '−') { sg = -1; return }
+      s += sg * (/^\d+$/.test(t) ? +t : v[t])
+      sg = 1
+    })
+    return s
+  }
+  ;['dai', 'huan', 'bao'].forEach(function (vid) {
+    each('tuwen', vid, function (q, d) {
+      var k = q.key.split(':'), eqs = k[1].split(';'), ask = k[2]
+      var tag = '图文代换 ' + vid + ' ' + d + ' ' + q.key
+      var letters = ['A', 'B', 'C'].filter(function (L) { return k[1].indexOf(L) >= 0 })
+      if (letters.length !== (d === 'L3' ? 3 : 2)) bad(tag + ' 图形个数不对')
+      var sols = [], v = {}
+      ;(function rec(i) {
+        if (sols.length > 1) return
+        if (i === letters.length) {
+          if (eqs.every(function (e) { var p = e.split(' = '); return sideVal(p[0], v) === sideVal(p[1], v) })) sols.push(Object.assign({}, v))
+          return
+        }
+        for (var x = 1; x <= 40; x++) { v[letters[i]] = x; rec(i + 1) }
+      })(0)
+      if (sols.length !== 1) return bad(tag + ' 解有 ' + sols.length + ' 组')
+      if (q.answer !== sols[0][ask]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + sols[0][ask])
+      var vals = letters.map(function (L) { return sols[0][L] })
+      if (new Set(vals).size !== vals.length) bad(tag + ' 不同的图形是同一个数')
+      if (q.stem.split('；').length !== eqs.length) bad(tag + ' 题干式子条数不对')
+      if (vid === 'huan' && !eqs.some(function (e) { return /^[ABC] = [ABC]( \+ [ABC])+$/.test(e) })) bad(tag + ' 没有「一个换几个」的式子')
+    })
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4149,6 +4187,7 @@ checkShushi()
 checkTianshu()
 checkTianfudt()
 checkQiaoyi()
+checkTuwen()
 checkSupply()
 
 if (problems.length) {
