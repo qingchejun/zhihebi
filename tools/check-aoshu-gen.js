@@ -3913,6 +3913,77 @@ function checkShushi() {
   })
 }
 
+/* 一下 02 括号里填几：从 key 独立重算（自己解析算式、试 0～200、枚举填法），不调出题器的函数 */
+function checkTianshu() {
+  if (!A.topics.tianshu) return
+  /* 'a+x−b' → 值（x 代入），中间出负数返回 NaN */
+  function ev(str, x) {
+    var toks = str.match(/\d+|x|[+−]/g), v = null, op = '+'
+    for (var i = 0; i < toks.length; i++) {
+      var t = toks[i]
+      if (t === '+' || t === '−') { op = t; continue }
+      var n = t === 'x' ? x : +t
+      v = v === null ? n : op === '+' ? v + n : v - n
+      if (v < 0) return NaN
+    }
+    return v
+  }
+  function nonX(str) { return (str.match(/\d+/g) || []).map(Number) }
+  var LIM = { L1: 20, L2: 50, L3: 100 }
+  each('tianshu', 'hu', function (q, d) {
+    var e = q.key.replace(/^hu:/, ''), sides = e.split('=')
+    var tag = '括号里填几 hu ' + d + ' ' + e
+    if (sides.length !== 2) return bad(tag + ' 不是一个等号')
+    var xs = sides[0].indexOf('x') >= 0 ? 0 : 1
+    var other = ev(sides[1 - xs])
+    var sol = []
+    for (var y = 0; y <= 200; y++) if (ev(sides[xs], y) === other) sol.push(y)
+    if (sol.length !== 1) return bad(tag + ' 能填的数有 ' + sol.length + ' 个')
+    if (q.answer !== sol[0]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + sol[0])
+    var ns = nonX(e)
+    if (new Set(ns).size !== ns.length) bad(tag + ' 有重样的数')
+    if (Math.max.apply(null, ns.concat(sol[0])) > LIM[d]) bad(tag + ' 数超出范围')
+    if (q.stem.replace(/ /g, '').indexOf(e.replace('x', '(　)')) < 0) bad(tag + ' 题干和 key 对不上')
+  })
+  each('tianshu', 'bu', function (q, d) {
+    var m = /^bu:(.+?)([<>])(.+):(max|min)$/.exec(q.key)
+    if (!m) return bad('括号里填几 bu key 读不出 ' + q.key)
+    var L = m[1], sym = m[2], Rr = m[3], ask = m[4]
+    var tag = '括号里填几 bu ' + d + ' ' + q.key
+    var ok = [], eq = []
+    for (var y = 0; y <= 200; y++) {
+      var a = ev(L, y), b = ev(Rr, y)
+      if (isNaN(a) || isNaN(b)) continue
+      if (sym === '>' ? a > b : a < b) ok.push(y)
+      if (a === b) eq.push(y)
+    }
+    if (!ok.length || eq.length !== 1) return bad(tag + ' 能填的数不对 / 相等的点不唯一')
+    var want = ask === 'max' ? Math.max.apply(null, ok) : Math.min.apply(null, ok)
+    if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+    if (Math.abs(want - eq[0]) !== 1) bad(tag + ' 问的那一头不是「当成等号」挪一个')
+    if (want < 2) bad(tag + ' 答案太小')
+    if (q.stem.indexOf(ask === 'max' ? '最大' : '最小') < 0) bad(tag + ' 题干问法对不上')
+  })
+  each('tianshu', 'he', function (q, d) {
+    var m = /^he:([\d,]+):(\d)=(\d+):(\d)$/.exec(q.key)
+    if (!m) return bad('括号里填几 he key 读不出 ' + q.key)
+    var nums = m[1].split(',').map(Number), gp = +m[2], gv = +m[3], ap = +m[4]
+    var tag = '括号里填几 he ' + d + ' ' + q.key
+    var vals = new Set()
+    nums.forEach(function (a) { nums.forEach(function (b) { nums.forEach(function (c) { nums.forEach(function (e) {
+      var f = [a, b, c, e]
+      if (new Set(f).size < 4) return
+      if (a + b - c !== e) return
+      if (f[gp] === gv) vals.add(f[ap])
+    }) }) }) })
+    if (vals.size !== 1) return bad(tag + ' 问的位置能填 ' + vals.size + ' 种数')
+    if (q.answer !== Array.from(vals)[0]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + Array.from(vals)[0])
+    if (nums.length !== (d === 'L3' ? 5 : 4)) bad(tag + ' 给的数的个数不对')
+    if (d === 'L1' && nums[3] - nums[0] !== 3) bad(tag + ' 入门要连着的四个数')
+    nums.forEach(function (n) { if (q.stem.indexOf(n + '') < 0) bad(tag + ' 题干里少了 ' + n) })
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -3960,6 +4031,7 @@ checkZhengfangjj()
 checkShutu()
 checkShutu2()
 checkShushi()
+checkTianshu()
 checkSupply()
 
 if (problems.length) {
