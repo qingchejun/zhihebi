@@ -1385,3 +1385,8 @@ svg.fig-hcs {
 .sol-stem svg.fig-ssm, .lesson-stem svg.fig-ssm { display: none; }
 svg.fig-ssms { max-height: 17mm; width: auto; }
 .lx-fig svg.fig-ssms { max-height: 24mm; }
+
+/* 汉字数字谜（一下 12）：竖式里有汉字、字母 */
+.aq-stem svg.fig-hzm { max-height: 30mm; width: auto; }
+.sol-stem svg.fig-hzm { max-height: 16mm; width: auto; }
+.lesson-stem svg.fig-hzm { max-height: 20mm; width: auto; }

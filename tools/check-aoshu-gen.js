@@ -4367,6 +4367,55 @@ function checkShushimi() {
   })
 }
 
+/* 一下 12 汉字数字谜：从 key 独立穷举（不同的字不同的数、最高位不为 0），问的那个只能是一个值 */
+function checkHanzimi() {
+  if (!A.topics.hanzimi) return
+  function brute(rows, op, digits) {
+    var chars = Array.from(new Set(rows.join('').replace(/\d/g, '').split('')))
+    var out = []
+    ;(function rec(i, v, used) {
+      if (i === chars.length) {
+        var nums = rows.map(function (r) { return r.split('').map(function (c) { return /\d/.test(c) ? c : String(v[c]) }).join('') })
+        if (nums.some(function (n) { return n.length > 1 && n[0] === '0' })) return
+        var vals = nums.map(Number), res = vals.pop()
+        if ((op === '+' ? vals.reduce(function (a, b) { return a + b }, 0) : vals[0] - vals[1]) === res) out.push(Object.assign({}, v))
+        return
+      }
+      for (var x = 0; x <= 9; x++) if (!used[x] && (!digits || digits.indexOf(x) >= 0)) { used[x] = 1; v[chars[i]] = x; rec(i + 1, v, used); used[x] = 0 }
+    })(0, {}, {})
+    return out
+  }
+  each('hanzimi', 'han', function (q, d) {
+    var k = q.key.split(':'), rows = k[1].split('|'), op = k[2], ask = k[3], tag = '汉字谜 han ' + d + ' ' + q.key
+    var sols = brute(rows, op)
+    if (sols.length !== 1) return bad(tag + ' 解有 ' + sols.length + ' 组')
+    if (q.answer !== sols[0][ask]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + sols[0][ask])
+  })
+  each('hanzimi', 'tong', function (q, d) {
+    var k = q.key.split(':'), n = +k[1], w = k[2], sum = k[3], rows = []
+    for (var i = 0; i < n; i++) rows.push(w)
+    rows.push(sum)
+    var sols = brute(rows, '+'), tag = '汉字谜 tong ' + d + ' ' + q.key
+    if (sols.length !== 1) return bad(tag + ' 解有 ' + sols.length + ' 组')
+    var want = +w.split('').map(function (c) { return sols[0][c] }).join('')
+    if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+  each('hanzimi', 'heng', function (q, d) {
+    var k = q.key.split(':'), form = k[1], ch = k[2].split(''), set = k[3].split(',').map(Number), tag = '汉字谜 heng ' + d + ' ' + q.key
+    var vals = new Set()
+    ;(function rec(i, v, used) {
+      if (i === ch.length) {
+        if (form === 'a' ? v[ch[0]] + v[ch[1]] + 2 * v[ch[2]] === v[ch[2]] + v[ch[3]] : v[ch[0]] + v[ch[1]] + v[ch[2]] === 10 * v[ch[3]] + v[ch[4]])
+          vals.add(form === 'a' ? v[ch[3]] : 10 * v[ch[3]] + v[ch[4]])
+        return
+      }
+      set.forEach(function (x) { if (!used[x]) { used[x] = 1; v[ch[i]] = x; rec(i + 1, v, used); used[x] = 0 } })
+    })(0, {}, {})
+    if (vals.size !== 1) return bad(tag + ' 问的值有 ' + vals.size + ' 种')
+    if (q.answer !== Array.from(vals)[0]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + Array.from(vals)[0])
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4424,6 +4473,7 @@ checkBianhua()
 checkJioushu()
 checkKaiguan()
 checkShushimi()
+checkHanzimi()
 checkSupply()
 
 if (problems.length) {
