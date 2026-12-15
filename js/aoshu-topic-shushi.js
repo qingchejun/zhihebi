@@ -321,12 +321,14 @@
     var items = []
     var kinds = U.shuffled(kindsFor(d))
     for (var i = 0; i < nWrong; i++) {
-      var w = makeWrong(kinds[i], d)
+      var w = null
+      for (var t1 = 0; !w && t1 < 200; t1++) w = makeWrong(kinds[i], d)
       if (!w) return null
       items.push(w)
     }
     while (items.length < 4) {
-      var r = makeRight(d)
+      var r = null
+      for (var t2 = 0; !r && t2 < 200; t2++) r = makeRight(d)
       if (!r) return null
       items.push(r)
     }
