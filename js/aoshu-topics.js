@@ -803,6 +803,7 @@
     { no: '05', stage: 'L1B', theme: '数与计算', id: 'tuwen', name: '图文代换' },
     { no: '06', stage: 'L1B', theme: '数与计算', id: 'tuwenjj', name: '图文代换（进阶）', adv: true },
     { no: '07', stage: 'L1B', theme: '数与计算', id: 'daotui', name: '倒推法' },
+    { no: '08', stage: 'L1B', theme: '数与计算', id: 'bianhua', name: '比多少的变化' },
     { no: '01', stage: 'L2', id: 'wenzimi', name: '加减法文字谜' },
     { no: '02', stage: 'L2', id: 'kuohao1', name: '加减法添去括号（一）' },
     { no: '03', stage: 'L2', id: 'kuohao2', name: '加减法添去括号（二）' },

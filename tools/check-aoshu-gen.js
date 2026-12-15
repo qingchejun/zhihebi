@@ -4236,6 +4236,41 @@ function checkDaotui() {
   })
 }
 
+/* 一下 08 比多少的变化：从 key 独立重算（设原数正着走一遍） */
+function checkBianhua() {
+  if (!A.topics.bianhua) return
+  each('bianhua', 'zou', function (q, d) {
+    var k = q.key.split(':'), a = +k[1], act = k[2].slice(0, k[2].search(/\d/)), n = +k[2].replace(/\D/g, ''), rel = k[3].replace(/\d/g, ''), dd = +k[3].replace(/\D/g, '')
+    var tag = '比多少 zou ' + d + ' ' + q.key, hits = []
+    for (var o = 0; o <= 200; o++) {
+      var now = act === 'go' ? o - n : o + n
+      if (now < 0) continue
+      if ((rel === 'more' ? now - a : a - now) === dd) hits.push(o)
+    }
+    if (hits.length !== 1) return bad(tag + ' 解有 ' + hits.length + ' 个')
+    if (q.answer !== hits[0]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + hits[0])
+  })
+  each('bianhua', 'lai', function (q, d) {
+    var k = q.key.split(':').map(Number), tag = '比多少 lai ' + d + ' ' + q.key
+    /* 设 Y 原来 30 个、X = 30 + 差，各自变化后比 */
+    var x = 30 + k[1] + k[2], y = 30 + k[3]
+    var m = /^(\S+?)多 (\d+)$/.exec(q.answer)
+    if (!m || x === y) return bad(tag + ' 答案格式不对 ' + q.answer)
+    var moreIsX = x > y
+    var names = q.stem.match(/^(\S+?)比(\S+?)多 /)
+    if (!names) return bad(tag + ' 题干读不出')
+    if (m[1] !== (moreIsX ? names[1] : names[2]) || +m[2] !== Math.abs(x - y)) bad(tag + ' 答案 ' + q.answer + ' 应 ' + (moreIsX ? names[1] : names[2]) + '多 ' + Math.abs(x - y))
+  })
+  each('bianhua', 'tong', function (q, d) {
+    var k = q.key.split(':'), tag = '比多少 tong ' + d + ' ' + q.key
+    if (k[1] === 'diff') { if (q.answer !== +k[2] - +k[3]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + (+k[2] - +k[3])) ; return }
+    var total = +k[2], nb = +k[3], ns = +k[4], out = k[5] === 'out', hits = []
+    for (var t = 1; t <= 100; t++) { var b = out ? nb + t : nb - t, s2 = out ? ns + t : ns - t; if (b > 0 && s2 > 0 && b + s2 === total) hits.push(b) }
+    if (hits.length !== 1) return bad(tag + ' 解有 ' + hits.length + ' 个')
+    if (q.answer !== hits[0]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + hits[0])
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4289,6 +4324,7 @@ checkQiaoyi()
 checkTuwen()
 checkTuwenjj()
 checkDaotui()
+checkBianhua()
 checkSupply()
 
 if (problems.length) {
