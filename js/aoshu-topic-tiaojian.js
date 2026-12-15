@@ -155,11 +155,11 @@
       ansFields = ['穿白的', '穿黄的', '穿黑的']
     } else {
       var ppl = U.shuffled(NAMES).slice(0, 3)
-      rows = ppl; cols = ['1号楼', '2号楼', '3号楼']
+      rows = ppl; cols = ['1 号楼', '2 号楼', '3 号楼']
       /* 一句「我看到 A、B 进了 x 号和 y 号」+ 一两句「我进的不是」 */
       var me = R(0, 2), others = [0, 1, 2].filter(function (x) { return x !== me })
       var saw = { t: 'saw', p: me, a: others[0], b: others[1], ca: perm[others[0]], cb: perm[others[1]] }
-      var sawSay = ppl[me] + '说：「我看到' + ppl[others[0]] + '和' + ppl[others[1]] + '进了' + cols[Math.min(perm[others[0]], perm[others[1]])] + '和' + cols[Math.max(perm[others[0]], perm[others[1]])] + '。」'
+      var sawSay = ppl[me] + '说：「我看到' + ppl[others[0]] + '和' + ppl[others[1]] + '进了 ' + cols[Math.min(perm[others[0]], perm[others[1]])] + '和 ' + cols[Math.max(perm[others[0]], perm[others[1]])] + '。」'
       /* 看见的只说了楼号没说谁进哪栋：条件实际是 {a, b} 占了这两栋 */
       saw.t = 'sawset'; saw.set = [perm[others[0]], perm[others[1]]].sort()
       var nots = []
@@ -169,7 +169,7 @@
       var cnt = function (cc) { return perms(3).filter(function (pm) { return cc.every(function (c) { return c.t === 'sawset' ? [pm[c.a], pm[c.b]].sort().join() === c.set.join() : pm[c.p] !== c.c }) }).length }
       while (cnt(cl) > 1 && nots.length) cl.push(nots.pop())
       if (cnt(cl) !== 1) return null
-      lines = [sawSay].concat(cl.filter(function (c) { return c.t === 'not' }).map(function (c) { return ppl[c.p] + '说：「我进的不是' + cols[c.c] + '。」' }))
+      lines = [sawSay].concat(cl.filter(function (c) { return c.t === 'not' }).map(function (c) { return ppl[c.p] + '说：「我进的不是 ' + cols[c.c] + '。」' }))
       lines = U.shuffled(lines)
       q = '下雨了，' + ppl.join('、') + '分别跑进了 1 号、2 号、3 号三栋楼里躲雨，一人一栋。' + lines.map(function (l, k) { return '（' + (k + 1) + '）' + l }).join('') + '他们分别进了几号楼？'
       ansFields = ppl.slice()
@@ -178,11 +178,11 @@
     ans = rows.map(function (_, p) { return cols[perm[p]].replace(' ', '') }).join(' ')
     var hid = kind === 'job'
       ? '每句说的都是两个不同的人，所以' + cl.map(function (c) { return '穿' + rows[c.p] + '的不是' + cols[c.c] }).join('，') + '，打 ×。'
-      : rows[saw.p] + '看见另外两人进了' + cols[saw.set[0]] + '和' + cols[saw.set[1]] + '，自己就是剩下的' + cols[perm[saw.p]] + '。'
+      : rows[saw.p] + '看见另外两人进了 ' + cols[saw.set[0]] + '和 ' + cols[saw.set[1]] + '，自己就是剩下的 ' + cols[perm[saw.p]] + '。'
     var sol = [
       { tag: '想一想', text: '找藏起来的条件：' + hid },
       { tag: '打 √ ×', text: '画表格，把能确定的 × 和 √ 打上；每行每列只有一个 √，剩下的格子就能推出来。' },
-      { tag: '答', text: rows.map(function (r, p) { return (kind === 'job' ? '穿' + r + '的是' : r + '进了') + cols[perm[p]] }).join('，') + '。' }
+      { tag: '答', text: rows.map(function (r, p) { return (kind === 'job' ? '穿' + r + '的是' : r + '进了 ') + cols[perm[p]] }).join('，') + '。' }
     ]
     return {
       topic: 'tiaojian', variant: 'yin', stem: q, answer: ans, unit: '', ansLabel: '答：', ansSuffix: '',

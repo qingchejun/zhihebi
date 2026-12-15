@@ -27,8 +27,8 @@
   /* ================= ① 台阶堆 ================= */
   function genTai(s) {
     var d = s.difficulty || 'L1'
-    var k = d === 'L1' ? R(2, 4) : R(3, 4), dep = d === 'L1' ? R(1, 2) : d === 'L2' ? R(2, 3) : R(3, 4)
-    var b = d === 'L1' ? 0 : d === 'L2' ? R(0, 1) : R(0, 2) /* 台阶下面垫着几层平台 */
+    var k = d === 'L1' ? R(2, 4) : R(3, 5), dep = d === 'L1' ? R(1, 3) : d === 'L2' ? R(2, 3) : R(2, 4)
+    var b = d === 'L1' ? 0 : d === 'L2' ? R(0, 1) : R(1, 2) /* 台阶下面垫着几层平台 */
     if (b + k > 5) return null
     var h = []
     for (var y = 0; y < dep; y++) { var r = []; for (var x = 0; x < k; x++) r.push(b + k - x); h.push(r) }
@@ -47,43 +47,46 @@
   /* ================= ② 墙角堆 ================= */
   function genJiao(s) {
     var d = s.difficulty || 'L1'
-    var n = d === 'L1' ? R(2, 3) : d === 'L2' ? R(3, 4) : R(4, 5)
+    var n = d === 'L1' ? R(2, 3) : d === 'L2' ? R(3, 4) : R(3, 5)
+    var sq = d !== 'L1' && U.rand() < 0.5 /* 方塔：每层是 1、4、9、16（几行几列的正方形） */
     var h = []
-    for (var y = 0; y < n; y++) { var r = []; for (var x = 0; x < n - y; x++) r.push(n - x - y); h.push(r) }
-    var lay = []; for (var z = 1; z <= n; z++) lay.push(z * (z + 1) / 2) /* 从上往下 */
+    if (sq) for (var y0 = 0; y0 < n; y0++) { var r0 = []; for (var x0 = 0; x0 < n; x0++) r0.push(n - Math.max(x0, y0)); h.push(r0) }
+    else for (var y = 0; y < n; y++) { var r = []; for (var x = 0; x < n - y; x++) r.push(n - x - y); h.push(r) }
+    var lay = []; for (var z = 1; z <= n; z++) lay.push(sq ? z * z : z * (z + 1) / 2) /* 从上往下 */
+    var lw = sq ? '方塔从上往下每层是 1、4、9、16……（第几层就是几行几列）' : '墙角的塔从上往下每层是 1、3、6、10、15……（下一层比上一层多一排，这一排的块数就是第几层）'
     var tot = lay.reduce(function (a, b) { return a + b }, 0)
     var q, ans = tot, sol
     if (d !== 'L3' && U.rand() < 0.4) {
       var kk = R(2, n)
-      q = '在墙角用小正方体堆了一个 ' + n + ' 层的小塔（如图）。从上往下数，第 ' + kk + ' 层有多少块？'
+      q = '在墙角用小正方体堆了一个 ' + n + ' 层的' + (sq ? '方' : '小') + '塔（如图）。从上往下数，第 ' + kk + ' 层有多少块？'
       sol = [
-        { tag: '想一想', text: '最上面第 1 层 1 块；往下每一层比上一层多一排，多的这一排的块数就是第几层。' },
+        { tag: '想一想', text: lw + '。' },
         { tag: '分层', text: lay.slice(0, kk).map(function (c, i) { return '第 ' + (i + 1) + ' 层 ' + c + ' 块' }).join('，') + '。' },
         { tag: '答', text: lay[kk - 1] + ' 块。' }
       ]
-      return mk('jiao', q, LT().stackSVG(h), lay[kk - 1], sol, 'jiao:' + hkey(h) + ':c' + kk, '块。')
+      return mk('jiao', q, LT().stackSVG(h), lay[kk - 1], sol, 'jiao:' + (sq ? 'sq' : 'tri') + ':' + hkey(h) + ':c' + kk, '块。')
     }
     if (d === 'L3' && U.rand() < 0.5) {
       var m = R(1, 2)
       var left = lay.slice(m).reduce(function (a, b) { return a + b }, 0)
-      q = '在墙角用小正方体堆了一个 ' + n + ' 层的小塔（如图）。拿走最上面的 ' + m + ' 层，还剩多少块？'
+      q = '在墙角用小正方体堆了一个 ' + n + ' 层的' + (sq ? '方' : '小') + '塔（如图）。拿走最上面的 ' + m + ' 层，还剩多少块？'
       ans = left
       sol = [
-        { tag: '想一想', text: '墙角的塔从上往下每层是 1、3、6、10、15……（下一层比上一层多一排，这一排的块数就是第几层）。' },
+        { tag: '想一想', text: lw + '。' },
         { tag: '分层', text: lay.map(function (c, i) { return '第 ' + (i + 1) + ' 层 ' + c + ' 块' }).join('，') + '。' },
         { tag: '拿走', text: '剩下第 ' + (m + 1) + ' 层到第 ' + n + ' 层：' + lay.slice(m).join(' + ') + ' = ' + left + '。' },
         { tag: '答', text: left + ' 块。' }
       ]
-      return mk('jiao', q, LT().stackSVG(h), ans, sol, 'jiao:' + hkey(h) + ':' + m, '块。')
+      return mk('jiao', q, LT().stackSVG(h), ans, sol, 'jiao:' + (sq ? 'sq' : 'tri') + ':' + hkey(h) + ':' + m, '块。')
     }
-    q = '在墙角用小正方体堆成一个小塔（如图，看不见的地方下面都垫着）。一共用了多少块？'
+    q = '在墙角用小正方体堆成一个' + (sq ? '方' : '小') + '塔（如图，看不见的地方下面都垫着）。一共用了多少块？'
     sol = [
-      { tag: '想一想', text: '分层数：最上面 1 块；往下每一层比上一层多一排，多的这一排有几块，看它是第几层。' },
+      { tag: '想一想', text: '分层数：' + lw + '。' },
       { tag: '分层', text: lay.map(function (c, i) { return '第 ' + (i + 1) + ' 层 ' + c + ' 块' }).join('，') + '。' },
       { tag: '加起来', text: lay.join(' + ') + ' = ' + tot + '。' },
       { tag: '答', text: tot + ' 块。' }
     ]
-    return mk('jiao', q, LT().stackSVG(h), ans, sol, 'jiao:' + hkey(h) + ':0', '块。')
+    return mk('jiao', q, LT().stackSVG(h), ans, sol, 'jiao:' + (sq ? 'sq' : 'tri') + ':' + hkey(h) + ':0', '块。')
   }
 
   /* ================= ③ 补成大正方体 ================= */

@@ -123,7 +123,7 @@
     var sol = [
       { tag: '想一想', text: cnt + ' 个挨着的' + (kind === 'int' ? '数' : (kind === 'odd' ? '奇数' : '偶数')) + '，每个比前一个多 ' + step + '。拿中间那个比：前面的少、后面的多，正好抵消，所以和是 ' + cnt + ' 个中间数。' },
       { tag: '算一算', text: cnt + ' 个几是 ' + S + '？' + Array(cnt + 1).join(mid + ' + ').replace(/ \+ $/, '') + ' = ' + S + '，中间是 ' + mid + '。' },
-      { tag: '再算', text: '这' + cnt + '个是 ' + nums.join('、') + '，最小的是 ' + a + '。' },
+      { tag: '再算', text: '这 ' + cnt + ' 个是 ' + nums.join('、') + '，最小的是 ' + a + '。' },
       { tag: '答', text: '最小的号码是 ' + a }
     ]
     return {

@@ -48,6 +48,7 @@
     if (!stamp && T % 10) return null
     var cs = combos(vals, lims, T)
     if (cs.length < 2 || cs.length > 8) return null
+    if (cs.length === 2 && U.rand() < 0.6) return null
     var q
     if (stamp) q = '寄一封信要贴 ' + yuan(T) + '的邮票。手里有' + ' ' + names.map(function (n, i) { return lims[i] + ' 张 ' + n }).join('、') + '的邮票，正好贴够，一共有多少种贴法？'
     else q = '小燕带了' + ' ' + names.map(function (n, i) { return lims[i] + ' 张 ' + n }).join('、') + '的钱。买 ' + yuan(T) + '的东西，不找钱，一共有多少种付法？'

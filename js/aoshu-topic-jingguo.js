@@ -120,7 +120,7 @@
     var segs, q, lab = '一共'
     if (form === 'ke') {
       /* 两节课中间休息，求上课一共多长 */
-      var a0 = 8 * 60 + U.pick([0, 10, 20, 30]), L = U.pick([35, 40]), rest = U.pick([10, 15])
+      var a0 = R(7, 9) * 60 + U.pick([0, 10, 20, 30]), L = U.pick([30, 35, 40, 45]), rest = U.pick([5, 10, 15])
       segs = [[a0, a0 + L], [a0 + L + rest, a0 + 2 * L + rest]]
       q = '第一节课 ' + fmt(segs[0][0]) + '～' + fmt(segs[0][1]) + '，第二节课 ' + fmt(segs[1][0]) + '～' + fmt(segs[1][1]) + '。两节课一共上了多长时间？'
       lab = '一共上了'

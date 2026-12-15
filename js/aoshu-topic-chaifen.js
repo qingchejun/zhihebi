@@ -47,7 +47,7 @@
     var n, k, ps, q
     if (d === 'L1') {
       if (U.rand() < 0.5) { n = R(6, 14); k = 2 } else { n = R(4, 5); k = null }
-    } else if (d === 'L2') { n = R(5, 7); k = U.pick([null, 3]) } else { n = R(7, 8); k = U.pick([null, null, 3, 4]) }
+    } else if (d === 'L2') { n = R(5, 8); k = U.pick([null, 3, 3, 4]); if (k == null && n > 7) return null } else { n = R(7, 10); k = U.pick([null, 3, 4, 5]); if (k == null && n > 8) return null }
     ps = parts(n, k)
     if (ps.length < 2) return null
     q = '把 ' + n + ' 拆成' + (k ? ' ' + k + ' 个' : '几个') + '不是 0 的数相加（不管先后顺序，2 + 3 和 3 + 2 算一种），一共有多少种不同的拆法？'
@@ -63,8 +63,8 @@
   function genTiao(s) {
     var d = s.difficulty || 'L1'
     var kind = d === 'L1' ? 'diff' : U.pick(['notsame', 'diff'])
-    var n = kind === 'diff' ? (d === 'L1' ? R(6, 8) : d === 'L2' ? R(7, 10) : R(9, 12)) : (d === 'L2' ? R(5, 6) : R(6, 8))
-    var k = kind === 'diff' ? (d === 'L3' ? U.pick([null, 3]) : 3) : null
+    var n = kind === 'diff' ? (d === 'L1' ? R(8, 11) : d === 'L2' ? R(8, 12) : R(9, 14)) : (d === 'L2' ? R(5, 7) : R(6, 8))
+    var k = kind === 'diff' ? (d === 'L3' ? U.pick([null, 3, 4]) : 3) : (d === 'L3' ? U.pick([null, 3]) : null)
     var all = parts(n, k)
     var keep = all.filter(function (p) { return kind === 'diff' ? distinct(p) : !allSame(p) })
     var drop = all.filter(function (p) { return keep.indexOf(p) < 0 })
@@ -83,10 +83,10 @@
   var THING = [['皮球', '个', '篮子'], ['馒头', '个', '份'], ['羊', '只', '羊圈'], ['核桃', '颗', '堆'], ['羽毛球', '个', '组'], ['苹果', '个', '盘子']]
   function genYing(s) {
     var d = s.difficulty || 'L1'
-    var th = U.pick(THING), k = 3
+    var th = U.pick(THING), k = d === 'L1' ? U.pick([2, 3]) : d === 'L2' ? 3 : U.pick([3, 4])
     var lo = d === 'L1' ? 1 : U.pick([1, 2])
     var dif = d === 'L3' || (d === 'L2' && U.rand() < 0.5)
-    var n = R(k * lo + 2, k * lo + (d === 'L1' ? 5 : 9))
+    var n = R(k * lo + 2, k * lo + (d === 'L1' ? (k === 2 ? 9 : 5) : 9))
     var ps = parts(n, k, lo).filter(function (p) { return !dif || distinct(p) })
     if (ps.length < 2) return null
     var pile = th[2] === '份' || th[2] === '堆' || th[2] === '组'

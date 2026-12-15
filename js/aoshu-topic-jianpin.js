@@ -49,11 +49,13 @@
     var d = s.difficulty || 'L1'
     var q, ans, sol, key, pick
     if (d === 'L1') {
-      var f = U.pick(['dasan', 'kuai', 'zhengfang', 'zhong', 'ping', 'quan'])
+      var f = U.pick(['dasan', 'kuai', 'zhengfang', 'zhong', 'ping', 'quan', 'liangda', 'dazheng'])
       if (f === 'kuai') { q = '七巧板一共有几块是三角形？'; ans = 5; sol = '①②是大三角形，③是中三角形，④⑤是小三角形，一共 5 块三角形。' }
       else if (f === 'dasan') { q = '一个大三角形（①）和几个小三角形（④）一样大？'; ans = 4; sol = '大三角形可以分成 4 个小三角形，所以和 4 个小三角形一样大。' }
       else if (f === 'zhengfang') { q = '正方形（⑥）和几个小三角形（④）一样大？'; ans = 2; sol = '正方形沿对角线剪开是 2 个小三角形。' }
       else if (f === 'ping') { q = '平行四边形（⑦）和几个小三角形（④）一样大？'; ans = 2; sol = '平行四边形沿短的对角线剪开是 2 个小三角形。' }
+      else if (f === 'liangda') { q = '两个大三角形（①②）合起来和几个小三角形一样大？'; ans = 8; sol = '一个大三角形是 4 个小三角形，两个是 4 + 4 = 8 个。' }
+      else if (f === 'dazheng') { q = '一个大三角形（①）和几块正方形（⑥）一样大？'; ans = 2; sol = '大三角形是 4 个小三角形，正方形是 2 个小三角形，4 里有 2 个 2。' }
       else if (f === 'quan') { q = '七巧板一共有几块？'; ans = 7; sol = '5 个三角形、1 个正方形、1 个平行四边形，5 + 1 + 1 = 7 块。' }
       else { q = '中三角形（③）和几个小三角形（④）一样大？'; ans = 2; sol = '中三角形可以分成 2 个小三角形。' }
       key = 'qq:' + f

@@ -132,8 +132,8 @@
   function genJie(s) {
     var d = s.difficulty || 'L1'
     var A = U.pick([['红', '蓝', '喇叭'], ['苹果', '梨', ''], ['红', '青', '苹果'], ['红', '黄', '皮球'], ['朗诵', '唱歌', '签']])
-    var a = R(2, d === 'L1' ? 5 : 8), b = R(1, d === 'L1' ? 5 : 6)
-    var k = d === 'L1' ? 2 : d === 'L2' ? 3 : R(4, 5)
+    var a = R(2, d === 'L1' ? 5 : 8), b = R(1, d === 'L1' ? 4 : 6)
+    var k = d === 'L1' ? R(2, 3) : d === 'L2' ? R(3, 4) : R(4, 6)
     if (a + b < k) return null
     var res = []
     for (var x = Math.min(a, k); x >= 0; x--) if (k - x <= b) res.push([x, k - x])

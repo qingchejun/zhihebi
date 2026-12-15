@@ -4627,7 +4627,7 @@ function checkJianpin() {
   var AR = [4, 4, 2, 1, 1, 2, 2]
   each('jianpin', 'qq', function (q, d) {
     var k = q.key.split(':'), tag = '七巧板 qq ' + d + ' ' + q.key, want
-    var fixed = { kuai: 5, dasan: 4, zhengfang: 2, zhong: 2, ping: 2, quan: 7 }
+    var fixed = { kuai: 5, dasan: 4, zhengfang: 2, zhong: 2, ping: 2, quan: 7, liangda: 8, dazheng: 2 }
     if (k.length === 2) want = fixed[k[1]]
     else {
       var sum = k[2].split('').reduce(function (s, i) { return s + AR[+i] }, 0)
@@ -4712,13 +4712,14 @@ function checkLitishujj() {
     if ((q.stemHTML.match(/<polygon/g) || []).length !== ltSum(h) * 3) bad(tag + ' 画的块数不对')
   })
   each('litishujj', 'jiao', function (q, d) {
-    var k = q.key.split(':'), h = ltParse(k[1]), tag = '立体进阶 jiao ' + d + ' ' + q.key, n = h.length, want
-    /* 墙角塔：第 y 行第 x 摞高 n − x − y */
-    h.forEach(function (r, y) { r.forEach(function (v, x) { if (v !== n - x - y) bad(tag + ' 不是墙角塔') }) })
+    var k = q.key.split(':'), sq = k[1] === 'sq', h = ltParse(k[2]), tag = '立体进阶 jiao ' + d + ' ' + q.key, n = h.length, want
+    /* 墙角塔：第 y 行第 x 摞高 n − x − y；方塔：n − max(x, y) */
+    h.forEach(function (r, y) { r.forEach(function (v, x) { if (v !== (sq ? n - Math.max(x, y) : n - x - y)) bad(tag + ' 不是' + (sq ? '方塔' : '墙角塔')) }) })
+    if (!ltMono(h)) bad(tag + ' 顶看不见')
     /* 从上往下第 t 层：高度 ≥ n − t + 1 的摞数 */
     function lay(t) { var c = 0; h.forEach(function (r) { r.forEach(function (v) { if (v >= n - t + 1) c++ }) }); return c }
-    if (k[2][0] === 'c') want = lay(+k[2].slice(1))
-    else { want = 0; for (var t = +k[2] + 1; t <= n; t++) want += lay(t) }
+    if (k[3][0] === 'c') want = lay(+k[3].slice(1))
+    else { want = 0; for (var t = +k[3] + 1; t <= n; t++) want += lay(t) }
     if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
   })
   each('litishujj', 'bu', function (q, d) {
