@@ -4822,6 +4822,41 @@ function checkChaifen() {
   })
 }
 
+/* 一下 25 可能性：从 key 另判 */
+function checkKenengxing() {
+  if (!A.topics.kenengxing) return
+  var FA = ['一定', '不可能', '可能', '一定', '不可能', '一定', '可能', '不可能']
+  each('kenengxing', 'ding', function (q, d) {
+    var k = q.key.split(':'), tag = '可能性 ding ' + d + ' ' + q.key, want
+    if (k[1] === 'fact') want = FA[+k[2]]
+    else if (k[1] === 'bag') {
+      var cs = {}; k[2].split(',').forEach(function (x) { cs[x[0]] = +x.slice(1) })
+      var tot = 0; Object.keys(cs).forEach(function (c) { tot += cs[c] })
+      var t = cs[k[3]] || 0
+      want = t === tot ? '一定' : t === 0 ? '不可能' : '可能'
+    } else {
+      var f = +k[2], kk = +k[4]
+      want = k[3] === 'buneng' ? '一定' : (kk >= 1 && kk <= f ? '可能' : '不可能')
+    }
+    if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+  each('kenengxing', 'da', function (q, d) {
+    var k = q.key.split(':'), tag = '可能性 da ' + d + ' ' + q.key, cnt = {}
+    if (k[1] === 'pie') k[2].split('').forEach(function (c) { cnt[c] = (cnt[c] || 0) + 1 })
+    else k[2].split(',').forEach(function (x) { cnt[x[0]] = +x.slice(1) })
+    var cs = Object.keys(cnt), vs = cs.map(function (c) { return cnt[c] })
+    var tgt = k[3] === 'da' ? Math.max.apply(null, vs) : Math.min.apply(null, vs)
+    var who = cs.filter(function (c) { return cnt[c] === tgt })
+    if (who.length !== 1 || q.answer !== who[0] + '色') bad(tag + ' 答案 ' + q.answer)
+    if (k[1] === 'pie' && (q.stemHTML.match(/<text/g) || []).length !== k[2].length) bad(tag + ' 转盘格数不对')
+  })
+  each('kenengxing', 'jie', function (q, d) {
+    var k = q.key.split(':'), a = +k[1], b = +k[2], n = +k[3], c = 0
+    for (var x = 0; x <= n; x++) if (x <= a && n - x <= b) c++
+    if (q.answer !== c) bad('可能性 jie ' + q.key + ' 答案 ' + q.answer + ' 应 ' + c)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4892,6 +4927,7 @@ checkLitishujj()
 checkShuzhenfs()
 checkShuzhenfb()
 checkChaifen()
+checkKenengxing()
 checkSupply()
 
 if (problems.length) {

@@ -1431,3 +1431,8 @@ svg.fig-ssms { max-height: 17mm; width: auto; }
 .aq-stem svg.fig-szb { max-height: 34mm; width: auto; }
 .sol-stem svg.fig-szb { max-height: 18mm; width: auto; }
 .lesson-stem svg.fig-szb, .lx-fig svg.fig-szb { max-height: 24mm; width: auto; }
+
+/* 可能性（一下 25）：转盘 */
+.aq-stem svg.fig-knx { max-height: 30mm; width: auto; }
+.sol-stem svg.fig-knx { max-height: 16mm; width: auto; }
+.lx-fig svg.fig-knx, .lesson-stem svg.fig-knx { max-height: 22mm; width: auto; }
