@@ -76,7 +76,7 @@ var empty = T.build(fakeStorage({}), NOW)
   check(O.every(function (o) { return !o.adv || /（进阶）$/.test(o.name) }), '进阶课课名要以「（进阶）」结尾')
   var A1 = O.filter(function (o) { return o.stage === 'L1' }).map(function (o) { return o.id })
   var r = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1) }), NOW)
-  check(r.aoshu.next && r.aoshu.next.id === 'wenzimi' && r.aoshu.next.no === '01' && r.aoshu.next.tag === '二年级 01', '学完一年级上接着学应是二年级 01 加减法文字谜：' + JSON.stringify(r.aoshu.next))
+  check(r.aoshu.next && r.aoshu.next.id === 'shushi' && r.aoshu.next.no === '01' && r.aoshu.next.tag === '一下 01', '学完一年级上接着学应是一下 01 竖式加减和改错：' + JSON.stringify(r.aoshu.next))
   var r10 = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(A1.slice(0, 18)) }), NOW)
   check(r10.aoshu.next && r10.aoshu.next.id === 'bichang' && r10.aoshu.next.no === '19' && r10.aoshu.next.lessonNo === '一上 · 第 19 课' && r10.aoshu.total === 62 && r10.aoshu.book === '一年级上', '学完前 18 课接着学应是一上 19 比长短，进度按一年级上 62 课算：' + JSON.stringify(r10.aoshu.next))
   /* 进阶课：找规律的普通课学完（进阶课没学），接着学跳过找规律（进阶）走比长短，并提示找规律（进阶）；还差一课没学不提示 */

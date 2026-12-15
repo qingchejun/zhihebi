@@ -32,7 +32,7 @@ A.STAGES.forEach(function (st) {
     B.forEach(function (o) { if (themes.indexOf(o.theme) < 0) themes.push(o.theme) })
     body += themes.map(function (t) {
       var T = B.filter(function (o) { return o.theme === t })
-      return '        <h4>' + t + '（' + T[0].no + '～' + T[T.length - 1].no + '）</h4>\n        <ol class="bi-lessons">' + T.map(li).join('') + '</ol>'
+      return '        <h4>' + t + '（' + T[0].no + (T.length > 1 ? '～' + T[T.length - 1].no : '') + '）</h4>\n        <ol class="bi-lessons">' + T.map(li).join('') + '</ol>'
     }).join('\n')
   } else body += '        <ol class="bi-lessons">' + B.map(li).join('') + '</ol>'
   html = html.replace(re, body)

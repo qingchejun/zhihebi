@@ -1356,3 +1356,13 @@ svg.fig-hcs {
 .aq-stem svg.fig-mjr { max-height: 30mm; width: auto; }
 .sol-stem svg.fig-mjr { max-height: 16mm; width: auto; }
 .lesson-stem svg.fig-mjr { max-height: 24mm; width: auto; }
+
+/* 竖式加减和改错（一下 01）：卷子上的竖式格子（fig-ss，一格约 8mm 好写数）、改错的竖式（fig-ssg）、一排四个（fig-ssz）；
+   解析和讲解页里画好的竖式（fig-sss）。题干里的图在解析、讲解例题里不再重印（解析图里已经有原来的和改正的） */
+.aq-stem svg.fig-ss { max-height: 34mm; width: auto; }
+.aq-stem svg.fig-ssg { max-height: 26mm; width: auto; }
+.aq-stem svg.fig-ssz { max-height: 30mm; width: auto; max-width: 100%; }
+.sol-stem svg.fig-ss, .sol-stem svg.fig-ssg, .sol-stem svg.fig-ssz,
+.lesson-stem svg.fig-ss, .lesson-stem svg.fig-ssg, .lesson-stem svg.fig-ssz { display: none; }
+.sol-diagram svg.fig-sss { max-height: 17mm; width: auto; max-width: 100%; }
+.lesson-example .sol-diagram svg.fig-sss { max-height: 22mm; }

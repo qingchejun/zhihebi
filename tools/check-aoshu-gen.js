@@ -3808,6 +3808,111 @@ function checkShudujj() {
   })
 }
 
+/* 一下 01 竖式加减和改错：从 key 独立重算（不调出题器的函数），再读 SVG 里画的数、进位小 1、借位点对不对 */
+function checkShushi() {
+  if (!A.topics.shushi) return
+  function ev(e) {
+    var m = /^(\d+)([+−])(\d+)$/.exec(e)
+    return m ? (m[2] === '+' ? +m[1] + +m[3] : +m[1] - +m[3]) : NaN
+  }
+  /* 每个竖式面板里画的数：第一行、第二行、得数行（按 class 收集） */
+  function panels(html) {
+    return String(html).split('<g class="ss-panel">').slice(1).map(function (g) {
+      g = g.split('</g>')[0]
+      function row(cls) {
+        var re = new RegExp('class="' + cls + '"[^>]*>(\\d)<', 'g'), m, out = ''
+        while ((m = re.exec(g))) out += m[1]
+        return out
+      }
+      var op = (/class="ss-op"[^>]*>([+−])</.exec(g) || [])[1] || ''
+      return { a: row('ss-a'), b: row('ss-b'), r: row('ss-r'), op: op, carry: (g.match(/class="ss-carry"/g) || []).length, dot: (g.match(/class="ss-dot"/g) || []).length }
+    })
+  }
+  /* 一个错法下「错成什么」，独立再写一遍 */
+  function wrongOf(a, op, b, kind) {
+    if (kind === 'jin') return a + b - 10
+    if (kind === 'jie') return a - b + 10
+    if (kind === 'fuA') return a - b
+    if (kind === 'fuS') return a + b
+    if (kind === 'dao') return (Math.floor(a / 10) - Math.floor(b / 10)) * 10 + (b % 10 - a % 10)
+    return op === '+' ? a + b : a - b
+  }
+  function carries(a, b) { var n = 0, c = 0; while (a || b) { c = (a % 10 + b % 10 + c) >= 10 ? 1 : 0; n += c; a = Math.floor(a / 10); b = Math.floor(b / 10) } return n }
+  function okDiagram(tag, p, a, op, b) {
+    var v = op === '+' ? a + b : a - b
+    if (p.a !== String(a) || p.b !== String(b) || p.r !== String(v) || p.op !== op) bad(tag + ' 解析竖式画的不对：' + JSON.stringify(p))
+    if (op === '+' && p.carry !== carries(a, b)) bad(tag + ' 进位小 1 个数不对：' + p.carry)
+    if (op === '−' && p.dot !== (a % 10 < b % 10 ? 1 : 0)) bad(tag + ' 借位点不对')
+  }
+  ;['jia', 'jian'].forEach(function (vid) {
+    each('shushi', vid, function (q, d) {
+      var k = q.key.split(':'), e = k[1], m = /^(\d+)([+−])(\d+)$/.exec(e)
+      var a = +m[1], op = m[2], b = +m[3], v = ev(e)
+      var tag = '竖式 ' + vid + ' ' + d + ' ' + q.key
+      if (q.answer !== v) bad(tag + ' 答案 ' + q.answer + ' 应 ' + v)
+      if (q.stem.indexOf(a + ' ' + op + ' ' + b) < 0) bad(tag + ' 题干和 key 对不上')
+      if (vid === 'jia' && a % 10 + b % 10 < 10 && !(d === 'L3' && v >= 100)) bad(tag + ' 加法哪一位都没有满十')
+      if (vid === 'jian' && a % 10 >= b % 10) bad(tag + ' 减法个位够减')
+      if (v <= 0) bad(tag + ' 得数不是正数')
+      if (vid === 'jia' && (d === 'L3' ? v < 100 || v > 198 : v > 99)) bad(tag + ' 和的范围不对')
+      if (vid === 'jian' && (a > 99 || (d === 'L1' && v < 10))) bad(tag + ' 减法范围不对')
+      if ((d === 'L1') !== (k[2] === 'f')) bad(tag + ' 入门要摆好竖式，提高挑战要自己列')
+      var st = panels(q.stemHTML)
+      if (st.length !== 1) return bad(tag + ' 题干竖式不是一个')
+      if (k[2] === 'f' && (st[0].a !== String(a) || st[0].b !== String(b) || st[0].r !== '' || st[0].op !== op)) bad(tag + ' 题干竖式摆的数不对')
+      if (k[2] === 'g' && (st[0].a + st[0].b + st[0].r) !== '') bad(tag + ' 空格子里有数')
+      var dg = panels(q.diagramHTML)
+      if (dg.length !== 1) return bad(tag + ' 解析竖式不是一个')
+      okDiagram(tag, dg[0], a, op, b)
+    })
+  })
+  each('shushi', 'gai', function (q, d) {
+    var m = /^gai:(\d+)([+−])(\d+)=(\d+):(\w+)$/.exec(q.key)
+    if (!m) return bad('竖式改错 key 读不出：' + q.key)
+    var a = +m[1], op = m[2], b = +m[3], w = +m[4], kind = m[5], v = ev(a + op + b)
+    var tag = '竖式改错 ' + d + ' ' + q.key
+    if (wrongOf(a, op, b, kind) !== w) bad(tag + ' 错法和写的得数对不上')
+    if (w === v) bad(tag + ' 写的得数其实是对的')
+    if (q.answer !== v) bad(tag + ' 答案 ' + q.answer + ' 应 ' + v)
+    if (d === 'L1' && ['jin', 'jie'].indexOf(kind) < 0) bad(tag + ' 入门只出忘进位、忘借位')
+    if (kind === 'dao' && d !== 'L3') bad(tag + ' 倒着减只放挑战')
+    if (kind === 'jin' && a % 10 + b % 10 < 10) bad(tag + ' 忘进位的题个位没满十')
+    if ((kind === 'jie' || kind === 'dao') && a % 10 >= b % 10) bad(tag + ' 忘借位的题个位够减')
+    var st = panels(q.stemHTML)
+    if (st.length !== 1 || st[0].a !== String(a) || st[0].b !== String(b) || st[0].r !== String(w) || st[0].op !== op) bad(tag + ' 题干竖式画的不对')
+    if (st[0] && (st[0].carry || st[0].dot)) bad(tag + ' 算错的竖式不该有进位、借位记号')
+    var dg = panels(q.diagramHTML)
+    if (dg.length !== 2) return bad(tag + ' 解析不是原来 + 改正两个竖式')
+    okDiagram(tag, dg[1], a, op, b)
+  })
+  each('shushi', 'zhao', function (q, d) {
+    var items = q.key.replace(/^zhao:/, '').split('|').map(function (x) {
+      var m = /^(\d+)([+−])(\d+)=(\d+)\/(\w+)$/.exec(x)
+      return m ? { a: +m[1], op: m[2], b: +m[3], w: +m[4], kind: m[5] } : null
+    })
+    var tag = '竖式挑错 ' + d + ' ' + q.key
+    if (items.length !== 4 || items.some(function (x) { return !x })) return bad(tag + ' key 读不出')
+    var wrong = ''
+    items.forEach(function (x, i) {
+      var v = x.op === '+' ? x.a + x.b : x.a - x.b
+      if (x.w !== wrongOf(x.a, x.op, x.b, x.kind)) bad(tag + ' 第 ' + (i + 1) + ' 个错法对不上')
+      if (x.w !== v) wrong += '①②③④'[i]
+      if (x.kind === 'ok' && (x.op === '+' ? x.a % 10 + x.b % 10 < 10 : x.a % 10 >= x.b % 10)) bad(tag + ' 算对的那个没有进位借位，一眼排除')
+    })
+    if (q.answer !== wrong) bad(tag + ' 答案 ' + q.answer + ' 应 ' + wrong)
+    if (wrong.length !== (d === 'L3' ? 2 : 1)) bad(tag + ' 算错的个数不对')
+    var st = panels(q.stemHTML)
+    if (st.length !== 4) return bad(tag + ' 题干不是 4 个竖式')
+    st.forEach(function (p, i) {
+      var x = items[i]
+      if (p.a !== String(x.a) || p.b !== String(x.b) || p.r !== String(x.w) || p.op !== x.op) bad(tag + ' 第 ' + (i + 1) + ' 个竖式画的不对')
+    })
+    var dg = panels(q.diagramHTML)
+    if (dg.length !== 4) return bad(tag + ' 解析不是 4 个竖式')
+    dg.forEach(function (p, i) { var x = items[i]; if (x.kind !== 'ok') okDiagram(tag + ' 第 ' + (i + 1) + ' 个', p, x.a, x.op, x.b); else if (p.r !== String(x.w)) bad(tag + ' 算对的那个解析画错') })
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -3854,6 +3959,7 @@ checkZhengfang()
 checkZhengfangjj()
 checkShutu()
 checkShutu2()
+checkShushi()
 checkSupply()
 
 if (problems.length) {
