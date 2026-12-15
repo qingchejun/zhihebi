@@ -4191,6 +4191,51 @@ function checkTuwenjj() {
   })
 }
 
+/* 一下 07 倒推法：从 key 独立正着模拟，试原来是 0～200，只有一个能走到最后的结果 */
+function checkDaotui() {
+  if (!A.topics.daotui) return
+  function step(n, t, k) {
+    if (t === 'add') return n + k
+    if (t === 'sub') return n - k
+    if (t === 'half') return n % 2 ? NaN : n / 2
+    if (t === 'halfAdd') return n % 2 ? NaN : n / 2 - k
+  }
+  ;['dao', 'yiban'].forEach(function (vid) {
+    each('daotui', vid, function (q, d) {
+      var m = /^\w+:(.+)=(\d+)$/.exec(q.key), tag = '倒推法 ' + vid + ' ' + d + ' ' + q.key
+      var steps = m[1].split(',').map(function (x) { var mm = /^([a-zA-Z]+)(\d*)$/.exec(x); return [mm[1], +mm[2] || 0] })
+      var hits = []
+      for (var N = 0; N <= 200; N++) {
+        var v = N, ok = true
+        steps.forEach(function (s2) { v = step(v, s2[0], s2[1]); if (!(v >= 0)) ok = false })
+        if (ok && v === +m[2]) hits.push(N)
+      }
+      if (hits.length !== 1) return bad(tag + ' 能走到结果的原数有 ' + hits.length + ' 个')
+      if (q.answer !== hits[0]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + hits[0])
+      if (vid === 'yiban' && !steps.some(function (s2) { return /half/.test(s2[0]) })) bad(tag + ' 没有一半')
+    })
+  })
+  each('daotui', 'biao', function (q, d) {
+    var m = /^biao:(.+)=([\d,]+):(\d)$/.exec(q.key), tag = '倒推法 biao ' + d + ' ' + q.key
+    var moves = m[1].split(',').map(function (x) { var mm = /(\d)>(\d):(\d+)/.exec(x); return [+mm[1], +mm[2], +mm[3]] })
+    var fin = m[2].split(',').map(Number), ask = +m[3]
+    /* 试原来各笼子 0～40，正着飞一遍 */
+    var hits = []
+    var k = fin.length
+    ;(function rec(i, o) {
+      if (i === k) {
+        var v = o.slice(), ok = true
+        moves.forEach(function (mv) { if (v[mv[0]] < mv[2]) ok = false; v[mv[0]] -= mv[2]; v[mv[1]] += mv[2] })
+        if (ok && v.join() === fin.join()) hits.push(o.slice())
+        return
+      }
+      for (var x = 0; x <= 40; x++) rec(i + 1, o.concat(x))
+    })(0, [])
+    if (hits.length !== 1) return bad(tag + ' 原来的分法有 ' + hits.length + ' 种')
+    if (q.answer !== hits[0][ask]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + hits[0][ask])
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4243,6 +4288,7 @@ checkTianfudt()
 checkQiaoyi()
 checkTuwen()
 checkTuwenjj()
+checkDaotui()
 checkSupply()
 
 if (problems.length) {
