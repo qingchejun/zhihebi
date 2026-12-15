@@ -1428,3 +1428,6 @@ svg.fig-ssms { max-height: 17mm; width: auto; }
 .aq-stem svg.fig-szf { max-height: 34mm; width: auto; }
 .sol-stem svg.fig-szf { max-height: 18mm; width: auto; }
 .lesson-stem svg.fig-szf, .lx-fig svg.fig-szf { max-height: 24mm; width: auto; }
+.aq-stem svg.fig-szb { max-height: 34mm; width: auto; }
+.sol-stem svg.fig-szb { max-height: 18mm; width: auto; }
+.lesson-stem svg.fig-szb, .lx-fig svg.fig-szb { max-height: 24mm; width: auto; }

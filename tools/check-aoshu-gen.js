@@ -4757,6 +4757,44 @@ function checkShuzhenfs() {
   })
 }
 
+/* 一下 23 封闭型数阵：从 key 另写全排列穷举 */
+function checkShuzhenfb() {
+  if (!A.topics.shuzhenfb) return
+  var SH = { tri: [[0, 3, 1], [1, 4, 2], [2, 5, 0]], sq: [[0, 4, 1], [1, 5, 2], [2, 6, 3], [3, 7, 0]], ring: [[0, 1, 2, 3], [2, 3, 4, 5]] }
+  function perm(a) { if (a.length < 2) return [a.slice()]; var o = []; a.forEach(function (x, i) { perm(a.slice(0, i).concat(a.slice(i + 1))).forEach(function (p) { o.push([x].concat(p)) }) }); return o }
+  function sols(sh, nums, S, fixed) {
+    return perm(nums).filter(function (a) {
+      for (var p in fixed) if (a[p] !== fixed[p]) return false
+      return SH[sh].every(function (l) { return l.reduce(function (s, p) { return s + a[p] }, 0) === S })
+    })
+  }
+  function run(v, sh) {
+    each('shuzhenfb', v, function (q, d) {
+      var k = q.key.split(':'), tag = '封闭数阵 ' + v + ' ' + d + ' ' + q.key
+      if (v === 'quan') {
+        var nums = k[1].split(',').map(Number), S = +k[2], g = k[3].split('='), fx = {}; fx[+g[0]] = +g[1]
+        var ss = sols('ring', nums, S, fx), ask = +g[0] === 2 ? 3 : 2, vs = {}
+        ss.forEach(function (a) { vs[a[ask]] = 1 })
+        var ks = Object.keys(vs); if (ks.length !== 1 || +ks[0] !== q.answer) bad(tag + ' 可能 ' + ks.join(','))
+        return
+      }
+      var nums2 = k[2].split(',').map(Number), S2 = +k[3]
+      if (k[1] === 'sum') {
+        var all = sols(sh, nums2, S2, {}), cs = sh === 'tri' ? [0, 1, 2] : [0, 1, 2, 3], vv = {}
+        all.forEach(function (a) { vv[cs.reduce(function (s, c) { return s + a[c] }, 0)] = 1 })
+        var kk = Object.keys(vv); if (kk.length !== 1 || +kk[0] !== q.answer) bad(tag + ' 角和可能 ' + kk.join(','))
+      } else {
+        var vals = k[4].split(','), fx2 = {}, askP = -1
+        vals.forEach(function (x, i) { if (x === '?') askP = i; else if (x !== '_') fx2[i] = +x })
+        var s2 = sols(sh, nums2, S2, fx2), v2 = {}
+        s2.forEach(function (a) { v2[a[askP]] = 1 })
+        var k2 = Object.keys(v2); if (k2.length !== 1 || +k2[0] !== q.answer) bad(tag + ' 可能 ' + k2.join(','))
+      }
+    })
+  }
+  run('jiao', 'tri'); run('fang', 'sq'); run('quan', 'ring')
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4825,6 +4863,7 @@ checkJianpin()
 checkLitishu()
 checkLitishujj()
 checkShuzhenfs()
+checkShuzhenfb()
 checkSupply()
 
 if (problems.length) {

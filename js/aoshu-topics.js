@@ -818,6 +818,7 @@
     { no: '20', stage: 'L1B', theme: '对称与空间', id: 'litishu', name: '立体图形计数' },
     { no: '21', stage: 'L1B', theme: '对称与空间', id: 'litishujj', name: '立体图形计数（进阶）', adv: true },
     { no: '22', stage: 'L1B', theme: '方格游戏', id: 'shuzhenfs', name: '数阵图：辐射型' },
+    { no: '23', stage: 'L1B', theme: '方格游戏', id: 'shuzhenfb', name: '数阵图：封闭型' },
     { no: '01', stage: 'L2', id: 'wenzimi', name: '加减法文字谜' },
     { no: '02', stage: 'L2', id: 'kuohao1', name: '加减法添去括号（一）' },
     { no: '03', stage: 'L2', id: 'kuohao2', name: '加减法添去括号（二）' },
