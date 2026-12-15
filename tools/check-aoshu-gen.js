@@ -4938,6 +4938,16 @@ function checkZhishu() {
   })
 }
 
+function checkJianpinJian() {
+  if (!A.topics.jianpin) return
+  each('jianpin', 'jian', function (q, d) {
+    var k = q.key.split(':'), w = +k[2], h = +k[3], s = +k[4]
+    if (q.answer !== w + ' ' + h) bad('剪拼 jian ' + q.key + ' 答案 ' + q.answer)
+    if (s < 1 || s >= w) bad('剪拼 jian ' + q.key + ' 错开太多，一刀剪不出')
+    if (d === 'L3' && w !== h) bad('剪拼 jian 挑战应是正方形 ' + q.key)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -5012,6 +5022,7 @@ checkKenengxing()
 checkFuqian()
 checkFuqian2()
 checkZhishu()
+checkJianpinJian()
 checkSupply()
 
 if (problems.length) {

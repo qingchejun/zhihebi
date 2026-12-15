@@ -275,6 +275,40 @@
     return o.join('')
   }
 
+  /* ================= ④ 剪一刀拼成长方形（画图作答，def: false） ================= */
+  function gridPoly(pts, W, H, extra, cls) {
+    var S = 16, P = 4, o = ['<svg class="' + (cls || 'fig-jp') + '" viewBox="0 0 ' + (W * S + 2 * P) + ' ' + (H * S + 2 * P) + '" width="' + (W * S + 2 * P) * 1.5 + '" height="' + (H * S + 2 * P) * 1.5 + '">']
+    for (var x = 0; x <= W; x++) o.push('<line x1="' + (P + x * S) + '" y1="' + P + '" x2="' + (P + x * S) + '" y2="' + (P + H * S) + '" stroke="#aaa" stroke-width="0.6"/>')
+    for (var y = 0; y <= H; y++) o.push('<line x1="' + P + '" y1="' + (P + y * S) + '" x2="' + (P + W * S) + '" y2="' + (P + y * S) + '" stroke="#aaa" stroke-width="0.6"/>')
+    o.push('<polygon points="' + pts.map(function (q) { return (P + q[0] * S) + ',' + (P + q[1] * S) }).join(' ') + '" fill="none" stroke="#000" stroke-width="1.8"/>')
+    ;(extra || []).forEach(function (e) { o.push(e.replace(/X\((\d+)\)/g, function (_, v) { return P + v * S }).replace(/Y\((\d+)\)/g, function (_, v) { return P + v * S })) })
+    o.push('</svg>')
+    return o.join('')
+  }
+  function genJian(s) {
+    var d = s.difficulty || 'L1'
+    var w = d === 'L3' ? R(2, 4) : R(3, 6), h = d === 'L3' ? w : R(2, 4), k = R(1, Math.min(3, w - 1))
+    var left = U.rand() < 0.5
+    /* 平行四边形：上边往右（或往左）错开 k 格 */
+    var pts = left ? [[k, 0], [k + w, 0], [w, h], [0, h]] : [[0, 0], [w, 0], [w + k, h], [k, h]]
+    var W = w + k, H = h
+    var q = '在格子图上，把这个平行四边形剪一刀，再拼成一个' + (d === 'L3' ? '正方形' : '长方形') + '。画出剪的那一刀，再写出拼成的图形长几格、宽几格。'
+    /* 从一个顶点沿竖格线剪到对边 */
+    var cut = '<line x1="X(' + k + ')" y1="Y(0)" x2="X(' + k + ')" y2="Y(' + h + ')" stroke="#000" stroke-width="1.4" stroke-dasharray="4 3"/>'
+    var after = gridPoly([[0, 0], [w, 0], [w, h], [0, h]], w, h, [], 'fig-jp')
+    return {
+      topic: 'jianpin', variant: 'jian', stem: q, stemHTML: q + '<div>' + gridPoly(pts, W, H) + '</div>',
+      diagramHTML: '<div class="sol-diagram">' + gridPoly(pts, W, H, [cut]) + ' → ' + after + '</div>',
+      answer: w + ' ' + h, unit: '', ansLabel: '答：', ansSuffix: '', ansFields: ['长几格', '宽几格'], workLabel: '画一画',
+      solution: [
+        { tag: '想一想', text: '长方形四个角都是直角。从平行四边形的一个顶点竖直往下（沿格线）剪一刀，剪出一个直角三角形。' },
+        { tag: '拼一拼', text: '把剪下的三角形挪到另一头，斜边对上斜边，正好拼成长 ' + w + ' 格、宽 ' + h + ' 格的' + (w === h ? '正方形' : '长方形') + '（底边多长，长方形就多长）。' },
+        { tag: '答', text: '长 ' + w + ' 格，宽 ' + h + ' 格。' }
+      ],
+      key: 'jian:' + (left ? 'L' : 'R') + ':' + w + ':' + h + ':' + k
+    }
+  }
+
   var TOPIC = {
     id: 'jianpin',
     no: '19',
@@ -324,15 +358,16 @@
           name: '两块拼成长方形',
           tip: '凸出来的地方要正好补进凹下去的地方；可以转、可以翻。',
           steps: ['先数格子：两块合起来的格数要能排成几行几列。', '找一块的凸起和另一块的缺口，大小要一样。', '在纸上转一转、翻一翻，拼严了才算。'],
-          pitfall: '格数对了还不够，缺口的形状要对得上。',
-          variants: ['pin']
+          pitfall: '格数对了还不够，缺口的形状要对得上。剪一刀拼长方形也一样：先剪出直角，再把剪下的那块挪过去补上。',
+          variants: ['pin', 'jian']
         },
         {
           kind: 'pick',
           rows: [
             ['七巧板的几块合起来多大', '七巧板比大小', ['qq']],
             ['由几个小三角形拼成', '数小三角形', ['san']],
-            ['选两块拼长方形', '两块拼成长方形', ['pin']]
+            ['选两块拼长方形', '两块拼成长方形', ['pin']],
+            ['剪一刀拼成长方形', '两块拼成长方形', ['jian']]
           ]
         },
         { kind: 'chant', chant: '七巧板七块要记牢，五个三角一方一斜；小三角形当尺子，一二四来比大小；拼长方形找直角，凸凹对上才拼好。' }
@@ -341,6 +376,7 @@
     variants: [
       { id: 'qq', setting: 'vJpQq', label: '七巧板比大小', idea: '都换成几个小三角形：小 1，中、正方形、平行四边形 2，大 4，一整副 16。', gen: retry(genQq) },
       { id: 'san', setting: 'vJpSan', label: '几个小三角形拼成', idea: '一个小正方形是 2 个小三角形，突出的半格是 1 个。', gen: retry(genSan) },
+      { id: 'jian', setting: 'vJpJian', label: '剪一刀拼长方形（画图）', idea: '从顶点沿格线竖直剪一刀，剪下的直角三角形挪到另一头；拼成的长方形长等于底边、宽等于高。', def: false, gen: retry(genJian) },
       { id: 'pin', setting: 'vJpPin', label: '两块拼长方形', idea: '格数能排成长方形，凸起正好补缺口；可以转、可以翻。', gen: retry(genPin, 500) }
     ],
     generate: function (s) {
