@@ -4730,6 +4730,33 @@ function checkLitishujj() {
   })
 }
 
+/* 一下 22 辐射型数阵：从 key 另写穷举（所有排列），问的位置只有一个值 */
+function checkShuzhenfs() {
+  if (!A.topics.shuzhenfs) return
+  function perm(a) { if (a.length < 2) return [a.slice()]; var o = []; a.forEach(function (x, i) { perm(a.slice(0, i).concat(a.slice(i + 1))).forEach(function (p) { o.push([x].concat(p)) }) }); return o }
+  ;['xian', 'zhong', 'suan'].forEach(function (v) {
+    each('shuzhenfs', v, function (q, d) {
+      var k = q.key.split(':'), n = +k[1], nums = k[2].split(',').map(Number), S = +k[3], fx = k[4].split(','), ask = +k[5], tag = '辐射数阵 ' + v + ' ' + d + ' ' + q.key
+      var free = [], pool = nums.slice()
+      fx.forEach(function (x, i) { if (x === '_') free.push(i); else pool.splice(pool.indexOf(+x), 1) })
+      if (pool.length !== free.length) return bad(tag + ' 已填的数不对')
+      if (pool.length > 7) return /* 九个全空太慢：中间数用线和数和另算 */ (function () {
+        var tot = nums.reduce(function (a, b) { return a + b }, 0), c = (n * S - tot) / (n - 1)
+        if (q.answer !== c) bad(tag + ' 中间应 ' + c)
+      })()
+      var vals = {}
+      perm(pool).forEach(function (pm) {
+        var a = fx.map(function (x) { return x === '_' ? null : +x })
+        free.forEach(function (p, i) { a[p] = pm[i] })
+        for (var j = 0; j < n; j++) if (a[1 + 2 * j] + a[0] + a[2 + 2 * j] !== S) return
+        vals[a[ask]] = 1
+      })
+      var ks = Object.keys(vals)
+      if (ks.length !== 1 || +ks[0] !== q.answer) bad(tag + ' 可能的值 ' + ks.join(','))
+    })
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4797,6 +4824,7 @@ checkJingguo()
 checkJianpin()
 checkLitishu()
 checkLitishujj()
+checkShuzhenfs()
 checkSupply()
 
 if (problems.length) {
