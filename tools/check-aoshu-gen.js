@@ -4491,6 +4491,40 @@ function checkBijiao() {
   })
 }
 
+/* 一下 15 条件推理：从 key 的条件独立穷举对应，只有一种且等于答案 */
+function checkTiaojian() {
+  if (!A.topics.tiaojian) return
+  function perm(n) { var o = []; (function r(a) { if (a.length === n) return o.push(a.slice()); for (var i = 0; i < n; i++) if (a.indexOf(i) < 0) { a.push(i); r(a); a.pop() } })([]); return o }
+  function solve(n, test) { return perm(n).filter(test) }
+  each('tiaojian', 'biao', function (q, d) {
+    var k = q.key.split(':'), n = +k[1], cs = k[2].split(','), tag = '条件 biao ' + d + ' ' + q.key
+    var sols = solve(n, function (p) { return cs.every(function (c) { var a = +c[c.length - 2], b = +c[c.length - 1]; return c.indexOf('is') === 0 ? p[a] === b : p[a] !== b }) })
+    if (sols.length !== 1 || sols[0].join('') !== k[3]) return bad(tag + ' 解 ' + sols.length + ' 组')
+    if (q.answer.split(' ').length !== n) bad(tag + ' 答案个数')
+  })
+  each('tiaojian', 'yin', function (q, d) {
+    var k = q.key.split(':'), cs = k[2].split(','), tag = '条件 yin ' + d + ' ' + q.key
+    var sols = solve(3, function (p) { return cs.every(function (c) {
+      if (c.indexOf('saw') === 0) { var me = +c[3], a = +c[4], b = +c[5], set = [+c[6], +c[7]]; return [p[a], p[b]].sort().join() === set.join() && set.indexOf(p[me]) < 0 }
+      return p[+c[2]] !== +c[3]
+    }) })
+    if (sols.length !== 1 || sols[0].join('') !== k[3]) return bad(tag + ' 解 ' + sols.length + ' 组')
+    var cols = k[1] === 'job' ? ['警察', '医生', '教师'] : ['1号楼', '2号楼', '3号楼']
+    if (q.answer !== sols[0].map(function (c) { return cols[c] }).join(' ')) bad(tag + ' 答案 ' + q.answer)
+  })
+  each('tiaojian', 'liang', function (q, d) {
+    var k = q.key.split(':'), cs = k[2].split(','), tag = '条件 liang ' + d + ' ' + q.key
+    /* 东西编号 = 特征0 × 2 + 特征1 */
+    function feat(it, f) { return f === 0 ? Math.floor(it / 2) : it % 2 }
+    var sols = solve(4, function (p) { return cs.every(function (c) {
+      if (c.indexOf('both') === 0) { var a = +c[4], b = +c[5], f = +c[6], v = +c[7]; return feat(p[a], f) === v && feat(p[b], f) === v }
+      var pp = +c[2], f2 = +c[3], v2 = +c[4]; return feat(p[pp], f2) !== v2
+    }) })
+    if (sols.length !== 1 || sols[0].join('') !== k[3]) return bad(tag + ' 解 ' + sols.length + ' 组')
+    if (!cs.some(function (c) { return c.indexOf('both') === 0 })) bad(tag + ' 没有「都是」')
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4551,6 +4585,7 @@ checkShushimi()
 checkHanzimi()
 checkDianzhen()
 checkBijiao()
+checkTiaojian()
 checkSupply()
 
 if (problems.length) {

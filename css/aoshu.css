@@ -1399,3 +1399,6 @@ svg.fig-ssms { max-height: 17mm; width: auto; }
 /* 比较推理（一下 14）：箭头线 */
 .sol-diagram svg.fig-bj { max-height: 16mm; width: auto; }
 .lx-fig svg.fig-bj, .lesson-stem svg.fig-bj { max-height: 20mm; width: auto; }
+
+/* 条件推理（一下 15）：√× 表格 */
+.sol-diagram svg.fig-tj { max-height: 22mm; width: auto; }
