@@ -4306,6 +4306,38 @@ function checkJioushu() {
   })
 }
 
+/* 一下 10 开关和往返：从 key 一次一次模拟 */
+function checkKaiguan() {
+  if (!A.topics.kaiguan) return
+  var S = { 灯: ['亮', '不亮'], 杯子: ['朝上', '朝下'], 小旗: ['举着', '放下'] }
+  each('kaiguan', 'deng', function (q, d) {
+    var k = q.key.split(':'), st = S[k[1]], flip = +k[2], n = k[3].split('+').reduce(function (a, b) { return a + +b }, 0)
+    var cur = flip
+    for (var i = 0; i < n; i++) cur = 1 - cur
+    if (q.answer !== st[cur]) bad('开关 deng ' + d + ' ' + q.key + ' 答案 ' + q.answer + ' 应 ' + st[cur])
+  })
+  var T = { 一辆车: ['东站', '西站'], 小袋鼠: ['左岸', '右岸'], 丁丁: ['家', '学校'] }
+  each('kaiguan', 'wang', function (q, d) {
+    var k = q.key.split(':'), want
+    if (k[1] === 'ball') { var p = 0; for (var i = 0; i < +k[2]; i++) p = 1 - p; want = p ? '西边' : '东边' }
+    else { var pos = +k[2]; for (var j = 0; j < +k[3]; j++) pos = 1 - pos; want = T[k[1]][pos] }
+    if (q.answer !== want) bad('往返 wang ' + d + ' ' + q.key + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+  each('kaiguan', 'ni', function (q, d) {
+    var k = q.key.split(':'), want
+    if (k[1] === 'back') want = '偶数'
+    else if (k[1] === 'other') want = '奇数'
+    else if (k[1] === 'shoe') want = +k[2] ? '在' : '不在'
+    else {
+      /* 试田田按 1～20 下，看灯最后对不对 */
+      var ok = { 奇数: 0, 偶数: 0 }
+      for (var b = 1; b <= 20; b++) { var on = 1; for (var i = 0; i < +k[2] + b; i++) on = 1 - on; if (on === +k[3]) ok[b % 2 ? '奇数' : '偶数']++ }
+      want = ok.奇数 && !ok.偶数 ? '奇数' : ok.偶数 && !ok.奇数 ? '偶数' : '?'
+    }
+    if (q.answer !== want) bad('倒看次数 ni ' + d + ' ' + q.key + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4361,6 +4393,7 @@ checkTuwenjj()
 checkDaotui()
 checkBianhua()
 checkJioushu()
+checkKaiguan()
 checkSupply()
 
 if (problems.length) {
