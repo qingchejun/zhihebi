@@ -4917,6 +4917,27 @@ function checkFuqian2() {
   })
 }
 
+/* 一下 28 敲钟和植树：从 key 另算 */
+function checkZhishu() {
+  if (!A.topics.zhishu) return
+  each('zhishu', 'dao', function (q, d) {
+    var k = q.key.split(':'), p = k.slice(2).map(Number), want
+    if (k[1] === 'one') want = (p[0] - 1) * p[1]
+    else { if (p[1] % (p[0] - 1)) bad('敲钟 dao 除不尽 ' + q.key); want = p[1] / (p[0] - 1) * (p[2] - 1) }
+    if (q.answer !== want) bad('敲钟 dao ' + q.key + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+  each('zhishu', 'jian', function (q, d) {
+    var k = q.key.split(':'), p = k.slice(2).map(Number), want
+    if (k[1] === 'jieti') want = (p[0] - 1) * p[1]
+    else { if (p[1] % (p[0] - 1)) bad('敲钟 jian 除不尽 ' + q.key); want = p[1] / (p[0] - 1) * (p[2] - 1) }
+    if (q.answer !== want) bad('敲钟 jian ' + q.key + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+  each('zhishu', 'shu', function (q, d) {
+    var k = q.key.split(':'), n = +k[2], g = +k[3], want = { hua: n - 1, liang: n + 1, chang: (n - 1) * g, qi: (n - 1) * g }[k[1]]
+    if (q.answer !== want) bad('敲钟 shu ' + q.key + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4990,6 +5011,7 @@ checkChaifen()
 checkKenengxing()
 checkFuqian()
 checkFuqian2()
+checkZhishu()
 checkSupply()
 
 if (problems.length) {

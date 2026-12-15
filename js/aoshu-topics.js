@@ -823,6 +823,7 @@
     { no: '25', stage: 'L1B', theme: '计数与枚举', id: 'kenengxing', name: '可能性' },
     { no: '26', stage: 'L1B', theme: '生活中的数学', id: 'fuqian', name: '付钱的方法：怎样最简便' },
     { no: '27', stage: 'L1B', theme: '生活中的数学', id: 'fuqian2', name: '付钱的方法：有几种付法' },
+    { no: '28', stage: 'L1B', theme: '生活中的数学', id: 'zhishu', name: '间隔问题：敲钟和植树' },
     { no: '01', stage: 'L2', id: 'wenzimi', name: '加减法文字谜' },
     { no: '02', stage: 'L2', id: 'kuohao1', name: '加减法添去括号（一）' },
     { no: '03', stage: 'L2', id: 'kuohao2', name: '加减法添去括号（二）' },
