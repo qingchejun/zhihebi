@@ -4886,6 +4886,37 @@ function checkFuqian() {
   })
 }
 
+/* 一下 27 有几种付法：另算 */
+function checkFuqian2() {
+  if (!A.topics.fuqian2) return
+  function yS(j) { var y = Math.floor(j / 10), a = j % 10; return (y ? y + '元' : '') + (a ? a + '角' : '') || '0元' }
+  each('fuqian2', 'fa', function (q, d) {
+    var k = q.key.split(':'), v = k[1].split(',').map(Number), l = k[2].split(',').map(Number), T = +k[3], c = 0
+    /* 逐个面额递推计数 */
+    var ways = [1]; for (var t = 1; t <= T; t++) ways.push(0)
+    v.forEach(function (val, i) {
+      var nw = ways.map(function () { return 0 })
+      for (var t2 = 0; t2 <= T; t2++) if (ways[t2]) for (var u = 0; u <= l[i] && t2 + u * val <= T; u++) nw[t2 + u * val] += ways[t2]
+      ways = nw
+    })
+    c = ways[T]
+    if (q.answer !== c) bad('付法 fa ' + q.key + ' 答案 ' + q.answer + ' 应 ' + c)
+  })
+  each('fuqian2', 'mai', function (q, d) {
+    var k = q.key.split(':'), pr = k[1].split(',').map(Number), S = +k[2], hit = []
+    for (var m = 1; m < 1 << pr.length; m++) { var t = 0; for (var j = 0; j < pr.length; j++) if (m >> j & 1) t += pr[j]; if (t === S) hit.push(m) }
+    if (hit.length !== 1) return bad('付法 mai ' + q.key + ' 买法 ' + hit.length + ' 种')
+    var idx = []; for (var j2 = 0; j2 < pr.length; j2++) if (hit[0] >> j2 & 1) idx.push(j2)
+    if (idx.join('') !== k[3]) bad('付法 mai ' + q.key + ' 买的不对')
+  })
+  each('fuqian2', 'zhao', function (q, d) {
+    var k = q.key.split(':'), p = +k[1], m = +k[2], n = 0
+    while ((n + 1) * p <= m) n++
+    var want = n + ' ' + yS(m - n * p)
+    if (q.answer !== want) bad('付法 zhao ' + q.key + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4958,6 +4989,7 @@ checkShuzhenfb()
 checkChaifen()
 checkKenengxing()
 checkFuqian()
+checkFuqian2()
 checkSupply()
 
 if (problems.length) {
