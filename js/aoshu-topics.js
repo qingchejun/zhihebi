@@ -811,6 +811,7 @@
     { no: '13', stage: 'L1B', theme: '找规律', id: 'dianzhen', name: '巧数点阵' },
     { no: '14', stage: 'L1B', theme: '比较与代换', id: 'bijiao', name: '比较推理' },
     { no: '15', stage: 'L1B', theme: '比较与代换', id: 'tiaojian', name: '条件推理' },
+    { no: '16', stage: 'L1B', theme: '比较与代换', id: 'tuilijj', name: '逻辑推理（进阶）', adv: true },
     { no: '01', stage: 'L2', id: 'wenzimi', name: '加减法文字谜' },
     { no: '02', stage: 'L2', id: 'kuohao1', name: '加减法添去括号（一）' },
     { no: '03', stage: 'L2', id: 'kuohao2', name: '加减法添去括号（二）' },

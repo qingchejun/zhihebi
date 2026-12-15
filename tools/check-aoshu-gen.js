@@ -4525,6 +4525,46 @@ function checkTiaojian() {
   })
 }
 
+/* 一下 16 逻辑推理（进阶）：从 key 独立穷举 */
+function checkTuilijj() {
+  if (!A.topics.tuilijj) return
+  function perm(n) { var o = []; (function r(a) { if (a.length === n) return o.push(a.slice()); for (var i = 0; i < n; i++) if (a.indexOf(i) < 0) { a.push(i); r(a); a.pop() } })([]); return o }
+  each('tuilijj', 'jia', function (q, d) {
+    var k = q.key.split(':'), n = +k[1], tag = '推理 jia ' + d + ' ' + q.key
+    var sts = k[2].split(',').map(function (x) { var m = x.match(/^([a-z]+)(\d)(?:k(\d))?(?:q(\d))?(?:r(\d))?$/); return { t: m[1], p: +m[2], k: m[3] == null ? null : +m[3], q: m[4] == null ? null : +m[4], r: m[5] == null ? null : +m[5] } })
+    function tr(st, rk) {
+      if (st.t === 'is') return rk[st.p] === st.k
+      if (st.t === 'isnt') return rk[st.p] !== st.k
+      if (st.t === 'ahead') return rk[st.p] < rk[st.q]
+      var a = rk[st.q], b = rk[st.r], x = rk[st.p]; return Math.min(a, b) < x && x < Math.max(a, b)
+    }
+    var sols = perm(n).filter(function (rk) { return sts.filter(function (st) { return !tr(st, rk) }).length === 1 })
+    if (sols.length !== 1) return bad(tag + ' 解 ' + sols.length + ' 组')
+    if (q.answer !== sols[0].map(function (x) { return x + 1 }).join(' ')) bad(tag + ' 答案 ' + q.answer)
+  })
+  each('tuilijj', 'ban', function (q, d) {
+    var k = q.key.split(':'), n = +k[2], tw = k[3].split(','), tag = '推理 ban ' + d + ' ' + q.key
+    var sols = perm(n).filter(function (pm) { return tw.every(function (w) { return (pm[+w[0]] === +w[1]) !== (pm[+w[2]] === +w[3]) }) })
+    if (sols.length !== 1 || sols[0].join('') !== k[4]) bad(tag + ' 解 ' + sols.length + ' 组')
+  })
+  each('tuilijj', 'chao', function (q, d) {
+    var k = q.key.split(':'), st = k[2].split(''), tag = '推理 chao ' + d + ' ' + q.key, want
+    if (k[1] === 'seq') {
+      var cur = st.slice()
+      k[3].split(',').forEach(function (e) { var w = e[0], m = +e.slice(1), p = cur.indexOf(w); if (m > p) bad(tag + ' 超过的人数太多'); cur.splice(p, 1); cur.splice(p - m, 0, w) })
+      want = cur.join('、')
+    } else {
+      var cnt = k[3].split('').map(Number)
+      var sols = perm(st.length).map(function (pm) { return pm.map(function (i) { return st[i] }) }).filter(function (f) {
+        return st.every(function (x, j) { return st.slice(0, j).filter(function (y) { return f.indexOf(y) > f.indexOf(x) }).length === cnt[j] })
+      })
+      if (sols.length !== 1) return bad(tag + ' 解 ' + sols.length + ' 组')
+      want = sols[0].join('、')
+    }
+    if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4586,6 +4626,7 @@ checkHanzimi()
 checkDianzhen()
 checkBijiao()
 checkTiaojian()
+checkTuilijj()
 checkSupply()
 
 if (problems.length) {
