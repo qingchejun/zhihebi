@@ -4795,6 +4795,33 @@ function checkShuzhenfb() {
   run('jiao', 'tri'); run('fang', 'sq'); run('quan', 'ring')
 }
 
+/* 一下 24 数的拆分：另写一套（数组计数）枚举 */
+function checkChaifen() {
+  if (!A.topics.chaifen) return
+  function count(n, k, lo, mode) {
+    /* 枚举所有不减序列：用整数分拆的另一种写法——从大到小 */
+    var c = 0
+    ;(function rec(rest, max, arr) {
+      if (rest === 0) {
+        if (arr.length < 2 || (k && arr.length !== k)) return
+        if (mode === 'diff' && new Set(arr).size !== arr.length) return
+        if (mode === 'notsame' && arr.every(function (x) { return x === arr[0] })) return
+        c++; return
+      }
+      for (var x = Math.min(rest, max); x >= lo; x--) rec(rest - x, x, arr.concat([x]))
+    })(n, n, [])
+    return c
+  }
+  ;['quan', 'tiao', 'ying'].forEach(function (v) {
+    each('chaifen', v, function (q, d) {
+      var k = q.key.split(':'), n = +k[1], kk = k[2] === 'any' ? 0 : +k[2], lo = +k[3], mode = k[4]
+      var want = count(n, kk, lo, mode)
+      if (q.answer !== want) bad('拆分 ' + v + ' ' + d + ' ' + q.key + ' 答案 ' + q.answer + ' 应 ' + want)
+      if (q.stem.indexOf(String(n)) < 0) bad('拆分 题干没有 ' + n)
+    })
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4864,6 +4891,7 @@ checkLitishu()
 checkLitishujj()
 checkShuzhenfs()
 checkShuzhenfb()
+checkChaifen()
 checkSupply()
 
 if (problems.length) {
