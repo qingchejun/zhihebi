@@ -1366,3 +1366,7 @@ svg.fig-hcs {
 .lesson-stem svg.fig-ss, .lesson-stem svg.fig-ssg, .lesson-stem svg.fig-ssz { display: none; }
 .sol-diagram svg.fig-sss { max-height: 17mm; width: auto; max-width: 100%; }
 .lesson-example .sol-diagram svg.fig-sss { max-height: 22mm; }
+
+/* 巧移物体（一下 04）：入门档题干里一排圆点、一条空横线 */
+.aq-stem svg.fig-qy { max-height: 18mm; width: auto; max-width: 100%; }
+.sol-stem svg.fig-qy, .lesson-stem svg.fig-qy { display: none; }

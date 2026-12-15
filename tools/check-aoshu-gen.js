@@ -4043,6 +4043,62 @@ function checkTianfudt() {
   })
 }
 
+/* 一下 04 巧移物体：从 key 独立重算（正着模拟一遍、平均、枚举分法），不调出题器的函数 */
+function checkQiaoyi() {
+  if (!A.topics.qiaoyi) return
+  each('qiaoyi', 'tu', function (q, d) {
+    var k = q.key.split(':'), tag = '巧移物体 tu ' + d + ' ' + q.key
+    var K, dir, m, extra = 0
+    if (k[1] === 'row') { K = +k[3]; dir = k[4]; m = +k[5] } else { K = +k[2]; dir = k[3]; m = +k[4]; extra = +k[5] }
+    /* 试另一边原来是几，正着移一遍看对不对 */
+    var hits = []
+    for (var o = 0; o <= 100; o++) {
+      var a = dir === 'out' ? K - m : K + m, b = dir === 'out' ? o + m : o - m
+      if (b < 0 || a < 0) continue
+      if (a - b === extra) hits.push(o)
+    }
+    if (hits.length !== 1) return bad(tag + ' 能对上的原来个数有 ' + hits.length + ' 个')
+    if (q.answer !== hits[0]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + hits[0])
+    if (hits[0] < 3) bad(tag + ' 原来太少')
+    if (k[1] === 'row') {
+      if (d !== 'L1') bad(tag + ' 画图题只在入门')
+      var dots = (q.stemHTML.match(/<circle /g) || []).length
+      if (dots !== K) bad(tag + ' 图上画了 ' + dots + ' 个，应是 ' + K)
+    }
+    if (q.stem.indexOf(K + '') < 0 && k[1] !== 'row') bad(tag + ' 题干里没有 ' + K)
+  })
+  each('qiaoyi', 'san', function (q, d) {
+    var k = q.key.split(':'), nums = k[1].split(',').map(Number), ask = k[2], t = +k[3]
+    var tag = '巧移物体 san ' + d + ' ' + q.key
+    var tot = nums.reduce(function (s, x) { return s + x }, 0)
+    if (tot % nums.length) return bad(tag + ' 分不平')
+    var avg = tot / nums.length, want
+    if (ask === 'each') want = avg
+    else if (ask === 'give') want = nums[t] - avg
+    else if (ask === 'get') want = avg - nums[t]
+    else want = nums.reduce(function (s, x) { return s + Math.max(0, x - avg) }, 0)
+    if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+    if (!(want > 0)) bad(tag + ' 答案不是正数')
+    nums.forEach(function (x) { if (q.stem.indexOf('有 ' + x + ' ') < 0) bad(tag + ' 题干里少了 ' + x) })
+  })
+  each('qiaoyi', 'xin', function (q, d) {
+    var m = /^xin:([\d,]+)\+(\d+):(\d)$/.exec(q.key)
+    if (!m) return bad('巧移物体 xin key 读不出 ' + q.key)
+    var nums = m[1].split(',').map(Number), n = +m[2], t = +m[3]
+    var tag = '巧移物体 xin ' + d + ' ' + q.key
+    /* 枚举每组分到几个（加起来是 n），只有一种分法能一样多 */
+    var ways = []
+    function rec(i, left, arr) {
+      if (i === nums.length - 1) { arr = arr.concat(left); var v = nums.map(function (x, j) { return x + arr[j] }); if (v.every(function (z) { return z === v[0] })) ways.push(arr); return }
+      for (var g = 0; g <= left; g++) rec(i + 1, left - g, arr.concat(g))
+    }
+    rec(0, n, [])
+    if (ways.length !== 1) return bad(tag + ' 分法有 ' + ways.length + ' 种')
+    if (q.answer !== ways[0][t]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + ways[0][t])
+    if (ways[0][t] === 0) bad(tag + ' 问的那组分到 0')
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4092,6 +4148,7 @@ checkShutu2()
 checkShushi()
 checkTianshu()
 checkTianfudt()
+checkQiaoyi()
 checkSupply()
 
 if (problems.length) {
