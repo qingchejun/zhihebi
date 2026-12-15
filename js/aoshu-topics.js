@@ -812,6 +812,8 @@
     { no: '14', stage: 'L1B', theme: '比较与代换', id: 'bijiao', name: '比较推理' },
     { no: '15', stage: 'L1B', theme: '比较与代换', id: 'tiaojian', name: '条件推理' },
     { no: '16', stage: 'L1B', theme: '比较与代换', id: 'tuilijj', name: '逻辑推理（进阶）', adv: true },
+    { no: '17', stage: 'L1B', theme: '认识钟表', id: 'shijian', name: '时间的计算：再过多久' },
+    { no: '18', stage: 'L1B', theme: '认识钟表', id: 'jingguo', name: '时间的计算：经过多长时间' },
     { no: '01', stage: 'L2', id: 'wenzimi', name: '加减法文字谜' },
     { no: '02', stage: 'L2', id: 'kuohao1', name: '加减法添去括号（一）' },
     { no: '03', stage: 'L2', id: 'kuohao2', name: '加减法添去括号（二）' },

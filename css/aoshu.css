@@ -1402,3 +1402,8 @@ svg.fig-ssms { max-height: 17mm; width: auto; }
 
 /* 条件推理（一下 15）：√× 表格 */
 .sol-diagram svg.fig-tj { max-height: 22mm; width: auto; }
+
+/* 时间的计算（一下 17、18）：一排钟面 */
+.aq-stem svg.fig-sj { max-height: 30mm; width: auto; }
+.sol-stem svg.fig-sj { max-height: 16mm; width: auto; }
+.lesson-stem svg.fig-sj { max-height: 22mm; width: auto; }

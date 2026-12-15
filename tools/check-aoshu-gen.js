@@ -4565,6 +4565,62 @@ function checkTuilijj() {
   })
 }
 
+/* 一下 17、18 时间的计算：从 key 另算，量钟面两根针 */
+function sjHands(html) {
+  var out = [], re = /<line class="(mh|hh)" x1="([\d.]+)" y1="([\d.]+)" x2="([-\d.]+)" y2="([-\d.]+)"/g, m
+  while ((m = re.exec(html))) { var dx = +m[4] - +m[2], dy = +m[5] - +m[3]; out.push({ k: m[1], deg: (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360, len: Math.hypot(dx, dy) }) }
+  return out
+}
+function sjFace(q, tag) {
+  var mm = q.key.match(/clk=([\d,]+)/); if (!mm) return
+  var ts = mm[1].split(',').map(Number), hs = sjHands(q.stemHTML || '')
+  if (hs.length !== ts.length * 2) return bad(tag + ' 钟面针数不对')
+  function ok(a, b) { var d = Math.abs(a - b) % 360; return Math.min(d, 360 - d) < 0.6 }
+  ts.forEach(function (M, i) {
+    var h = Math.floor(M / 60) % 12, m = M % 60
+    if (!ok(hs[2 * i].deg, m * 6) || !ok(hs[2 * i + 1].deg, (h + m / 60) * 30)) bad(tag + ' 第 ' + (i + 1) + ' 个钟针不对')
+  })
+}
+function sjF(M) { var h = Math.floor(M / 60), m = M % 60; return h + ':' + (m < 10 ? '0' : '') + m }
+function sjD(d) { var h = Math.floor(d / 60), m = d % 60; return h ? h + '时' + (m ? m + '分' : '') : m + '分' }
+function checkShijian() {
+  if (!A.topics.shijian) return
+  each('shijian', 'jia', function (q, d) {
+    var k = q.key.split(':'), f = k[1], p = k.slice(2).map(Number), tag = '再过多久 ' + d + ' ' + q.key, want
+    if (f === 'ke') want = sjF(p[0] + p[1])
+    else if (f === 'che') want = sjF(p[0] + p[1] * (p[2] - 1))
+    else if (f === 'chefan') want = sjF(p[0] - p[1]) + ' ' + sjF(p[0] + p[1])
+    else if (f === 'jie') want = sjF(p[0] + p[1] * p[3] + p[2] * (p[3] - 1))
+    else want = sjF(p[0] - p[1] + p[2])
+    if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+    q.answer.split(' ').forEach(function (x) { var h = +x.split(':')[0]; if (h < 1 || h > 11) bad(tag + ' 超出上午') })
+  })
+  each('shijian', 'gui', function (q, d) {
+    var k = q.key.split(':'), st = +k[1], g = +k[2], tag = '再过多久 gui ' + d + ' ' + q.key
+    if (q.answer !== sjF(st + 3 * g)) bad(tag + ' 答案 ' + q.answer)
+    if (k[3] !== 'clk=' + [st, st + g, st + 2 * g].join(',')) bad(tag + ' 钟面不是等差')
+    sjFace(q, tag)
+  })
+}
+function checkJingguo() {
+  if (!A.topics.jingguo) return
+  ;['jian', 'zhong'].forEach(function (v) {
+    each('jingguo', v, function (q, d) {
+      var k = q.key.split(':'), a = +k[1], b = +k[2], tag = '经过 ' + v + ' ' + d + ' ' + q.key
+      if (!(b > a) || b >= 720) bad(tag + ' 时刻不对')
+      if (q.answer !== sjD(b - a)) bad(tag + ' 答案 ' + q.answer + ' 应 ' + sjD(b - a))
+      if (v === 'jian' && (q.stem.indexOf(sjF(a)) < 0 || q.stem.indexOf(sjF(b)) < 0)) bad(tag + ' 题干时刻不对')
+      if (v === 'zhong') sjFace(q, tag)
+    })
+  })
+  each('jingguo', 'duan', function (q, d) {
+    var k = q.key.split(':'), segs = k[2].split(',').map(function (x) { return x.split('-').map(Number) }), tag = '经过 duan ' + d + ' ' + q.key
+    var tot = 0; segs.forEach(function (x) { if (x[1] <= x[0]) bad(tag + ' 段反了'); tot += x[1] - x[0]; if (q.stem.indexOf(sjF(x[0])) < 0 || q.stem.indexOf(sjF(x[1])) < 0) bad(tag + ' 题干缺时刻') })
+    var want = k[1] === 'kao' ? tot + '分' : sjD(tot)
+    if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4627,6 +4683,8 @@ checkDianzhen()
 checkBijiao()
 checkTiaojian()
 checkTuilijj()
+checkShijian()
+checkJingguo()
 checkSupply()
 
 if (problems.length) {
