@@ -4621,6 +4621,65 @@ function checkJingguo() {
   })
 }
 
+/* 一下 19 剪拼和七巧板：七巧板按面积另算；小三角形数 SVG 多边形并按格子重算；拼长方形另写穷举 */
+function checkJianpin() {
+  if (!A.topics.jianpin) return
+  var AR = [4, 4, 2, 1, 1, 2, 2]
+  each('jianpin', 'qq', function (q, d) {
+    var k = q.key.split(':'), tag = '七巧板 qq ' + d + ' ' + q.key, want
+    var fixed = { kuai: 5, dasan: 4, zhengfang: 2, zhong: 2, ping: 2, quan: 7 }
+    if (k.length === 2) want = fixed[k[1]]
+    else {
+      var sum = k[2].split('').reduce(function (s, i) { return s + AR[+i] }, 0)
+      want = k[1] === 'sum' ? sum : k[1] === 'qu' ? 16 - sum : sum / 2
+    }
+    if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+    if ((q.stemHTML.match(/<polygon/g) || []).length !== 7) bad(tag + ' 七巧板不是 7 块')
+  })
+  each('jianpin', 'san', function (q, d) {
+    var k = q.key.split(':'), cells = k[1].split('_'), hv = k[2] === '-' ? [] : k[2].split('_'), tag = '七巧板 san ' + d + ' ' + q.key
+    var want = cells.length * 2 + hv.length
+    var n = (q.stemHTML.match(/<polygon/g) || []).length
+    if (n !== want || q.answer !== want) bad(tag + ' 图 ' + n + ' 答 ' + q.answer + ' 应 ' + want)
+  })
+  each('jianpin', 'pin', function (q, d) {
+    var k = q.key.split(':'), ps = k[1].split('|').map(function (p) { return p.split('_').map(function (c) { return c.split('.').map(Number) }) }), tag = '七巧板 pin ' + d + ' ' + q.key
+    function orients(cs) {
+      var o = []
+      for (var f = 0; f < 2; f++) for (var r = 0; r < 4; r++) {
+        var t = cs.map(function (c) { var x = f ? -c[0] : c[0], y = c[1]; for (var i = 0; i < r; i++) { var z = x; x = -y; y = z } return [x, y] })
+        var mx = Math.min.apply(null, t.map(function (c) { return c[0] })), my = Math.min.apply(null, t.map(function (c) { return c[1] }))
+        o.push(t.map(function (c) { return [c[0] - mx, c[1] - my] }))
+      }
+      return o
+    }
+    function tiles(a, b) {
+      var n = a.length + b.length
+      for (var w = 1; w <= n; w++) if (n % w === 0) {
+        var h = n / w
+        var ok = orients(a).some(function (oa) {
+          for (var dx = 0; dx < w; dx++) for (var dy = 0; dy < h; dy++) {
+            var grid = {}, fit = oa.every(function (c) { var x = c[0] + dx, y = c[1] + dy; if (x >= w || y >= h) return false; grid[x + ',' + y] = 1; return true })
+            if (!fit) continue
+            /* 剩下的格子是不是 b 的某个摆法 */
+            var rest = []; for (var x = 0; x < w; x++) for (var y = 0; y < h; y++) if (!grid[x + ',' + y]) rest.push([x, y])
+            if (rest.length !== b.length) continue
+            var mx = Math.min.apply(null, rest.map(function (c) { return c[0] })), my = Math.min.apply(null, rest.map(function (c) { return c[1] }))
+            var key = rest.map(function (c) { return (c[0] - mx) + ',' + (c[1] - my) }).sort().join(' ')
+            if (orients(b).some(function (ob) { return ob.map(function (c) { return c.join(',') }).sort().join(' ') === key })) return true
+          }
+          return false
+        })
+        if (ok) return true
+      }
+      return false
+    }
+    var CI = ['①', '②', '③', '④'], good = []
+    for (var a = 0; a < 4; a++) for (var b = a + 1; b < 4; b++) if (tiles(ps[a], ps[b])) good.push(CI[a] + CI[b])
+    if (good.length !== 1 || q.answer !== good[0]) bad(tag + ' 能拼的有 ' + good.join(','))
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4685,6 +4744,7 @@ checkTiaojian()
 checkTuilijj()
 checkShijian()
 checkJingguo()
+checkJianpin()
 checkSupply()
 
 if (problems.length) {

@@ -1407,3 +1407,14 @@ svg.fig-ssms { max-height: 17mm; width: auto; }
 .aq-stem svg.fig-sj { max-height: 30mm; width: auto; }
 .sol-stem svg.fig-sj { max-height: 16mm; width: auto; }
 .lesson-stem svg.fig-sj { max-height: 22mm; width: auto; }
+
+/* 剪拼和七巧板（一下 19） */
+.aq-stem svg.fig-qq { max-height: 34mm; width: auto; }
+.sol-stem svg.fig-qq { max-height: 18mm; width: auto; }
+.lx-fig svg.fig-qq, .lesson-stem svg.fig-qq { max-height: 26mm; width: auto; }
+.aq-stem svg.fig-sjx { max-height: 34mm; width: auto; }
+.sol-stem svg.fig-sjx { max-height: 18mm; width: auto; }
+.lesson-stem svg.fig-sjx { max-height: 24mm; width: auto; }
+.aq-stem svg.fig-pin { max-height: 30mm; width: auto; max-width: 100%; }
+.sol-stem svg.fig-pin, .sol-diagram svg.fig-pin { max-height: 16mm; width: auto; }
+.lesson-stem svg.fig-pin { max-height: 22mm; width: auto; }
