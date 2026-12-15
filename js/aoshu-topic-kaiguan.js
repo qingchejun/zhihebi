@@ -50,7 +50,6 @@
       stem = '一开始' + th.what + '是' + s0 + '的。' + (flip ? '' : th.dark) + names.map(function (nm, i) { return nm + th.act + ' ' + times[i] + ' ' + th.u }).join('，') + '。' + (flip && th.what === '灯' ? '最后' : th.after) + th.q
       total = times.reduce(function (a, b) { return a + b }, 0)
     }
-    if (th.what === '灯' && !flip) {}
     var ans = total % 2 ? s1 : s0
     var sol = [
       { tag: '想一想', text: '列个表：' + table(total, s0, s1) + '偶数次和原来一样是「' + s0 + '」，奇数次是「' + s1 + '」。' },

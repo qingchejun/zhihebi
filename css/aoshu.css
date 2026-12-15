@@ -1379,3 +1379,9 @@ svg.fig-hcs {
 .aq-stem svg.fig-twb { max-height: 40mm; width: auto; }
 .sol-stem svg.fig-twb { max-height: 18mm; width: auto; }
 .lesson-stem svg.fig-twb { max-height: 26mm; width: auto; }
+
+/* 竖式数字谜（一下 11）：题干竖式（fig-ssm，方框好写）、解析里填好的（fig-ssms） */
+.aq-stem svg.fig-ssm { max-height: 30mm; width: auto; }
+.sol-stem svg.fig-ssm, .lesson-stem svg.fig-ssm { display: none; }
+svg.fig-ssms { max-height: 17mm; width: auto; }
+.lx-fig svg.fig-ssms { max-height: 24mm; }

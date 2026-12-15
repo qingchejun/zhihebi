@@ -4338,6 +4338,35 @@ function checkKaiguan() {
   })
 }
 
+/* 一下 11 竖式数字谜：从 key 的图案独立穷举（每个方框 0～9、最高位不为 0），只能有一种填法 */
+function checkShushimi() {
+  if (!A.topics.shushimi) return
+  ;['ge', 'gao'].forEach(function (vid) {
+    each('shushimi', vid, function (q, d) {
+      var k = q.key.split(':'), rows = k[1].split('|'), op = k[2], tag = '竖式谜 ' + vid + ' ' + d + ' ' + q.key
+      var holes = []
+      rows.forEach(function (r, i) { for (var j = 0; j < r.length; j++) if (r[j] === '?') holes.push([i, j]) })
+      var sols = []
+      var n = holes.length
+      for (var m = 0; m < Math.pow(10, n); m++) {
+        var ds = String(m).padStart(n, '0').split('')
+        var g = rows.map(function (r) { return r.split('') })
+        holes.forEach(function (h, t) { g[h[0]][h[1]] = ds[t] })
+        var nums = g.map(function (r) { return r.join('') })
+        if (nums.some(function (x) { return x.length > 1 && x[0] === '0' })) continue
+        if ((op === '+' ? +nums[0] + +nums[1] : +nums[0] - +nums[1]) === +nums[2]) sols.push(ds.join('、'))
+      }
+      if (sols.length !== 1) return bad(tag + ' 填法有 ' + sols.length + ' 种')
+      if (q.answer !== sols[0]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + sols[0])
+      var boxes = (q.stemHTML.match(/<rect /g) || []).length
+      if (boxes !== n) bad(tag + ' 图上方框 ' + boxes + ' 个，应 ' + n)
+      var cols = {}
+      holes.forEach(function (h) { var c = rows[h[0]].length - 1 - h[1]; if (cols[c]) bad(tag + ' 一列里两个方框'); cols[c] = 1 })
+      if (vid === 'ge' && !holes.some(function (h) { return h[1] === rows[h[0]].length - 1 })) bad(tag + ' 个位没有方框')
+    })
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4394,6 +4423,7 @@ checkDaotui()
 checkBianhua()
 checkJioushu()
 checkKaiguan()
+checkShushimi()
 checkSupply()
 
 if (problems.length) {

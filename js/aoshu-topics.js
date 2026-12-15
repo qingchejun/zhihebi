@@ -806,6 +806,7 @@
     { no: '08', stage: 'L1B', theme: '数与计算', id: 'bianhua', name: '比多少的变化' },
     { no: '09', stage: 'L1B', theme: '数与计算', id: 'jioushu', name: '奇数和偶数' },
     { no: '10', stage: 'L1B', theme: '数与计算', id: 'kaiguan', name: '奇偶应用：开关和往返' },
+    { no: '11', stage: 'L1B', theme: '数与计算', id: 'shushimi', name: '竖式数字谜' },
     { no: '01', stage: 'L2', id: 'wenzimi', name: '加减法文字谜' },
     { no: '02', stage: 'L2', id: 'kuohao1', name: '加减法添去括号（一）' },
     { no: '03', stage: 'L2', id: 'kuohao2', name: '加减法添去括号（二）' },
