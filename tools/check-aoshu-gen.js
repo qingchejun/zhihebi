@@ -4450,6 +4450,47 @@ function checkDianzhen() {
   })
 }
 
+/* 一下 14 比较推理：tong 穷举排列唯一；cha、wei 从关系树重新摆位置 */
+function checkBijiao() {
+  if (!A.topics.bijiao) return
+  function perm(a) { if (a.length < 2) return [a]; var o = []; a.forEach(function (x, i) { perm(a.slice(0, i).concat(a.slice(i + 1))).forEach(function (p) { o.push([x].concat(p)) }) }); return o }
+  each('bijiao', 'tong', function (q, d) {
+    var k = q.key.split(':'), ask = k[2], pr = k[3].split(',').map(function (s) { return s.split('>') }), tag = '比较 tong ' + d + ' ' + q.key
+    var people = []
+    pr.forEach(function (p) { p.forEach(function (x) { if (people.indexOf(x) < 0) people.push(x) }) })
+    var sols = perm(people).filter(function (p) { return pr.every(function (c) { return p.indexOf(c[0]) < p.indexOf(c[1]) }) })
+    var outs = new Set(sols.map(function (p) { return ask === 'order' ? p.join('、') : ask === 'top' ? p[0] : p[p.length - 1] }))
+    if (outs.size !== 1) return bad(tag + ' 结论有 ' + outs.size + ' 种')
+    if (q.answer !== Array.from(outs)[0]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + Array.from(outs)[0])
+    pr.forEach(function (c) { if (q.stem.indexOf(c[0]) < 0 || q.stem.indexOf(c[1]) < 0) bad(tag + ' 题干缺人') })
+  })
+  function place(rels) {
+    var pos = {}, first = rels[0][1]; pos[first] = 0
+    for (var g = 0; g < 10; g++) rels.forEach(function (r) {
+      var dv = +r[2]
+      if (pos[r[1]] != null && pos[r[0]] == null) pos[r[0]] = pos[r[1]] + dv
+      if (pos[r[0]] != null && pos[r[1]] == null) pos[r[1]] = pos[r[0]] - dv
+    })
+    return pos
+  }
+  each('bijiao', 'cha', function (q, d) {
+    var k = q.key.split(':'), rels = k[2].split(',').map(function (s) { return s.split('/') }), tag = '比较 cha ' + d + ' ' + q.key
+    var pos = place(rels), v = Object.keys(pos).map(function (x) { return pos[x] })
+    if (v.length !== rels.length + 1) return bad(tag + ' 有人没放上')
+    var want = Math.max.apply(null, v) - Math.min.apply(null, v)
+    if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+    rels.forEach(function (r) { var dv = Math.abs(+r[2]); if (+r[2] !== 0 && q.stem.indexOf(dv + ' ') < 0) bad(tag + ' 题干没有 ' + dv) })
+  })
+  each('bijiao', 'wei', function (q, d) {
+    var k = q.key.split(':'), rels = k[2].split(',').map(function (s) { return s.split('/') }), tag = '比较 wei ' + d + ' ' + q.key
+    var pos = place(rels), names = Object.keys(pos), want
+    if (names.length !== rels.length + 1) return bad(tag + ' 有人没放上')
+    if (k[1] === 'ends') { var v = names.map(function (x) { return pos[x] }); want = Math.max.apply(null, v) - Math.min.apply(null, v) }
+    else { var ab = k[1].split('-'); want = Math.abs(pos[ab[0]] - pos[ab[1]]) }
+    if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -4509,6 +4550,7 @@ checkKaiguan()
 checkShushimi()
 checkHanzimi()
 checkDianzhen()
+checkBijiao()
 checkSupply()
 
 if (problems.length) {

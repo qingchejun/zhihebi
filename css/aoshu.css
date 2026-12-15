@@ -1395,3 +1395,7 @@ svg.fig-ssms { max-height: 17mm; width: auto; }
 .aq-stem svg.fig-dz { max-height: 46mm; width: auto; }
 .sol-stem svg.fig-dz { max-height: 22mm; width: auto; }
 .lesson-stem svg.fig-dz, .lx-fig svg.fig-dz { max-height: 28mm; width: auto; }
+
+/* 比较推理（一下 14）：箭头线 */
+.sol-diagram svg.fig-bj { max-height: 16mm; width: auto; }
+.lx-fig svg.fig-bj, .lesson-stem svg.fig-bj { max-height: 20mm; width: auto; }
