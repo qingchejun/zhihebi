@@ -118,7 +118,7 @@ check(empty.aoshu.parts === '讲解 + 练习 + 解析', '奥数默认三部分�
 /* 2026-11-27 起新用户默认统编版：空浏览器是统编版、整册 */
 check(empty.shizi.book === 'rj1a', '空浏览器 识字默认统编版：' + empty.shizi.book)
 check(empty.shizi.wrong === 0 && empty.shizi.repeats === 0, '空浏览器 错字数应为 0')
-check(empty.shizi.due === 0, '空浏览器 每日一卷到期数应为 0')
+check(empty.shizi.due === 0 && empty.shizi.dueOnSheet === 0, '空浏览器 每日一卷到期数应为 0')
 check(empty.shizi.mode === 'daily', '空浏览器 识字模式应是每日一卷')
 check(empty.shizi.printHref === 'shizi.html#print', '识字打印链接不能带设置参数（带了会忽略本地进度）：' + empty.shizi.printHref)
 
@@ -140,7 +140,7 @@ var used = T.build(fakeStorage({
   'sumsum:shizi:wrong:v3': JSON.stringify({
     鸟: { add: '2026-09-20', n: 3, k: 0, due: '' },
     闪: { add: '2026-09-21', n: 2, k: 1, due: '' },
-    瓜: { n: 2, out: '2026-09-25', first: '2026-09-01' }, // 已毕业：不算错字，但算反复错
+    瓜: { n: 2, out: '2026-09-25', first: '2026-09-01' }, // 已毕业：不算错字，也不算反复错（2026-12-20 改：「其中」只数在集的）
     伞: { add: '2026-09-28', n: 1, k: 0, due: '' }
   }),
   'sumsum:settings:v1': JSON.stringify({ mode: 'addsub', min: 0, max: 20, carryMode: 'carryonly', count: 40, columns: 2 }),
@@ -154,7 +154,17 @@ check(used.aoshu.parts === '练习 + 解析', '关了讲解页，摘要就不该
 
 check(used.shizi.week === 3 && used.shizi.from === 201 && used.shizi.to === 300, '识字第 3 周应是 201–300：' + used.shizi.from + '–' + used.shizi.to)
 check(used.shizi.wrong === 3, '错字集 3 个（已移出的瓜不算）：' + used.shizi.wrong)
-check(used.shizi.repeats === 3, '反复错 3 个（鸟、闪、瓜，移出的也算）：' + used.shizi.repeats)
+check(used.shizi.repeats === 2, '反复错 2 个（鸟、闪；毕业的瓜不算，不然会出现「错字集 88 个，其中 107 个反复错」）：' + used.shizi.repeats)
+check(used.shizi.dueOnSheet === 3, '今天卷上的错字 3 个（到期 3 个，不到 10 个全上）：' + used.shizi.dueOnSheet)
+/* 到期的错字多过 10 个：卷上只放 10 个（DAILY_WRONG_MAX），卡片标题照卷面写，别写成「今天到期 71 个字」 */
+;(function () {
+  var m = {}
+  '一二三四五六七八九十百千万'.split('').forEach(function (ch, i) { m[ch] = { add: '2026-09-20', n: i < 4 ? 2 : 1, k: 0, due: '' } })
+  m.瓜 = { n: 5, out: '2026-09-25' }
+  var r = T.build(fakeStorage({ 'sumsum:shizi:wrong:v3': JSON.stringify(m) }), NOW)
+  check(r.shizi.wrong === 13 && r.shizi.due === 13 && r.shizi.dueOnSheet === 10, '13 个到期，卷上只放 10 个：' + JSON.stringify([r.shizi.wrong, r.shizi.due, r.shizi.dueOnSheet]))
+  check(r.shizi.repeats === 4 && r.shizi.repeats <= r.shizi.wrong, '反复错只数在集的 4 个，不超过错字集：' + r.shizi.repeats)
+})()
 check(used.shizi.due === 3, '每日一卷到期 3 个（鸟/闪/伞 due 空=今天到期，瓜毕业不算）：' + used.shizi.due)
 check(used.shizi.withWrong === true, '识字附错字页的开关要带出来')
 

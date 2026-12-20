@@ -135,8 +135,9 @@
           wrong++
           /* v2 条目没有 due：迁移后一律今天到期，这里照这个口径数 */
           if (!e.due || e.due <= todayStr) due++
+          /* 「错字集 N 个，其中 M 个反复错」：只数还在集里的（2026-12-20 前连毕业的也数，出现过 88 个里 107 个反复错） */
+          if (Z.markCount(e) >= 2) repeats++
         }
-        if (Z.markCount(e) >= 2) repeats++
       })
     }
 
@@ -162,6 +163,8 @@
       wrong: wrong,
       repeats: repeats,
       due: due,
+      /* 今天这一卷上的错字：到期的最多上 DAILY_WRONG_MAX（10）个，其余排队 */
+      dueOnSheet: Math.min(due, Z.DAILY_WRONG_MAX),
       withWrong: s.withWrong,
       minutes: minutes(20 / PACE.shizi),
       href: 'shizi.html',

@@ -100,8 +100,9 @@
     var isDaily = z.mode === 'daily'
     var weeks = ''
     for (var i = 1; i <= z.weeks; i++) weeks += '<i' + (i === z.week ? ' class="on"' : i < z.week ? ' class="past"' : '') + '></i>'
-    var meta = ['错字集 ' + z.wrong + ' 个']
-    if (z.repeats) meta.push('其中 ' + z.repeats + ' 个反复错')
+    var meta = '错字集 ' + z.wrong + ' 个' + (z.repeats ? '，其中 ' + z.repeats + ' 个反复错' : '') +
+      /* 到期的比卷上放得下的多：告诉家长其余的在排队，别以为今天要考几十个 */
+      (isDaily && z.due > z.dueOnSheet ? '；' + z.due + ' 个已到期，排队考' : '')
     return paper({
       name: '识字', mins: z.minutes, kind: isWeek ? '本周复习' : isDaily ? '每日一卷' : '错字集',
       href: z.href, printHref: z.printHref, cls: 'pp-shizi',
@@ -109,8 +110,8 @@
       face: face,
       title: isWeek
         ? (rj ? z.unitName + ' · 单元检查' : '第 ' + z.week + ' 周 · 第 ' + z.from + '–' + z.to + ' 字')
-        : isDaily ? (z.due ? '今天到期 ' + z.due + ' 个字' : '今天 20 个字') : '错字卷 · ' + z.wrong + ' 个字',
-      lines: '<p class="dk-meta">' + meta.join('，') + '</p>' +
+        : isDaily ? '今天 20 个字' + (z.dueOnSheet ? '（其中错字 ' + z.dueOnSheet + ' 个）' : '') : '错字卷 · ' + z.wrong + ' 个字',
+      lines: '<p class="dk-meta">' + meta + '</p>' +
         (rj
           ? '<p class="dk-note">' + esc(z.bookShort) + ' · 学到 ' + esc(z.lessonLabel) + '</p>' +
             (z.xie ? '<p class="dk-note dk-xie">写字：<a href="' + z.xie.href + '">' + esc(z.xie.label) + ' · ' + esc(z.xie.chars) + '</a></p>' : '')
