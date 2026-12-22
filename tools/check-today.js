@@ -386,6 +386,8 @@ check(V.of('tuwen').src === '/v/aoshu/tuwen.mp4' && V.of('tuwen').dur === '5:28'
   V.of('tuwen').poster === 'https://video.zhihebi.com/aoshu/tuwen.jpg', '图文代换视频：' + JSON.stringify(V.of('tuwen')))
 check(V.of('tuwenjj').src === '/v/aoshu/tuwenjj.mp4' && V.of('tuwenjj').dur === '7:42' &&
   V.of('tuwenjj').poster === 'https://video.zhihebi.com/aoshu/tuwenjj.jpg', '图文代换（进阶）视频：' + JSON.stringify(V.of('tuwenjj')))
+check(V.of('daotui').src === '/v/aoshu/daotui.mp4' && V.of('daotui').dur === '6:09' &&
+  V.of('daotui').poster === 'https://video.zhihebi.com/aoshu/daotui.jpg', '倒推法视频：' + JSON.stringify(V.of('daotui')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
