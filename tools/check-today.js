@@ -406,6 +406,10 @@ check(V.of('tiaojian').src === '/v/aoshu/tiaojian.mp4' && V.of('tiaojian').dur =
   V.of('tiaojian').poster === 'https://video.zhihebi.com/aoshu/tiaojian.jpg', '条件推理视频：' + JSON.stringify(V.of('tiaojian')))
 check(V.of('tuilijj').src === '/v/aoshu/tuilijj.mp4' && V.of('tuilijj').dur === '7:31' &&
   V.of('tuilijj').poster === 'https://video.zhihebi.com/aoshu/tuilijj.jpg', '逻辑推理（进阶）视频：' + JSON.stringify(V.of('tuilijj')))
+check(V.of('jianpin').src === '/v/aoshu/jianpin.mp4' && V.of('jianpin').dur === '6:00' &&
+  V.of('jianpin').poster === 'https://video.zhihebi.com/aoshu/jianpin.jpg', '剪拼和七巧板视频：' + JSON.stringify(V.of('jianpin')))
+check(V.of('litishu').src === '/v/aoshu/litishu.mp4' && V.of('litishu').dur === '5:19' &&
+  V.of('litishu').poster === 'https://video.zhihebi.com/aoshu/litishu.jpg', '立体图形计数视频：' + JSON.stringify(V.of('litishu')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
