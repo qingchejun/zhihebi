@@ -640,7 +640,7 @@ function render(t) {
     }
     if (r.e.t === 'chant') n.querySelector('.ul').style.transform = 'scaleX(' + easeOut(clamp((t - r.t0 - 0.2) / 0.6)) + ')'
     if (r.td !== null && t > r.td) op *= 1 - 0.7 * easeOut(clamp((t - r.td) / 0.35))
-    if (r.t1 !== null && t > r.t1) op *= 1 - clamp((t - r.t1) / 0.3)
+    if (r.t1 !== null && t > r.t1) op *= 1 - clamp((t - r.t1) / (r.e.outDur || 0.3)) /* outDur：退场秒数，同一个东西换一份接着走时写 0.01，免得叠影 */
     ;[r.tg, r.tg2].forEach(function (tg) {
       if (tg === undefined || tg === null || t <= tg) return
       var g = clamp((t - tg) / 0.2) * (1 - clamp((t - tg - 0.7) / 0.35))
