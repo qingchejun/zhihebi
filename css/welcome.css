@@ -770,8 +770,8 @@ body.welcome .wl-main {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.wl-mods-5 {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+.wl-mods-6 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 22px 20px;
 }
 
@@ -804,7 +804,6 @@ body.welcome .wl-main {
 
 @media (max-width: 1100px) {
   .wl-stars { grid-template-columns: 1fr; }
-  .wl-mods-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .wl-easy { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -812,7 +811,7 @@ body.welcome .wl-main {
   .wl-star { grid-template-columns: 1fr; padding: 20px; }
   .wl-group { grid-template-columns: 1fr; gap: 10px; }
   .wl-mods-2,
-  .wl-mods-5,
+  .wl-mods-6,
   .wl-easy { grid-template-columns: 1fr; }
 }
 

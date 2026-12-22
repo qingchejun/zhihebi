@@ -1,0 +1,57 @@
+/**
+ * 奥数课数、讲解视频数写在好几个页面的文案里（首页、会员页、使用说明、「今天」页），
+ * 加课、加视频以后很容易忘了改（2026-12-22 首页还写着 73 课、30 课有视频，实际 110 课、82 课）。
+ * 数字一律从大纲（OUTLINE）和视频登记表算出来，写回文案。
+ *
+ *   node tools/sync-aoshu-count.js          写回（改了 js 记得再跑 stamp-assets）
+ *   node tools/sync-aoshu-count.js --check  只检查，对不上就报错（提交钩子用）
+ */
+'use strict'
+
+var fs = require('fs')
+var path = require('path')
+var ROOT = path.join(__dirname, '..')
+
+require(path.join(ROOT, 'js/aoshu-topics.js'))
+require(path.join(ROOT, 'js/aoshu-videos.js'))
+var O = globalThis.SumSum.aoshu.OUTLINE
+var V = globalThis.SumSum.aoshuVideos
+var lessons = O.length
+var videos = O.filter(function (o) { return V.of(o.id) }).length
+
+/* [文件, 正则, 换成什么]；每条规则在文件里至少要命中一次，命中不到说明文案被改了、规则要跟着改 */
+var RULES = [
+  ['welcome.html', /(<span data-aoshu-count>)\d+(<\/span>)/g, '$1' + lessons + '$2'],
+  ['welcome.html', /(<span data-video-count>)\d+(<\/span>)/g, '$1' + videos + '$2'],
+  ['huiyuan.html', /全部 \d+ 课/g, '全部 ' + lessons + ' 课'],
+  ['js/help.js', /全部 \d+ 课/g, '全部 ' + lessons + ' 课'],
+  ['js/today.js', /全部 \d+ 课/g, '全部 ' + lessons + ' 课']
+]
+
+var check = process.argv.indexOf('--check') >= 0
+var stale = []
+var texts = {}
+RULES.forEach(function (r) {
+  var f = path.join(ROOT, r[0])
+  var s = texts[r[0]] != null ? texts[r[0]] : fs.readFileSync(f, 'utf8')
+  if (!r[1].test(s)) {
+    console.error('✗ ' + r[0] + ' 里找不到 ' + r[1] + '（文案改过了？规则要跟着改）')
+    process.exit(1)
+  }
+  r[1].lastIndex = 0
+  var t = s.replace(r[1], r[2])
+  if (t !== s) stale.push(r[0])
+  texts[r[0]] = t
+})
+
+if (check) {
+  if (stale.length) {
+    console.error('✗ 奥数课数 / 视频数和文案对不上（现在 ' + lessons + ' 课、' + videos + ' 课有视频）：' + stale.join('、'))
+    console.error('请先运行：node tools/sync-aoshu-count.js，再跑 stamp-assets，把改动加进这次提交。')
+    process.exit(1)
+  }
+  console.log('✓ 奥数课数 / 视频数和文案一致（' + lessons + ' 课、' + videos + ' 课有视频）')
+} else {
+  Object.keys(texts).forEach(function (k) { fs.writeFileSync(path.join(ROOT, k), texts[k]) })
+  console.log((stale.length ? '已更新：' + stale.join('、') : '都是最新的') + '（' + lessons + ' 课、' + videos + ' 课有视频）')
+}

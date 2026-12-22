@@ -16,7 +16,7 @@
   <meta property="og:description" content="每天一页 A4 练习：口算、识字、拼音、奥数和思维游戏。做完扫码打个分，第二天按错题自动安排。少报班，少看屏。" />
   <meta property="og:image" content="https://zhihebi.com/icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="css/app.css?v=582a087ddf" />
-  <link rel="stylesheet" href="css/welcome.css?v=2f5a848a78" />
+  <link rel="stylesheet" href="css/welcome.css?v=6d0e91c40a" />
 </head>
 <body class="welcome" data-account-boot>
 <!-- 没登录时首页的内容（functions/_middleware.js 在网址 / 上直接返回本页，本页没有单独网址）。
@@ -48,7 +48,7 @@
         <div><b>扫码打分</b><span>一分钟打完今天的纸</span></div>
         <div><b>错哪练哪</b><span>第二天按错题出</span></div>
       </div>
-      <p class="wl-mobile-tip">登录、查看进度用手机就行；<b>打印请在电脑上打开</b>这个网址。</p>
+      <p class="wl-mobile-tip">手机也能打印：在 Safari 或手机浏览器里打开这个网址，点「打印」就行；在微信里打开的，先换到浏览器。</p>
     </div>
 
     <figure class="wl-desk" aria-label="练习纸样张：口算、识字、拼音">
@@ -153,17 +153,17 @@
   </section>
 
   <section class="wl-block" aria-labelledby="wl-what">
-    <h2 id="wl-what">九个板块，每天按需各出一页</h2>
+    <h2 id="wl-what">十个板块，每天按需各出一页</h2>
 
     <div class="wl-stars">
       <article class="wl-star">
         <div class="wl-star-text">
           <p class="wl-star-name"><span class="wl-tag">主打</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.75l8.5 15.5h-17z"/><circle cx="12" cy="14" r="2.75"/></svg><b><a href="/aoshu">奥数</a></b><span class="wl-full">前五课和数独免费</span></p>
-          <h3>一年级思维课，看视频就能学</h3>
+          <h3>一、二年级思维课，看视频就能学</h3>
           <ol class="wl-pts">
-            <li>73 课，一天一课；其中 <span data-video-count>30</span> 课有 5 分钟以内的讲解视频，孩子先看视频。</li>
+            <li>一年级上下册和二年级，共 <span data-aoshu-count>110</span> 课，一天一课；其中 <span data-video-count>83</span> 课有讲解视频，多数 5 分钟以内，最长 8 分钟，孩子先看视频。</li>
             <li>讲解、练习、解析分开印：先讲，再做，最后家长对着分步解析讲题。</li>
-            <li>学过几课，出一张综合复习卷，解析页标明每题出自哪一课。</li>
+            <li>学过几课，出一张综合复习卷，解析页标明每题出自哪一课。有的主题学完还有一节进阶课，题目难一档。</li>
           </ol>
         </div>
         <figure class="wl-star-fig wl-video" aria-label="奥数讲解视频封面示例">
@@ -195,21 +195,22 @@
       <div class="wl-group-name">练习</div>
       <ul class="wl-mods wl-mods-2">
         <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7.5h5.5M7.25 4.75v5.5M14 7.5h5.5M5 14.25l4.5 4.5M9.5 14.25L5 18.75M14 15h5.5M14 18.25h5.5"/></svg><div><b><a href="/kousuan">口算题</a></b><p>按课本单元或难度出题，一、二年级都有，能列竖式；答案页可附凑十、破十提示。不用登录，打开就能打印。</p></div></li>
-        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="14.25" r="4.25"/><path d="M14.75 10v8.5M7 5.25h8M4 20.25h16"/></svg><div><b><a href="/pinyin">拼音</a><span class="wl-full">注册免费用</span></b><p>易混字母、声调、拼读，每天一张今日卷；卡住时有家长教学卡。</p></div></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="14.25" r="4.25"/><path d="M14.75 10v8.5M7 5.25h8M4 20.25h16"/></svg><div><b><a href="/pinyin">拼音</a><span class="wl-full">注册免费用</span></b><p>易混字母、声调、拼读，每天一张今日卷：先摸底三天，会的课跳过，卡住的课一天重学一课。卡住时有家长教学卡。</p></div></li>
       </ul>
     </div>
 
     <div class="wl-group">
       <div class="wl-group-name">游戏</div>
       <div>
-        <ul class="wl-mods wl-mods-5">
+        <ul class="wl-mods wl-mods-6">
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16"/></svg><div><b><a href="/shudu">数独</a></b><p>四宫到九宫，一步步排除就能解出。不用登录，打开就能出题打印。</p></div></li>
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L15.5 8.5M17.5 6.5h.01M9 19.5h10"/><circle class="f" cx="17" cy="7" r="1.75"/></svg><div><b><a href="/huochai">火柴</a></b><p>拿走、添上或移动一根火柴，让算式变对。</p></div></li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M7.75 10.5V7.75a4.25 4.25 0 0 1 8.5 0v2.75M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/></svg><div><b><a href="/mima">密码</a></b><p>看线索推出密码，练推理。</p></div></li>
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h9M12.5 4h5A2.5 2.5 0 0 1 20 6.5V20M8.5 4v4.5h4M16 8.5V16M8 12.5V16h4"/></svg><div><b><a href="/migong">迷宫</a></b><p>拿笔从起点画到出口，四档大小。</p></div></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4.5 12h5M7 9.5L4.5 12 7 14.5M19.5 12h-5M17 9.5l2.5 2.5-2.5 2.5"/></svg><div><b><a href="/zuoyou">左右</a></b><p>从自己身上的左右练起，最后练面对面，分四档。</p></div></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M7.75 10.5V7.75a4.25 4.25 0 0 1 8.5 0v2.75M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/></svg><div><b><a href="/mima">密码</a></b><p>看线索推出密码，练推理。</p></div></li>
           <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M12 4v16M4 12h16"/><rect class="f" x="6.25" y="6.25" width="3.5" height="3.5" rx=".75"/><rect class="f" x="14.25" y="14.25" width="3.5" height="3.5" rx=".75"/></svg><div><b><a href="/zhizhi">数织</a></b><p>按数字提示涂格子，涂完是一幅小图。</p></div></li>
         </ul>
-        <p class="wl-group-note">每道题都保证只有一个答案、不用猜；打印两份，能同题对战。</p>
+        <p class="wl-group-note">每道题都保证只有一个答案、不用猜；一次能印好几份，同题对战。</p>
       </div>
     </div>
   </section>
@@ -235,7 +236,7 @@
 
   <section class="wl-block" aria-labelledby="wl-grade">
     <h2 id="wl-grade">一年级、二年级都有</h2>
-    <p>口算、数学知识点、识字、写字有一、二年级上下册，复习卷有一年级上册和二年级上册；二年级还多了竖式、词语和古诗。孩子档案每年 9 月 1 日自动升一个年级，练习记录和错题接着用。</p>
+    <p>口算、数学知识点、识字、写字有一、二年级上下册，奥数有一年级上下册和二年级，复习卷有一年级上册和二年级上册；二年级还多了竖式、词语和古诗。孩子档案每年 9 月 1 日自动升一个年级，练习记录和错题接着用。</p>
   </section>
 
   <section class="wl-block" aria-labelledby="wl-faq">
@@ -245,9 +246,10 @@
       <div><h3>会员多少钱？</h3><p><span data-pay-ladder>原价 99.9 元一年；现在是限时优惠，最早的 10 位 19.9 元、接下来 20 位 29.9 元，之后早鸟价 49.9 元（到 2026 年 12 月 31 日），以会员页显示的为准。</span>一次性付款，不会自动续费；到期后回到免费版，练习记录都留着，想接着用就再买一年。会员包含扫码打分和错题本、全部奥数课和讲解视频、拼音课程和专题；口算、数独和纸笔游戏一直免费。付款 7 天内不满意可以全额退款，详见<a href="/terms">服务条款</a>；免费版和会员的区别见<a href="/huiyuan">会员页</a>。朋友给的邀请码开通的是永久会员，不用付费。</p></div>
       <div><h3>扫码以后，下一张会怎么变？</h3><p>拿口算举例：孩子把 12 − 6 算成了 5，家长用手机扫一下纸角的二维码，点出这一道再提交（全对就点「全对」）。下一张口算题会把 12 − 6 插进去再练一遍；如果错的多是进位、退位题，下一张就多出这类题。连着两张都全对或只错 1 题，会提示你升一档。</p></div>
       <div><h3>家里没有打印机，可以用吗？</h3><p>可以，存成 PDF 拿去打印店。在电脑上点「打印」：Chrome、Edge 在打印窗口的「目标打印机」里选「另存为 PDF」；Mac 自带的 Safari 点打印窗口左下角的「PDF」，再选「存储为 PDF」。A4 黑白打印就够。</p></div>
-      <div><h3>跟学校的课本对得上吗？</h3><p>对得上。在孩子档案里选年级和课本：口算、数学知识点、数学复习卷有人教版和北师大版，识字、写字按统编版语文课本。再选学校学到哪个单元，题就不会超前。拼音、奥数按一年级的通用内容出。</p></div>
-      <div><h3>手机能用吗？</h3><p>打分、看进度用手机就行；挑题、打印建议在电脑上打开，屏幕上的纸就是打出来的样子。</p></div>
-      <div><h3>孩子要看屏幕吗？</h3><p>题目都在纸上做。只有奥数的讲解视频需要孩子看，每期 5 分钟以内。</p></div>
+      <div><h3>跟学校的课本对得上吗？</h3><p>对得上。在孩子档案里选年级和课本：口算、数学知识点、数学复习卷有人教版和北师大版，识字、写字按统编版语文课本。再选学校学到哪个单元，题就不会超前。拼音按一年级的通用内容出；奥数分一年级上、一年级下、二年级三册，不分课本版本。</p></div>
+      <div><h3>手机能用吗？</h3><p>能。打分、看进度、打印都能用手机：在 Safari 或手机浏览器里点「打印」；在微信里点「打印」会提示怎么换到浏览器。挑题时电脑屏幕大，纸看得更清楚。</p></div>
+      <div><h3>几个孩子一起做，怎么印？</h3><p>打印前把份数调成几份，最多 6 份。题目每人一整套，答案页、解析页只印一份。口算、奥数、复习卷和游戏都能这样印。</p></div>
+      <div><h3>孩子要看屏幕吗？</h3><p>题目都在纸上做。只有奥数的讲解视频需要孩子看，每期多数 5 分钟以内，最长 8 分钟。</p></div>
     </div>
   </section>
 </main>
