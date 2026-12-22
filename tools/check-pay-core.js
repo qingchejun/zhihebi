@@ -198,11 +198,11 @@ import('../server/pay-core.js').then(async P => {
     const q3 = await P.quote(R, 'p24', t0 + 80 * 60 * 1000)
     check('前两档都卖完：早鸟价 49.9、不限名额', q3.price === 4990 && q3.left === null && q3.next === null, q3)
     check('早鸟价说明：原价 99.9', q3.list === '99.9 元' && q3.label === '早鸟价 49.9 元/年')
-    check('早鸟价写到哪天', q3.until === '2026 年 12 月 31 日')
-    const jan = Date.UTC(2026, 11, 31, 16, 0, 0)
+    check('早鸟价写到哪天', q3.until === '2027 年 1 月 31 日')
+    const jan = Date.UTC(2027, 0, 31, 16, 0, 0) /* 2026-12-23 站长把早鸟价延到 2027-01-31 */
     const qj = await P.quote(R, 'p40', jan)
-    check('2027 年 1 月 1 日（北京时间）起：早鸟价结束，按原价 99.9', qj.price === 9990 && qj.name === '原价' && qj.label === '99.9 元/年', qj)
-    check('12 月 31 日最后一刻：还是早鸟价', (await P.quote(R, 'p40', jan - 1)).price === 4990)
+    check('2027 年 2 月 1 日（北京时间）起：早鸟价结束，按原价 99.9', qj.price === 9990 && qj.name === '原价' && qj.label === '99.9 元/年', qj)
+    check('1 月 31 日最后一刻：还是早鸟价', (await P.quote(R, 'p40', jan - 1)).price === 4990)
     check('早鸟价结束后下单：99.9', R.orders[(await buy('p40', jan + 1000)).order].amount === 9990)
     check('元的写法：9.9、19.9、49.9、99.9、100', P.yuan(990) === '9.9' && P.yuan(1990) === '19.9' && P.yuan(2990) === '29.9' && P.yuan(4990) === '49.9' && P.yuan(9990) === '99.9' && P.yuan(10000) === '100')
   }
@@ -215,8 +215,8 @@ import('../server/pay-core.js').then(async P => {
     for (let i = 0; i < 14; i++) R.users['d' + i] = { id: 'd' + i, email: 'd' + i + '@x.com', pwver: 1, verified: 1, plan: 'free', full_until: 0 }
     const qu = await P.quote(R, '', now, 'USD')
     check('美元报价：首发价 $14.99、剩 10 个、之后 $19.99、原价 $49.99、付款方式写银行卡', qu.currency === 'USD' && qu.price === 1499 && qu.left === 10 && qu.next === '$19.99' && qu.list === '$49.99' && qu.label === '首发价 $14.99/年' && qu.short === '$14.99/年' && /Apple Pay/.test(qu.methods) && qu.cap === 10, qu)
-    check('美元价格说明：原价 $49.99、10 位 $14.99、20 位 $19.99、早鸟 $29.99', qu.ladder === '原价 $49.99 一年；现在是限时优惠，最早的 10 位 $14.99、接下来 20 位 $19.99，之后早鸟价 $29.99（到 2026 年 12 月 31 日），以会员页显示的为准。', qu.ladder)
-    check('人民币价格说明不变', (await P.quote(R, '', now, 'CNY')).ladder === '原价 99.9 元一年；现在是限时优惠，最早的 10 位 19.9 元、接下来 20 位 29.9 元，之后早鸟价 49.9 元（到 2026 年 12 月 31 日），以会员页显示的为准。')
+    check('美元价格说明：原价 $49.99、10 位 $14.99、20 位 $19.99、早鸟 $29.99', qu.ladder === '原价 $49.99 一年；现在是限时优惠，最早的 10 位 $14.99、接下来 20 位 $19.99，之后早鸟价 $29.99（到 2027 年 1 月 31 日），以会员页显示的为准。', qu.ladder)
+    check('人民币价格说明不变', (await P.quote(R, '', now, 'CNY')).ladder === '原价 99.9 元一年；现在是限时优惠，最早的 10 位 19.9 元、接下来 20 位 29.9 元，之后早鸟价 49.9 元（到 2027 年 1 月 31 日），以会员页显示的为准。')
     const c = await P.createOrder(R, W3, env, { uid: 'd0', pwver: 1 }, now, 'x', 'USD')
     check('美元下单：订单 1499 USD、收银台也是 USD', R.orders[c.body.order].amount === 1499 && R.orders[c.body.order].currency === 'USD' && S3.checkouts[0].currency === 'USD' && S3.checkouts[0].amount === 1499)
     S3.paid[c.body.order] = { paid: true, paymentId: 'PU_0', amount: 1499, currency: 'USD' }
@@ -232,7 +232,7 @@ import('../server/pay-core.js').then(async P => {
     check('人民币单子付成美元：币种对不上，不开通', R.orders[cn.body.order].status === 'mismatch')
     check('美元续买：早鸟价 $29.99', (await P.quote(R, 'd0', now, 'USD')).price === 2999)
     check('没写货币：按人民币', (await P.quote(R, '', now)).currency === 'CNY' && (await P.quote(R, '', now, 'EUR')).currency === 'CNY')
-    check('早鸟价结束后美元按原价 $49.99', (q => q.price === 4999 && q.label === '$49.99/年')(await P.quote(R, 'd0', Date.UTC(2026, 11, 31, 16, 0, 0), 'USD')))
+    check('早鸟价结束后美元按原价 $49.99', (q => q.price === 4999 && q.label === '$49.99/年')(await P.quote(R, 'd0', Date.UTC(2027, 0, 31, 16, 0, 0), 'USD')))
   }
 
   // 用哪种货币：时区或 IP 在中国大陆 → 人民币；都在海外 → 美元；不知道 → 人民币；爬虫 → 人民币

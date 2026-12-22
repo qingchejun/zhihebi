@@ -22,10 +22,10 @@ export const PRICE = { amount: 9990, currency: 'CNY', days: 365, label: '99.9 �
  *   退款让出名额。同一个账号自己的待付单不占自己的名额。
  *   有名额的档只给第一次买的账号（付过款、没退的账号续买直接到不限名额的那档）。
  *   档按「货币 + 金额」认：改了某档金额，那档名额重新算。
- *   until：这档卖到什么时候（过了跳过；早鸟价到 2026 年底，北京时间）；全部档都过了按原价。
+ *   until：这档卖到什么时候（过了跳过；早鸟价到 2027-01-31 底，北京时间；2026-12-23 站长从 12-31 延到 1-31）；全部档都过了按原价。
  *   人民币 11-29 上线时首发 9.9 / 抢先 19.9，同日改 19.9 / 29.9（手续费 3.9% + 0.5 美元，9.9 太亏）。
  */
-const BIRD_UNTIL = Date.UTC(2026, 11, 31, 16, 0, 0)
+const BIRD_UNTIL = Date.UTC(2027, 0, 31, 16, 0, 0) /* 北京时间 2027-02-01 00:00 起按原价 */
 export const PRICES = {
   CNY: {
     list: 9990,
@@ -33,7 +33,7 @@ export const PRICES = {
     tiers: [
       { name: '首发价', amount: 1990, cap: 10 },
       { name: '抢先价', amount: 2990, cap: 20 }, /* 11-29 站长改 20 个 */
-      { name: '早鸟价', amount: 4990, cap: 0, until: BIRD_UNTIL, untilText: '2026 年 12 月 31 日' }
+      { name: '早鸟价', amount: 4990, cap: 0, until: BIRD_UNTIL, untilText: '2027 年 1 月 31 日' }
     ]
   },
   USD: {
@@ -42,7 +42,7 @@ export const PRICES = {
     tiers: [
       { name: '首发价', amount: 1499, cap: 10 },
       { name: '抢先价', amount: 1999, cap: 20 },
-      { name: '早鸟价', amount: 2999, cap: 0, until: BIRD_UNTIL, untilText: '2026 年 12 月 31 日' }
+      { name: '早鸟价', amount: 2999, cap: 0, until: BIRD_UNTIL, untilText: '2027 年 1 月 31 日' }
     ]
   }
 }
