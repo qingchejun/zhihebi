@@ -289,7 +289,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '倒推和抵消练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '倒推和抵消练习'
     }
   }
 

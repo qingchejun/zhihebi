@@ -368,7 +368,7 @@
       return U.generateFrom(TUXINGBC.variants, s)
     },
     titleFor: function (s) {
-      return '图形找规律补充练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '图形找规律补充练习'
     }
   }
 

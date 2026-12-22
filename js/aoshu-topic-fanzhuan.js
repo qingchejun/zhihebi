@@ -334,7 +334,7 @@
       return U.generateFrom(FANZHUAN.variants, s)
     },
     titleFor: function (s) {
-      return '翻转问题练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '翻转问题练习'
     }
   }
 

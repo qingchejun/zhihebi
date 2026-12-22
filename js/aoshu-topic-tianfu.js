@@ -402,7 +402,7 @@
       return U.generateFrom(TIANFU.variants, s)
     },
     titleFor: function (s) {
-      return '巧填算符练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '巧填算符练习'
     }
   }
 

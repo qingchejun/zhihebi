@@ -536,7 +536,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '正方体展开图练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '正方体展开图练习'
     },
     _test: { allShapes: allShapes, fold: fold, truePairs: truePairs, lines3: lines3, netsFor: netsFor, badFor: badFor, netSVG: netSVG, oneSVG: oneSVG, rowSVG: rowSVG, kidPairs: kidPairs }
   }

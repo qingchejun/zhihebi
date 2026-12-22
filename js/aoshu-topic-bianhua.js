@@ -199,7 +199,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '比多少的变化练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '比多少的变化练习'
     }
   }
 

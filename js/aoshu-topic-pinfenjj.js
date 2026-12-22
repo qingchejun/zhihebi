@@ -821,7 +821,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '图形的拼和分（进阶）· ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '图形的拼和分（进阶）练习'
     }
   }
   TOPIC._test = {

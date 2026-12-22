@@ -1023,7 +1023,7 @@
       return U.generateFrom(DIEFANG.variants, s)
     },
     titleFor: function (s) {
-      return '叠放顺序练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '叠放顺序练习'
     }
   }
 

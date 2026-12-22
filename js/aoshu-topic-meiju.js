@@ -199,7 +199,7 @@
       return U.generateFrom(MEIJU.variants, s)
     },
     titleFor: function (s) {
-      return '枚举法练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '枚举法练习'
     }
   }
 

@@ -750,7 +750,7 @@
       return U.generateFrom(SANJIAO.variants, s)
     },
     titleFor: function (s) {
-      return '三角形练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '三角形练习'
     }
   }
 

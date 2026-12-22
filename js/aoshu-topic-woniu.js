@@ -318,7 +318,7 @@
       return U.generateFrom(WONIU.variants, s)
     },
     titleFor: function (s) {
-      return '蜗牛爬井练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '蜗牛爬井练习'
     }
   }
 

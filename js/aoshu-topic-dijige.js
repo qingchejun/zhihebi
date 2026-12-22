@@ -488,7 +488,7 @@
       return U.generateFrom(DIJIGE.variants, s)
     },
     titleFor: function (s) {
-      return '第几个和摆数练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '第几个和摆数练习'
     },
     _test: { allNumbers: allNumbers, bestNumber: bestNumber, placeByRule: placeByRule, rowSVG: rowSVG, cardsSVG: cardsSVG, shapeSVG: shapeSVG, SHAPE_NAME: SHAPE_NAME }
   }

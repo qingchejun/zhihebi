@@ -548,7 +548,7 @@
       return U.generateFrom(JIAJIAN.variants, s)
     },
     titleFor: function (s) {
-      return '加减法应用练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '加减法应用练习'
     },
     _test: { resolveAges: resolveAges, dotsSVG: dotsSVG, sayAge: sayAge }
   }

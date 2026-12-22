@@ -385,7 +385,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '剪拼和七巧板练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '剪拼和七巧板练习'
     }
   }
 

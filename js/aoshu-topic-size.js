@@ -224,7 +224,7 @@
       return U.generateFrom(SIZE.variants, s)
     },
     titleFor: function (s) {
-      return '四则混合运算练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '四则混合运算练习'
     }
   }
 

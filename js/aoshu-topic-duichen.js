@@ -622,7 +622,7 @@
       return U.generateFrom(DUICHEN.variants, s)
     },
     titleFor: function (s) {
-      return '轴对称练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '轴对称练习'
     }
   }
 

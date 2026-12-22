@@ -216,7 +216,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '开关和往返练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '开关和往返练习'
     }
   }
 

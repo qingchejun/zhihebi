@@ -65,13 +65,13 @@
     if (form === 'row') {
       var kRow = U.pick(['第一行', '第二行'])
       var oRow = kRow === '第一行' ? '第二行' : '第一行'
-      var verb = dir === 'out' ? '从' + kRow + '移 ' + m + ' 个到' + oRow : '从' + oRow + '移 ' + m + ' 个到' + kRow
-      stem = verb + '，两行的' + it.n + '就同样多。' + oRow + '原来有几个？'
+      var verb = dir === 'out' ? '从' + kRow + '移 ' + m + ' ' + it.u + '到' + oRow : '从' + oRow + '移 ' + m + ' ' + it.u + '到' + kRow
+      stem = verb + '，两行的' + it.n + '就同样多。' + oRow + '原来有几' + it.u + '？'
       var rows = kRow === '第一行' ? [{ label: '第一行', n: K }, { label: '第二行' }] : [{ label: '第一行' }, { label: '第二行', n: K }]
       stemHTML = stem + '<div>' + rowsSVG(rows) + '</div>'
       ansLabel = oRow + '原来有'
-      sol.push({ tag: '想一想', text: kRow + '原来 ' + K + ' 个，' + (dir === 'out' ? '移走 ' + m + ' 个后剩 ' + K + ' − ' + m + ' = ' + same : '又收到 ' + m + ' 个，变成 ' + K + ' + ' + m + ' = ' + same) + ' 个，这时两行一样多，都是 ' + same + ' 个。' })
-      sol.push({ tag: '画一画', text: oRow + '先画 ' + same + ' 个，再' + (dir === 'out' ? '去掉收到的 ' + m + ' 个' : '添上移走的 ' + m + ' 个') + '，就是原来的样子。' })
+      sol.push({ tag: '想一想', text: kRow + '原来 ' + K + ' ' + it.u + '，' + (dir === 'out' ? '移走 ' + m + ' ' + it.u + '后剩 ' + K + ' − ' + m + ' = ' + same : '又收到 ' + m + ' ' + it.u + '，变成 ' + K + ' + ' + m + ' = ' + same) + ' ' + it.u + '，这时两行一样多，都是 ' + same + ' ' + it.u + '。' })
+      sol.push({ tag: '画一画', text: oRow + '先画 ' + same + ' ' + it.u + '，再' + (dir === 'out' ? '去掉收到的 ' + m + ' ' + it.u : '添上移走的 ' + m + ' ' + it.u) + '，就是原来的样子。' })
       sol.push({ tag: '算一算', text: dir === 'out' ? same + ' − ' + m + ' = ' + other : same + ' + ' + m + ' = ' + other })
       key = 'tu:row:' + kRow + ':' + K + ':' + dir + ':' + m
     } else {
@@ -269,7 +269,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '巧移物体练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '巧移物体练习'
     }
   }
 

@@ -174,7 +174,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '有几种付法练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '有几种付法练习'
     }
   }
 

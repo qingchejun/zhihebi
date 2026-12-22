@@ -183,7 +183,7 @@
       return U.generateFrom(JIANGE.variants, s)
     },
     titleFor: function (s) {
-      return '间隔问题练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '间隔问题练习'
     }
   }
 

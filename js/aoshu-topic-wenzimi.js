@@ -184,7 +184,7 @@
       return U.generateFrom(WENZIMI.variants, s)
     },
     titleFor: function (s) {
-      return '加减法文字谜练习 · ' + U.diff(s).numMax + '以内'
+      return '加减法文字谜练习'
     }
   }
 

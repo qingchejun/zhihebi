@@ -354,7 +354,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '括号里填几练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '括号里填几练习'
     }
   }
 

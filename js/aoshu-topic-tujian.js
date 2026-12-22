@@ -576,7 +576,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '图形的加减练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '图形的加减练习'
     },
     _test: { POLY: POLY, fuhaoSVG: fuhaoSVG, eqSVG: eqSVG, glyph: glyph, GL: GL, remainders: remainders }
   }

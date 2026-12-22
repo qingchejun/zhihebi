@@ -169,7 +169,7 @@
       return U.generateFrom(FENDUI.variants, s)
     },
     titleFor: function (s) {
-      return '分堆与枚举练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '分堆与枚举练习'
     }
   }
 

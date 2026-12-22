@@ -156,7 +156,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '付钱怎样最简便练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '付钱怎样最简便练习'
     }
   }
 

@@ -222,7 +222,7 @@
       return U.generateFrom(CHENGFA.variants, s)
     },
     titleFor: function (s) {
-      return '乘法意义与性质练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '乘法意义与性质练习'
     }
   }
 

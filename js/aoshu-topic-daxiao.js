@@ -391,7 +391,7 @@
       return U.generateFrom(DAXIAO.variants, s)
     },
     titleFor: function (s) {
-      return '数的大小比较练习 · ' + U.diff(s).numMax + '以内'
+      return '数的大小比较练习'
     }
   }
 

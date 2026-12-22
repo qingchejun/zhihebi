@@ -347,7 +347,7 @@
       return U.generateFrom(JISHU.variants, s)
     },
     titleFor: function (s) {
-      return '图形计数练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '图形计数练习'
     }
   }
 

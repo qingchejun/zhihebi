@@ -582,7 +582,7 @@
       return U.generateFrom(BICHANG.variants, s)
     },
     titleFor: function (s) {
-      return '推理比较：比长短练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '推理比较：比长短练习'
     }
   }
 

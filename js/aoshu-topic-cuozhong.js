@@ -251,7 +251,7 @@
       return U.generateFrom(CUOZHONG.variants, s)
     },
     titleFor: function (s) {
-      return '错中求解练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '错中求解练习'
     }
   }
 

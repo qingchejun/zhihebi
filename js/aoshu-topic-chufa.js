@@ -154,7 +154,7 @@
       return U.generateFrom(CHUFA.variants, s)
     },
     titleFor: function (s) {
-      return '除法三层含义练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '除法三层含义练习'
     }
   }
 

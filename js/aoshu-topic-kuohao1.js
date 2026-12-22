@@ -177,7 +177,7 @@
       return U.generateFrom(KUOHAO1.variants, s)
     },
     titleFor: function (s) {
-      return '添去括号（一）练习 · ' + U.diff(s).numMax + '以内'
+      return '添去括号（一）练习'
     }
   }
 

@@ -1090,7 +1090,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '数独（进阶）· ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '数独（进阶）练习'
     }
   }
 

@@ -340,7 +340,7 @@
       return U.generateFrom(XULIEBC.variants, s)
     },
     titleFor: function (s) {
-      return '数列找规律补充练习 · ' + U.diff(s).numMax + '以内'
+      return '数列找规律补充练习'
     }
   }
 

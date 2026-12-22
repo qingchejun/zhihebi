@@ -550,7 +550,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '切方块练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '切方块练习'
     },
     _test: { rectsFor: rectsFor, countSolutions: countSolutions, logicOrder: logicOrder, svgGrid: svgGrid }
   }

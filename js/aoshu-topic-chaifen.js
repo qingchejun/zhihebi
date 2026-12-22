@@ -166,7 +166,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '数的拆分练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '数的拆分练习'
     }
   }
 

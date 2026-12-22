@@ -329,7 +329,7 @@
       return U.generateFrom(YIBIHUA.variants, s)
     },
     titleFor: function (s) {
-      return '一笔作画练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '一笔作画练习'
     }
   }
 

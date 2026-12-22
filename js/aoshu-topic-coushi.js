@@ -312,7 +312,7 @@
       return U.generateFrom(COUSHI.variants, s)
     },
     titleFor: function (s) {
-      return '凑十平十破十练习 · ' + U.diff(s).numMax + '以内'
+      return '凑十平十破十练习'
     }
   }
 

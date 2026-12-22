@@ -214,7 +214,7 @@
       return U.generateFrom(PAIDUIBC.variants, s)
     },
     titleFor: function (s) {
-      return '排队问题补充练习 · ' + cap(s) + '人以内'
+      return '排队问题补充练习'
     }
   }
 

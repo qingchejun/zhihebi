@@ -204,7 +204,7 @@
       return U.generateFrom(XIANDUAN1.variants, s)
     },
     titleFor: function (s) {
-      return '线段图·和差问题练习 · ' + CAP[s.difficulty] + '以内'
+      return '线段图·和差问题练习'
     }
   }
 

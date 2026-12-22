@@ -885,7 +885,7 @@
       return U.generateFrom(RENXIAN.variants, s)
     },
     titleFor: function (s) {
-      return '认识线练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '认识线练习'
     }
   }
 

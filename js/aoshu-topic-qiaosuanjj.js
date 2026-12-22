@@ -521,7 +521,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '巧算加减法（进阶）练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '巧算加减法（进阶）练习'
     }
   }
 

@@ -181,7 +181,7 @@
       return U.generateFrom(HUAJIA.variants, s)
     },
     titleFor: function (s) {
-      return '化加为乘练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '化加为乘练习'
     }
   }
 

@@ -177,7 +177,7 @@
       return U.generateFrom(SHUZIMI.variants, s)
     },
     titleFor: function (s) {
-      return '数字谜练习（基础）· ' + U.DIFF_LABEL[s.difficulty]
+      return '数字谜练习（基础）'
     }
   }
 

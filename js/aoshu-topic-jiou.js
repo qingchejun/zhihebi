@@ -168,7 +168,7 @@
       return U.generateFrom(JIOU.variants, s)
     },
     titleFor: function (s) {
-      return '奇数与偶数练习 · ' + U.diff(s).numMax + '以内'
+      return '奇数与偶数练习'
     }
   }
 

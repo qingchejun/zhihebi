@@ -187,7 +187,7 @@
       return U.generateFrom(FENZU.variants, s)
     },
     titleFor: function (s) {
-      return '合理分组练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '合理分组练习'
     }
   }
 

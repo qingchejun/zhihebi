@@ -897,7 +897,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '正方体展开图（进阶）· ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '正方体展开图（进阶）练习'
     }
   }
 

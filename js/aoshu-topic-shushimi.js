@@ -255,7 +255,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '竖式数字谜练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '竖式数字谜练习'
     }
   }
 

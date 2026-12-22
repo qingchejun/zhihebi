@@ -201,7 +201,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '空瓶换水补充练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '空瓶换水补充练习'
     }
   }
 

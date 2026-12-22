@@ -238,7 +238,7 @@
       return U.generateFrom(HUANYUAN.variants, s)
     },
     titleFor: function (s) {
-      return '还原问题练习 · ' + U.diff(s).numMax + '以内'
+      return '还原问题练习'
     }
   }
 

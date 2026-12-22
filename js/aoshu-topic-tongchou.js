@@ -247,7 +247,7 @@
       return U.generateFrom(TONGCHOU.variants, s)
     },
     titleFor: function (s) {
-      return '统筹优化练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '统筹优化练习'
     }
   }
 

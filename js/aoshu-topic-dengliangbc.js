@@ -256,7 +256,7 @@
       return U.generateFrom(DENGLIANGBC.variants, s)
     },
     titleFor: function (s) {
-      return '等量代换补充练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '等量代换补充练习'
     }
   }
 

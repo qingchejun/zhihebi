@@ -509,7 +509,7 @@
       return U.generateFrom(ZHONGBIAO2.variants, s)
     },
     titleFor: function (s) {
-      return '几时几分练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '几时几分练习'
     }
   }
 

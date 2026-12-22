@@ -179,7 +179,7 @@
       return U.generateFrom(CHONGDIE.variants, s)
     },
     titleFor: function (s) {
-      return '重叠问题练习 · ' + U.diff(s).numMax + '以内'
+      return '重叠问题练习'
     }
   }
 

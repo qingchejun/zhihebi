@@ -253,7 +253,7 @@
       return U.generateFrom(TUXING.variants, s)
     },
     titleFor: function (s) {
-      return '图形找规律练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '图形找规律练习'
     }
   }
 

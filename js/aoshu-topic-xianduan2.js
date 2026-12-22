@@ -213,7 +213,7 @@
       return U.generateFrom(XIANDUAN2.variants, s)
     },
     titleFor: function (s) {
-      return '线段图·倍数问题练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '线段图·倍数问题练习'
     }
   }
 

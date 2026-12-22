@@ -605,7 +605,7 @@
       return U.generateFrom(BIZHONG.variants, s)
     },
     titleFor: function (s) {
-      return '推理比较：比轻重练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '推理比较：比轻重练习'
     }
   }
 

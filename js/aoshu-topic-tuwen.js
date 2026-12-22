@@ -288,7 +288,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '图文代换练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '图文代换练习'
     }
   }
 

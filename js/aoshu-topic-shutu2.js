@@ -428,7 +428,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '图形计数练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '图形计数练习'
     },
     _test: { sqCounts: sqCounts, triCounts: triCounts, gridSVG: gridSVG, triSVG: triSVG, bigTri: bigTri, rectC: rectC, squaresOf: squaresOf }
   }

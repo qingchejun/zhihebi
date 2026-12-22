@@ -393,7 +393,7 @@
       return U.generateFrom(JINGZI.variants, s)
     },
     titleFor: function (s) {
-      return '镜子里的对称练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '镜子里的对称练习'
     }
   }
 

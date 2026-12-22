@@ -225,7 +225,7 @@
       return U.generateFrom(SHUZIMI2.variants, s)
     },
     titleFor: function (s) {
-      return '数字谜练习（提高）· ' + U.DIFF_LABEL[s.difficulty]
+      return '数字谜练习（提高）'
     }
   }
 

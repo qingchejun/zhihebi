@@ -553,7 +553,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '数独练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '数独练习'
     },
     _test: { svgGrid: svgGrid, queUnit: queUnit, hiddenUnits: hiddenUnits }
   }

@@ -444,7 +444,7 @@
       return U.generateFrom(ZHONGBIAO.variants, s)
     },
     titleFor: function (s) {
-      return '整时和半时练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '整时和半时练习'
     }
   }
 

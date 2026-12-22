@@ -198,7 +198,7 @@
       return U.generateFrom(YUSHU1.variants, s)
     },
     titleFor: function (s) {
-      return '余数的应用（一）练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '余数的应用（一）练习'
     }
   }
 

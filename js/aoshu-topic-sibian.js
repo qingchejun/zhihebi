@@ -697,7 +697,7 @@
       return U.generateFrom(SIBIAN.variants, s)
     },
     titleFor: function (s) {
-      return '四边形练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '四边形练习'
     }
   }
 

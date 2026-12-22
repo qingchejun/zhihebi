@@ -161,7 +161,7 @@
       return U.generateFrom(KONGPING.variants, s)
     },
     titleFor: function (s) {
-      return '空瓶换水练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '空瓶换水练习'
     }
   }
 

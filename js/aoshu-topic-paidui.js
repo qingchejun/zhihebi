@@ -171,7 +171,7 @@
       return U.generateFrom(PAIDUI.variants, s)
     },
     titleFor: function (s) {
-      return '排队问题练习 · ' + U.diff(s).numMax + '以内'
+      return '排队问题练习'
     }
   }
 

@@ -323,7 +323,7 @@
       return U.generateFrom(JIANGEBC.variants, s)
     },
     titleFor: function (s) {
-      return '间隔问题补充练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '间隔问题补充练习'
     }
   }
 

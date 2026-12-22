@@ -192,7 +192,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '敲钟和植树练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '敲钟和植树练习'
     }
   }
 

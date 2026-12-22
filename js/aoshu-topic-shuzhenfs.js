@@ -258,7 +258,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '辐射型数阵图练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '辐射型数阵图练习'
     }
   }
 

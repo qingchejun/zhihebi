@@ -226,7 +226,7 @@
       return U.generateFrom(HUOCHAI.variants, s)
     },
     titleFor: function (s) {
-      return '火柴棒游戏练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '火柴棒游戏练习'
     }
   }
 

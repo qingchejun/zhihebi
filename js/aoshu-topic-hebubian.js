@@ -221,7 +221,7 @@
       return U.generateFrom(HEBUBIAN.variants, s)
     },
     titleFor: function (s) {
-      return '和不变与差不变练习 · ' + U.diff(s).numMax + '以内'
+      return '和不变与差不变练习'
     }
   }
 

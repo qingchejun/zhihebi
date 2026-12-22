@@ -549,7 +549,7 @@
       return U.generateFrom(RENJIAO.variants, s)
     },
     titleFor: function (s) {
-      return '认识角练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '认识角练习'
     }
   }
 

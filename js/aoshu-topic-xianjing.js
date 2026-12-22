@@ -145,7 +145,7 @@
       return U.generateFrom(XIANJING.variants, s)
     },
     titleFor: function (s) {
-      return '趣味陷阱题练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '趣味陷阱题练习'
     }
   }
 

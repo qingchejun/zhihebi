@@ -234,7 +234,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '至少和至多练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '至少和至多练习'
     }
   }
 

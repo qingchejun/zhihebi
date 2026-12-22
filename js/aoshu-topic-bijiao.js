@@ -301,7 +301,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '比较推理练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '比较推理练习'
     }
   }
 

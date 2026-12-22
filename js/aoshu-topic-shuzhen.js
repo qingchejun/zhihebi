@@ -268,7 +268,7 @@
       return U.generateFrom(SHUZHEN.variants, s)
     },
     titleFor: function (s) {
-      return '数阵图练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '数阵图练习'
     }
   }
 

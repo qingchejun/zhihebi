@@ -189,7 +189,7 @@
       return U.generateFrom(YIDUOBUSHAO2.variants, s)
     },
     titleFor: function (s) {
-      return '移多补少提高练习 · ' + U.diff(s).numMax + '以内'
+      return '移多补少提高练习'
     }
   }
 

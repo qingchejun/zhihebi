@@ -175,7 +175,7 @@
       return U.generateFrom(DENGLIANG.variants, s)
     },
     titleFor: function (s) {
-      return '等量代换练习 · ' + U.DIFF_LABEL[s.difficulty]
+      return '等量代换练习'
     }
   }
 

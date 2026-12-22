@@ -249,7 +249,7 @@
       return U.generateFrom(XULIE.variants, s)
     },
     titleFor: function (s) {
-      return '数列找规律练习 · ' + U.diff(s).numMax + '以内'
+      return '数列找规律练习'
     }
   }
 

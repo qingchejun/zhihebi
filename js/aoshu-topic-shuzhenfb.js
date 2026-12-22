@@ -230,7 +230,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '封闭型数阵图练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '封闭型数阵图练习'
     }
   }
 

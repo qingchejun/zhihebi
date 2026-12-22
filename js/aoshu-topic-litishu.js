@@ -231,7 +231,7 @@
       return U.generateFrom(TOPIC.variants, s)
     },
     titleFor: function (s) {
-      return '立体图形计数练习 · ' + U.DIFF_LABEL[s.difficulty || 'L1']
+      return '立体图形计数练习'
     }
   }
 
