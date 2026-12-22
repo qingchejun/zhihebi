@@ -394,6 +394,10 @@ check(V.of('jioushu').src === '/v/aoshu/jioushu.mp4' && V.of('jioushu').dur === 
   V.of('jioushu').poster === 'https://video.zhihebi.com/aoshu/jioushu.jpg', '奇数和偶数视频：' + JSON.stringify(V.of('jioushu')))
 check(V.of('kaiguan').src === '/v/aoshu/kaiguan.mp4' && V.of('kaiguan').dur === '5:44' &&
   V.of('kaiguan').poster === 'https://video.zhihebi.com/aoshu/kaiguan.jpg', '奇偶应用：开关和往返视频：' + JSON.stringify(V.of('kaiguan')))
+check(V.of('shushimi').src === '/v/aoshu/shushimi.mp4' && V.of('shushimi').dur === '6:16' &&
+  V.of('shushimi').poster === 'https://video.zhihebi.com/aoshu/shushimi.jpg', '竖式数字谜视频：' + JSON.stringify(V.of('shushimi')))
+check(V.of('hanzimi').src === '/v/aoshu/hanzimi.mp4' && V.of('hanzimi').dur === '6:45' &&
+  V.of('hanzimi').poster === 'https://video.zhihebi.com/aoshu/hanzimi.jpg', '汉字数字谜视频：' + JSON.stringify(V.of('hanzimi')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
