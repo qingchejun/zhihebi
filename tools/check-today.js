@@ -380,6 +380,8 @@ check(V.of('tianshu').src === '/v/aoshu/tianshu.mp4' && V.of('tianshu').dur === 
   V.of('tianshu').poster === 'https://video.zhihebi.com/aoshu/tianshu.jpg', '括号里填几视频：' + JSON.stringify(V.of('tianshu')))
 check(V.of('tianfudt').src === '/v/aoshu/tianfudt.mp4' && V.of('tianfudt').dur === '5:43' &&
   V.of('tianfudt').poster === 'https://video.zhihebi.com/aoshu/tianfudt.jpg', '巧填算符：倒推和抵消视频：' + JSON.stringify(V.of('tianfudt')))
+check(V.of('qiaoyi').src === '/v/aoshu/qiaoyi.mp4' && V.of('qiaoyi').dur === '5:19' &&
+  V.of('qiaoyi').poster === 'https://video.zhihebi.com/aoshu/qiaoyi.jpg', '巧移物体视频：' + JSON.stringify(V.of('qiaoyi')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
