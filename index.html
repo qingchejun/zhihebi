@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-print-name="今天 · 纸和笔">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -16,7 +16,8 @@
     if (location.search && !/[?&](reset|paid)=/.test(location.search)) location.replace('kousuan.html' + location.search)
   </script>
   <link rel="stylesheet" href="css/app.css?v=582a087ddf" />
-  <link rel="stylesheet" href="css/today.css?v=2012aa0a4e" />
+  <link rel="stylesheet" href="css/today.css?v=41f3df8991" />
+  <style>@page { size: A4 portrait; margin: 15mm; }</style>
 </head>
 <body data-help-manual>
 
@@ -63,83 +64,90 @@
   <header class="work-head">
     <h1 class="work-title">今天</h1>
     <span class="work-sum" id="today-date"></span>
+    <span class="work-grow"></span>
+    <span class="td-total" id="td-total" aria-live="polite"></span>
+    <button type="button" id="td-print" class="btn btn-primary btn-lg" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z"/></svg>打印</button>
   </header>
 
-  <main class="today" id="today">
-    <!-- 第一次登录的三步引导：关掉后记在本机（sumsum:today:intro:v1），之后不再出现 -->
-    <section class="today-intro" id="today-intro" aria-labelledby="ti-title" hidden>
-      <div class="ti-head">
+  <div class="work-body" id="today">
+    <main class="preview" id="td-wrap">
+      <!-- 第一次登录的三步引导：关掉后记在本机（sumsum:today:intro:v1），之后不再出现 -->
+      <section class="today-intro" id="today-intro" aria-labelledby="ti-title" hidden>
         <h2 id="ti-title">欢迎来到纸和笔</h2>
-        <p>以后打开网站就是这一页：每个板块今天要做的纸，都摆在下面。</p>
-      </div>
-      <ol class="ti-steps">
-        <li><b>选一张纸</b>想换题型、题量，点纸进板块里调。</li>
-        <li><b>看纸</b>点「打印」会先打开那一页，屏幕上的纸就是印出来的样子。</li>
-        <li><b>打印</b>确认没问题再印。孩子做完，手机扫纸角的二维码给这张纸打个分。</li>
-      </ol>
-      <div class="ti-actions">
-        <button type="button" class="btn btn-primary btn-sm" data-intro-close>知道了</button>
-        <button type="button" class="link-btn" data-intro-help>看完整说明</button>
-      </div>
-    </section>
-    <nav class="today-kids" id="today-kids" aria-label="切换孩子" hidden></nav>
-    <section class="today-marks" id="today-marks" aria-label="打分提醒" hidden></section>
-    <div class="desk" id="today-cards"></div>
-    <section class="dk-shelf today-news" id="today-news" aria-labelledby="tn-title" hidden></section>
-    <div class="today-foot">
-<!-- sitefoot -->
-<footer class="sf">
-  <div class="sf-in">
-    <section class="sf-about">
-      <a class="sf-brand" href="/"><img src="/icons/mark.svg?v=cbf98f8929" width="22" height="22" alt=""><span>纸和笔</span></a>
-      <p>一位小学生家长给自己孩子做的练习纸。能在家练的就不报班，能在纸上做的就不看屏幕。</p>
-      <p>意见反馈：<a href="mailto:hi@zhihebi.com">hi@zhihebi.com</a>，一般一两天内回复。</p>
-    </section>
-    <nav class="sf-col" aria-label="数学"><div class="sf-h">数学</div><a href="/kousuan">口算题</a><a href="/kousuan/coushifa">凑十法练习题</a><a href="/kousuan/poshifa">破十法练习题</a><a href="/aoshu">奥数</a></nav>
-    <nav class="sf-col" aria-label="语文"><div class="sf-h">语文</div><a href="/shizi">识字<small>会员</small></a><a href="/pinyin">拼音<small>会员</small></a></nav>
-    <nav class="sf-col" aria-label="游戏"><div class="sf-h">游戏</div><a href="/shudu">儿童数独</a><a href="/huochai">火柴棒等式题</a><a href="/migong">儿童迷宫</a><a href="/zuoyou">左右练习题</a><a href="/mima">密码推理题</a><a href="/zhizhi">数织游戏</a></nav>
-    <nav class="sf-col" aria-label="关于"><div class="sf-h">关于</div><a href="/">纸和笔首页</a><a href="/help">使用说明</a><a href="/help#print">打印与存 PDF</a><a href="/huiyuan">会员</a><a href="/privacy">隐私说明</a><a href="/terms">服务条款</a><a href="mailto:hi@zhihebi.com">意见反馈</a></nav>
-  </div>
-  <div class="sf-bot"><span>© 2026 纸和笔 · zhihebi.com</span><span>少报班，少看屏 · 一页纸，五分钟</span></div>
-</footer>
-<!-- /sitefoot -->
-</div>
-  </main>
-</div>
-</div>
+        <p>以后打开网站就是这一页：今天要打的纸都出好了，一次打完。</p>
+        <ol class="ti-steps">
+          <li><b>选几样</b>点「调整日常清单」，选平时要打的，以后每天就是这几样。</li>
+          <li><b>看纸</b>屏幕上的纸就是印出来的样子。不满意，点「重新生成」换一份。</li>
+          <li><b>打印</b>点右上角「打印」，一次全打出来。</li>
+        </ol>
+        <div class="ti-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-intro-close>知道了</button>
+          <button type="button" class="link-btn" data-intro-help>看完整说明</button>
+        </div>
+      </section>
+      <div id="td-papers"></div>
+    </main>
 
-<script src="js/store.js?v=0feccb6a9f"></script>
+    <aside class="panel" aria-label="今天打什么">
+      <nav class="today-kids" id="today-kids" aria-label="切换孩子" hidden></nav>
+      <section class="today-marks" id="today-marks" aria-label="提醒" hidden></section>
+      <section class="group" id="td-today">
+        <div class="group-title">今天打什么</div>
+        <ul class="td-list" id="td-list"></ul>
+        <p class="hint">份数只管今天，明天恢复成平时的。几个孩子一起做就加份数，答案只印一份。</p>
+        <button type="button" class="btn" id="td-edit">调整日常清单</button>
+      </section>
+      <section class="group" id="td-config" hidden>
+        <div class="group-title">日常清单</div>
+        <p class="hint">打开平时要打的，每天就是这几样。「印答案」每一项单独选；用箭头排先后，打印也按这个顺序。</p>
+        <ul class="td-cfg" id="td-cfg"></ul>
+        <button type="button" class="btn btn-primary" id="td-save">好了</button>
+      </section>
+      <section class="group today-news" id="today-news" aria-labelledby="tn-title" hidden></section>
+    </aside>
+  </div>
+</div>
+</div>
+<!-- 藏着的板块页在这里出题；要打印的纸拼在 td-out 里，只有打印时看得见（js/today.js） -->
+<div id="td-frames" aria-hidden="true"></div>
+<div id="td-out"></div>
+
+<script src="js/store.js?v=c5f3de6e8d"></script>
 <script src="js/sheets-core.js?v=d8a79a0c3b"></script>
-<script src="js/kousuan-tags.js?v=f658030993"></script>
+<script src="js/kousuan-tags.js?v=b66fbb3271"></script>
 <script src="js/kousuan-mode.js?v=b9778cf4ca"></script>
-<script src="js/settings.js?v=d104d5ca94"></script>
-<script src="js/aoshu-topics.js?v=a4ad383e29"></script>
+<script src="js/settings.js?v=11cc945db4"></script>
+<script src="js/aoshu-topics.js?v=c514a784d5"></script>
 <script src="js/aoshu-videos.js?v=ad1167af7b"></script>
 <script src="js/shudu-core.js?v=7f6d470344"></script>
 <script src="js/shudu-settings.js?v=1b84a00d95"></script>
 <script src="js/shizi-data.js?v=a1d22c1981"></script>
 <script src="js/shizi-rj-data.js?v=5c56952f40"></script>
-<script src="js/shizi-core.js?v=062cf268d2"></script>
+<script src="js/shizi-core.js?v=f093e28a84"></script>
 <script src="js/shizi-xie.js?v=ffb456dd6e"></script>
 <script src="js/shizi-settings.js?v=31b5832b97"></script>
 <script src="js/pinyin-syllables.js?v=4ccdb56e4e"></script>
 <script src="js/pinyin-words.js?v=06f79f4bcc"></script>
 <script src="js/pinyin-data.js?v=4cc5b50032"></script>
-<script src="js/pinyin-core.js?v=169e718a31"></script>
+<script src="js/pinyin-core.js?v=ac89a6edde"></script>
 <script src="js/pinyin-storage.js?v=b54636775a"></script>
-<script src="js/profile.js?v=1519cce31c"></script>
+<script src="js/profile.js?v=486095e203"></script>
 <script src="js/fuxi-core.js?v=d710dd580f"></script>
 <script src="js/fuxi-g2.js?v=acf77518c7"></script>
-<script src="js/today-core.js?v=9d276fa199"></script>
-<script src="js/changelog.js?v=d3cfd60465"></script>
-<script src="js/today.js?v=9f31ca4f9a"></script>
+<script src="js/today-core.js?v=52297e9d91"></script>
+<script src="js/today-list.js?v=fa3b3d9026"></script>
+<script src="js/print-copies.js?v=ff10c87cd8"></script>
+<script src="js/sheets.js?v=41c818c41a"></script>
+<script src="js/shell.js?v=e2e382744c"></script>
+<script src="js/changelog.js?v=bb8e754834"></script>
+<script src="js/today.js?v=504e8acf8a"></script>
 <script src="js/backup.js?v=dffaccd4e3"></script>
-<script src="js/help.js?v=065cedc71e"></script>
-<script src="js/account.js?v=1aef6dfa70"></script>
+<script src="js/help.js?v=b52e3bb80c"></script>
+<script src="js/account.js?v=45bd1f98a6"></script>
 <script src="js/pay.js?v=2892c9c41f"></script>
 <script src="js/account-ui.js?v=62a6e71a23"></script>
 <script src="js/sync-core.js?v=e40f433fda"></script>
-<script src="js/sync.js?v=f95bbf693b"></script>
+<script src="js/sync.js?v=d1bbcc774b"></script>
 <script>
 /* 防护：主脚本没跑完（加载失败或新旧文件混跑）时自动刷新一次，仍不行就在顶部提示，避免页面静默空白 */
 (function () {

@@ -137,7 +137,8 @@ function withMe(res, me, env, url, pay) {
   if (!type.includes('text/html') || typeof HTMLRewriter === 'undefined') return res
   const tag = meScript(me, env, pay)
   /* 访问统计脚本（server/stats.js）：只在正式网址加，扫码打分页、管理页不加 */
-  const stats = url && wantsStats(url.hostname, pagePath(url.pathname)) ? statsTag() : ''
+  /* 今天页藏着的板块页（?embed=1）不算一次访问 */
+  const stats = url && url.searchParams.get('embed') !== '1' && wantsStats(url.hostname, pagePath(url.pathname)) ? statsTag() : ''
   const out = new HTMLRewriter().on('head', {
     element(el) {
       el.prepend(tag, { html: true })

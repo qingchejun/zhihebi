@@ -173,21 +173,24 @@
   /* 把当前这张纸记下来（已有记录就不动，免得重复打印冲掉打分）。
      quiet：打分抽屉里给没打印过的卷打分时顺手存下，不弹「可以扫码打分了」 */
   function ensureSaved(quiet) {
-    quiet = quiet === true
-    if (!current || !signedIn()) return null
+    return save(current, quiet === true)
+  }
+  /* cur：{ id, info, date }。今天页一次打好几张，把各板块页的 current() 逐张交进来（js/today.js） */
+  function save(cur, quiet) {
+    if (!cur || !signedIn()) return null
     var S = root.SumSum.store
-    var key = C().keyOf(current.id)
+    var key = C().keyOf(cur.id)
     if (S.get(key)) {
       /* 已经记过（重复打印）：不覆盖打分，但再推一次，万一上次没推上去 */
       pushSheet(key, quiet)
-      return current.id
+      return cur.id
     }
-    var i = current.info
+    var i = cur.info
     S.set(key, C().newRecord({
-      id: current.id,
+      id: cur.id,
       module: i.module,
       title: i.title,
-      date: current.date,
+      date: cur.date,
       units: i.units,
       items: i.items,
       ref: i.ref
@@ -195,7 +198,7 @@
     S.stampNow([key])
     /* 马上推上云：家长打印完常常立刻拿手机扫，不能等普通同步（见 js/sync.js pushNow） */
     pushSheet(key, quiet)
-    return current.id
+    return cur.id
   }
 
   /* 打印后提示纸有没有存上云端（sync.js 的待推清单会自动重试）。只在本页打印过才提示 */
@@ -274,7 +277,8 @@
   }
 
   if (root.addEventListener && root.document) {
-    root.addEventListener('beforeprint', ensureSaved)
+    /* 今天页打印时，浏览器也会通知藏着的板块页：份数是 0 的不能记，由今天页自己逐张记 */
+    if (!(root.SumSum && root.SumSum.store && root.SumSum.store.embed)) root.addEventListener('beforeprint', ensureSaved)
     if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', hookLogin)
     else hookLogin()
   }
@@ -283,6 +287,7 @@
   root.SumSum.sheets = {
     use: use,
     ensureSaved: ensureSaved,
+    save: save,
     current: function () { return current },
     qrSvg: qrSvg,
     signedIn: signedIn,

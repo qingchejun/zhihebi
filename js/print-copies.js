@@ -37,6 +37,15 @@
     tag.textContent = '　·　第 ' + c + ' 份'
   }
 
+  /* 第 2 份起：去掉二维码，页脚标「第 几 份」 */
+  function later(el, c) {
+    Array.prototype.forEach.call(el.querySelectorAll('.sheet-qr'), function (q) { q.parentNode.removeChild(q) })
+    var foot = el.querySelector('.sheet-foot.has-qr')
+    if (foot) foot.classList.remove('has-qr')
+    label(el, c)
+    return el
+  }
+
   function apply(container, n) {
     n = clamp(n)
     if (!container || n < 2) return
@@ -48,11 +57,7 @@
     var anchor = work[work.length - 1]
     for (var c = 2; c <= n; c++) {
       work.forEach(function (el) {
-        var k = el.cloneNode(true)
-        Array.prototype.forEach.call(k.querySelectorAll('.sheet-qr'), function (q) { q.parentNode.removeChild(q) })
-        var foot = k.querySelector('.sheet-foot.has-qr')
-        if (foot) foot.classList.remove('has-qr')
-        label(k, c)
+        var k = later(el.cloneNode(true), c)
         anchor.parentNode.insertBefore(k, anchor.nextSibling)
         anchor = k
       })
@@ -67,5 +72,5 @@
   }
 
   root.SumSum = root.SumSum || {}
-  root.SumSum.printCopies = { MAX: MAX, clamp: clamp, apply: apply, optionsHTML: optionsHTML }
+  root.SumSum.printCopies = { MAX: MAX, clamp: clamp, apply: apply, isOnce: isOnce, label: label, later: later, optionsHTML: optionsHTML }
 })(window)

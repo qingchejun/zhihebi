@@ -1,276 +1,481 @@
 /**
- * 「今天」首页：把 today-core 算好的五张卡片画出来。
+ * 「今天」页：左边是今天要打的真纸，右边是清单，点「打印」一次打完（2026-12-23 站长定，
+ * 见 docs/superpowers/specs/2026-12-23-today-print-list-design.md）。规则都在 js/today-list.js。
  *
- * 卡片上半部是进入板块的链接，底栏蓝色「打印」是另一个链接（板块页 + #print），
- * 板块页会先把纸渲染出来、在纸上方弹一条「确认打印」，家长看一眼再印 —— 用户定的规矩：
- * 首页不直接弹打印对话框。
+ * 怎么出纸：每样各开一个藏着的板块页（iframe，名字 zhb-embed:板块，网址带 ?embed=1），板块页照自己的规则出题，
+ * 这里把 #preview 里的纸搬进各自的 shadow DOM（带那个板块的样式，互不串味）。
+ * 板块页知道自己是藏着的（js/store.js 嵌入模式）：设置只留在它自己内存里，进度交给本页的 store 写。
+ * 种子由日期、孩子、板块、重新生成的次数算出来，刷新、换设备都是同一张。
  *
- * 文字全部来自固定文案、大纲常量和数字，没有用户输入（口算/数独的自定义标题不在卡片上用），
- * 可以直接拼 HTML。
+ * 份数 0 = 今天不打：不开板块页，不出纸、不记录、进度不动。
  */
 ;(function (root) {
   'use strict'
 
   var doc = root.document
   var S = root.SumSum
+  var L = S.todayList
+  var PC = S.printCopies
+  function $(id) { return doc.getElementById(id) }
 
   function storage() {
     try {
       /* 多孩子：读当前孩子的记录（js/store.js），不能直接给 localStorage（那是大宝的键名） */
-      return S.store && S.store.asStorage ? S.store.asStorage() : root.localStorage
+      return S.store.asStorage()
     } catch (e) {
       return { getItem: function () { return null } }
     }
   }
-
-  var PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>'
-
-  /*
-   * 2026-11 改版：首页是一张「书桌」，今天每个板块的纸按 A4 比例缩小摆在上面，纸面画的是
-   * 它真正的样子（田字格里是真字、拼音是今天卷上的真题），纸下面写这张纸是什么、两个按钮。
-   * 分「练习」「游戏」两排，与左栏分组一致。纸面元素一律用 cqw（纸宽的百分比）排，纸多大都等比。
-   */
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
     })
   }
-
-  function paper(o) {
-    return '<article class="dk-item' + (o.off ? ' dk-off' : '') + '">' +
-      '<a class="dk-paper" href="' + o.href + '" aria-label="进入' + o.name + '">' +
-        '<div class="pp ' + (o.cls || '') + '" aria-hidden="true">' +
-          '<div class="pp-head"><b>' + esc(o.sheetTitle) + '</b><span>' + (o.sheetMeta || '姓名＿＿＿') + '</span></div>' +
-          o.face +
-        '</div>' +
-      '</a>' +
-      '<div class="dk-cap">' +
-        '<p class="dk-kind">' + o.name + '<span>' + o.kind + '</span>' +
-          (o.mins ? '<em class="dk-min">约 ' + o.mins + ' 分钟</em>' : '') + '</p>' +
-        '<h3><a href="' + o.href + '">' + esc(o.title) + '</a></h3>' +
-        (o.lines || '') +
-        (o.off ? '<p class="dk-turn">' + esc(o.off) + '</p>' : '') +
-        '<div class="dk-act">' +
-          '<a class="btn btn-primary btn-sm" href="' + o.printHref + '">' + o.printText + '</a>' +
-          '<a class="dk-more" href="' + o.href + '">' + o.more + '</a>' +
-        '</div>' +
-      '</div>' +
-    '</article>'
+  function z2(n) { return (n < 10 ? '0' : '') + n }
+  function todayKey() {
+    var d = new Date()
+    return d.getFullYear() + '-' + z2(d.getMonth() + 1) + '-' + z2(d.getDate())
   }
 
-  function rows(n, cls) {
-    var out = ''
-    for (var i = 0; i < n; i++) out += '<i class="' + (cls || '') + '"></i>'
+  var FREE = root.__SUMSUM_PLAN === 'free'
+  var TODAY = todayKey()
+  var KID = S.store.kid()
+  var data, cfg, day
+  function readAll() {
+    data = S.today.build(storage(), new Date())
+    cfg = L.read(S.store.get(L.LIST_KEY), FREE)
+    day = L.readDay(S.store.get(L.DAY_KEY), TODAY)
+  }
+  /* 用户动手改的：第一次写也要盖「现在」（store.set 首次写记成播种，会被云端旧的盖掉） */
+  function put(key, v) {
+    S.store.set(key, v)
+    S.store.stampNow([key])
+  }
+  function saveCfg(next) {
+    cfg = next
+    put(L.LIST_KEY, { order: cfg.order, on: cfg.on, ans: cfg.ans })
+  }
+  function saveDay(next) {
+    day = next
+    put(L.DAY_KEY, day)
+  }
+  readAll()
+  $('today-date').textContent = data.date
+
+  /* ---------- 藏着的板块页 ---------- */
+
+  var frames = {} /* 板块 → iframe */
+  var got = {}    /* 板块 → { css, work: [题目纸], once: [答案纸] } | { rest } | { fail } */
+  var busy = {}   /* 正在重新生成 */
+
+  function learnedAoshu() {
+    var v = S.store.get('sumsum:aoshu:learned:v1')
+    return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string' }) : []
+  }
+  function aoshuState() {
+    var s = S.store.get(L.storeKey('aoshu'))
+    return { learned: learnedAoshu(), scope: !!(s && s.reviewTopics), first: S.aoshu.OUTLINE[0].id }
+  }
+  function isLesson(k) { return k === 'aoshu' && L.isLesson(aoshuState()) }
+  function nameOf(k) { return isLesson(k) ? '奥数第 1 课' : L.ITEMS[k].name }
+
+  /* 板块页一打开就来问：设置盖哪几项、今天第一张的种子（js/store.js 嵌入模式） */
+  S.todayEmbed = function (k) {
+    var stored = {}
+    stored[L.storeKey(k)] = S.store.get(L.storeKey(k))
+    return { overlay: L.overlay(k, stored, learnedAoshu()), base: L.seed(TODAY, KID, k, 0) }
+  }
+
+  function wait(fn, ms) {
+    return new Promise(function (ok, no) {
+      var t0 = Date.now()
+      ;(function go() {
+        var v = null
+        try { v = fn() } catch (e) { /* 还没加载好 */ }
+        if (v) return ok(v)
+        if (Date.now() - t0 > ms) return no(new Error('timeout'))
+        root.setTimeout(go, 60)
+      })()
+    })
+  }
+
+  var cssText = {} /* 样式表网址 → 内容。用文字塞进去，打印前能同步拼好，不用等样式表加载 */
+  function css(url) {
+    if (!cssText[url]) {
+      cssText[url] = root.fetch(url).then(function (r) {
+        if (!r.ok) throw new Error('css ' + r.status)
+        return r.text()
+      }).then(function (t) { return t.replace(/url\((["']?)\.\.\//g, 'url($1/') })
+      cssText[url].catch(function () { delete cssText[url] })
+    }
+    return cssText[url]
+  }
+
+  function win(k) { return frames[k] && frames[k].contentWindow }
+
+  function collect(k) {
+    var d = win(k).document
+    var sheets = Array.prototype.slice.call(d.querySelectorAll('#preview .sheet'))
+    if (!sheets.length) {
+      got[k] = { rest: true }
+      return Promise.resolve()
+    }
+    var links = Array.prototype.map.call(d.querySelectorAll('link[rel=stylesheet]'), function (l) { return l.href })
+    return Promise.all(links.map(css)).then(function (texts) {
+      var o = { css: texts.join('\n'), work: [], once: [] }
+      sheets.forEach(function (el) {
+        if (el.getAttribute('data-kind') === 'lesson') return /* 奥数讲解页不印 */
+        o[PC.isOnce(el) ? 'once' : 'work'].push(doc.importNode(el, true))
+      })
+      got[k] = o
+    })
+  }
+
+  /* 种子换成第 roll 次的，再点板块页自己的「换一批」 */
+  function useSeed(k, roll) {
+    var w = win(k)
+    w.SumSum[L.ITEMS[k].settings].newSeed = function () { return L.seed(TODAY, KID, k, roll) }
+    w.document.getElementById('btn-regen').click()
+  }
+
+  function load(k) {
+    var f = frames[k] = doc.createElement('iframe')
+    f.name = 'zhb-embed:' + k
+    f.tabIndex = -1
+    f.title = L.ITEMS[k].name
+    f.src = L.src(k, aoshuState())
+    $('td-frames').appendChild(f)
+    return wait(function () {
+      return frames[k] !== f || f.contentDocument.documentElement.getAttribute('data-sumsum-ready') === '1'
+    }, 30000).then(function () {
+      if (frames[k] !== f) return
+      if (L.ITEMS[k].settings) useSeed(k, L.rollOf(day, k))
+      return collect(k)
+    }).catch(function () {
+      if (frames[k] === f) got[k] = { fail: true }
+    }).then(function () {
+      /* 出题的这会儿份数被调成了 0 */
+      if (frames[k] === f && L.using(cfg, day).indexOf(k) < 0) unload(k)
+      paint()
+    })
+  }
+  function unload(k) {
+    if (frames[k]) frames[k].remove()
+    delete frames[k]
+    delete got[k]
+  }
+
+  /* 一次最多开两个，按清单先后 */
+  var running = 0
+  var started = false
+  function pump() {
+    if (!started) return
+    L.using(cfg, day).forEach(function (k) {
+      if (running >= 2 || frames[k]) return
+      running++
+      load(k).then(function () { running--; pump() })
+    })
+  }
+
+  /* 份数调成 0、或从清单里去掉：识字、拼音当天那张没打印过就收回去，进度不动 */
+  function drop(k) {
+    var w = win(k)
+    if (w && got[k] && w.SumSum && w.SumSum.embedAct) w.SumSum.embedAct.drop()
+    unload(k)
+  }
+
+  function regen(k) {
+    if (busy[k] || !win(k)) return
+    var w = win(k)
+    busy[k] = true
+    try {
+      if (w.SumSum.embedAct) w.SumSum.embedAct.regen()
+      else if (L.ITEMS[k].settings) useSeed(k, L.rollOf(day, k) + 1)
+      else w.document.getElementById('btn-regen').click()
+      saveDay(L.reroll(day, k))
+    } catch (e) {
+      got[k] = { fail: true }
+    }
+    paint()
+    collect(k).catch(function () { got[k] = { fail: true } }).then(function () {
+      delete busy[k]
+      paint()
+      go(k)
+    })
+  }
+
+  /* ---------- 每样现在什么情况 ---------- */
+
+  function current(k) {
+    var w = win(k)
+    return (got[k] && got[k].work && w.SumSum.sheets && w.SumSum.sheets.current()) || null
+  }
+  function stateOf(k) {
+    var cur = current(k)
+    var rec = cur && S.store.get(S.sheetsCore.keyOf(cur.id))
+    return { id: cur && cur.id, printed: !!rec || !!day.printed[k], rated: !!rec && !rec.skipped && S.sheetsCore.isDone(rec) }
+  }
+  /* 识字：打印过、还没打分的旧卷，出新的之前先问家长 */
+  function oldShizi(k) {
+    var w = win(k)
+    if (k !== 'shizi' || !got[k] || !got[k].work) return null
+    var M = w.SumSum.shiziMark
+    var p = M.paperAt(M.paperCount() - 1)
+    return p && !p.settled && p.d < TODAY ? p : null
+  }
+
+  var TITLES = { kousuan: data.kousuan.title, shudu: data.shudu.title }
+  var MINS = { pinyin: 5, aoshu: data.aoshu.minutes, kousuan: 5, shizi: data.shizi.minutes, shudu: data.shudu.minutes } /* 口算固定 20 题 */
+  data.games.forEach(function (g) {
+    TITLES[g.key] = g.title
+    MINS[g.key] = g.minutes
+  })
+
+  /* ---------- 画纸 ---------- */
+
+  /* 口算 10 行撑满一页（站长定）；拼音的纸在板块页里只有打印时才显示 */
+  var MORE = {
+    kousuan: '.sheet:not(.sheet-ans) .sheet-grid{grid-auto-rows:22mm}',
+    pinyin: '.pinyin-print.sheet{display:flex}@media print{.pinyin-print.sheet{display:block}}'
+  }
+  /* 拼音答案跟题目在同一张纸上：不印答案、或是第 2 份以后，去掉那一行 */
+  function dropPinyinAns(el) {
+    Array.prototype.forEach.call(el.querySelectorAll('.py-parent p'), function (p) {
+      var b = p.querySelector('b')
+      if (b && b.textContent === '答案') p.remove()
+    })
+  }
+  function host(k, sheets, copy, of) {
+    var h = doc.createElement('div')
+    h.className = 'td-host'
+    var r = h.attachShadow({ mode: 'open' })
+    var s = doc.createElement('style')
+    s.textContent = got[k].css + '\n#preview{gap:16px;zoom:1}' + (MORE[k] || '')
+    r.appendChild(s)
+    var box = doc.createElement('div')
+    box.id = 'preview'
+    sheets.forEach(function (x) {
+      var c = x.cloneNode(true)
+      if (copy > 1) PC.later(c, copy)
+      else if (of > 1) PC.label(c, 1)
+      if (k === 'pinyin' && (copy > 1 || !L.ansOn(cfg, k))) dropPinyinAns(c)
+      box.appendChild(c)
+    })
+    r.appendChild(box)
+    return h
+  }
+
+  function sizes() {
+    var out = {}
+    Object.keys(got).forEach(function (k) {
+      if (got[k].work) out[k] = { work: got[k].work.length, once: got[k].once.length }
+    })
     return out
   }
 
-  function aoshuCard(a, off) {
-    /* 一三五（today-core mathPlan）：卡片换成综合复习卷，还没学完也一样 */
-    var lesson = a.next && !a.review
-    var lines = '<p class="dk-meta">' +
-      (a.review ? '学过的课混合出题，到期的错题先出' : a.next ? (a.video ? '<span class="dk-vid">' + PLAY_SVG + '讲解视频 ' + a.video.dur + '</span>' : '') + esc(a.parts)
-        : '从学过的课里混合出题') + '</p>' +
-      '<div class="dk-prog"><div class="progress"><i style="width:' + (a.learned / a.total) * 100 + '%"></i></div>' +
-      '<span>' + esc(a.book || '') + ' 已学 ' + a.learned + ' / ' + a.total + '</span></div>' +
-      /* 主题的普通课学完了，提示可以挑战进阶课（不进主线，点了才去） */
-      (a.adv && !a.review ? '<p class="dk-note">「' + esc(a.adv.theme) + '」学完了，可以挑战 <a href="aoshu.html?topic=' + encodeURIComponent(a.adv.id) + '&review=false">' + esc(a.adv.name) + '</a></p>' : '') +
-      /* 周末有事、改在一三五学新课（站长 12-03）：综合卷卡片上留一条直达下一课的链接 */
-      (a.review ? '<p class="dk-note">今天要学新课：<a href="aoshu.html?topic=' + encodeURIComponent(a.next.id) + '&review=false#print">' +
-        esc(a.next.lessonNo) + ' · ' + esc(a.next.name) + '</a></p>' : '')
-    var face = '<div class="pp-sec">讲解</div>' + rows(3, 'pp-ln') +
-      '<div class="pp-figs"><span></span><span></span><span></span></div>' +
-      '<div class="pp-sec">练习</div>' + rows(2, 'pp-ln') + '<div class="pp-figs pp-figs-sm"><span></span><span></span></div>' + rows(2, 'pp-ln')
-    return paper({
-      name: '奥数', mins: a.minutes, kind: a.review ? '综合复习' : a.next ? '接着学' : '全部学完',
-      href: a.href, printHref: a.printHref, cls: 'pp-aoshu', off: off,
-      sheetTitle: lesson ? a.next.lessonNo + ' · ' + a.next.name : '综合复习',
-      face: face,
-      title: lesson ? a.next.lessonNo + ' · ' + a.next.name : a.review ? '综合复习卷' : '出一张综合复习卷',
-      lines: lines,
-      printText: lesson ? '打印本课' : '打印复习卷',
-      more: '换一课'
+  function metaOf(k) {
+    var g = got[k]
+    if (!L.num(day, k)) return '今天不打'
+    if (!g) return '正在出题'
+    if (g.fail) return '没出成。<button type="button" class="link-btn" data-retry="' + k + '">再试一次</button>'
+    if (g.rest) return k === 'pinyin' ? '今天可以休息，明天再练' : '现在的设置出不了题，<a href="' + L.ITEMS[k].page + '">去改一下</a>'
+    var st = stateOf(k)
+    var bits = []
+    if (st.printed) bits.push('<span class="td-state">' + (st.rated ? '今天已打分' : '今天已打印') + '</span>')
+    if (TITLES[k]) bits.push(esc(TITLES[k]))
+    bits.push(g.work.length * L.num(day, k) + ' 页', '约 ' + MINS[k] + ' 分钟')
+    if (L.hasAns(k)) bits.push(L.ansOn(cfg, k) ? '带答案' : '不带答案')
+    return bits.join(' · ')
+  }
+  function dayText(d) { return Number(d.slice(5, 7)) + ' 月 ' + Number(d.slice(8)) + ' 日' }
+
+  function rowHTML(k) {
+    var n = L.num(day, k)
+    var name = nameOf(k)
+    var ok = n && got[k] && got[k].work
+    var old = n ? oldShizi(k) : null
+    /* 拼音、识字一天一张，打过分就定了 */
+    var fixed = ok && L.ITEMS[k].settings === undefined && k !== 'aoshu' && stateOf(k).rated
+    return '<li class="' + (n ? '' : 'off') + '"><button type="button" class="td-name" data-go="' + k + '"' + (n ? '' : ' disabled') + '>' + name + '</button>' +
+      (ok && !fixed ? '<button type="button" class="btn btn-sm td-re" data-regen="' + k + '" aria-label="' + name + '重新生成"' + (busy[k] ? ' disabled' : '') + '>重新生成</button>' : '<span></span>') +
+      '<span class="td-step"><button type="button" data-step="-1" data-k="' + k + '" aria-label="' + name + '少印一份"' + (n ? '' : ' disabled') + '>−</button>' +
+      '<output>' + n + '</output>' +
+      '<button type="button" data-step="1" data-k="' + k + '" aria-label="' + name + '多印一份"' + (n < L.MAX ? '' : ' disabled') + '>＋</button></span>' +
+      '<span class="td-meta">' + metaOf(k) + '</span>' +
+      (old ? '<p class="td-old"><span>这是 ' + dayText(old.d) + '的卷，打印过还没打分。打完分再出新的；不要了就重新生成。</span>' +
+        (FREE ? '' : '<a href="mark?module=shizi">去打分</a>') + '</p>' : '') +
+      '</li>'
+  }
+
+  function paperSection(id, tag, body) {
+    var s = doc.createElement('section')
+    s.className = 'td-paper'
+    if (id) s.id = id
+    s.innerHTML = '<div class="td-tag">' + tag + '</div>'
+    if (typeof body === 'string') s.insertAdjacentHTML('beforeend', '<div class="td-wait">' + body + '</div>')
+    else s.appendChild(body)
+    return s
+  }
+
+  function paint() {
+    var act = L.active(cfg)
+    var use = L.using(cfg, day)
+    $('td-list').innerHTML = act.map(rowHTML).join('') || '<li><span class="td-meta">清单还是空的，点下面的按钮选几样。</span></li>'
+
+    var wrap = $('td-wrap')
+    var top = wrap.scrollTop
+    var box = $('td-papers')
+    box.textContent = ''
+    use.forEach(function (k) {
+      var g = got[k]
+      var n = L.num(day, k)
+      var tag = '<b>' + nameOf(k) + '</b>' + (n > 1 ? '<span class="n">× ' + n + ' 份</span>' : '') +
+        '<a href="' + L.ITEMS[k].page + '">去' + (k === 'aoshu' ? '奥数' : L.ITEMS[k].name) + '页调设置</a>'
+      var body = g && g.work ? host(k, g.work, 1, n) : !g ? '正在出题' : g.fail ? '这份没出成' : k === 'pinyin' ? '拼音今天可以休息' : '现在的设置出不了题'
+      var sec = paperSection('p-' + k, tag, body)
+      if (busy[k]) sec.classList.add('busy')
+      box.appendChild(sec)
+    })
+    use.forEach(function (k) {
+      if (!L.ansOn(cfg, k) || !got[k] || !got[k].work || !got[k].once.length) return
+      box.appendChild(paperSection('', '<b>' + nameOf(k) + ' · 答案</b><span>只印一份，排在最后</span>', host(k, got[k].once, 1, 1)))
+    })
+    if (!use.length) box.innerHTML = '<p class="td-none">今天没有要打的。在清单里把份数调到 1，或者调整日常清单。</p>'
+    fit()
+    wrap.scrollTop = top
+
+    var ready = use.every(function (k) { return got[k] }) && !Object.keys(busy).length
+    var can = use.filter(function (k) { return got[k] && got[k].work })
+    var mins = can.reduce(function (t, k) { return t + MINS[k] }, 0)
+    $('td-total').textContent = !use.length ? '' : !ready ? '正在出题' : can.length ? '共 ' + L.pages(cfg, day, sizes()) + ' 页 · 约 ' + mins + ' 分钟' : ''
+    $('td-print').disabled = !ready || !can.length
+  }
+  /* 纸张区放不下一整张 A4 时整体缩小 */
+  function fit() {
+    var w = $('td-wrap')
+    var cs = root.getComputedStyle(w)
+    var z = Math.min(1, (w.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / 794)
+    Array.prototype.forEach.call(doc.querySelectorAll('#td-papers .td-host'), function (h) { h.style.zoom = z })
+  }
+  function go(k) {
+    var e = $('p-' + k)
+    if (e) e.scrollIntoView({ block: 'start' })
+  }
+
+  /* ---------- 打印 ---------- */
+
+  /* 把要打的纸按顺序拼进 #td-out（只有打印时看得见）。全同步：Ctrl/Cmd+P 也来得及。
+     打完不清空，下次再拼：iOS 在打印完成的事件之后才真正取内容，清早了会打出白纸 */
+  function build() {
+    var out = $('td-out')
+    out.textContent = ''
+    var size = sizes()
+    L.jobs(cfg, day, function (k) { return size[k] ? size[k].once : 0 }).forEach(function (j) {
+      if (!size[j.k]) return
+      out.appendChild(j.ans ? host(j.k, got[j.k].once, 1, 1) : host(j.k, got[j.k].work, j.copy, j.of))
     })
   }
-
-  function shiziCard(z) {
-    var chars = z.chars || []
-    var rj = z.book && z.book !== 'hongen'
-    var face = '<div class="pp-zi">' + chars.map(function (c) { return '<span>' + esc(c) + '</span>' }).join('') + '</div>'
-    var isWeek = z.mode === 'week'
-    var isDaily = z.mode === 'daily'
-    var weeks = ''
-    for (var i = 1; i <= z.weeks; i++) weeks += '<i' + (i === z.week ? ' class="on"' : i < z.week ? ' class="past"' : '') + '></i>'
-    var meta = '错字集 ' + z.wrong + ' 个' + (z.repeats ? '，其中 ' + z.repeats + ' 个反复错' : '') +
-      /* 到期的比卷上放得下的多：告诉家长其余的在排队，别以为今天要考几十个 */
-      (isDaily && z.due > z.dueOnSheet ? '；' + z.due + ' 个已到期，排队考' : '')
-    return paper({
-      name: '识字', mins: z.minutes, kind: isWeek ? '本周复习' : isDaily ? '每日一卷' : '错字集',
-      href: z.href, printHref: z.printHref, cls: 'pp-shizi',
-      sheetTitle: isWeek ? (rj ? '识字检查 · ' + z.unitName : '识字 · 第 ' + z.week + ' 周') : isDaily ? '识字 · 每日一卷' : '识字 · 错字卷',
-      face: face,
-      title: isWeek
-        ? (rj ? z.unitName + ' · 单元检查' : '第 ' + z.week + ' 周 · 第 ' + z.from + '–' + z.to + ' 字')
-        : isDaily ? '今天 20 个字' + (z.dueOnSheet ? '（其中错字 ' + z.dueOnSheet + ' 个）' : '') : '错字卷 · ' + z.wrong + ' 个字',
-      lines: '<p class="dk-meta">' + meta + '</p>' +
-        (rj
-          ? '<p class="dk-note">' + esc(z.bookShort) + ' · 学到 ' + esc(z.lessonLabel) + '</p>' +
-            (z.xie ? '<p class="dk-note dk-xie">写字：<a href="' + z.xie.href + '">' + esc(z.xie.label) + ' · ' + esc(z.xie.chars) + '</a></p>' : '')
-          /* 某恩字序 16 周跑完一遍后进入全量滚动复习（2026-12-03 站长）：周进度条没意义了，什么都不写 */
-          : z.week >= z.weeks ? ''
-          : '<div class="dk-prog"><div class="weeks">' + weeks + '</div><span>第 ' + z.week + ' / ' + z.weeks + ' 周</span></div>'),
-      printText: isWeek ? (rj ? '打印检查卷' : '打印本周卷') : isDaily ? '打印今日卷' : '打印错字卷',
-      more: '标记错字'
+  root.addEventListener('beforeprint', function () {
+    build()
+    var printed = L.using(cfg, day).filter(function (k) { return got[k] && got[k].work })
+    printed.forEach(function (k) {
+      var cur = current(k)
+      if (cur) S.sheets.save(cur, false) /* 练习类记下这张纸，手机才扫得到；游戏没有纸号 */
     })
+    if (printed.length) saveDay(L.markPrinted(day, printed))
+  })
+  root.addEventListener('afterprint', function () {
+    paint()
+    paintMarks()
+  })
+  /* 拼音的字体在外层网页也要先备好，不然第一次打印字母会用别的字体 */
+  if (doc.fonts && doc.fonts.load) doc.fonts.load('30pt "Pinyin Kids"', 'ɑ').catch(function () { /* 退回系统字体 */ })
+
+  /* ---------- 日常清单 ---------- */
+
+  function paintCfg() {
+    $('td-cfg').innerHTML = cfg.order.map(function (k, i) {
+      var name = L.ITEMS[k].name
+      var lock = L.locked(cfg, k)
+      var on = cfg.on.indexOf(k) >= 0 && !lock
+      return '<li><label class="check"><input type="checkbox" data-pick="' + k + '"' + (on ? ' checked' : '') + (lock ? ' disabled' : '') + '><span>' + name + '</span></label>' +
+        (lock ? '<small><a href="/huiyuan">会员才有</a></small>'
+          : L.hasAns(k) ? '<label class="td-ans"><input type="checkbox" data-ans="' + k + '"' + (L.ansOn(cfg, k) ? ' checked' : '') + (on ? '' : ' disabled') + '>印答案</label>'
+            : '<span class="td-ans">没有答案</span>') +
+        '<button type="button" class="mv" data-mv="-1" data-k="' + k + '" aria-label="' + name + '往前挪"' + (i ? '' : ' disabled') + '>↑</button>' +
+        '<button type="button" class="mv" data-mv="1" data-k="' + k + '" aria-label="' + name + '往后挪"' + (i < cfg.order.length - 1 ? '' : ' disabled') + '>↓</button></li>'
+    }).join('')
+  }
+  function config(open) {
+    $('td-config').hidden = !open
+    $('td-today').hidden = open
+    if (open) paintCfg()
+  }
+  /* 重画之后焦点放回刚才那个按钮，键盘操作不断 */
+  function refocus(sel) {
+    var e = doc.querySelector(sel)
+    if (e && !e.disabled) e.focus({ preventScroll: true })
   }
 
-  /* 口算缩略图上的算式只是示意（真题每次打印都换），按 20 以内排得像一张真卷 */
-  var KS = ['8 + 5', '13 − 6', '7 + 9', '15 − 8', '6 + 6', '12 − 4', '9 + 3', '17 − 9', '4 + 8', '11 − 5', '5 + 7', '16 − 7', '8 + 8', '14 − 6', '3 + 9', '18 − 9']
-  function kousuanCard(k, off) {
-    var face = '<ol class="pp-calc">' + KS.map(function (q) { return '<li>' + q + ' =<i></i></li>' }).join('') + '</ol>'
-    return paper({
-      name: '口算', mins: k.minutes, kind: '上次的设置',
-      href: k.href, printHref: k.printHref, cls: 'pp-kousuan', off: off,
-      sheetTitle: k.title, sheetMeta: '得分＿＿',
-      face: face,
-      title: k.title,
-      lines: '<p class="dk-meta">' + esc(k.meta) + '</p><p class="dk-note">每次打印都换一批新题</p>',
-      printText: '打印',
-      more: '调设置'
-    })
-  }
-
-  function board(n, given) {
-    var cells = ''
-    for (var i = 0; i < n * n; i++) cells += '<span>' + (given[i] || '') + '</span>'
-    return '<div class="pp-board" style="--n:' + n + '">' + cells + '</div>'
-  }
-
-  function shuduCard(d) {
-    var g = { 0: 1, 3: 4, 5: 3, 10: 2, 12: 4, 15: 1, 6: 2 }
-    return paper({
-      name: '数独', mins: d.minutes, kind: '上次的设置',
-      href: d.href, printHref: d.printHref, cls: 'pp-games',
-      sheetTitle: '数独', face: board(4, g) + board(4, { 1: 2, 4: 3, 9: 1, 14: 4, 7: 1, 11: 3 }),
-      title: d.title,
-      lines: '<p class="dk-meta">' + esc(d.meta) + '</p><p class="dk-note">也能在屏幕上直接玩</p>',
-      printText: '打印',
-      more: '换难度'
-    })
-  }
-
-  function pinyinCard(p) {
-    var items = (p.items && p.items.length ? p.items : ['b', 'd', 'p', 'q'])
-    var face = '<div class="pp-sec">读一读</div><ol class="pp-py">' + items.map(function (t) {
-      return '<li><span>' + esc(t) + '</span><i></i></li>'
-    }).join('') + '</ol><div class="pp-sec">拼一拼</div><ol class="pp-py pp-py-sm"><li><span>bā</span><i></i></li><li><span>dī</span><i></i></li></ol>' +
-      '<div class="pp-sec">换题再试</div><ol class="pp-py pp-py-sm"><li><span>pá</span><i></i></li><li><span>qí</span><i></i></li></ol>' +
-      '<div class="pp-parent">' + rows(3, 'pp-ln') + '</div>'
-    return paper({
-      name: '拼音', mins: p.minutes, kind: '每日练习',
-      href: p.href, printHref: p.printHref || p.href, cls: 'pp-pinyin',
-      sheetTitle: '拼音练习', face: face,
-      title: p.title,
-      lines: '<p class="dk-meta">' + (p.printHref
-        ? p.groups + ' 组，' + (p.count ? '已打分 ' + p.count + ' 题' : '还没练') : '也可以按需要手选专题') + '</p>' +
-        '',
-      printText: p.printHref ? '打印今日卷' : '选专题',
-      more: '去打分'
-    })
-  }
-
-  /* 几个游戏的纸面示意 */
-  var GAME_FACE = {
-    /* 火柴：一道错的小火柴算式 6+3=8（纸面示意，不是题） */
-    huochai: function () {
-      var S = { a: [2, 2, 8, 2], b: [8, 2, 8, 9], c: [8, 9, 8, 16], d: [2, 16, 8, 16], e: [2, 9, 2, 16], f: [2, 2, 2, 9], g: [2, 9, 8, 9] }
-      var D = { 6: 'acdefg', 3: 'abcdg', 8: 'abcdefg' }
-      function line(p, dx) {
-        return '<line x1="' + (p[0] + dx) + '" y1="' + p[1] + '" x2="' + (p[2] + dx) + '" y2="' + p[3] + '"/>'
-      }
-      function digit(d, dx) {
-        return D[d].split('').map(function (k) { return line(S[k], dx) }).join('')
-      }
-      var body = digit(6, 0) + line([11, 9, 17, 9], 0) + line([14, 6, 14, 12], 0) + digit(3, 18) +
-        line([29, 7, 35, 7], 0) + line([29, 11, 35, 11], 0) + digit(8, 36)
-      return '<svg class="pp-match" viewBox="0 0 46 18" aria-hidden="true">' + body + '</svg>'
-    },
-    mima: function () {
-      var rowsHtml = ''
-      var marks = ['●○', '●', '○○', '●●']
-      for (var i = 0; i < 4; i++) {
-        rowsHtml += '<div class="pp-lock"><span>' + [3, 1, 4, 2][i] + '</span><span>' + [5, 2, 6, 1][i] + '</span><span>' + [2, 6, 3, 5][i] +
-          '</span><em>' + marks[i] + '</em></div>'
-      }
-      return rowsHtml + '<div class="pp-lock pp-lock-ans"><span></span><span></span><span></span></div>'
-    },
-    zhizhi: function () {
-      var heart = '0101011111111110111000100'
-      var cells = ''
-      for (var i = 0; i < 25; i++) cells += '<span' + (heart[i] === '1' ? ' class="on"' : '') + '></span>'
-      return '<div class="pp-nono"><div class="pp-board pp-board-fill" style="--n:5">' + cells + '</div></div>'
-    },
-    zuoyou: function () { /* 左右两个箭头，跟侧栏图标一样 */
-      return '<svg class="pp-lr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5L4.5 12 9 16.5M4.5 12h5M15 7.5l4.5 4.5-4.5 4.5M19.5 12h-5M12 5v14" fill="none" stroke="#111" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-    },
-    migong: function () { /* 一张 5×5 小迷宫（左上进、右下出），跟纸上的样子一致 */
-      return '<svg class="pp-maze" viewBox="-0.2 -0.2 5.4 5.4" aria-hidden="true"><path d="M0 0v1M1 0h1M1 0v1M2 0h1M3 0h1M3 0v1M4 0h1M5 0v1M0 1v1M1 1v1M2 1v1M3 1v1M4 1v1M5 1v1M0 2v1M2 2h1M2 2v1M3 2h1M4 2v1M5 2v1M0 3v1M1 3h1M2 3v1M3 3v1M4 3v1M5 3v1M0 4h1M0 4v1M0 5h1M1 5h1M2 5h1M3 4v1M3 5h1M5 4v1" fill="none" stroke="#111" stroke-width="0.09" stroke-linecap="square"/></svg>'
+  $('today').addEventListener('click', function (e) {
+    var b = e.target.closest('button')
+    if (!b) return
+    var x = b.dataset
+    if (x.step) {
+      var n = L.num(day, x.k) + Number(x.step)
+      saveDay(L.setNum(day, x.k, n))
+      if (n <= 0 && got[x.k]) drop(x.k)
+      paint()
+      pump()
+      refocus('[data-k="' + x.k + '"][data-step="' + x.step + '"]')
+    } else if (x.go) go(x.go)
+    else if (x.regen) regen(x.regen)
+    else if (x.retry) {
+      unload(x.retry)
+      paint()
+      pump()
+    } else if (x.mv) {
+      saveCfg(L.move(cfg, x.k, Number(x.mv)))
+      paintCfg()
+      paint()
+      refocus('[data-k="' + x.k + '"][data-mv="' + x.mv + '"]')
+    } else if (b.id === 'td-edit') config(true)
+    else if (b.id === 'td-save') config(false)
+  })
+  $('today').addEventListener('change', function (e) {
+    var x = e.target.dataset || {}
+    if (x.ans) {
+      saveCfg(L.setAns(cfg, x.ans, e.target.checked))
+      paint()
+    } else if (x.pick) {
+      saveCfg(L.toggle(cfg, x.pick, e.target.checked))
+      if (!e.target.checked && got[x.pick]) drop(x.pick)
+      paintCfg()
+      paint()
+      paintMarks()
+      pump()
+      refocus('[data-pick="' + x.pick + '"]')
     }
-  }
-  var GAME_TEXT = {
-    huochai: { name: '火柴', note: '动一根火柴让算式变对', more: '换难度' },
-    mima: { name: '密码', note: '看线索推出密码', more: '换难度' },
-    zhizhi: { name: '数织', note: '涂完是一幅小图', more: '换难度' },
-    migong: { name: '迷宫', note: '拿笔从起点画到出口', more: '换难度' },
-    zuoyou: { name: '左右', note: '分清左手和右手', more: '换难度' }
-  }
-  function gameCard(g) {
-    var t = GAME_TEXT[g.key]
-    return paper({
-      name: t.name, mins: g.minutes, kind: '上次的设置',
-      href: g.href, printHref: g.printHref, cls: 'pp-games pp-' + g.key,
-      sheetTitle: t.name + ' · ' + g.title.split(' · ')[0], face: GAME_FACE[g.key](),
-      title: g.title,
-      lines: '<p class="dk-meta">' + esc(g.meta) + '</p><p class="dk-note">' + t.note + '</p>',
-      printText: '打印',
-      more: t.more
-    })
-  }
+  })
+  $('td-print').addEventListener('click', function () {
+    if (stale()) return
+    build()
+    var fonts = doc.fonts && doc.fonts.ready ? doc.fonts.ready : Promise.resolve()
+    fonts.then(function () { root.print() })
+  })
+  root.addEventListener('resize', fit)
 
-  function shelf(title, items) {
-    return '<section class="dk-shelf" aria-label="' + title + '"><h2>' + title + '</h2><div class="dk-row' + (items.length === 5 ? ' dk-row-5' : '') + '">' + items.join('') + '</div></section>'
+  /* 页面开着过了夜、或从板块页按「后退」回来（设置可能刚改过）：重新打开 */
+  function stale() {
+    if (todayKey() === TODAY) return false
+    root.location.reload()
+    return true
   }
+  doc.addEventListener('visibilitychange', function () { if (!doc.hidden) stale() })
+  root.addEventListener('pageshow', function (e) { if (e.persisted) root.location.reload() })
 
-  var data = S.today.build(storage(), new Date())
-  doc.getElementById('today-date').textContent = data.date + ' · 一页纸，五分钟，挑两三张就够'
-  /* 免费版（2026-11-24 放开注册；11-25 游戏组全部开放；11-27 识字、拼音开放每日一张）：
-     摆口算、识字、拼音和五个游戏；会员才有的列在下面 */
-  var LOCKED_LIST = [
-    ['/huiyuan', '打分和错题复习', '点出孩子做错的题，后面的纸把错题再出几遍，做对了才算会'],
-    ['/cuoti', '错题本', '数学、语文各一本，看每道错题过关没有，能印错题卷'],
-    ['/aoshu', '奥数', '前五课和数独免费，全部 110 课和讲解视频开通会员'],
-    ['/shizi', '识字 · 单元检查与错字集', '单元检查卷、错字集整页打印'],
-    ['/pinyin?view=lessons', '拼音 · 课程与专题', '照课本一课一课讲，难点分类集中练']
-  ]
-  function lockedShelf() {
-    return '<section class="dk-shelf dk-locked" aria-label="会员"><h2>会员 · 付费或填邀请码开通</h2><div class="dk-lock-list">' +
-      LOCKED_LIST.map(function (x) {
-        return '<a href="' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + '</span></a>'
-      }).join('') + '</div></section>'
-  }
-  /* 数学按星期轮（today-core mathPlan）：今天轮到的排最前，另一门挪到最后、写下次哪天打 */
-  function mathShelf() {
-    var m = data.math
-    var mid = [shiziCard(data.shizi), pinyinCard(data.pinyin)]
-    return m.turn === 'kousuan'
-      ? [kousuanCard(data.kousuan)].concat(mid, aoshuCard(data.aoshu, '今天轮口算，奥数' + m.next + '再打'))
-      : [aoshuCard(data.aoshu)].concat(mid, kousuanCard(data.kousuan, '今天轮奥数，口算' + m.next + '再打'))
-  }
-  doc.getElementById('today-cards').innerHTML = root.__SUMSUM_PLAN === 'free'
-    ? shelf('练习', [shiziCard(data.shizi), kousuanCard(data.kousuan), pinyinCard(data.pinyin)]) + shelf('游戏', [shuduCard(data.shudu)].concat(data.games.map(gameCard))) + lockedShelf()
-    : shelf('练习', mathShelf()) +
-      shelf('游戏', [shuduCard(data.shudu)].concat(data.games.map(gameCard)))
+  /* ---------- 多孩子、提醒 ---------- */
 
-  /* 打分带来的提醒：各板块没打分的纸、口算升档、奥数再练 / 复习卷 */
   /* 多孩子（2026-11-29）：两个以上孩子时顶上一排页签，点一下就看那个孩子今天的纸（会员才能切） */
   var kidsBox = doc.getElementById('today-kids')
   if (kidsBox && S.profile && S.profile.kids && S.store) {
@@ -290,11 +495,6 @@
   var marksBox = doc.getElementById('today-marks')
   /* 7 天体验的提醒：中间层写进网页的登录信息，account.js 还没把它清掉（本脚本在 account.js 前面） */
   var trial = S.today.trialNote ? S.today.trialNote(root.__SUMSUM_ME, Date.now()) : null
-  function z2(n) { return (n < 10 ? '0' : '') + n }
-  function todayKey() {
-    var d = new Date()
-    return d.getFullYear() + '-' + z2(d.getMonth() + 1) + '-' + z2(d.getDate())
-  }
   function paintMarks() {
     if (!marksBox || !S.today.markNotes || !S.store) return
     var n = S.today.markNotes(S.store, todayKey())
@@ -312,6 +512,11 @@
     if (PF && !PF.get(S.store)) {
       var guess = PF.infer(S.store)
       if (guess.kid) PF.save(S.store, guess.kid)
+    }
+    /* 还没填档案：各板块不知道按哪本课本出 */
+    if (PF && !PF.get(S.store)) {
+      rows.push('<p><span>先填一下孩子上几年级、用哪本课本，纸才出得准。</span>' +
+        '<button type="button" class="btn btn-sm" data-profile-open>填孩子档案</button></p>')
     }
     /* 自动换学期、升年级那天记下的提醒（js/profile.js get 里换课本时记的） */
     var nt = PF && PF.notice ? PF.notice(S.store) : null
@@ -359,11 +564,17 @@
       rows.push('<p><span>奥数「' + esc(n.aoshuRetry.label) + '」上次错了一半以上，可以换一批题再练一张。' +
         '</span><button type="button" class="btn btn-sm" data-ao-retry="' + esc(n.aoshuRetry.id) + '">再练一张</button></p>')
     }
-    /* 一三五卡片本身就是综合复习卷，不再重复提醒 */
-    if (n.aoshuDue.length >= 3 && !data.aoshu.review) {
-      /* 2026-12-02 起综合复习卷自己会先出到期的错题：只打开综合复习卷，不再带 reviewTopics（会冲掉家长勾好的范围） */
-      rows.push('<p><span>奥数有 <b>' + n.aoshuDue.length + '</b> 课待复习（上次有错题），综合复习卷会先出勾选范围里到期的题。' +
-        '</span><a class="btn btn-sm" href="aoshu.html?review=true#print">打印综合复习卷</a></p>')
+    /* 奥数：清单里天天是综合卷，新课提醒家长去学；一个主题的普通课学完了提一句进阶课 */
+    var ao = data.aoshu
+    if (root.__SUMSUM_PLAN === 'full' && L.active(cfg).indexOf('aoshu') >= 0) {
+      if (ao.next && ao.learned) {
+        rows.push('<p><span>奥数下一课：' + esc(ao.next.lessonNo) + ' · ' + esc(ao.next.name) + '</span>' +
+          '<a class="btn btn-sm" href="aoshu.html?topic=' + encodeURIComponent(ao.next.id) + '&review=false">去学</a></p>')
+      }
+      if (ao.adv) {
+        rows.push('<p><span>奥数「' + esc(ao.adv.theme) + '」学完了，可以挑战「' + esc(ao.adv.name) + '」。</span>' +
+          '<a class="btn btn-sm" href="aoshu.html?topic=' + encodeURIComponent(ao.adv.id) + '&review=false">去看看</a></p>')
+      }
     }
     marksBox.innerHTML = rows.join('')
     marksBox.hidden = !rows.length
@@ -390,18 +601,38 @@
     paintMarks()
   }
 
-  /* 最近更新：只摆最近两次，全部的在使用说明页 */
-  var news = doc.getElementById('today-news')
+
+  /* 最近更新：只摆最近一次，全部的在使用说明页 */
+  var news = $('today-news')
   var log = (S.changelog && S.changelog.list) || []
   if (news && log.length) {
-    news.innerHTML = '<h2 id="tn-title">最近更新</h2><div class="tn-list">' +
-      log.slice(0, 2).map(function (e) {
-        return '<div class="tn-day"><time datetime="' + esc(e.date) + '">' + +e.date.slice(5, 7) + ' 月 ' + (+e.date.slice(8)) + ' 日</time>' +
-          '<div class="tn-items">' + e.items.map(function (t) { return '<p>' + esc(t) + '</p>' }).join('') + '</div></div>'
-      }).join('') +
-      '</div><p class="tn-more"><a href="help.html#changelog">全部更新记录</a></p>'
+    news.innerHTML = '<div class="group-title" id="tn-title">最近更新</div>' +
+      '<time datetime="' + esc(log[0].date) + '">' + dayText(log[0].date) + '</time>' +
+      log[0].items.map(function (t) { return '<p>' + esc(t) + '</p>' }).join('') +
+      '<p><a href="help.html#changelog">全部更新记录</a></p>'
     news.hidden = false
   }
+  if (FREE) {
+    $('td-today').insertAdjacentHTML('beforeend', '<p class="hint" id="td-vip">会员（付费或填邀请码开通）还能打分、出错题本，奥数全部 110 课都能打。<a href="/huiyuan">看看会员有什么</a></p>')
+  }
+
+  /* ---------- 开始 ---------- */
+
+  paint()
+  /* 等登录同步：别的设备上今天已经出过的识字、拼音卷要先拉下来，免得同一天出两张。网慢最多等 2.5 秒。
+     account-ui.js 在本脚本后面，等整页脚本跑完再看 */
+  function begin() {
+    var sync = S.accountUI && S.accountUI.initialSync
+    Promise.race([sync, new Promise(function (r) { root.setTimeout(r, 2500) })]).catch(function () { /* 照本机的出 */ }).then(function () {
+      readAll()
+      started = true
+      paint()
+      paintMarks()
+      pump()
+    })
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', begin)
+  else begin()
 
   /* 第一次登录的三步引导 */
   var intro = doc.getElementById('today-intro')

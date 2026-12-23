@@ -557,7 +557,47 @@
   }
 
   /*
+   * 今天页「重新生成」（2026-12-23 站长定：只换题，不换知识点）：排好的复习错题换成同一类的新题。
+   * 同一类 = 算法一样、进不进位（退不退位）一样、几位数一样、得数在同一个范围里。
+   * 先从这张纸在出的题型（opts.weights）里找，找不到再从全部题型里找；实在没有（或认不出的题）就留原题。
+   */
+  var BANDS = [5, 10, 20, 100, 1000]
+  function kindOf(x) {
+    var t = x.tokens
+    var ops = t.filter(function (v) { return typeof v === 'string' })
+    var nums = t.filter(function (v) { return typeof v === 'number' })
+    var top = ops[0] === '÷' || ops[0] === '−' ? nums[0] : x.answer
+    var shape = nums.map(function (v) { return String(v).length + (v >= 10 && v % 10 === 0 ? 'z' : '') })
+    if (ops.length === 1 && (ops[0] === '+' || ops[0] === '×')) shape.sort()
+    if (ops.length > 1) shape = [Math.max.apply(null, nums) >= 10 ? 2 : 1]
+    var hard = ops.length === 1 ? (ops[0] === '+' ? carry(nums[0], nums[1]) : ops[0] === '−' ? borrow(nums[0], nums[1]) : !!x.remainder) : /[×÷]/.test(ops.join(''))
+    return [ops.length === 1 ? ops[0] : 'chain', hard, BANDS.filter(function (b) { return top > b }).length, shape.join()].join('|')
+  }
+  function likeKeys(keys, opts) {
+    rnd = makeRandom(opts.seed)
+    var weights = opts.weights || {}
+    var ids = ORDER.filter(function (t) { return weights[t] > 0 }).concat(ORDER.filter(function (t) { return !(weights[t] > 0) }))
+    var used = {}
+    keys.forEach(function (k) { used[k] = 1 })
+    return keys.map(function (k) {
+      var x = mustQuestion(k)
+      if (!x) return k
+      var want = kindOf(x)
+      for (var i = 0; i < ids.length; i++) {
+        for (var n = 0, hit = 0; n < 200; n++) {
+          var y = TAGS[ids[i]][2]()
+          if (!y || kindOf(y) !== want) { if (n > 60 && !hit) break; continue }
+          hit++
+          if (!used[y.key]) { used[y.key] = 1; return y.key }
+        }
+      }
+      return k
+    })
+  }
+
+  /*
    * opts：{ weights, count, seed, blankMid, mustInclude }
+   * planSeed：各题型出几道由它定（今天页重新生成时不变，只换题）；不给就跟着 seed。
    * blankMid：「空在中间」——两数一算的题约一半挖掉一个数（填加数、减数、因数……），连加连减只挖结果。
    * 返回 { questions, shortfall }，题目对象同 generator.js。
    */
@@ -572,7 +612,9 @@
       var m = mustQuestion(k)
       if (m && !seen[m.key]) { seen[m.key] = true; musts.push(m) }
     })
+    if (opts.planSeed) rnd = makeRandom(opts.planSeed)
     var plan = allocate(opts.weights || {}, Math.max(0, count - musts.length))
+    if (opts.planSeed) rnd = makeRandom(opts.seed)
     var list = []
     Object.keys(plan).forEach(function (id) {
       var gen = TAGS[id] && TAGS[id][2]
@@ -639,6 +681,7 @@
     allocate: function (w, n, seed) { rnd = seed ? makeRandom(seed) : Math.random; return allocate(w, n) },
     generate: generate,
     mustQuestion: mustQuestion,
+    likeKeys: likeKeys,
     _carry: carry,
     _borrow: borrow
   }

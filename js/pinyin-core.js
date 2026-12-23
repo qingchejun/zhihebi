@@ -487,6 +487,29 @@
     }
   }
 
+  /* 今天页「重新生成」（2026-12-23 站长定：只换题，不换知识点）：同一张卷换一批词。
+     词换同一课的词，带调韵母、对照的音节换同一课同一组的；没别的可换就留原题；错题复习里的字母要考原题，不换。
+     seed 每次不同，newId 是新卷号（打印过的旧卷和新卷不能共用一个号） */
+  function redraw(sheet, seed, newId) {
+    const old = new Set(sheet.groups.flatMap(g => g.items.map(item => item.text)))
+    const used = new Set(old)
+    function swap(group, item) {
+      let list = []
+      if (item.kind === 'word') list = WORDS.filter(word => word.lesson === item.lesson).map(word => word.text)
+      else if (item.kind === 'tone') list = toned(item.lesson)
+      else if (group.review) return item
+      else if (item.kind === 'letter') list = lessonLetters(item.lesson)
+      else list = D.directions[group.direction].samples.flat()
+      const text = pick(list.filter(x => !used.has(x)), 1, 'redraw' + seed + item.id)[0]
+      if (!text) return item
+      used.add(text)
+      const next = item.kind === 'word' ? wordItem(text) : item.kind === 'tone' ? toneItem(text, item.lesson)
+        : { text, kind: item.kind, lesson: item.lesson, pool: 'L:' + text }
+      return { ...next, id: item.id }
+    }
+    return { ...sheet, id: newId, groups: sheet.groups.map(group => ({ ...group, items: group.items.map(item => swap(group, item)) })) }
+  }
+
   /* 右栏一行进度：摸底几课、重学几课、难点几课、错题池还有几道 */
   function progressText(sheets, marks, date) {
     const c = course(sheets, marks, date)
@@ -499,5 +522,5 @@
     return parts.join(' · ')
   }
 
-  root.SumSum.pinyin = { dateKey, addDays, makeSheet, derive, confirmRange, makeId, daily, course, progressText, syllableLesson, WORDS }
+  root.SumSum.pinyin = { dateKey, addDays, makeSheet, derive, confirmRange, makeId, daily, redraw, course, progressText, syllableLesson, WORDS }
 })(typeof window !== 'undefined' ? window : globalThis)

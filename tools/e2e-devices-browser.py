@@ -39,14 +39,14 @@ def login(page):
     page.fill('form[data-view="login"] input[name="email"]', EMAIL)
     page.fill('form[data-view="login"] input[name="password"]', 'password123')
     page.click('form[data-view="login"] [data-act="submit"]')
-    page.wait_for_selector('#today-cards .dk-shelf', timeout=30000)
+    page.wait_for_selector('#td-list li', timeout=30000)
     close_help(page)
 
 
 def logged_in(page):
     page.goto(BASE + '/')
-    page.wait_for_selector('#today-cards .dk-shelf, .wl-hero', timeout=15000)
-    return page.query_selector('#today-cards .dk-shelf') is not None
+    page.wait_for_selector('#td-list li, .wl-hero', timeout=15000)
+    return page.query_selector('#td-list li') is not None
 
 
 def login_msg(page):
@@ -83,7 +83,7 @@ with sync_playwright() as p:
     d1.wait_for_selector('.code-box', timeout=30000)
     for box, d in zip(d1.query_selector_all('.code-box'), json.loads(codes[-1].text())['dev_code']):
         box.type(d)
-    d1.wait_for_selector('#today-cards .dk-shelf', timeout=30000)
+    d1.wait_for_selector('#td-list li', timeout=30000)
     close_help(d1)
 
     for pg in pages[1:3]:

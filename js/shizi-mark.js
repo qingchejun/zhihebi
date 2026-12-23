@@ -164,9 +164,9 @@
    * 一天一卷由「papers 只在生成时追加」保证；作废（discardPaper）是唯一的删法。
    */
   /* 最近一张同一字表的顺序卷记到哪了；从没出过就从头 */
-  function lastSeq() {
+  function lastSeq(before) {
     var book = C().currentBook()
-    for (var i = papers.papers.length - 1; i >= 0; i--) {
+    for (var i = (before == null ? papers.papers.length : before) - 1; i >= 0; i--) {
       var q = papers.papers[i]
       if (q && q.seq && q.book === book) return q.seq
     }
@@ -205,6 +205,30 @@
     papers.papers.push(p)
     savePapers()
     return p
+  }
+
+  /* 今天页要打的那张（2026-12-23）：有今天的就是今天的（打过分也不提前出明天的）；
+     以前的卷没打分：打印过的留着等打分，没打印过的孩子没做，直接换成今天的 */
+  function todayPaper(printed) {
+    var t = today()
+    for (var i = papers.papers.length - 1; i >= 0; i--) if (papers.papers[i].d === t) return papers.papers[i]
+    var last = papers.papers[papers.papers.length - 1]
+    if (last && !last.settled && last.d < t && !printed(last)) discardPaper()
+    return ensurePaper()
+  }
+
+  /* 重新生成还没打分的这一张：该复习的字留着，其余换新（shizi-core rebuildDaily）。打过分的返回 null */
+  function regenPaper() {
+    var at = papers.papers.length - 1
+    var last = papers.papers[at]
+    if (!last || last.settled) return null
+    var b = C().rebuildDaily(last, isFree() ? {} : marks, lastSeq(at))
+    clearPicks(Array.from(last.chars))
+    var next = Object.assign({}, last, { chars: b.chars.join('') })
+    if (b.seq) next.seq = b.seq
+    papers.papers[at] = next
+    savePapers()
+    return next
   }
 
   /* 作废最后一张未登记的卷：字的数据一律不动，当天可以重新生成一张 */
@@ -576,6 +600,8 @@
       return C().reviewWeight(marks[ch])
     },
     ensurePaper: ensurePaper,
+    todayPaper: todayPaper,
+    regenPaper: regenPaper,
     lastSeq: lastSeq,
     discardPaper: discardPaper,
     paperAt: paperAt,

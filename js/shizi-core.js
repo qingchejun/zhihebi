@@ -567,6 +567,25 @@
   }
 
   /*
+   * 今天页「重新生成」（2026-12-23 站长定）：该复习的错字原样留着，其余的字换成没在这张卷上的。
+   * prevSeq：这张卷出之前课本顺序走到哪。重新生成的字是从学过的里面抽的，不往前走——
+   * 换掉的那几个字明天接着按课本顺序考，点几次都不会漏学。
+   */
+  function rebuildDaily(p, marks, prevSeq, rnd) {
+    var r = rnd || Math.random
+    var wrong = Array.from(p.wrong || '')
+    var old = Array.from(p.chars).filter(function (ch) { return wrong.indexOf(ch) < 0 })
+    var pool = shuffle(knownPool().filter(function (ch) {
+      var e = marks && marks[ch]
+      return p.chars.indexOf(ch) < 0 && !(e && !e.out)
+    }), r)
+    /* 学过的字太少、换不够：拿原来的补齐 */
+    var chars = wrong.concat(pool.concat(shuffle(old.slice(), r)).slice(0, old.length))
+    var seq = !!p.seq
+    return { chars: seq ? sortByTable(chars) : shuffle(chars, r), seq: seq ? { next: (prevSeq && prevSeq.next) || 0, round: (prevSeq && prevSeq.round) || 1 } : null }
+  }
+
+  /*
    * 登记一批卷面。picked 里是「点了 = 没认出」的字：
    *   点了：在集的又错一次（markFail），白底的收进错字集（markEnter）；
    *   没点：在集的认出一次（markPass），白底的不动。
@@ -698,6 +717,7 @@
     normalizeWrong: normalizeWrong,
     dueList: dueList,
     buildDaily: buildDaily,
+    rebuildDaily: rebuildDaily,
     DAILY_SIZE: DAILY_SIZE,
     DAILY_WRONG_MAX: DAILY_WRONG_MAX,
     settleApply: settleApply,

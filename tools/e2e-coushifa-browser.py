@@ -92,7 +92,7 @@ with sync_playwright() as p:
     p2.wait_for_selector('.code-box', timeout=30000)
     for box, dg in zip(p2.query_selector_all('.code-box'), json.loads(codes[-1].text())['dev_code']):
         box.type(dg)
-    p2.wait_for_selector('#today-cards .dk-shelf', timeout=30000)
+    p2.wait_for_selector('#td-list li', timeout=30000)
     p2.goto(BASE + '/kousuan/coushifa')
     p2.wait_for_selector('#preview .sheet', timeout=15000)
     check('免费版能打开凑十法页，纸上有二维码', p2.query_selector('.lk-card') is None and p2.query_selector('#preview .sheet-qr') is not None)

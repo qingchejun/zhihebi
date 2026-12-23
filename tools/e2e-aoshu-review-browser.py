@@ -64,7 +64,7 @@ with sync_playwright() as p:
     code = json.loads(codes[-1].text())['dev_code']
     for box, d in zip(page.query_selector_all('.code-box'), code):
         box.type(d)
-    page.wait_for_selector('#today-cards .dk-shelf', timeout=30000)
+    page.wait_for_selector('#td-list li', timeout=30000)
 
     # 进第 8 课（数列找规律，有视频）
     page.goto(BASE + '/aoshu?topic=xulie')

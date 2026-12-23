@@ -159,7 +159,7 @@ with sync_playwright() as p:
     # 今天页：数学三周没改进度
     pg.evaluate("SumSum.store.set('sumsum:kousuan:mode:v1', Object.assign({}, SumSum.store.get('sumsum:kousuan:mode:v1') || {}, { kind: 'book', book: 'rj1b', unit: 2 })); SumSum.store.set('sumsum:progress-at:v1', { math: Date.now() - 30 * 864e5, yuwen: Date.now() })")
     pg.goto(BASE + '/')
-    pg.wait_for_selector('#today-cards', timeout=15000)
+    pg.wait_for_selector('#td-list', timeout=15000)
     time.sleep(1)
     txt = pg.inner_text('#today-marks') if pg.is_visible('#today-marks') else ''
     check('今天页：数学三周没改「学校学到」会问一声', '数学还在「' in txt and '吗？' in txt, txt[:200])

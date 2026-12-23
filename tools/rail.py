@@ -183,7 +183,7 @@ for page, current in PAGES.items():
 
 # 页眉、页脚（2026-11-25 站长定）：一种页面只用一种导航。
 # 1. 没有侧栏的页面（首页、隐私说明、404）顶上放页眉：品牌 + 九个板块 + 登录 / 免费注册；
-# 2. 页脚只放在首页（没登录的首页 welcome.html 和登录后的「今天」index.html，网址都是 /）；
+# 2. 页脚只放在没登录的首页 welcome.html（2026-12-23 起「今天」页是清单加预览，跟板块页一样不放页脚）；
 #    有侧栏的板块页、内页不放页脚，侧栏就是它们的导航。
 # 页面里只留 <!-- sitehead --> … <!-- /sitehead -->、<!-- sitefoot --> … <!-- /sitefoot --> 标记，内容在这里生成。
 # 链接文字用各页的主词（锚文本 = 目标页关键词）；加内页时往 INNER 里加一行（排在所属板块后面）。
@@ -244,8 +244,7 @@ def fill(page, mark, html):
 
 for page in ['welcome.html', 'privacy.html', 'terms.html', '404.html']:
     fill(page, 'sitehead', sitehead())
-for page in ['welcome.html', 'index.html']:
-    fill(page, 'sitefoot', sitefoot())
+fill('welcome.html', 'sitefoot', sitefoot())
 
 # 侧栏重写会带回没盖指纹的 js/sidebar.js 引用：顺手重盖一遍（见 tools/stamp-assets.js）
 import subprocess

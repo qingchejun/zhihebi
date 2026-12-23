@@ -1,13 +1,8 @@
 /**
- * 「今天」首页的数据：从各板块存在浏览器里的东西，拼出五张卡片要显示的内容。
+ * 「今天」页要用的数据：从各板块存在浏览器里的东西算出难度名、预计几分钟、奥数下一课，以及各种提醒。
+ * 清单、份数、打印顺序的规则在 js/today-list.js；纸由藏着的板块页出（js/today.js）。
  *
- * 只读不写。每张卡片说的都必须和点进板块后看到的一致，所以能复用板块自己的
- * sanitize / sliceOf 就复用，不另写一套规则（例：识字周次越界怎么钳，以 shizi-core 为准）。
- *
- * 「打印」链接一律是板块页 + #print：板块页照常用上次的设置渲染，再在纸张上方弹一条
- * 「确认打印」（见 js/shell.js）。识字、口算、数独【不能】往链接里塞设置参数 ——
- * 它们的 load() 看到网址参数就整个忽略本地存储，进度会被打回默认值。
- * 奥数例外：它是「本地存储 ← 网址参数」叠加，带 topic 只会换课、不丢别的设置。
+ * 只读不写。说的都必须和点进板块后看到的一致，所以能复用板块自己的 sanitize / sliceOf 就复用，不另写一套规则。
  *
  * 无 DOM 依赖，node 下由 tools/check-today.js 校验。
  */
@@ -300,45 +295,15 @@
     }
   }
 
-  /* ---------- 数学按星期轮（2026-12-03 站长定） ----------
-     一三五奥数综合复习卷、二四口算、周末学新课（奥数单课卷）。不藏卡片（不止一家在用）：
-     今天轮到的那门排在最前，没轮到的挪到最后并写一句下次哪天打。
-     综合卷要有几课可混：已学不到 3 课的，一三五也照样接着学。 */
-  var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
-  function mathTurn(d) { return d === 2 || d === 4 ? 'kousuan' : 'aoshu' }
-  function nextTurn(d, who) {
-    for (var i = 1; i <= 7; i++) {
-      if (mathTurn((d + i) % 7) === who) return i === 1 ? '明天' : WEEK[(d + i) % 7]
-    }
-    return ''
-  }
-  function mathPlan(now, learned) {
-    var d = now.getDay()
-    var turn = mathTurn(d)
-    return {
-      turn: turn,
-      aoshuReview: (d === 1 || d === 3 || d === 5) && learned >= 3,
-      next: nextTurn(d, turn === 'aoshu' ? 'kousuan' : 'aoshu')
-    }
-  }
-
   function build(storage, now) {
-    var ao = aoshuCard(storage)
-    var plan = mathPlan(now, ao.learned)
-    if (plan.aoshuReview && ao.next) {
-      ao.review = true
-      ao.href = 'aoshu.html?review=true'
-      ao.printHref = ao.href + '#print'
-    }
     return {
       date: dateText(now),
-      math: plan,
-      aoshu: ao,
+      aoshu: aoshuCard(storage),
       shizi: shiziCard(storage),
       kousuan: kousuanCard(storage),
       shudu: shuduCard(storage),
       pinyin: pinyinCard(storage, now),
-      games: ['huochai', 'migong', 'zuoyou', 'mima'].map( /* 12-08 站长：今天页不放数织（侧栏照旧能进） */function (k) { return gameCard(storage, k) })
+      games: ['huochai', 'migong', 'zuoyou', 'mima', 'zhizhi'].map(function (k) { return gameCard(storage, k) })
     }
   }
 
@@ -445,5 +410,5 @@
     return done ? null : { name: hit.name, href: '/fuxi?kind=' + (hit.name === '期末' ? 'final' : 'mid') }
   }
 
-  root.SumSum.today = { build: build, markNotes: markNotes, trialNote: trialNote, examNote: examNote, rollAoshu: rollAoshu, mathPlan: mathPlan, pinyinCard: pinyinCard, GAME_LEVELS: GAME_LEVELS, minutes: minutes }
+  root.SumSum.today = { build: build, markNotes: markNotes, trialNote: trialNote, examNote: examNote, rollAoshu: rollAoshu, pinyinCard: pinyinCard, GAME_LEVELS: GAME_LEVELS, minutes: minutes }
 })(typeof window !== 'undefined' ? window : globalThis)

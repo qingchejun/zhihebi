@@ -1,6 +1,6 @@
 # 放开注册 · 免费版 / 会员（2026-11-24；11-27 改：注册送 7 天会员，识字、拼音对免费版开放每日一张）浏览器验收：
 #   1. 不填邀请码注册 → 7 天体验期：账号里写「会员体验」，能看奥数视频；
-#   2. 把体验改成已结束（本机 D1）→ 免费版：今天页摆识字、口算、拼音和游戏，会员功能列在下面；侧栏不挂锁；
+#   2. 把体验改成已结束（本机 D1）→ 免费版：今天页清单里没有奥数综合，下面写一句会员有什么；侧栏不挂锁；
 #      识字每日一卷能用，单元检查 / 错字集显示「会员功能」，写字（12-01 起免费）能出练字纸；拼音今日卷能用，专题 / 课程上锁；/admin 是上锁页；
 #   3. 免费版看奥数视频 → 403；账号里补填错码报错，好码开通后识字单元检查能用、视频能播（含拖动进度条的分段请求）；
 #   4. 带邀请码注册 → 直接会员；已注册的邮箱再注册 → 页面不暴露「注册过」；
@@ -84,7 +84,7 @@ with sync_playwright() as p:
     body = register(page, email)
     check('不填邀请码也能注册（发了验证码）', body.get('ok') and body.get('dev_code'), body)
     enter_code(page, body['dev_code'])
-    page.wait_for_selector('#today-cards .dk-shelf', timeout=30000)
+    page.wait_for_selector('#td-list li', timeout=30000)
     close_help(page)
     # ---------- 7 天体验 ----------
     v = video(page)
@@ -103,15 +103,17 @@ with sync_playwright() as p:
                     f"UPDATE users SET full_until = {int(time.time() * 1000) - 86400000} WHERE email = '{email}'"], check=True, capture_output=True)
     for _ in range(10):  # 本机 D1 由另一个进程改写，预览服务器要过一会儿才读到
         page.goto(BASE + '/')
-        page.wait_for_selector('#today-cards .dk-shelf', timeout=30000)
+        page.wait_for_selector('#td-list li', timeout=30000)
         if page.evaluate('window.__SUMSUM_PLAN') == 'free':
             break
         time.sleep(1.5)
     close_help(page)
-    shelves = page.inner_text('#today-cards')
-    check('今天页：免费版摆识字、口算、拼音和五个游戏（12-08 起不放数织、加了左右）', all(k in shelves for k in ['识字', '口算', '拼音', '数独', '火柴', '密码', '迷宫', '左右']) and '数织' not in shelves, shelves[:300])
-    locked_list = page.eval_on_selector_all('.dk-lock-list a b', 'els => els.map(e => e.textContent)')
-    check('今天页：会员功能列在下面', locked_list == ['打分和错题复习', '错题本', '奥数', '识字 · 单元检查与错字集', '拼音 · 课程与专题'], locked_list)
+    shelves = page.inner_text('#td-list')
+    check('今天页：免费版默认清单没有奥数', all(k in shelves for k in ['拼音', '口算', '迷宫']) and '奥数' not in shelves, shelves[:300])
+    page.click('#td-edit')
+    check('今天页：清单里奥数综合选不了，其余九样都能选', page.is_disabled('[data-pick="aoshu"]') and len(page.query_selector_all('[data-pick]:not([disabled])')) == 9)
+    page.click('#td-save')
+    check('今天页：写着会员有什么', '会员' in page.inner_text('#td-vip') and '打分' in page.inner_text('#td-vip'))
     check('今天页：说体验已结束', '体验已结束' in page.inner_text('#today-marks'))
     locks = page.eval_on_selector_all('.rail-link.is-locked', 'els => els.map(e => e.dataset.module)')
     check('侧栏只给错题本挂锁（识字、拼音 11-27 起免费版能进；复习卷 12-01 起免费）', locks == ['错题本'], locks)
@@ -213,8 +215,8 @@ with sync_playwright() as p:
     p2.on('pageerror', lambda e: errs.append('带码 ' + str(e)))
     b2 = register(p2, f'full-{STAMP}@test.local', make_invite())
     enter_code(p2, b2['dev_code'])
-    p2.wait_for_selector('#today-cards .dk-shelf', timeout=30000)
-    check('带邀请码注册 → 直接会员（今天页九个板块）', p2.query_selector('.dk-locked') is None and not p2.query_selector_all('.rail-link.is-locked'))
+    p2.wait_for_selector('#td-list li', timeout=30000)
+    check('带邀请码注册 → 直接会员（今天页有奥数、没有会员说明）', p2.query_selector('#td-vip') is None and not p2.query_selector_all('.rail-link.is-locked'))
 
     c3 = br.new_context()
     p3 = c3.new_page()

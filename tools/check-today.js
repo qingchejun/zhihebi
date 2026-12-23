@@ -124,7 +124,7 @@ check(empty.shizi.printHref === 'shizi.html#print', '识字打印链接不能带
 
 var KMd = globalThis.SumSum.kousuanMode
 check(KMd && empty.kousuan.title === '加减法混合', '空浏览器 口算标题是默认难度（出厂参数 20 以内加减混合）：' + empty.kousuan.title)
-check(empty.kousuan.meta === '20 题 · 3 列 · A4 纵向', '空浏览器 口算摘要：' + empty.kousuan.meta)
+check(empty.kousuan.meta === '20 题 · 2 列 · A4 纵向', '空浏览器 口算摘要：' + empty.kousuan.meta)
 check(empty.kousuan.printHref === 'kousuan.html#print', '口算打印链接：' + empty.kousuan.printHref)
 
 check(empty.shudu.title === '四宫格 · 7 个提示', '空浏览器 数独标题：' + empty.shudu.title)
@@ -453,7 +453,7 @@ Object.keys(V.list).forEach(function (id) {
 ;(function () {
   var fs = require('fs')
   var g = empty.games
-  check(g && g.length === 4 && g.map(function (x) { return x.key }).join() === 'huochai,migong,zuoyou,mima', '游戏卡顺序：' + JSON.stringify(g && g.map(function (x) { return x.key })))
+  check(g && g.length === 5 && g.map(function (x) { return x.key }).join() === 'huochai,migong,zuoyou,mima,zhizhi', '游戏卡顺序：' + JSON.stringify(g && g.map(function (x) { return x.key })))
   check(g[0].title === '入门 · 拿走一根' && g[0].meta === '5 题 · 10 以内 · 2 份' && g[0].printHref === 'huochai.html#print', '火柴默认：' + JSON.stringify(g[0]))
   check(g[3].title === '入门 · 单色点' && g[3].meta === '4 题 · 2 份' && g[3].printHref === 'mima.html#print', '密码默认：' + JSON.stringify(g[3]))
   check(g[1].title === '入门 · 小小迷宫' && g[1].meta === '4 张 · 8×8 · 2 份', '迷宫默认：' + JSON.stringify(g[1]))
@@ -470,7 +470,7 @@ Object.keys(V.list).forEach(function (id) {
   check(r5.title === '进阶 · 三个数' && /10 以内/.test(r5.meta), '火柴第五档「三个数」：' + JSON.stringify(r5))
   check(r[0].title === '挑战 · 两位数' && r[0].meta === '10 题 · 20 以内 · 1 份', '火柴读设置并钳位：' + JSON.stringify(r[0]))
   check(r[3].title === '中等 · 读题破译' && r[3].meta === '6 题 · 1 份', '密码读设置：' + JSON.stringify(r[3]))
-  check(r.every(function (x) { return x.key !== 'zhizhi' }), '今天页不放数织（12-08 站长定）')
+  check(r[4].key === 'zhizhi' && r[4].title === '入门 · 迷你涂画', '数织设置坏了用默认（12-23 起清单里可选）：' + JSON.stringify(r[4]))
   check(r[1].title === '入门 · 小小迷宫' && /^8 张/.test(r[1].meta) && /2 份/.test(r[1].meta), '迷宫越界钳位：' + JSON.stringify(r[1]))
   /* 关卡名写死在 today-core 里，必须和板块页下拉框对得上 */
   ;['huochai', 'mima', 'zhizhi', 'migong', 'zuoyou'].forEach(function (m, i) {
@@ -585,25 +585,15 @@ Object.keys(V.list).forEach(function (id) {
   check(!!T.examNote(kid, '2026-11-28', [{ module: 'fuxi', date: '2026-11-12' }]), '印过的超过 14 天又提')
 })()
 
-/* 数学按星期轮（2026-12-03）：一三五奥数综合卷、二四口算、周末学新课；已学不到 3 课一三五照样接着学 */
+/* 2026-12-23 站长定：不再按星期轮，清单里有就天天有；奥数下一课每天都算得出来，给提醒条用 */
 ;(function () {
   var L = JSON.stringify(globalThis.SumSum.aoshu.OUTLINE.slice(0, 17).map(function (o) { return o.id }))
   var st = fakeStorage({ 'sumsum:aoshu:learned:v1': L })
-  // 2026-11-30 是周一
-  var day = function (n) { return new Date(2026, 10, 30 + n, 8) }
-  var mon = T.build(st, day(0))
-  check(mon.math.turn === 'aoshu' && mon.aoshu.review && mon.aoshu.href === 'aoshu.html?review=true', '周一奥数综合卷：' + JSON.stringify(mon.math) + mon.aoshu.href)
-  check(mon.math.next === '明天', '周一口算明天打：' + mon.math.next)
-  var tue = T.build(st, day(1))
-  check(tue.math.turn === 'kousuan' && !tue.aoshu.review && tue.math.next === '明天', '周二轮口算、奥数明天：' + JSON.stringify(tue.math))
-  check(T.build(st, day(2)).aoshu.review && T.build(st, day(4)).aoshu.review, '周三、周五综合卷')
-  check(T.build(st, day(3)).math.turn === 'kousuan', '周四轮口算')
-  var fri = T.build(st, day(4)), sat = T.build(st, day(5)), sun = T.build(st, day(6))
-  check(fri.math.next === '周二' && sat.math.next === '周二' && sun.math.next === '周二', '周五到周日口算下次是周二')
-  check(sat.math.turn === 'aoshu' && !sat.aoshu.review && sat.aoshu.href.indexOf('topic=') > 0, '周六接着学单课：' + sat.aoshu.href)
-  check(!sun.aoshu.review, '周日接着学单课')
-  var few = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(['daxiao', 'coushi']) }), day(0))
-  check(!few.aoshu.review && few.aoshu.href.indexOf('topic=') > 0, '只学了 2 课，周一也接着学')
+  for (var n = 0; n < 7; n++) {
+    var d = T.build(st, new Date(2026, 10, 30 + n, 8))
+    check(d.math === undefined && T.mathPlan === undefined, '不该再有按星期轮的安排')
+    check(!d.aoshu.review && d.aoshu.next && d.aoshu.href === 'aoshu.html?topic=' + d.aoshu.next.id + '&review=false', '星期几都给得出下一课：' + d.aoshu.href)
+  }
 })()
 
 if (problems.length) {

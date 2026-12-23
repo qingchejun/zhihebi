@@ -65,7 +65,7 @@ with sync_playwright() as p:
     code = json.loads(codes[-1].text())['dev_code']
     for box, d in zip(page.query_selector_all('.code-box'), code):
         box.type(d)
-    page.wait_for_selector('#today-cards .dk-shelf', timeout=30000)
+    page.wait_for_selector('#td-list li', timeout=30000)
 
     # 已学 1~17 课（按大纲顺序标，最后一个是 17），综合卷范围 = 已学（要在奥数页上才有课程表）
     page.goto(BASE + '/aoshu')

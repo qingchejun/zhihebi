@@ -897,6 +897,40 @@
   root.SumSum.aoshu.OUTLINE = OUTLINE
   root.SumSum.aoshu.STAGES = STAGES
   root.SumSum.aoshu.stageOf = stageOf
+  /* 出一道指定课、指定题型的题（只开这一种题型）；got 记着全卷出过的，不重复。出不来返回 null */
+  function drawVariant(s, topic, variant, got) {
+    var A = root.SumSum.aoshu
+    var t = A.topics[topic]
+    var only = {}
+    t.variants.forEach(function (v) { only[v.setting] = v.id === variant })
+    for (var k = 0; k < 4; k++) {
+      var sub = A.settings.sanitize(Object.assign({}, s, only, { topic: topic, count: 1 + k, review: false }))
+      var qs = t.generate(sub).questions
+      for (var i = 0; i < qs.length; i++) {
+        var key = topic + '#' + qs[i].key
+        if (!got[key]) {
+          got[key] = 1
+          return Object.assign({}, qs[i])
+        }
+      }
+    }
+    return null
+  }
+
+  /* 今天页「重新生成」（2026-12-23 站长定：只换题，不换知识点）：每道换成同一课、同一题型的新题，
+     顺序、哪几道是错题复习都不变；题库太小换不出来的留原题。走 rand()，外面套 withSeed */
+  function redraw(questions, s) {
+    var A = root.SumSum.aoshu
+    var got = {}
+    questions.forEach(function (q) { got[q.topicId + '#' + q.key] = 1 })
+    return questions.map(function (q) {
+      if (!A.topics[q.topicId]) return q
+      var x = null
+      try { x = drawVariant(s, q.topicId, q.variant, got) } catch (e) { x = null }
+      return x && x.variant === q.variant ? Object.assign(x, { topicId: q.topicId, topicLabel: q.topicLabel, isReview: q.isReview }) : q
+    })
+  }
+
   root.SumSum.aoshu.lessonTag = lessonTag
   root.SumSum.aoshu.lessonNo = lessonNo
   root.SumSum.aoshu.stagesWithLessons = stagesWithLessons
@@ -924,7 +958,9 @@
     moveMin: moveMin,
     generateFrom: generateFrom,
     planReview: planReview,
-    planComposite: planComposite
+    planComposite: planComposite,
+    drawVariant: drawVariant,
+    redraw: redraw
   }
   root.SumSum.aoshu.topics = { yiduobushao: YIDUOBUSHAO }
   root.SumSum.aoshu.topicList = [YIDUOBUSHAO]

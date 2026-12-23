@@ -29,7 +29,7 @@ with sync_playwright() as p:
     check('侧栏有复习卷入口、错题本里不再放大卡片', pg.locator('.rail a.rail-link[href="/fuxi"]').count() == 1 and pg.locator('a.ct-fuxi').count() == 0)
     check('错题本数学页签有复习卷一块（空的）', '还没有复习卷错题' in pg.inner_text('#fuxi'))
     if time.strftime('%m') == '11':
-        goto(pg, '/', '#today-cards')
+        goto(pg, '/', '#td-list')
         pg.wait_for_timeout(800)
         check('今天页：期中快到了提醒', '期中快到了' in pg.inner_text('#today-marks'), pg.inner_text('#today-marks')[:200])
     goto(pg, '/fuxi', '#preview .fx-sheet')

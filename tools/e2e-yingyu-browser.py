@@ -50,7 +50,7 @@ def register(page, email):
     body = json.loads(codes[-1].text())
     for box, digit in zip(page.query_selector_all('.code-box'), body['dev_code']):
         box.type(digit)
-    page.wait_for_selector('#today-cards .dk-shelf', timeout=30000)
+    page.wait_for_selector('#td-list li', timeout=30000)
     return d1(f"SELECT id FROM users WHERE email='{email}'")[0]['id']
 
 

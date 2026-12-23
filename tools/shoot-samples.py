@@ -59,7 +59,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('.code-box', timeout=30000)
     for box, digit in zip(pg.query_selector_all('.code-box'), json.loads(regs[-1].text())['dev_code']):
         box.type(digit)
-    pg.wait_for_selector('#today-cards', timeout=30000)
+    pg.wait_for_selector('#td-list', timeout=30000)
 
     for name, (path, index) in SHOTS.items():
         pg.goto(BASE + path)

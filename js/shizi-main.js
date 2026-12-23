@@ -166,6 +166,7 @@
   /* 每日一卷：屏幕上永远是最新一张（往期卷在顶栏「打分」抽屉的历史里看）。
      打分在抽屉里（js/rate-drawer.js），打了分页面收到 sumsum:rated 再 refresh，出下一张 */
   function dailyPaper() {
+    if (S.store.embed) return S.shiziMark.todayPaper(function (p) { return paperRecords(p).length > 0 })
     return S.shiziMark.ensurePaper()
   }
 
@@ -524,14 +525,44 @@
   })
 
   /* 卷子换掉了（换一张、换册重出）：打印过的那张纸标成「不用打了」，打分抽屉里不再挂着 */
-  function skipPaperRecords(paper) {
-    if (!paper || !S.sheetsCore) return
+  function paperRecords(paper) {
+    if (!paper || !S.sheetsCore) return []
     var chars = Array.from(paper.chars).join('')
-    S.sheetsCore.records(S.store).forEach(function (r) {
-      if (r.module !== 'shizi' || !r.ref || r.ref.kind !== 'daily' || r.ref.d !== paper.d || r.done || r.skipped) return
-      if ((r.items || []).map(function (it) { return it.key }).join('') !== chars) return
+    return S.sheetsCore.records(S.store).filter(function (r) {
+      if (r.module !== 'shizi' || !r.ref || r.ref.kind !== 'daily' || r.ref.d !== paper.d || r.done || r.skipped) return false
+      return (r.items || []).map(function (it) { return it.key }).join('') === chars
+    })
+  }
+  function skipPaperRecords(paper) {
+    paperRecords(paper).forEach(function (r) {
       S.store.set(S.sheetsCore.keyOf(r.id), Object.assign({}, r, { skipped: true }))
     })
+  }
+
+  function sameChars(a, b) {
+    return Array.from(a.chars).sort().join('') === Array.from(b.chars).sort().join('')
+  }
+  /* 藏在今天页里出题（js/today.js）时给它用的两个动作 */
+  if (S.store.embed) {
+    S.embedAct = {
+      /* 重新生成：以前没打分的旧卷 → 作废，出今天的；今天的 → 该复习的字留着，其余换新 */
+      regen: function () {
+        var last = S.shiziMark.paperAt(S.shiziMark.paperCount() - 1)
+        if (!last || last.settled) return
+        skipPaperRecords(last)
+        if (last.d < S.shiziMark.today()) {
+          /* 作废后进度退回去，今天的会取到同样那些新字：再换一次，免得点了像没换 */
+          S.shiziMark.discardPaper()
+          if (sameChars(dailyPaper(), last)) S.shiziMark.regenPaper()
+        } else S.shiziMark.regenPaper()
+        refresh()
+      },
+      /* 今天不打（份数调成 0）：没打印过的这张收回去，进度不动 */
+      drop: function () {
+        var last = S.shiziMark.paperAt(S.shiziMark.paperCount() - 1)
+        if (last && !last.settled && !paperRecords(last).length) S.shiziMark.discardPaper()
+      }
+    }
   }
 
   /* 打分抽屉里提交了识字的分：出下一张（每日一卷）、刷新错字集面板 */

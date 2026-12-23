@@ -12,7 +12,7 @@
     min: 0,
     max: 20,
     count: 20,
-    columns: 3,
+    columns: 2, // 每行 2 题、20 题撑满一页（2026-12-23 站长定；以前是 3 列）
     allowNegative: false, // 「减法不出负数」默认开 → allowNegative 默认 false
     exactDivision: true,
     carryMode: 'random',
@@ -151,6 +151,9 @@
       } catch (e) {
         base = {} // 隐私模式或数据损坏时回退默认值
       }
+      /* 2026-12-23 默认从 3 列改成 2 列：以前每次打开都会把默认值存下来，所以排版还是老默认的
+         （20 题、3 列、纵向）跟着换一次；save() 之后存的带 lay 记号，自己选回 3 列就一直是 3 列 */
+      if (base.lay !== 2 && base.columns === 3 && (base.count == null || base.count === 20) && base.paper !== 'landscape') base.columns = DEFAULTS.columns
       delete base.seed // 从书签进来应当是新的一批题，不沿用上次的种子
     }
     var out = sanitize(Object.assign({}, base, fromUrl))
@@ -161,7 +164,7 @@
   /* 保存：写 localStorage，并把「非默认值」的项同步进 URL（保持链接干净可收藏） */
   function save(s) {
     try {
-      root.SumSum.store.set(KEY, s)
+      root.SumSum.store.set(KEY, Object.assign({}, s, { lay: 2 }))
     } catch (e) {
       /* 隐私模式下写入失败可忽略 */
     }

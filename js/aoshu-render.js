@@ -72,12 +72,15 @@
     )
   }
 
-  /* 综合复习卷（题来自不同的课）：题干第一行右边小字印「第 06 课 · 巧填算符」，家长对着去找那一课（2026-12-06 站长要）。
+  /* 综合复习卷（题来自不同的课）：题干第一行右边小字印「一上 · 第 6 课 · 巧填算符」，家长对着去找那一课（2026-12-06 站长要）。
      单课卷没有 topicLabel，不印 */
+  function topicText(label) {
+    var m = /^(?:(\S+) )?(\d+) (.+)$/.exec(label)
+    return m ? (m[1] ? m[1] + ' · ' : '') + '第 ' + Number(m[2]) + ' 课 · ' + m[3] : label
+  }
   function aqTopic(q) {
     if (!q.topicLabel) return ''
-    var m = /^(\S+) (.+)$/.exec(q.topicLabel)
-    return '<span class="aq-topic">' + P().esc(m ? '第 ' + m[1] + ' 课 · ' + m[2] : q.topicLabel) + '</span>'
+    return '<span class="aq-topic">' + P().esc(topicText(q.topicLabel)) + '</span>'
   }
 
   /* 综合复习卷里专门复习错题的那几道（q.isReview）（之前这课这种题型错过、今天到期），题号后印小小的「复」，家长打分时一眼认出（2026-12-06 站长要） */
@@ -788,5 +791,5 @@
 
   root.SumSum = root.SumSum || {}
   root.SumSum.aoshu = root.SumSum.aoshu || {}
-  root.SumSum.aoshu.render = { render: render, solTitle: solTitle }
+  root.SumSum.aoshu.render = { render: render, solTitle: solTitle, topicText: topicText }
 })(typeof window !== 'undefined' ? window : globalThis)

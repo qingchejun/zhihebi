@@ -99,9 +99,37 @@
     for (var j = 0; j < appListeners.length; j++) appListeners[j](key)
   }
 
+  /* ---------------- 嵌入模式（2026-12-23） ----------------
+   * 今天页把板块页藏在 iframe 里出题（name="zhb-embed:板块"），再把纸搬过去看、去打印。这时：
+   *   设置类的写入只留在这一页的内存里（不然份数、答案、列数会写回板块自己的设置，还同步到云端）；
+   *   进度类的（KEEP：识字卷和错字集、奥数当天定死的卷、拼音卷、纸记录）交给今天页的 store 写，由它负责同步。
+   * 开始时内存里先铺好今天页给的设置（today.js 的 todayEmbed）。
+   */
+  var KEEP = /^sumsum:(?:kid\d+:)?(?:aoshu:(?:composite-day|batches)|pinyin:(?:sheet|mark)|shizi:(?:daily|wrong|picks|undo|log)|sheet):/
+  var embed = (function () {
+    try {
+      var m = /^zhb-embed:([a-z]+)$/.exec(root.name || '')
+      if (!m || !root.parent || root.parent === root) return null
+      var up = root.parent.SumSum
+      var given = up.todayEmbed(m[1])
+      root.__SUMSUM_PLAN = root.parent.__SUMSUM_PLAN /* 离线缓存里的旧网页可能写着旧版本 */
+      kid = readKid()
+      var out = Object.assign({}, given, { mem: {}, up: up })
+      Object.keys(given.overlay || {}).forEach(function (k) { out.mem[scoped(k)] = JSON.stringify(given.overlay[k]) })
+      return out
+    } catch (e) {
+      return null
+    }
+  })()
+
+  function readItem(key) {
+    if (embed && Object.prototype.hasOwnProperty.call(embed.mem, key)) return embed.mem[key]
+    return root.localStorage.getItem(key)
+  }
+
   function rawGet(key) {
     try {
-      var v = root.localStorage.getItem(key)
+      var v = readItem(key)
       return v == null ? null : JSON.parse(v)
     } catch (e) {
       return null
@@ -110,13 +138,18 @@
 
   function rawGetString(key) {
     try {
-      return root.localStorage.getItem(key)
+      return readItem(key)
     } catch (e) {
       return null
     }
   }
 
   function rawSet(key, value) {
+    if (embed) {
+      if (KEEP.test(key)) embed.up.store.raw.set(key, value)
+      else embed.mem[key] = JSON.stringify(value)
+      return
+    }
     var had = rawGetString(key)
     try {
       root.localStorage.setItem(key, JSON.stringify(value))
@@ -208,6 +241,11 @@
   }
 
   function rawRemove(key) {
+    if (embed) {
+      if (KEEP.test(key)) embed.up.store.raw.remove(key)
+      else embed.mem[key] = null
+      return
+    }
     try {
       root.localStorage.removeItem(key)
     } catch (e) {
@@ -236,6 +274,7 @@
 
   /* 首登确认选「本机为准」后用：给指定键盖现在的时间，让它们赢过云端 */
   function stampNow(keys) {
+    if (embed) return embed.up.store.raw.stampNow(keys.filter(function (k) { return KEEP.test(k) }))
     var m = loadMeta()
     var hit = false
     keys.forEach(function (k) {
@@ -389,6 +428,7 @@
     split: split,
     mergeProfile: mergeProfile,
     scoped: scoped,
+    embed: embed, /* 藏在今天页里出题时才有，见「嵌入模式」 */
     KID_LOCAL: KID_LOCAL
   }
 })(typeof window !== 'undefined' ? window : globalThis)

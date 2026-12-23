@@ -74,7 +74,7 @@ with sync_playwright() as p:
     code = json.loads(got[-1].text())['dev_code']
     for box, digit in zip(reg.query_selector_all('.code-box'), code):
         box.type(digit)
-    reg.wait_for_selector('#today-cards', timeout=30000)
+    reg.wait_for_selector('#td-list', timeout=30000)
     reg.close()
 
     def open_page(path):

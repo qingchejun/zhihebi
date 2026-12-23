@@ -140,10 +140,10 @@ with sync_playwright() as p:
     check('免费版：手机打分页直接写「打分是会员功能」', '打分是会员功能' in pg.inner_text('.mcard-gate'))
 
     pg.goto(BASE + '/')
-    pg.wait_for_selector('#today-cards', timeout=15000)
+    pg.wait_for_selector('#td-list', timeout=15000)
     pg.wait_for_timeout(500)
-    body = pg.inner_text('main')
-    check('免费版：今天页会员栏写「付费或填邀请码开通」、列出打分和错题复习', '会员 · 付费或填邀请码开通' in body and '打分和错题复习' in body, body[:300])
+    body = pg.inner_text('.work')
+    check('免费版：今天页会员说明写「付费或填邀请码开通」、说到打分', '付费或填邀请码开通' in body and '打分' in body, body[:300])
     check('免费版：今天页不催打分', '还有纸没打分' not in body)
 
     # 识字：昨天出过一张没打分的每日卷 → 今天自动换新卷；错字集里的字不插进来

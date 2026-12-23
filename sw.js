@@ -18,7 +18,7 @@
  */
 'use strict'
 
-var VERSION = 'zhb-sw-1'
+var VERSION = 'zhb-sw-2'
 var PAGES = 'zhb-pages'
 var ASSETS = 'zhb-assets'
 var PAGE_WAIT = 2500
@@ -62,7 +62,8 @@ self.addEventListener('fetch', function (e) {
 })
 
 function pageKey(url) {
-  return url.origin + url.pathname
+  /* 今天页藏着的板块页（?embed=1，js/today-list.js）没有访问统计，和正常打开的分开存 */
+  return url.origin + url.pathname + (/[?&]embed=1(&|$)/.test(url.search) ? '?embed=1' : '')
 }
 
 function page(e, url) {

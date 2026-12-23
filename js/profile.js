@@ -789,7 +789,7 @@
     var S = root.SumSum
     var store = S.store
     var k = get(store)
-    if (k) return Promise.resolve({ kid: k, fresh: false })
+    if (k || store.embed) return Promise.resolve({ kid: k, fresh: false }) /* 藏在今天页里出题：不弹档案 */
     var guess = infer(store)
     if (guess.kid) return Promise.resolve({ kid: save(store, guess.kid), fresh: false })
     var later = false

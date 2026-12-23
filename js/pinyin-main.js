@@ -534,7 +534,9 @@
         sheet = data.sheets.find(entry => entry.date === today && entry.mode === mode && entry.focus === focus) ||
           create(focus, mode)
       } else {
-        sheet = DB.current(data, today) || create(undefined, 'daily')
+        /* 今天页只打每日一张，专题、课程里点开的不算 */
+        sheet = (S.store.embed ? DB.current({ ...data, sheets: data.sheets.filter(entry => entry.mode === 'daily') }, today) : DB.current(data, today)) ||
+          create(undefined, 'daily')
       }
       if (sheet && !data.sheets.includes(sheet)) {
         DB.saveSheet(sheet)
@@ -552,6 +554,30 @@
         '<p>各课都过了，昨天刚练过，也没有到期的错题。想多练，到「专题」或「课程」挑一项。</p>' +
         '<a class="btn btn-sm btn-primary" href="pinyin.html?view=topics">去专题</a></div></section>'
       emptyPaper('今天没有新卷', '到专题或课程里挑一项，纸卷会出现在这里。')
+    }
+  }
+  /* 藏在今天页里出题（js/today.js）时给它用的两个动作。一天只有一张：换掉的旧卷存成空
+     （同步只会覆盖、不会删），打印过的那张纸标成「不用打了」 */
+  if (S.store.embed) {
+    const records = entry => S.sheetsCore.records(S.store).filter(r => r.module === 'pinyin' && r.ref?.sheetId === entry.id && !r.done && !r.skipped)
+    const throwAway = entry => {
+      S.store.set('sumsum:pinyin:sheet:v1:' + entry.date + ':' + entry.id, null)
+      data.sheets.splice(data.sheets.indexOf(entry), 1)
+    }
+    S.embedAct = {
+      regen() {
+        if (!sheet || rated(sheet)) return
+        const next = P.redraw(sheet, Date.now(), P.makeId(today, new Set(data.sheets.map(entry => entry.id))))
+        records(sheet).forEach(r => S.store.set(S.sheetsCore.keyOf(r.id), { ...r, skipped: true }))
+        throwAway(sheet)
+        DB.saveSheet(next)
+        data.sheets.push(next)
+        sheet = next
+        renderPaper()
+      },
+      drop() {
+        if (sheet && !rated(sheet) && !records(sheet).length) throwAway(sheet)
+      }
     }
   }
   root.document.documentElement.setAttribute('data-sumsum-ready', '1')

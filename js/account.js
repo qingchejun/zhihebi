@@ -109,6 +109,7 @@
       if (pre.ok && typeof pre.moveTo === 'string') state.moveTo = pre.moveTo /* 旧网址：同步完要跳到新网址（account-ui） */
       /* 为什么又要登录：被第 4 台设备挤掉 / 设备上限上线前的旧登录（登录页说一句，account-ui） */
       state.why = pre.ok ? '' : pre.kicked ? 'kicked' : pre.relogin ? 'relogin' : ''
+      if (root.SumSum.store && root.SumSum.store.embed) return state /* 藏在今天页里出题：登录态由今天页核对 */
       if (root.__SUMSUM_STALE) checkStale(whoOf(pre))
       else rememberWho(whoOf(pre))
       return state

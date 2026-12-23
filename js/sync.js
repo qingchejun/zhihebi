@@ -26,6 +26,7 @@
     var api = opts.api || defaultApi(opts.fetchFn)
     var acct = root.SumSum.account
     if (!acct || !acct.state.loggedIn) return /* 没登录不做事，也别报错 */
+    if (root.SumSum.store.embed) return /* 藏在今天页里出题：同步由今天页管 */
 
     var store = S()
     /* 换账号：本机数据属于别的账号 → 先清空再同步，一条都不许推进当前账号。

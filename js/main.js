@@ -284,6 +284,10 @@
        今天错题卷上出过的不再拿来复习（第 3 期） */
     var review = useWrong && SC && SC.reviewDue ? SC.reviewDue(recs, 'kousuan', today, 60, SC.cuotiToday(recs, 'kousuan', today)) : []
     var reviewMax = SC && SC.reviewQuota ? SC.reviewQuota('kousuan', settings.count) : 5
+    /* 藏在今天页里出题、点过「重新生成」（种子不是今天的第一个了）：只换题不换知识点——
+       复习的错题换成同类新题，各题型出几道照第一张（js/kousuan-tags.js likeKeys / planSeed） */
+    var E = S.store && S.store.embed
+    if (E && settings.seed !== E.base) review = KT.likeKeys(review.slice(0, reviewMax * 2), { seed: settings.seed, weights: r.weights })
     /* 薄弱题型加练（第 3 期）：最近两周错得明显多的一两类题，这张补到三成（总题量不变） */
     var weak = useWrong && SC && SC.kousuanWeak ? SC.kousuanWeak(recs, today) : []
     var cuoti = useWrong && SC && cuotiMode ? cuotiQuestions(recs) : null
@@ -306,7 +310,7 @@
     } else {
       var must = review
       used = { src: srcOf(r) || r.label, seed: settings.seed, count: settings.count, must: must }
-      result = KT.generate({ weights: r.weights, count: settings.count, seed: settings.seed, blankMid: r.blankMid, mustInclude: must, mustMax: reviewMax })
+      result = KT.generate({ weights: r.weights, count: settings.count, seed: settings.seed, blankMid: r.blankMid, mustInclude: must, mustMax: reviewMax, planSeed: E ? E.base : 0 })
       if (weak.length && Object.keys(r.weights).length) {
         var poolT = KT.generate({ weights: r.weights, count: settings.count * 3, seed: (settings.seed || 0) + 7919, blankMid: r.blankMid }).questions
         result.questions = SC.boostWeak(result.questions, poolT, weak, must)

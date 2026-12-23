@@ -497,7 +497,7 @@
           (S.aoshuVideos.of(s.topic) ? '（有视频）' : '') + '</button>' : '')
       return
     }
-    if (videoFor === s.topic) return
+    if (videoFor === s.topic || S.store.embed) return /* 藏在今天页里出题：不加载视频 */
     videoFor = s.topic
     if (vid) vid.pause()
     var v = S.aoshuVideos.of(s.topic)
@@ -701,23 +701,10 @@
     var got = {}
     var allowed = {}
     units.forEach(function (u) { (allowed[u.topic] = allowed[u.topic] || []).push(u.variant) })
-    /* 出一道指定题型的题（只开这一种题型），全卷不重复 */
+    /* 出一道指定题型的题，全卷不重复 */
     function one(topic, variant) {
-      var t = S.aoshu.topics[topic]
-      var only = {}
-      t.variants.forEach(function (v) { only[v.setting] = v.id === variant })
-      for (var k = 0; k < 4; k++) {
-        var sub = S.aoshu.settings.sanitize(Object.assign({}, s, only, { topic: topic, count: 1 + k, review: false }))
-        var qs = t.generate(sub).questions
-        for (var i = 0; i < qs.length; i++) {
-          var key = topic + '#' + qs[i].key
-          if (!got[key]) {
-            got[key] = 1
-            return Object.assign({}, qs[i], { topicLabel: topicLabel(topic), topicId: topic })
-          }
-        }
-      }
-      return null
+      var q = U.drawVariant(s, topic, variant, got)
+      return q && Object.assign(q, { topicLabel: topicLabel(topic), topicId: topic })
     }
     /* 这课勾着的题型里随便哪种出一道；家长去掉的题型绝不出 */
     function anyOf(topic, first) {
@@ -986,8 +973,14 @@
   /* 重新生成：参数不变也要换一批——滚新种子再刷新 */
   $('btn-regen').addEventListener('click', function () {
     var batch = S.aoshu.batch
-    batch.roll(batch.keyOf(settings), batch.sigOf(settings))
-    if (useComposite(settings)) unfreezeComposite()
+    var seed = batch.roll(batch.keyOf(settings), batch.sigOf(settings))
+    var old = S.store.embed && useComposite(settings) ? frozenComposite(settings, seed) : null
+    if (old) {
+      /* 今天页里重新生成：照今天定好的课和题型换新题（在奥数页点还是整张重排） */
+      freezeComposite(settings, seed, Object.assign({}, old, {
+        questions: S.aoshu.util.withSeed(seed, function () { return S.aoshu.util.redraw(old.questions, settings) })
+      }))
+    } else if (useComposite(settings)) unfreezeComposite()
     refresh()
   })
 
