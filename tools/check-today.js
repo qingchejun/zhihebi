@@ -240,8 +240,8 @@ try {
 /* ---------- 视频登记表 ---------- */
 
 var V = globalThis.SumSum.aoshuVideos
-check(V.of('xulie').src === '/v/aoshu/xulie-3.mp4' && V.of('shuzimi').src === '/v/aoshu/shuzimi-3.mp4', '视频地址：' + JSON.stringify(V.of('xulie')))
-check(V.of('shuzimi').dur === '3:09' && V.of('shuzimi').poster === 'https://video.zhihebi.com/aoshu/shuzimi-3.jpg' && V.of('xulie').poster === 'https://video.zhihebi.com/aoshu/xulie-3.jpg', '数字谜基础篇视频时长：' + JSON.stringify(V.of('shuzimi')))
+check(V.of('xulie').src === '/v/aoshu/xulie-3.mp4' && V.of('shuzimi').src === '/v/aoshu/shuzimi-4.mp4', '视频地址：' + JSON.stringify(V.of('xulie')))
+check(V.of('shuzimi').dur === '5:25' && V.of('shuzimi').poster === 'https://video.zhihebi.com/aoshu/shuzimi-4.jpg' && V.of('xulie').poster === 'https://video.zhihebi.com/aoshu/xulie-3.jpg', '数字谜基础篇视频时长：' + JSON.stringify(V.of('shuzimi')))
 check(V.of('yiduobushao').src === '/v/aoshu/yiduobushao-4.mp4' && V.of('yiduobushao').dur === '4:13' &&
   V.of('yiduobushao').poster === 'https://video.zhihebi.com/aoshu/yiduobushao-4.jpg', '移多补少（基础篇）视频：' + JSON.stringify(V.of('yiduobushao')))
 check(V.of('yiduobushao2').src === '/v/aoshu/yiduobushao2-3.mp4' && V.of('yiduobushao2').dur === '3:48' &&
@@ -426,6 +426,8 @@ check(V.of('fuqian2').src === '/v/aoshu/fuqian2.mp4' && V.of('fuqian2').dur === 
   V.of('fuqian2').poster === 'https://video.zhihebi.com/aoshu/fuqian2.jpg', '付钱的方法：有几种付法视频：' + JSON.stringify(V.of('fuqian2')))
 check(V.of('zhishu').src === '/v/aoshu/zhishu.mp4' && V.of('zhishu').dur === '5:49' &&
   V.of('zhishu').poster === 'https://video.zhihebi.com/aoshu/zhishu.jpg', '间隔问题：敲钟和植树视频：' + JSON.stringify(V.of('zhishu')))
+check(V.of('shuzimi').src === '/v/aoshu/shuzimi-4.mp4' && V.of('shuzimi').dur === '5:25' &&
+  V.of('shuzimi').poster === 'https://video.zhihebi.com/aoshu/shuzimi-4.jpg', '数字谜问题（基础篇）视频：' + JSON.stringify(V.of('shuzimi')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
