@@ -21,5 +21,14 @@ var empty = list.filter(function (e) {
 })
 check('每条有内容、不夹 HTML', empty.length === 0, empty.map(function (e) { return e.date }))
 
+/* 只写重点（2026-12-23 站长定）：超了就说明在罗列 */
+var many = list.filter(function (e) { return e.items.length > 3 })
+check('一天最多 3 条', many.length === 0, many.map(function (e) { return e.date }))
+var all = [].concat.apply([], list.map(function (e) { return e.items }))
+var long = all.filter(function (t) { return t.length > 45 })
+check('一条最多 45 个字', long.length === 0, long)
+var promo = all.filter(function (t) { return /早鸟|优惠|价格|涨价|降价|\d 元|隐私说明/.test(t) })
+check('不写价格、促销和隐私说明的改动', promo.length === 0, promo)
+
 console.log('\n' + ok + ' passed, ' + bad + ' failed')
 process.exit(bad ? 1 : 0)

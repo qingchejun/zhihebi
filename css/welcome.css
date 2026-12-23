@@ -119,7 +119,7 @@ body.welcome .wl-main {
   padding: 0 32px;
 }
 
-/* ---------- 首屏：左介绍 + 两个按钮 + 四个特点，右桌面样张（2026-11-25 去掉登录表单） ---------- */
+/* ---------- 首屏：左口号 + 一句介绍 + 两个按钮，右桌面样张（2026-12-23 口号放最大，去掉四个特点） ---------- */
 
 .wl-hero {
   display: grid;
@@ -129,24 +129,26 @@ body.welcome .wl-main {
   padding: 28px 0 64px;
 }
 
-/* 口号：大标题正上方一行，楷体、比正文淡 */
+.wl-intro { align-self: center; }
+
+/* 口号是首屏最大的字，两句各占一行（2026-12-23 站长定）；h1 是已收录的标题，字不改，排成口号下面的副标题 */
 .wl-slogan {
-  margin: 0 0 14px;
-  font: 20px/1.4 var(--kai);
-  letter-spacing: 4px;
-  color: var(--ink-soft);
+  margin: 0 0 20px;
+  font: 50px/1.35 var(--kai);
+  color: var(--ink);
 }
 
-/* 两句口号并排：为什么（少报班，少看屏）+ 怎么做（一页纸，五分钟） */
-.wl-slogan span {
-  margin-left: 1.5em;
+.wl-slogan b {
+  display: block;
+  font-weight: 400;
+  white-space: nowrap;
 }
 
 .wl-intro h1 {
-  margin: 0 0 16px;
-  font: 46px/1.25 var(--kai);
-  letter-spacing: 2px;
-  color: var(--ink);
+  margin: 0 0 10px;
+  font: 24px/1.4 var(--kai);
+  letter-spacing: 1px;
+  color: var(--ink-2);
 }
 
 .wl-lead {
@@ -176,33 +178,6 @@ body.welcome .wl-main {
   margin: 12px 2px 0;
   font-size: 13px;
   line-height: 1.6;
-  color: var(--ink-soft);
-}
-
-/* 四个特点：两行两格，只是说明，不是按钮 */
-.wl-points {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 28px;
-}
-
-.wl-points div {
-  padding: 12px 14px;
-  background: var(--card);
-  border: 1px solid var(--card-edge);
-  border-radius: 10px;
-}
-
-.wl-points b {
-  display: block;
-  font: 600 16px/1.4 var(--kai);
-  letter-spacing: 1px;
-  color: var(--ink);
-}
-
-.wl-points span {
-  font-size: 13px;
   color: var(--ink-soft);
 }
 
@@ -276,10 +251,6 @@ body.welcome .wl-main {
   flex-basis: 100%;
   font-size: 13px;
   color: var(--ink-soft);
-}
-
-.wl-mobile-tip {
-  display: none;
 }
 
 /* 桌面：和网站里放纸的地方一样的点阵灰底 */
@@ -582,6 +553,7 @@ body.welcome .wl-main {
   align-items: center;
   gap: 10px;
   margin: 0 0 8px;
+  flex-wrap: wrap;
 }
 
 .wl-star-name svg {
@@ -893,8 +865,8 @@ body.welcome .wl-main {
   .sh-act { margin-left: auto; }
 
   .wl-slogan {
-    font-size: 18px;
-    letter-spacing: 2px;
+    margin-bottom: 14px;
+    font-size: min(42px, 11.4vw);
   }
 
   .sh-brand {
@@ -911,10 +883,7 @@ body.welcome .wl-main {
   }
 
   .wl-intro h1 {
-    margin-bottom: 10px;
-    font-size: 34px;
-    line-height: 1.3;
-    letter-spacing: 1px;
+    font-size: 20px;
   }
 
   .wl-lead {
@@ -923,21 +892,6 @@ body.welcome .wl-main {
   }
 
   .wl-gal { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
-
-  .wl-mobile-tip {
-    display: block;
-    margin: 14px 2px 0;
-    padding: 10px 12px;
-    font-size: 13px;
-    line-height: 1.55;
-    color: var(--blue-deep);
-    background: var(--blue-tint);
-    border-radius: 8px;
-  }
-
-  .wl-mobile-tip b {
-    font-weight: 600;
-  }
 
   .wl-desk {
     height: 250px;
@@ -996,8 +950,10 @@ body.welcome .wl-main {
 }
 
 @media (max-width: 380px) {
+  .wl-star h3 { white-space: normal; }
+
   .wl-intro h1 {
-    font-size: 28px;
+    font-size: 18px;
   }
 
   .code-row {
