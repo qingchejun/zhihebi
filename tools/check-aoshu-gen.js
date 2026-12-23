@@ -2918,6 +2918,80 @@ function checkXianjing() {
   })
 }
 
+/* 重叠问题：从题干读数。人：真排一份名单（先放两样都有的，再补只有一样的）数人头；纸条：一厘米一格铺上去数格子 */
+function checkChongdie() {
+  var CAP = { L1: 20, L2: 50, L3: 100 }
+  function people(a, b, c) { var set = {}, i; for (i = 0; i < a; i++) set['p' + i] = 1; for (i = a - c; i < a - c + b; i++) set['p' + i] = 1; return Object.keys(set).length }
+  function tape(lens, c) { var set = {}, at = 0; lens.forEach(function (l) { for (var i = 0; i < l; i++) set[at + i] = 1; at += l - c }); return Object.keys(set).length }
+  function basic(q, d, total) {
+    if (total > CAP[d]) bad('重叠 超范围：' + d + ' ' + q.stem)
+    if (/[×÷]/.test(JSON.stringify(q.solution))) bad('重叠 解析写了乘除号：' + q.key)
+  }
+  function venn(q, a, b, c) {
+    var t = (q.diagramHTML.match(/font-weight="bold">(\d+)</g) || []).map(function (x) { return +/>(\d+)</.exec(x)[1] })
+    if (t.join() !== [a - c, c, b - c].join() || a <= c || b <= c || c < 2) bad('重叠 圈图三块不对：' + q.stem + ' 图 ' + t)
+  }
+  each('chongdie', 'both', function (q, d) {
+    var m = /^(?:一群小朋友，每人至少[带会借]了?一样(?:水果|本领|书)：)?\S+的有 (\d+) 人，\S+的有 (\d+) 人，两样都\S+的有 (\d+) 人。(?:参加活动的|这群小朋友)一共有几人？$/.exec(q.stem)
+    if (!m) return bad('重叠 题干读不出：' + q.stem)
+    var a = +m[1], b = +m[2], c = +m[3], t = people(a, b, c)
+    if (q.answer !== t) bad('重叠 一共几人答案错：' + q.stem + ' 给的 ' + q.answer)
+    venn(q, a, b, c); basic(q, d, t)
+  })
+  each('chongdie', 'paper', function (q, d) {
+    var m = /^两根纸条分别长 (\d+) 厘米和 (\d+) 厘米，.*重叠了 (\d+) 厘米。粘好后一共长多少厘米？$/.exec(q.stem), L, c
+    if (m) { L = [+m[1], +m[2]]; c = +m[3] } else if ((m = /^三根纸条都长 (\d+) 厘米，.*每个粘的地方都重叠 (\d+) 厘米。粘好后一共长多少厘米？$/.exec(q.stem))) { L = [+m[1], +m[1], +m[1]]; c = +m[2]; if (d === 'L1') bad('重叠 入门出了三根纸条') } else return bad('重叠 纸条题干读不出：' + q.stem)
+    if (L.some(function (l) { return l <= 2 * c })) bad('重叠 重叠得比纸条一半还多：' + q.stem)
+    var t = tape(L, c)
+    if (q.answer !== t) bad('重叠 纸条总长错：' + q.stem + ' 给的 ' + q.answer)
+    if ((q.diagramHTML.match(/#bbb/g) || []).length !== L.length - 1) bad('重叠 纸条图粘的处数不对：' + q.key)
+    basic(q, d, t)
+  })
+  each('chongdie', 'find', function (q, d) {
+    var m = /的有 (\d+) 人，\S+的有 (\d+) 人，\S+一共只有 (\d+) 人。两样都\S+的有几人？$/.exec(q.stem), f = people
+    var p = m ? null : /^两根纸条分别长 (\d+) 厘米和 (\d+) 厘米，.*一共长 (\d+) 厘米。中间重叠了几厘米？$/.exec(q.stem)
+    if (p) { m = p; f = function (a, b, c) { return tape([a, b], c) } }
+    if (!m) return bad('重叠 找重叠题干读不出：' + q.stem)
+    var a = +m[1], b = +m[2], t = +m[3], ok = []
+    for (var c = 0; c <= Math.min(a, b); c++) if (f(a, b, c) === t) ok.push(c)
+    if (ok.length !== 1 || ok[0] !== q.answer) bad('重叠 找重叠答案错：' + q.stem + ' 给的 ' + q.answer + ' 应 ' + ok)
+    if (!p) venn(q, a, b, q.answer)
+    basic(q, d, t)
+  })
+}
+
+/* 数字谜（提高篇）：把题干里的算式当字符串，方框 0～9、符号 0～100 全部试一遍，恰好一种填法 */
+function checkShuzimi2() {
+  ;['digit', 'sub'].forEach(function (vid) {
+    each('shuzimi2', vid, function (q) {
+      var m = /：([\d□]{2}) ([+−]) ([\d□]{2}) = (\d{2})。两个 □ 各是几？$/.exec(q.stem), ok = []
+      if (!m || (m[2] === '+') !== (vid === 'digit')) return bad('数字谜提高 题干读不出：' + q.stem)
+      for (var x = 0; x < 10; x++) for (var y = 0; y < 10; y++) {
+        var A = m[1].replace('□', x), B = m[3].replace('□', y)
+        if (A[0] === '0' || B[0] === '0') continue
+        if ((vid === 'digit' ? +A + +B : A - B) === +m[4]) ok.push(x + '、' + y)
+      }
+      if (ok.length !== 1 || ok[0] !== q.answer) bad('数字谜提高 答案错或不唯一：' + q.stem + ' 给的 ' + q.answer + ' 应 ' + ok)
+      if (m[1].indexOf('□') === m[3].indexOf('□')) bad('数字谜提高 两个方框在同一列：' + q.stem)
+      var sol = q.solution.map(function (t) { return t.text }).join(''), g = q.answer.split('、')
+      var a = m[1].replace('□', g[0]), b = m[3].replace('□', g[1]), cross = vid === 'digit' ? +a[1] + +b[1] > 9 : +a[1] < +b[1]
+      if (cross !== /1 是(进上来|借走)的/.test(sol)) bad('数字谜提高 进位借位讲错：' + q.stem + ' ' + sol)
+    })
+  })
+  each('shuzimi2', 'three', function (q, d) {
+    var p = q.stem.split('。'), eqs = p[0].split('，').map(function (e) { var h = e.split(' = '); return { l: h[0].split(' + '), r: +h[1] } })
+    var syms = ['○', '△', '□'].filter(function (c) { return eqs.some(function (e) { return e.l.indexOf(c) >= 0 }) }), ask = p[1][0], ok = {}, n = 0
+    var top = eqs[0].r
+    for (var i = 0; i <= top; i++) for (var j = 0; i + j <= top; j++) {
+      var v = {}; v[syms[0]] = i; v[syms[1]] = j; if (syms[2]) v[syms[2]] = top - i - j
+      if (eqs.every(function (e) { return e.l.reduce(function (a, c) { return a + v[c] }, 0) === e.r })) { ok[v[ask]] = 1; n++ }
+    }
+    if (n !== 1 || !ok[q.answer]) bad('数字谜提高 符号答案错或不唯一：' + q.stem + ' 给的 ' + q.answer + ' 应 ' + Object.keys(ok))
+    if (eqs.some(function (e) { return e.r > { L1: 20, L2: 50, L3: 100 }[d] })) bad('数字谜提高 符号超范围：' + d + ' ' + q.stem)
+    if (/[×÷]/.test(JSON.stringify(q.solution))) bad('数字谜提高 解析写了乘除号：' + q.key)
+  })
+}
+
 /* 等量代换（补充）：给每样东西定重量（最轻的那样算 1）独立重算 */
 function checkDengliangbc() {
   if (!A.topics.dengliangbc) return
@@ -5170,6 +5244,8 @@ checkPinfenjj()
 checkMeijujj()
 checkDengliang()
 checkXianjing()
+checkChongdie()
+checkShuzimi2()
 checkDengliangbc()
 checkDengliangjj()
 checkHuochaijj()
