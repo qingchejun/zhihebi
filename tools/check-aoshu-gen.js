@@ -107,7 +107,7 @@ function checkGroups() {
 /* 组内尽量不撞答案：拿只有一种题型、答案又很集中的知识点看 */
 function checkGroupAnswers() {
   var t = A.topics.xianjing
-  var s = { difficulty: 'L1', count: 5, vXjAge: false, vXjCandle: true, vXjShare: false }
+  var s = { difficulty: 'L1', count: 5, vXjExtra: false, vXjAge: false, vXjCandle: true, vXjShare: false }
   if (!t.variants.some(function (v) { return v.setting === 'vXjCandle' })) return
   for (var seed = 1; seed <= 20; seed++) {
     var qs = U.withSeed(seed, function () { return t.generate(s) }).questions
@@ -2838,6 +2838,86 @@ function checkTuxingbc() {
   })
 }
 
+/* 等量代换：从题干读出每句「1 大的 和 r 小的」，给最小的定重量 1，两边称一称，不看出题器怎么算 */
+function checkDengliang() {
+  var CAP = { L1: 12, L2: 20, L3: 30 }
+  ;['one', 'two'].forEach(function (vid) {
+    each('dengliang', vid, function (q, d) {
+      var parts = q.stem.split('。'), w = {}, facts = []
+      function th(s) { var m = /^(\d+) (.+)$/.exec(s.trim()); return m && [+m[1], m[2]] }
+      parts[0].split('，').forEach(function (f) {
+        var m = /^(.+?)和 (\d+ .+?)(一样重|一样多|可以互相换)$/.exec(f), x = m && th(m[1]), y = m && th(m[2])
+        if (!x || !y) return bad('等量代换 题干读不出：' + q.stem)
+        facts.push([x, y])
+      })
+      if (facts.length !== (vid === 'one' ? 1 : 2)) return bad('等量代换 ' + vid + ' 句数不对：' + q.stem)
+      w[facts[facts.length - 1][1][1]] = 1
+      for (var i = facts.length - 1; i >= 0; i--) w[facts[i][0][1]] = facts[i][1][0] * w[facts[i][1][1]] / facts[i][0][0]
+      var a = /^(\d+) (.+?)(和|能换)几(.+?)(一样重|一样多)?？$/.exec(parts[1])
+      if (!a || w[a[2]] == null || w[a[4]] == null) return bad('等量代换 问句读不出：' + q.stem)
+      if (+a[1] * w[a[2]] !== q.answer * w[a[4]]) bad('等量代换 两边不一样重：' + q.stem + ' 给的 ' + q.answer)
+      if (vid === 'two' && facts.some(function (f) { return [f[0][1], f[1][1]].indexOf(a[2]) >= 0 && [f[0][1], f[1][1]].indexOf(a[4]) >= 0 })) bad('等量代换 两层的题一句话就能换：' + q.stem)
+      if (Math.max(+a[1], q.answer) > CAP[d] || q.answer < 2) bad('等量代换 超范围：' + d + ' ' + q.stem)
+      if (/[×÷]/.test(JSON.stringify(q.solution))) bad('等量代换 解析写了乘除号：' + q.key)
+      /* 图：圆圈数 = 组数 × 每组几个（两层的只画 1 个大的） */
+      var k = q.key.split(':')[2].split(',').map(Number)
+      if ((q.diagramHTML.match(/<circle/g) || []).length !== k[0] * k[1]) bad('等量代换 图里圆圈数不对：' + q.key)
+    })
+  })
+}
+
+/* 趣味陷阱题：从题干读数，按事情真算一遍（年龄一年一年过、分东西一轮一轮发、蜡烛一支一支看） */
+function checkXianjing() {
+  var CAP = { L1: 20, L2: 30, L3: 50 }
+  each('xianjing', 'extra', function (q, d) {
+    var s = q.stem, m, want
+    if ((m = /^树上有 (\d+) 只小鸟，树下有 (\d+) 只小鸡。又有 (\d+) 只小鸟飞到树上，现在树上有几只小鸟？$/.exec(s))) want = +m[1] + +m[3]
+    else if ((m = /^书架上有 (\d+) 本故事书和 (\d+) 本画册，借走了 (\d+) 本故事书。书架上还剩几本故事书？$/.exec(s))) want = m[1] - m[3]
+    else if ((m = /^(\S+?)有 (\d+) 颗糖，(\S+?)有 (\d+) 颗糖。(\S+?)吃了 (\d+) 颗，(\S+?)还剩几颗糖？$/.exec(s))) { if (m[1] !== m[5] || m[5] !== m[7] || m[1] === m[3]) bad('陷阱 糖的主人不对：' + s); want = m[2] - m[6] }
+    else if ((m = /^(\d+) 个男生和 (\d+) 个女生一起跳绳，每人跳了 (\d+) 下。一共有几个小朋友在跳绳？$/.exec(s))) want = +m[1] + +m[2]
+    else if ((m = /^(\d+) 路公交车上有 (\d+) 个乘客，到站下去 (\d+) 个，又上来 (\d+) 个。现在车上有几个乘客？$/.exec(s))) want = m[2] - m[3] + +m[4]
+    else if ((m = /^\S+?今年 \d+ 岁，有 (\d+) 张卡片；\S+?今年 \d+ 岁，有 (\d+) 张卡片。两人一共有几张卡片？$/.exec(s))) want = +m[1] + +m[2]
+    else return bad('陷阱 捣乱的数 题干读不出：' + s)
+    if (q.answer !== want || want < 2 || Math.max.apply(null, nums(s).concat(want)) > CAP[d]) bad('陷阱 捣乱的数 答案或范围错：' + d + ' ' + s + ' 给的 ' + q.answer + ' 应为 ' + want)
+  })
+  each('xianjing', 'age', function (q) {
+    var m = /^今年(\S+?) (\d+) 岁，(\S+?) (\d+) 岁。(.+)$/.exec(q.stem)
+    if (!m) return bad('陷阱 年龄题干读不出：' + q.stem)
+    var a = +m[2], b = +m[4], r = m[5], t, i
+    if (/哥哥|妹妹/.test(q.stem)) bad('陷阱 年龄用了自带大小的称呼：' + q.stem)
+    if ((t = /^(\d+) 年以(后|前)，/.exec(r))) {
+      for (i = 0; i < +t[1]; i++) { a += t[2] === '后' ? 1 : -1; b += t[2] === '后' ? 1 : -1 }
+      if (b < 1 || q.answer !== a - b || r.indexOf(m[1] + '比' + m[3] + '大几岁？') < 0) bad('陷阱 年龄差答案错：' + q.stem + ' 给的 ' + q.answer)
+    } else if ((t = /^等(\S+?) (\d+) 岁的时候，(\S+?)几岁？$/.exec(r)) && t[1] === m[3] && t[3] === m[1]) {
+      while (b < +t[2]) { a++; b++ }
+      if (b !== +t[2] || q.answer !== a) bad('陷阱 等到几岁答案错：' + q.stem + ' 给的 ' + q.answer)
+    } else bad('陷阱 年龄问句读不出：' + q.stem)
+  })
+  each('xianjing', 'share', function (q, d) {
+    var s = q.stem, m = / (\d+) 个好朋友/.exec(s), P = m ? +m[1] : /爸爸、妈妈/.test(s) ? 2 : 0, all
+    if (!P) return bad('陷阱 分东西人数读不出：' + s)
+    if (!/自己一.也没留/.test(s)) P++ // 自己也在分
+    if ((m = /每人吃 (\d+) /.exec(s))) { all = 0; for (var i = 0; i < P; i++) all += +m[1]; if (q.answer !== all) bad('陷阱 要准备几个答案错：' + s + ' 给的 ' + q.answer) }
+    else {
+      m = /(?:一起分|把) (\d+) /.exec(s); all = +m[1]
+      var each1 = 0, left = all
+      while (left >= P) { left -= P; each1++ }
+      if (left || q.answer !== each1) bad('陷阱 分东西答案错：' + s + ' 给的 ' + q.answer)
+    }
+    if (all > { L1: 20, L2: 30, L3: 45 }[d]) bad('陷阱 分东西超范围：' + s)
+  })
+  each('xianjing', 'candle', function (q) {
+    var n = nums(q.stem), lit = [], i
+    for (i = 0; i < n[0]; i++) lit.push(true)
+    n.slice(1).forEach(function (k) { for (var j = 0; j < lit.length && k; j++) if (lit[j]) { lit[j] = false; k-- } })
+    var gone = lit.filter(function (x) { return x }).length
+    if (!gone) bad('陷阱 蜡烛全吹灭了：' + q.stem)
+    if (q.answer !== (/烧光了几支/.test(q.stem) ? gone : n[0] - gone)) bad('陷阱 蜡烛答案错：' + q.stem + ' 给的 ' + q.answer)
+    /* 图：点着的火苗数、早上留下的（晚上 n 支 + 早上 吹灭的 实线，烧光的虚线） */
+    if ((q.diagramHTML.match(/dasharray/g) || []).length !== gone) bad('陷阱 蜡烛图不对：' + q.key)
+  })
+}
+
 /* 等量代换（补充）：给每样东西定重量（最轻的那样算 1）独立重算 */
 function checkDengliangbc() {
   if (!A.topics.dengliangbc) return
@@ -5088,6 +5168,8 @@ checkTujian()
 checkPinfen()
 checkPinfenjj()
 checkMeijujj()
+checkDengliang()
+checkXianjing()
 checkDengliangbc()
 checkDengliangjj()
 checkHuochaijj()
