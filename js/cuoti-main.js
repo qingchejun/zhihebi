@@ -331,7 +331,7 @@
     var n = open(d.book).length
     var act = n ? '<a class="btn btn-primary" href="/shizi?mode=wrong">打印错字整页</a>' : ''
     var out = blockHead('shizi', '识字', n, act)
-    if (!d.book.length) return out + emptyHTML('还没有错字。印一张识字每日一卷，孩子念完，在打分里点出没认出的字，就会记到这里。', '/shizi', '去识字')
+    if (!d.book.length) return out + emptyHTML('还没有错字。印一张识字每日一卷，孩子念完，在打分里点出没认出的字，就会记到这里。', '/shizi?tab=review', '去识字')
     if (!list.length) return out + emptyHTML('错字都过关了。勾上面「也看已过关的」能看到以前错过的字。')
     out += '<ul class="ct-chars">' + list.map(function (e) {
       var s = STAGE[e.stage]

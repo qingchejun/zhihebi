@@ -289,7 +289,7 @@
     if (!L.num(day, k)) return '今天不打'
     if (!g) return '正在出题'
     if (g.fail) return '没出成。<button type="button" class="link-btn" data-retry="' + k + '">再试一次</button>'
-    if (g.rest) return k === 'pinyin' ? '今天可以休息，明天再练' : '现在的设置出不了题，<a href="' + L.ITEMS[k].page + '">去改一下</a>'
+    if (g.rest) return k === 'pinyin' ? '今天可以休息，明天再练' : '现在的设置出不了题，<a href="' + (L.ITEMS[k].set || L.ITEMS[k].page) + '">去改一下</a>'
     var st = stateOf(k)
     var bits = []
     if (st.printed) bits.push('<span class="td-state">' + (st.rated ? '今天已打分' : '今天已打印') + '</span>')
@@ -341,7 +341,7 @@
       var g = got[k]
       var n = L.num(day, k)
       var tag = '<b>' + nameOf(k) + '</b>' + (n > 1 ? '<span class="n">× ' + n + ' 份</span>' : '') +
-        '<a href="' + L.ITEMS[k].page + '">去' + (k === 'aoshu' ? '奥数' : L.ITEMS[k].name) + '页调设置</a>'
+        '<a href="' + (L.ITEMS[k].set || L.ITEMS[k].page) + '">去' + (k === 'aoshu' ? '奥数' : L.ITEMS[k].name) + '页调设置</a>'
       var body = g && g.work ? host(k, g.work, 1, n) : !g ? '正在出题' : g.fail ? '这份没出成' : k === 'pinyin' ? '拼音今天可以休息' : '现在的设置出不了题'
       var sec = paperSection('p-' + k, tag, body)
       if (busy[k]) sec.classList.add('busy')
@@ -548,7 +548,7 @@
         go = '/kousuan'
       } else {
         where = '语文还在「' + esc((data.shizi && data.shizi.lessonLabel) || '原来那一课') + '」吗？'
-        go = '/shizi'
+        go = '/shizi?tab=review'
       }
       rows.push('<p><span>' + where + '三周没改过「学校学到」了，跟上学校进度，纸上的题才不超纲也不太简单。</span>' +
         '<a class="btn btn-sm" href="' + go + '">去改</a><button type="button" class="btn btn-sm" data-pf-keep="' + sub + '">还在这儿</button></p>')

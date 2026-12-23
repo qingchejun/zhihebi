@@ -225,7 +225,7 @@
          本地存的那一份一概不叠加。但本机私有项（错字集开关）不属于卷子参数，
          留下来 —— 否则自己的 ?week=3 一刷新就把开关抹了。 */
       var keep = {}
-      LOCAL_ONLY.forEach(function (k) {
+      LOCAL_ONLY.concat(RETIRED).forEach(function (k) {
         if (base[k] != null) keep[k] = base[k]
       })
       base = keep

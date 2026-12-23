@@ -831,9 +831,10 @@
   }
 
   /* 改了档案后重新打开这一页：去掉网址参数。口算、识字会把设置抄进网址（?src=book:…、?book=…），
-     带着刷新会被当成「分享来的链接」照旧课本出（2026-11-28 测出来的） */
+     带着刷新会被当成「分享来的链接」照旧课本出（2026-11-28 测出来的）。识字页停在哪个页签（?tab=）留着 */
   function reload() {
-    root.location.href = root.location.pathname
+    var tab = /[?&]tab=(learn|review)\b/.exec(root.location.search)
+    root.location.href = root.location.pathname + (tab ? '?tab=' + tab[1] : '')
   }
 
   /* 页面上的「改」：[data-profile-open] 点了打开档案，保存了就刷新（各页按新课本重出） */

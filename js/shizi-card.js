@@ -35,7 +35,7 @@
     var first = S.store.getString(key) == null
     S.store.set(key, value)
     /* store 把头一次写入当成「页面自己生成的默认值」，云端有就让云端赢；这里是孩子真学了 */
-    if (first) S.store.stampNow([key])
+    if (first && key !== C.AT_KEY) S.store.stampNow([key]) /* 学到哪课除外：新设备还没同步完就翻了一张，别盖掉云端的 */
   }
   function doneAt(i) { return !!S.store.get(C.doneKey(BOOK, i)) }
   function lastAt() {
@@ -208,7 +208,7 @@
     box.innerHTML = html
     if (had) box.querySelector('.lc-card').focus({ preventScroll: true })
     paintSounds()
-    drawPanel()
+    if (panelFor !== group || !ch) drawPanel()
     if (!ch) return
     load(C.voiceOf(cards[ch]))
     if (round.queue[1]) load(C.voiceOf(cards[round.queue[1]]))
@@ -231,7 +231,13 @@
     return book === BOOK || !info ? '' : info.short + '的卡片正在做，先学一年级上册。'
   }
 
+  /* 重画时家长自己展开的单元、键盘停在哪一行都留着；换了课才收起别的单元 */
+  var panelFor = null
   function drawPanel() {
+    var same = panelFor === group
+    var open = Array.prototype.map.call(panel.querySelectorAll('.lc-unit'), function (d) { return d.open })
+    var at0 = panel.contains(doc.activeElement) && doc.activeElement.dataset.group
+    panelFor = group
     var w = wrong()
     var html = '<div class="lc-sheet-head"><span>学哪些字</span><button type="button" data-pick-close>完成</button></div>'
     if (w.chars.length || w.missing) {
@@ -257,6 +263,9 @@
       html += rowHTML(l.i, S.shizi.lessonLabel(l), l.chars.length + ' 字', doneAt(l.i))
     })
     panel.innerHTML = html + '</details></section>'
+    if (same) Array.prototype.forEach.call(panel.querySelectorAll('.lc-unit'), function (d, i) { d.open = open[i] })
+    var row = at0 && panel.querySelector('[data-group="' + at0 + '"]')
+    if (row) row.focus({ preventScroll: true })
   }
 
   /* ---------- 手机上从底部弹出的选课 ---------- */
@@ -285,7 +294,7 @@
   doc.getElementById('learn-shade').addEventListener('click', closePick)
 
   doc.addEventListener('keydown', function (e) {
-    if (!shown || e.repeat || e.altKey || e.ctrlKey || e.metaKey || doc.querySelector('dialog[open]')) return
+    if (!shown || e.repeat || e.altKey || e.ctrlKey || e.metaKey || doc.querySelector('dialog[open], .rdrawer-wrap:not([hidden])')) return
     if (doc.documentElement.classList.contains('learn-pick')) {
       if (e.key === 'Escape') closePick()
       return

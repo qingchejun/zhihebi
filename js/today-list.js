@@ -19,7 +19,7 @@
     pinyin: { name: '拼音', page: '/pinyin' },
     aoshu: { name: '奥数综合', page: '/aoshu', member: true },
     kousuan: { name: '口算', page: '/kousuan', settings: 'settings' },
-    shizi: { name: '识字', page: '/shizi', noAns: true },
+    shizi: { name: '识字', page: '/shizi', set: '/shizi?tab=review' /* 去改设置：手机上 /shizi 默认进识字卡，设置在复习里 */, noAns: true },
     migong: { name: '迷宫', page: '/migong', game: true, settings: 'migongSettings' },
     shudu: { name: '数独', page: '/shudu', game: true, settings: 'shuduSettings' },
     huochai: { name: '火柴', page: '/huochai', game: true, settings: 'huochaiSettings' },

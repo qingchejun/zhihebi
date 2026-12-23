@@ -103,6 +103,10 @@ def desktop(br, ctx, pg, errs, email):
         check('旧网址 %s → %s' % (q, want), ok, pg.url)
     check('旧网址里的单元不改存着的设置', pg.evaluate("SumSum.store.get('sumsum:shizi:v1').unit") == 1)
 
+    pg.evaluate("SumSum.store.set('sumsum:shizi:v1', Object.assign(SumSum.store.get('sumsum:shizi:v1'), { week: 7 }))")
+    go(pg, '/shizi?font=kai')
+    check('带卷子参数打开，存过的周次不丢', pg.evaluate("SumSum.store.get('sumsum:shizi:v1').week") == 7)
+
     # ---------- 电脑：识字 + 键盘 ----------
     go(pg, '/shizi')
     before = data(pg)
@@ -134,6 +138,9 @@ def desktop(br, ctx, pg, errs, email):
     pg.click('[data-act="next"]')
     check('没学过的从第一课开始（学校学到 = 整册）', '识字 1' in pg.inner_text('.lc-where'), pg.inner_text('.lc-where'))
     check('只展开正在学的单元', pg.locator('.lc-unit[open]').count() == 1)
+    pg.click('.lc-unit:nth-of-type(5) summary')
+    pg.click('.lc-acts [data-act="flip"]')
+    check('翻卡片不会把自己展开的单元收回去', pg.locator('.lc-unit[open]').count() == 2)
     check('学卡片前后：错字集、每日卷、设置一个字节不变', data(pg) == before)
     pg.route('**/img/shizi/audio/**', lambda r: r.abort())
     pg.evaluate("document.querySelector('#learn-panel [data-group=\"22\"]').click()")
@@ -228,6 +235,10 @@ def mobile(br, ctx, pg, errs, email):
     check('手机复习：今日卷 / 错字卷在纸上面', m.is_visible('.mode-tabs-m') and not m.is_visible('#sec-tabs') and 'tab=review' in m.url)
     check('手机复习不横向滚动', m.evaluate('document.scrollingElement.scrollWidth <= innerWidth'))
     m.screenshot(path='/tmp/shizi-m-review.png')
+    m.evaluate("SumSum.profile.reload()")
+    m.wait_for_load_state()
+    m.wait_for_selector('html[data-sumsum-ready="1"]')
+    check('手机改了档案刷新，还停在复习', view(m) == 'review')
     go(m, '/shizi#print')
     check('手机带 #print 进复习、出确认条', view(m) == 'review' and m.is_visible('.confirm-bar'))
     go(m, '/shizi?embed=1')
