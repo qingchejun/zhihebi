@@ -1,6 +1,6 @@
 /**
  * 知识点「15 火柴棒游戏」：用火柴棒摆连排图形，找「第一个整着摆、后面每个靠着添」的规律。
- * 变式：①连排三角形（2n+1）②连排正方形（3n+1）③分开摆比连排多用几根（n−1，稍难默认关）。
+ * 变式：①连排三角形（2n+1）②连排正方形（3n+1）③分开摆比连排多用几根（n−1，2026-12-23 起默认出：视频第二招讲的就是它）。
  * 火柴列表由「顶点 + 线段」构造器生成，SVG 与答案同源：根数 = 线段数组长度，
  * 生成器里再用公式互验，两边对不上就丢弃——图和答案不可能脱节。
  */
@@ -85,10 +85,9 @@
       for (var i = 1; i < n; i++) terms.push(String(shape.add))
       return terms.join(' + ') + ' = ' + answer + '（根）。'
     }
-    var mul = s.difficulty === 'L1' ? '' : '（也就是 ' + shape.per + ' + ' + shape.add + '×' + (n - 1) + '）'
     return (
       shape.per + ' + ' + shape.add + ' + ' + shape.add + ' + ……后面每个都添 ' + shape.add +
-      ' 根，一共添 ' + (n - 1) + ' 次' + mul + '，= ' + answer + '（根）。'
+      ' 根，一共添 ' + (n - 1) + ' 次，= ' + answer + '（根）。'
     )
   }
 
@@ -173,29 +172,74 @@
     }
   }
 
+  /* 讲解页的图：放大两倍；apart 把 n 个图形分开摆，每个隔 gap */
+  function figSticks(sticks) {
+    return sticksSVG(sticks, false).replace(/width="([\d.]+)" height="([\d.]+)"/, function (m, w, h) { return 'width="' + w * 2 + '" height="' + h * 2 + '"' })
+  }
+  function apart(build, n, gap) {
+    var out = []
+    for (var i = 0; i < n; i++) build(1).forEach(function (e) { out.push(e.map(function (p) { return [p[0] + i * gap, p[1]] })) })
+    return out
+  }
+
   var HUOCHAI = {
     id: 'huochai',
     no: '33',
     stage: 'L1',
     name: '火柴棒游戏',
     lesson: {
+      v2: true,
+      type: 'method',
       title: '火柴棒游戏 · 方法讲解',
+      goal: '会算连着摆一排图形要几根火柴；知道挨着一处就共用一根，也就省下一根。',
+      think: {
+        q: '用 13 根火柴连着摆三角形（相邻的两个共用一根），正好用完，能摆几个？',
+        a: '6 个。第一个用 3 根，还剩 13 − 3 = 10 根；后面每个添 2 根，10 = 2 + 2 + 2 + 2 + 2，再摆 5 个，一共 1 + 5 = 6 个。'
+      },
       sections: [
         {
-          heading: '这是什么问题？',
-          paras: ['用火柴棒摆一排图形，数一数一共用了几根。一根一根数很容易眼花，找到「搭一个新图形要添几根」的规律，又快又不会错。']
+          kind: 'hook',
+          heading: '先想一想',
+          paras: [
+            '小明用 3 根火柴摆了一个三角形，摆第二个，他又拿了 3 根。要这么多吗？',
+            '不用！第二个靠着第一个，共用了一根，只要添 2 根。'
+          ],
+          figHTML: figSticks(triangleSticks(2))
         },
         {
-          heading: '怎么想？',
-          perVariantIdea: true,
-          paras: ['第一个三角形要 3 根。再摆第二个时，它靠着第一个、共用了一根，所以只要添 2 根；后面每一个都只添 2 根。正方形也一样：第一个 4 根，后面每个添 3 根。'],
-          diagramHTML: '<div style="margin:1.5mm 0">' + sticksSVG(triangleSticks(3), false) + '<span style="font-size:12px;color:#666">　3 个连排三角形：3 + 2 + 2 = 7 根</span></div>'
+          kind: 'move',
+          name: '头一个整摆',
+          tip: '第一个要整个摆出来，后面每一个都靠着前一个，少摆一根。',
+          steps: [
+            '4 个连着的三角形：第一个 3 根。',
+            '后面 3 个，每个只添 2 根。',
+            '列式：3 + 2 + 2 + 2 = 9 根。正方形也一样：第一个 4 根，后面每个添 3 根。'
+          ],
+          pitfall: '后面的个数要先减去第一个：摆 4 个，只添 3 次。',
+          figHTML: figSticks(triangleSticks(4)) + '<div style="height:2mm"></div>' + figSticks(squareSticks(4)),
+          variants: ['tri', 'squ']
         },
         {
-          heading: '例题示范',
-          perVariant: true
+          kind: 'move',
+          name: '挨着省一根',
+          tip: '问分开摆多用几根，不用两边都算：看有几处挨着，挨着一处就省一根。',
+          steps: [
+            '4 个三角形连成一排，有 3 处挨着。',
+            '每处共用一根，省一根，一共省 3 根。',
+            '所以分开摆要多用 3 根。验一验：分开 3 + 3 + 3 + 3 = 12 根，连着 9 根，12 − 9 = 3。'
+          ],
+          pitfall: '4 个图形只有 3 处挨着，处数比个数少 1。',
+          figHTML: figSticks(apart(triangleSticks, 4, 34)) + '<div style="height:2mm"></div>' + figSticks(triangleSticks(4)),
+          variants: ['compare']
         },
-        { heading: '记住口诀', chant: '头一个整个摆，后面靠着添；共用那一根，就是省下的。' }
+        {
+          kind: 'pick',
+          rows: [
+            ['连着摆一排，问一共用几根', '头一个整摆', ['tri', 'squ']],
+            ['问分开摆比连着摆多用几根', '挨着省一根', ['compare']]
+          ]
+        },
+        { kind: 'chant', chant: '头一个整个摆，后面靠着添；共用那一根，就是省下的。' }
       ]
     },
     variants: [
@@ -218,7 +262,6 @@
         setting: 'vHcCompare',
         label: '分开摆多用几根',
         idea: '分开摆多用的，就是连排时省下的共用根：两个挨着就共用 1 根，相邻处正是图形个数减 1。',
-        def: false,
         gen: genCompare
       }
     ],

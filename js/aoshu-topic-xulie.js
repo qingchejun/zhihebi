@@ -194,31 +194,80 @@
     }
   }
 
+  /* 讲解页的图：一排数加弧线箭头，每隔 step 个连一条；marks[i] 写在从第 i 个出发的弧线上，空的不画 */
+  function arcSVG(nums, step, marks) {
+    var G = 30, s = ''
+    nums.forEach(function (n, i) {
+      var x = 14 + i * G
+      s += '<circle cx="' + x + '" cy="46" r="11" fill="' + (step === 2 && i % 2 === 0 ? '#e2e2e2' : '#fff') + '" stroke="#000" stroke-width="1.2"' + (n === '?' ? ' stroke-dasharray="3 2"' : '') + '/>' +
+        '<text x="' + x + '" y="50.5" font-size="12.5" text-anchor="middle">' + n + '</text>'
+      if (!marks[i]) return
+      var x2 = x + G * step, m = (x + x2) / 2
+      s += '<path d="M' + (x + 3) + ' 33Q' + m + ' 15 ' + (x2 - 4) + ' 31" fill="none" stroke="#000" stroke-width="1"/><path d="M' + (x2 - 10.5) + ' 29.5L' + (x2 - 3) + ' 32.5L' + (x2 - 4) + ' 24.5" fill="none" stroke="#000" stroke-width="1"/>' +
+        '<text x="' + m + '" y="18" font-size="11" text-anchor="middle">' + marks[i] + '</text>'
+    })
+    var w = nums.length * G
+    return '<svg viewBox="0 6 ' + w + ' 54" width="' + w * 1.25 + '" height="67.5">' + s + '</svg>'
+  }
+
   var XULIE = {
     id: 'xulie',
     no: '14',
     stage: 'L1',
     name: '数列找规律',
     lesson: {
+      v2: true,
+      type: 'method',
       title: '数列找规律 · 方法讲解',
+      goal: '会把相邻的两个数比一比，看每次多几、少几；挨着看不出来，就隔一个看一看。',
+      think: {
+        q: '找规律，填一填：20、1、18、3、16、5、（　）、（　）。',
+        a: '填 14 和 7。隔一个看：第 1、3、5 个是 20、18、16，每次少 2，下一个是 14；第 2、4、6 个是 1、3、5，每次多 2，下一个是 7。'
+      },
       sections: [
         {
-          heading: '这是什么问题？',
-          paras: ['一串数按顺序排好队，前后藏着一个不变的规律。找到规律，就知道空格里该填什么。']
+          kind: 'hook',
+          heading: '先想一想',
+          paras: [
+            '一串数按顺序排好了队：2、4、6、（　）、10。躲起来的那个是几？',
+            '按顺序排好队的一串数，就叫数列，里面藏着一个规律。这一串每次多 2，躲起来的是 8。'
+          ],
+          figHTML: arcSVG([2, 4, 6, '?', 10], 1, ['+2', '+2', '', ''])
         },
         {
-          heading: '怎么想？',
-          perVariantIdea: true,
-          paras: [
-            '第一招：把相邻的两个数比一比，看每次多几、少几。',
-            '第二招：要是挨着比看不出来，就隔一个看——第 1、3、5 个一组，第 2、4、6 个一组，常常各有各的规律。'
+          kind: 'move',
+          name: '相邻比一比',
+          tip: '把挨着的两个数比一比，看每次多几、少几。',
+          steps: [
+            '1、4、（　）、10、13、16：1 到 4 多 3，10 到 13 多 3，13 到 16 也多 3，每次加 3。',
+            '括号前面是 4，4 + 3 = 7。',
+            '验一验：7 + 3 = 10，和后面接得上。'
+          ],
+          pitfall: '越来越小的就是每次减几。每次加的数不一样时，把加的数写下来，看是不是 1、2、3……每次多 1。',
+          figHTML: arcSVG([1, 4, '?', 10, 13, 16], 1, ['+3', '', '', '+3', '+3']),
+          variants: ['dengcha', 'dizeng']
+        },
+        {
+          kind: 'move',
+          name: '隔项看一看',
+          tip: '挨着比乱糟糟，就隔一个看：第 1、3、5、7 个一组，第 2、4、6、8 个一组。',
+          steps: [
+            '4、2、8、2、12、2、16、（　）：第 1、3、5、7 个是 4、8、12、16，每次多 4。',
+            '第 2、4、6 个是 2、2、2，一直不变。',
+            '括号是第 8 个，在第二组，填 2。'
+          ],
+          pitfall: '先数清楚括号是第几个，再看它在哪一组。',
+          figHTML: arcSVG([4, 2, 8, 2, 12, 2, 16, '?'], 2, ['+4', '', '+4', '', '+4', '']),
+          variants: ['jiaoti']
+        },
+        {
+          kind: 'pick',
+          rows: [
+            ['挨着的两个数比一比，看得出规律', '相邻比一比', ['dengcha', 'dizeng']],
+            ['挨着比一会儿多、一会儿少，乱糟糟', '隔项看一看', ['jiaoti']]
           ]
         },
-        {
-          heading: '例题示范',
-          perVariant: true
-        },
-        { heading: '记住口诀', chant: '相邻比一比，隔项看一看；找准变化数，填完再验算。' }
+        { kind: 'chant', chant: '相邻比一比，隔项看一看；找准变化数，填完再验算。' }
       ]
     },
     variants: [

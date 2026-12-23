@@ -224,6 +224,35 @@
     return a
   }
 
+  /*
+   * 讲解页的小图：一行一行摆圆点和图形。rows = [[左边的字, 摆什么, 右边的字], …]
+   * 摆什么：o 空心圆、x 实心圆、d 虚线圆、空格隔开一点、( ) 圈成一组；别的字（○□△ 或数字）照写。
+   */
+  function rowsSVG(rows) {
+    var H = 24, G = 17, s = '', W = 0
+    function tw(t) { return t.replace(/[\x00-\x7f]{2}/g, '一').length * 12 }
+    var lw = Math.max.apply(null, rows.map(function (r) { return tw(r[0] || '') }))
+    if (lw) lw += 8
+    function txt(x, y, t, size, a) { return '<text x="' + x + '" y="' + y + '" font-size="' + size + '"' + (a ? ' text-anchor="' + a + '"' : '') + '>' + t + '</text>' }
+    rows.forEach(function (r, i) {
+      var y = i * H + 13, x = lw + 3, open = 0
+      if (r[0]) s += txt(0, y + 4.2, r[0], 12)
+      r[1].split('').forEach(function (c) {
+        if (c === ' ') { x += 9; return }
+        if (c === '(') { open = x; x += 4; return }
+        if (c === ')') { x += 4; s += '<rect x="' + open + '" y="' + (y - 10.5) + '" width="' + (x - open) + '" height="21" rx="10" fill="none" stroke="#000" stroke-width="1.1"/>'; x += 5; return }
+        var cx = x + G / 2
+        if (c === 'o' || c === 'x' || c === 'd') s += '<circle cx="' + cx + '" cy="' + y + '" r="6.2" fill="' + (c === 'x' ? '#000' : '#fff') + '" stroke="#000" stroke-width="1.2"' + (c === 'd' ? ' stroke-dasharray="2.4 2"' : '') + '/>'
+        else s += txt(cx, y + 5.3, c, 15, 'middle')
+        x += G
+      })
+      if (r[2]) { s += txt(x + 7, y + 4.2, r[2], 12); x += 7 + tw(r[2]) }
+      W = Math.max(W, x)
+    })
+    var h = rows.length * H + 2
+    return '<svg viewBox="0 0 ' + (W + 3) + ' ' + h + '" width="' + Math.round((W + 3) * 1.1) + '" height="' + Math.round(h * 1.1) + '">' + s + '</svg>'
+  }
+
   function generateFrom(variants, s) {
     var vs = selectedVariants(variants, s)
     var seen = new Set()
@@ -967,6 +996,7 @@
     GROUP: GROUP,
     moveMin: moveMin,
     generateFrom: generateFrom,
+    rowsSVG: rowsSVG,
     planReview: planReview,
     planComposite: planComposite,
     drawVariant: drawVariant,
