@@ -86,6 +86,14 @@ var mg = L.overlay('migong', { 'sumsum:migong:v1': { level: 'L3', count: 2, copi
 check('游戏：难度题量沿用，份数交给清单', mg.level === 'L3' && mg.count === 2 && mg.copies === 1 && mg.answerPage === true)
 var ao = L.overlay('aoshu', { 'sumsum:aoshu:v1': { reviewTopics: '', lessonPage: true, count: 8 } }, ['daxiao', 'coushi'])['sumsum:aoshu:v1']
 check('奥数：没勾范围就用学过的课；讲解页不印', ao.reviewTopics === 'daxiao,coushi' && ao.lessonPage === false && ao.count === 8)
+/* 暂不出题的课（2026-12-23） */
+require('../js/aoshu-topics.js')
+var AO = 'sumsum:aoshu:v1'
+check('奥数：学过的课里去掉暂不出题的', L.overlay('aoshu', {}, ['daxiao', 'qiaosuanjj'])[AO].reviewTopics === 'daxiao')
+check('奥数：范围里只勾了暂不出题的课 → 当没勾过', L.overlay('aoshu', { 'sumsum:aoshu:v1': { reviewTopics: 'qiaosuanjj' } }, ['daxiao'])[AO].reviewTopics === 'daxiao')
+var pz = globalThis.SumSum.aoshu.PAUSED.splice(0)
+check('奥数：名单清空后又能出', L.overlay('aoshu', {}, ['daxiao', 'qiaosuanjj'])[AO].reviewTopics === 'daxiao,qiaosuanjj')
+pz.forEach(function (id) { globalThis.SumSum.aoshu.PAUSED.push(id) })
 check('奥数：勾过范围照勾的', L.overlay('aoshu', { 'sumsum:aoshu:v1': { reviewTopics: 'coushi' } }, ['daxiao'])['sumsum:aoshu:v1'].reviewTopics === 'coushi')
 check('奥数：一课没学过先出第 1 课，学过出综合', L.src('aoshu', { learned: [], scope: '', first: 'daxiao' }).indexOf('topic=daxiao') > 0 && L.src('aoshu', { learned: ['daxiao'], scope: '', first: 'daxiao' }).indexOf('review=true') > 0)
 

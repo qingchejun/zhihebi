@@ -487,8 +487,29 @@
 
   /* 错题本用：错过的全部（含彻底过关的 stage 0），带题面和日期，最近错的在前 */
   function reviewBook(recs, module) {
-    return replay(recs, module, true).sort(function (x, z) {
+    var book = replay(recs, module, true)
+    if (module === 'aoshu') byVariant(book, replay(recs, AOSHU_V, true))
+    return book.sort(function (x, z) {
       return x.last < z.last ? 1 : x.last > z.last ? -1 : z.n - x.n
+    })
+  }
+
+  /* 奥数错题本按课列，状态按「课 + 题型」定（2026-12-23）：综合卷是按题型排复习的，
+     这一课别的题型做对了不能抵。只要有一种题型没过关，这课就没过关；open 是没过关的那几种 */
+  function byVariant(book, vs) {
+    book.forEach(function (e) {
+      var mine = vs.filter(function (v) { return v.key === e.key || v.key.indexOf(e.key + ':') === 0 })
+      if (!mine.length) return
+      var open = mine.filter(function (v) { return v.stage === 1 || v.stage === 2 })
+      var wait = mine.filter(function (v) { return v.stage === 3 })
+      var by = open.length ? open : wait
+      e.open = open.map(function (v) { return { key: v.key, stage: v.stage, due: v.due } })
+      e.stage = by.length ? Math.min.apply(null, by.map(function (v) { return v.stage })) : 0
+      e.due = by.map(function (v) { return v.due }).sort()[0] || ''
+      var passed = mine.map(function (v) { return v.passed || '' }).sort().pop()
+      if (open.length || !passed) delete e.passed
+      else e.passed = passed
+      if (e.stage) delete e.cleared
     })
   }
 
@@ -534,6 +555,17 @@
     var fresh = due.filter(function (s) { return s.due === today })
     var late = due.filter(function (s) { return s.due < today })
     return fresh.concat(late).slice(0, max == null ? 99 : max).map(function (s) { return s.key })
+  }
+
+  /* 口算到期的错题，按先后排好（2026-12-23）：平时和 reviewDue 一样；积压超过 BACKLOG 道时，
+     这张纸的名额里留 3/8（8 道里 3 道）给等得最久的，新错的不能把它们一直挤在后面 */
+  function kousuanDue(recs, today, count, exclude) {
+    var due = reviewDue(recs, 'kousuan', today, 9999, exclude)
+    if (due.length <= BACKLOG) return due
+    var max = reviewQuota('kousuan', count, due.length)
+    var freshN = reviewState(recs, 'kousuan').filter(function (s) { return s.due === today && due.indexOf(s.key) >= 0 }).length
+    var first = Math.min(freshN, max - Math.round(max * 3 / 8))
+    return due.slice(0, first).concat(due.slice(freshN), due.slice(first, freshN))
   }
 
   /* 今天印过的错题卷（ref.cuoti）上出过的 key：日常的纸不再拿它们复习，免得同一天出两遍 */
@@ -657,10 +689,13 @@
     })
   }
 
-  /* 一张纸放几道复习题：口算 20 道里最多 5 道（四分之一）；奥数综合复习卷每 5 道里最多 3 道（2026-12-02 站长定） */
-  function reviewQuota(module, count) {
+  /* 一张纸放几道复习题：口算 20 道里最多 5 道（四分之一）；奥数综合复习卷每 5 道里最多 3 道（2026-12-02 站长定）。
+     口算到期的（due）积压超过 10 道时放到四成：20 道里 8 道，消下去自动回到 5 道（2026-12-23 站长定） */
+  var BACKLOG = 10
+  function reviewQuota(module, count, due) {
     var n = Number(count) || 0
     if (module === 'aoshu') return Math.floor(n * 3 / 5)
+    if (due > BACKLOG) return Math.max(n >= 4 ? 1 : 0, Math.floor(n * 2 / 5))
     return Math.min(MUST_MAX, Math.max(n >= 4 ? 1 : 0, Math.floor(n / 4)))
   }
 
@@ -714,6 +749,56 @@
     return { learned: learned, due: due }
   }
 
+  /* ---------- 新学的课自动进综合卷（2026-12-23 站长定） ----------
+     综合卷的范围存在奥数页设置里（reviewTopics，逗号分隔）。勾过范围以后，新标「已学」的课自动加进去；
+     没勾过的（空）不动：那时今天页拿全部已学的课出。家长亲手去掉的不会加回来——只在「刚变成已学」时加一次。
+     当天定死的那张不跟着换：自动变动的课记在 composite-day 的 grew 里，认卷时不算它们（compositeMatch） */
+  var AOSHU_SET = 'sumsum:aoshu:v1'
+  var AOSHU_DAY = 'sumsum:aoshu:composite-day:v1'
+
+  function topicsOf(v) {
+    return String(v || '').split(',').filter(Boolean)
+  }
+  function noteGrew(store, ids) {
+    var f = store.get(AOSHU_DAY)
+    if (!ids.length || !f || typeof f !== 'object' || !f.sig) return
+    var grew = arr(f.grew)
+    ids.forEach(function (id) { addTo(grew, id) })
+    store.set(AOSHU_DAY, Object.assign({}, f, { grew: grew }))
+  }
+  /* 加进 / 拿出范围，返回真正变了的课 */
+  function changeScope(store, ids, add) {
+    var s = store.get(AOSHU_SET)
+    var scope = topicsOf(s && s.reviewTopics)
+    var hit = scope.length ? (ids || []).filter(function (id) { return (scope.indexOf(id) < 0) === add }) : []
+    /* 拿出后一课不剩就不拿：空范围的意思是「全部已学的课」 */
+    if (!add && hit.length >= scope.length) hit = []
+    if (hit.length) {
+      var next = add ? scope.concat(hit) : scope.filter(function (id) { return hit.indexOf(id) < 0 })
+      store.set(AOSHU_SET, Object.assign({}, s, { reviewTopics: next.join(',') }))
+    }
+    noteGrew(store, ids || [])
+    return hit
+  }
+  function scopeAdd(store, ids) { return changeScope(store, ids, true) }
+  function scopeDrop(store, ids) { return changeScope(store, ids, false) }
+
+  /* 综合卷的签名 [难度, 题量, 范围, 去掉的题型]：和定死的那张比，自动变动的课不算 */
+  function compositeMatch(frozen, sig) {
+    if (!frozen || !frozen.sig) return false
+    if (frozen.sig === sig) return true
+    var grew = arr(frozen.grew)
+    if (!grew.length) return false
+    function plain(t) {
+      try {
+        var a = JSON.parse(t)
+        a[2] = topicsOf(a[2]).filter(function (id) { return grew.indexOf(id) < 0 }).sort().join(',')
+        return JSON.stringify(a)
+      } catch (e) { return t }
+    }
+    return plain(frozen.sig) === plain(sig)
+  }
+
   /* ---------- 保存打分（打分页用） ---------- */
 
   var AOSHU_LEARNED = 'sumsum:aoshu:learned:v1'
@@ -753,7 +838,14 @@
       var next = aoshuApply(base, lv, wrongTopics)
       store.set(AOSHU_LEARNED, next.learned)
       store.set(AOSHU_DUE, next.due)
+      var was = rec.applied || {}
       rec.applied = aoshuDiff(base, next)
+      /* 这次打分新学会的课自动进综合卷。改分：还是学会了 → 范围不动（家长可能刚亲手去掉）；变成没学会 → 当时加的拿出来 */
+      var before = arr(was.learnedAdded)
+      var kept = rec.applied.learnedAdded.filter(function (id) { return before.indexOf(id) >= 0 })
+      scopeDrop(store, arr(was.scopeAdded).filter(function (id) { return kept.indexOf(id) < 0 }))
+      rec.applied.scopeAdded = arr(was.scopeAdded).filter(function (id) { return kept.indexOf(id) >= 0 })
+        .concat(scopeAdd(store, rec.applied.learnedAdded.filter(function (id) { return kept.indexOf(id) < 0 })))
     }
 
     store.set(keyOf(rec.id), rec)
@@ -798,6 +890,10 @@
     clearWrong: clearWrong,
     unclearWrong: unclearWrong,
     reviewDue: reviewDue,
+    kousuanDue: kousuanDue,
+    scopeAdd: scopeAdd,
+    scopeDrop: scopeDrop,
+    compositeMatch: compositeMatch,
     aoshuSeen: aoshuSeen,
     AOSHU_V: AOSHU_V,
     cuotiToday: cuotiToday,

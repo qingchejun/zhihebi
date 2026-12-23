@@ -12,6 +12,9 @@
   var PUSH_BATCH_SIZE = 200 /* 与服务端每批限制一致 */
   var DEBOUNCE = 2000 /* 测试里可用 opts.debounce 调短 */
   var RELOAD_KEY = 'sumsum:sync:reloaded'
+  var RELOAD_GAP = 60000
+  var RELOAD_MAX = 5
+  var LEAVE_MAX = 60000 /* 离开页面时补推：浏览器只许带 64 KB */
 
   /* 同步按真实键名、所有孩子一起（多孩子见 js/store.js） */
   function S() {
@@ -192,6 +195,39 @@
     try { await pushAll(lastPush.api, S(), lastPush.pushedVersions) } catch (e) { /* 推不上就算了 */ }
   }
 
+  /* 离开页面（关掉、切到别的 App）时，防抖里和待推清单里还没推的马上补推一次。
+     用 keepalive：页面关了请求也会发完。放不下的留在本机，下次打开再推 */
+  function leave() {
+    var A = root.SumSum.account
+    if (!A || !A.state || !A.state.loggedIn || typeof root.fetch !== 'function') return
+    var store = S()
+    var holder = store.owner ? store.owner() : null
+    if (holder && holder !== session) return
+    var meta = store.meta()
+    var want = Object.create(null)
+    Object.keys(outbox).forEach(function (k) { want[k] = true })
+    if (timer && lastPush) {
+      Object.keys(meta).forEach(function (k) {
+        if (store.syncable(k) && !(lastPush.pushedVersions[k] >= meta[k])) want[k] = true
+      })
+    }
+    var size = 0
+    var items = Object.keys(want).sort(function (a, b) { return (meta[b] || 0) - (meta[a] || 0) }).map(function (k) {
+      var v = store.getString(k)
+      return v === null ? null : { key: k, value: v, updated_at: meta[k] || Date.now() }
+    }).filter(function (it) {
+      if (!it) return false
+      var n = new TextEncoder().encode(JSON.stringify(it)).length + 1
+      if (size + n > LEAVE_MAX) return false
+      size += n
+      return true
+    }).slice(0, PUSH_BATCH_SIZE)
+    if (!items.length) return
+    defaultApi(function (url, o) {
+      return root.fetch(url, Object.assign({}, o, { keepalive: true }))
+    }).push(items).catch(function () { /* 推不上就等下次打开 */ })
+  }
+
   async function pushAll(api, store, pushedVersions) {
     /* 归属已不是本页签的账号（别的页签换了号）：本页的数据不属于当前登录的人，一条都不推 */
     var holder = store.owner ? store.owner() : null
@@ -225,11 +261,22 @@
   function reload(opts) {
     if (opts.noReload) return false
     try {
-      if (root.sessionStorage.getItem(RELOAD_KEY)) return false /* 只自动刷一次，免得循环 */
-      root.sessionStorage.setItem(RELOAD_KEY, '1')
+      /* 一分钟内最多刷 5 次，免得循环。以前是每个标签页只刷一次，之后再同步下来的新记录，页面都看不到（2026-12-23） */
+      var now = Date.now()
+      var recent = String(root.sessionStorage.getItem(RELOAD_KEY) || '').split(',').filter(function (t) {
+        return Math.abs(now - Number(t)) < RELOAD_GAP
+      })
+      if (recent.length >= RELOAD_MAX) return false
+      root.sessionStorage.setItem(RELOAD_KEY, recent.concat(now).join(','))
     } catch (e) { /* 隐私模式存不了就照刷 */ }
-    root.location.reload()
+    refreshPage()
     return true
+  }
+
+  /* 有新数据，自动刷新页面。先通知一声：有的页面状态不在网址里（奥数的综合复习卷），要赶紧记上，刷新完才回得来 */
+  function refreshPage() {
+    try { root.dispatchEvent(new root.CustomEvent('sumsum:autoreload')) } catch (e) { /* 老浏览器不通知 */ }
+    root.location.reload()
   }
 
   /* 立刻把指定的键推上云（不等防抖、不依赖 init 是否已挂好监听）：打印时记下的纸要马上能被手机扫到。
@@ -305,6 +352,12 @@
   }
 
   if (root.addEventListener) {
+    root.addEventListener('pagehide', leave)
+    if (root.document && root.document.addEventListener) {
+      root.document.addEventListener('visibilitychange', function () {
+        if (root.document.visibilityState === 'hidden') leave()
+      })
+    }
     /* 网络恢复：立刻再推一次，不等计时器 */
     root.addEventListener('online', function () {
       if (!Object.keys(outbox).length) return
@@ -340,5 +393,5 @@
   }
 
   root.SumSum = root.SumSum || {}
-  root.SumSum.sync = { init: init, flush: flush, pushNow: pushNow, onOutbox: onOutbox, pullMissing: pullMissing }
+  root.SumSum.sync = { init: init, flush: flush, refreshPage: refreshPage, pushNow: pushNow, onOutbox: onOutbox, pullMissing: pullMissing }
 })(typeof window !== 'undefined' ? window : globalThis)

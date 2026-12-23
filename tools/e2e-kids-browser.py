@@ -37,6 +37,8 @@ with sync_playwright() as p:
     errs = []
     c = br.new_context(viewport={'width': 1440, 'height': 900})
     c.route('**/api/data**', lambda r: r.abort())
+    # 离开页面时的补推用 keepalive，route 拦不住，直接在页面里挡掉（2026-12-23）
+    c.add_init_script("""(() => { const f = window.fetch; window.fetch = (u, o) => String(u && u.url || u).includes('/api/data') ? Promise.reject(new TypeError('blocked')) : f.call(window, u, o) })()""")
     pg = c.new_page()
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(BASE + '/')

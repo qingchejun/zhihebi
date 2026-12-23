@@ -103,6 +103,9 @@
   }
 
   function allRecords() {
+    /* 打分页是边同步边开的：识字卷在同步完成前就读进了内存，画之前重读一遍，
+       不然手机第一次扫当天的卷会说「在这台设备上找不到了」（2026-12-23） */
+    if (S.shiziMark && S.shiziMark.reread) S.shiziMark.reread()
     return SC().records(S.store).map(prep)
   }
 
@@ -131,7 +134,24 @@
 
   /* ---------- 提交 ---------- */
 
+  /* 提交后马上推上云，不等普通同步的 2 秒：家长打完分常常立刻关页（2026-12-23）。
+     这次提交改了哪些键由 store 的通知收集；推不上会自动重试（js/sync.js pushNow） */
+  var touched = null
+  S.store.onChange(function (key) {
+    if (touched && touched.indexOf(key) < 0) touched.push(key)
+  })
   function submit(rec, wrong) {
+    touched = []
+    try {
+      apply(rec, wrong)
+    } finally {
+      var keys = touched
+      touched = null
+      if (keys.length && S.sync && S.sync.pushNow && S.account && S.account.state && S.account.state.loggedIn) S.sync.pushNow(keys)
+    }
+  }
+
+  function apply(rec, wrong) {
     var now = Date.now()
     /* 屏幕上这张还没打印过（识字、拼音的卷是固定的，可以先做后打分）：先把纸记录存下来 */
     if (!load(rec.id) && S.sheets && S.sheets.current && S.sheets.current() && S.sheets.current().id === rec.id) {
@@ -221,10 +241,10 @@
         var paramsPlan = !km || (km.kind === 'level' && /^p:/.test(km.pick || '') && isParamsPlan(km.pick.slice(2)))
         var nx = SC().kousuanNext(rec, paramsPlan ? S.store.get('sumsum:settings:v1') || { carryMode: 'random' } : { carryMode: 'carryonly' })
         /* 2026-11-29 第 2 期：错题第二天回到纸上，做对了隔 3 天再查，再对过关（sheets-core reviewState） */
-        var nw = nx.mustInclude.length
+        var nw = Array.isArray(rec.wrong) ? rec.wrong.length : 0
         var parts = []
         if (nx.carryOverride) parts.push('下一张口算多出进位、退位的题')
-        if (nw) parts.push('这 ' + nw + ' 道错题明天起回到纸上，做对了隔 3 天再查一次，再对就过关')
+        if (nw) parts.push('这 ' + nw + ' 道错题明天起' + (nw > 5 ? '陆续' : '') + '回到纸上，做对了隔 3 天再查一次，再对就过关')
         return parts.length ? parts.join('；') + '。' : '下一张口算照常出。'
       }
       if (rec.module === 'fuxi') {

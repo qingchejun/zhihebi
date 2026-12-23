@@ -436,5 +436,5 @@
   }
 
   root.SumSum = root.SumSum || {}
-  root.SumSum.generator = { generate: generate, titleFor: titleFor }
+  root.SumSum.generator = { generate: generate, titleFor: titleFor, mustQuestion: mustQuestion }
 })(typeof window !== 'undefined' ? window : globalThis)

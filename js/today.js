@@ -74,7 +74,7 @@
   }
   function aoshuState() {
     var s = S.store.get(L.storeKey('aoshu'))
-    return { learned: learnedAoshu(), scope: !!(s && s.reviewTopics), first: S.aoshu.OUTLINE[0].id }
+    return { learned: L.inUse(learnedAoshu()), scope: L.inUse(String((s && s.reviewTopics) || '').split(',')).length > 0, first: S.aoshu.OUTLINE[0].id }
   }
   function isLesson(k) { return k === 'aoshu' && L.isLesson(aoshuState()) }
   function nameOf(k) { return isLesson(k) ? '奥数第 1 课' : L.ITEMS[k].name }

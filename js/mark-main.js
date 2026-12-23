@@ -76,6 +76,33 @@
   })
   function render() { panel.render() }
 
+  /* 提交后告诉家长存好没有：没存好就关页，电脑上看不到这次打分 */
+  var SAVE = {
+    sending: ['', '正在存，先别关'],
+    retrying: ['warn', '网络不太好，还没存好，正在自动重试，先别关'],
+    failed: ['bad', '这次打分没存到云端。请检查网络，刷新这一页，会接着存'],
+    ok: ['ok', '已存好，可以关了']
+  }
+  var saveHide = null
+  if (S.sync && S.sync.onOutbox) {
+    S.sync.onOutbox(function (info) {
+      var t = SAVE[info.state]
+      if (!t) return
+      var el = doc.getElementById('cloud-toast')
+      if (!el) {
+        el = doc.createElement('div')
+        el.id = 'cloud-toast'
+        el.setAttribute('role', 'status')
+        doc.body.appendChild(el)
+      }
+      el.className = 'cloud-toast' + (t[0] ? ' ' + t[0] : '')
+      el.textContent = t[1]
+      el.hidden = false
+      clearTimeout(saveHide)
+      if (info.state === 'ok') saveHide = setTimeout(function () { el.hidden = true }, 6000)
+    })
+  }
+
   page.addEventListener('click', function (e) {
     if (!e.target.closest('[data-retry]')) return
     try {

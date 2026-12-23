@@ -143,6 +143,12 @@
   var STORE_KEY = { kousuan: 'sumsum:settings:v1' }
   function storeKey(k) { return STORE_KEY[k] || 'sumsum:' + k + ':v1' }
 
+  /* 去掉暂不出题的课（js/aoshu-topics.js PAUSED） */
+  function inUse(ids) {
+    var A = root.SumSum.aoshu
+    return ids.filter(function (id) { return id && !(A && A.isPaused && A.isPaused(id)) })
+  }
+
   /* stored：{ 键: 板块现在存着的设置 }；learned：学过的奥数课 */
   function overlay(k, stored, learned) {
     if (k === 'pinyin') return {}
@@ -154,7 +160,8 @@
     if (k === 'aoshu') {
       set.lessonPage = false
       set.practicePage = true
-      if (!base.reviewTopics) set.reviewTopics = learned.join(',')
+      /* 范围里只剩暂不出题的课，等于没勾 */
+      if (!inUse(String(base.reviewTopics || '').split(',')).length) set.reviewTopics = inUse(learned).join(',')
     }
     var out = {}
     out[key] = Object.assign({}, base, set)
@@ -176,6 +183,6 @@
     read: read, locked: locked, active: active, toggle: toggle, move: move,
     hasAns: hasAns, ansOn: ansOn, setAns: setAns,
     readDay: readDay, num: num, setNum: setNum, using: using, rollOf: rollOf, reroll: reroll, markPrinted: markPrinted, seed: seed,
-    jobs: jobs, pages: pages, storeKey: storeKey, overlay: overlay, src: src, isLesson: isLesson
+    jobs: jobs, pages: pages, storeKey: storeKey, overlay: overlay, inUse: inUse, src: src, isLesson: isLesson
   }
 })(typeof window !== 'undefined' ? window : globalThis)

@@ -89,10 +89,10 @@ var empty = T.build(fakeStorage({}), NOW)
   var rb = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(upto.slice(0, -1)) }), NOW)
   check(!rb.aoshu.adv || rb.aoshu.adv.id !== 'guilvjj', '找规律还差一课没学，不提示找规律（进阶）：' + JSON.stringify(rb.aoshu.adv))
   check(A.lessonTag(O[at]) === '一上 18' && A.lessonNo(O[0]) === '一上 · 第 01 课', '课号写法：' + A.lessonTag(O[at]))
-  /* 真的进阶课：数与计算的普通课都学完（进阶课没学），接着学走找规律，提示巧算加减法（进阶） */
+  /* 真的进阶课：数与计算的普通课都学完（进阶课没学），接着学走找规律；巧算加减法（进阶）2026-12-23 起暂不出题，不提示 */
   var calc = O.filter(function (o) { return o.stage === 'L1' && o.theme === '数与计算' && !o.adv }).map(function (o) { return o.id })
   var rc = T.build(fakeStorage({ 'sumsum:aoshu:learned:v1': JSON.stringify(calc) }), NOW)
-  check(rc.aoshu.next && rc.aoshu.next.id === 'xulie' && rc.aoshu.adv && rc.aoshu.adv.id === 'qiaosuanjj', '数与计算学完接着学数列找规律、提示巧算加减法（进阶）：' + JSON.stringify(rc.aoshu.next) + JSON.stringify(rc.aoshu.adv))
+  check(rc.aoshu.next && rc.aoshu.next.id === 'xulie' && !rc.aoshu.adv, '数与计算学完接着学数列找规律；巧算加减法（进阶）暂不出题，不提示：' + JSON.stringify(rc.aoshu.next) + JSON.stringify(rc.aoshu.adv))
   /* 2026-12-13 站长截图：课程重排后，早先按老顺序学过的课散在后面（11～14、16、21、33、48、49、51），01～06 学了、07 没学。
      推荐「从头数第一节没学的」= 07；后面「计数与枚举」普通课虽然学完了，也不能提示去挑战一上 50 枚举（进阶） */
   var L1 = O.filter(function (o) { return o.stage === 'L1' })

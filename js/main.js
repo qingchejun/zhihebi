@@ -279,11 +279,11 @@
     var recs = SC && S.store && useWrong ? SC.records(S.store) : []
     var today = ymd(new Date())
     var last = useWrong && SC ? SC.lastRatedUnused(recs, 'kousuan') : null
-    /* 错题复习（2026-11-29 第 2 期）：到期的错题原样再出，最多占四分之一（20 道里 5 道）。
+    /* 错题复习（2026-11-29 第 2 期）：到期的错题原样再出，最多占四分之一（20 道里 5 道），积压超过 10 道时放到四成（8 道）。
        错了第二天出、对了隔 3 天复查、再对过关、过关 30 天再抽查，见 sheets-core reviewState。
        今天错题卷上出过的不再拿来复习（第 3 期） */
-    var review = useWrong && SC && SC.reviewDue ? SC.reviewDue(recs, 'kousuan', today, 60, SC.cuotiToday(recs, 'kousuan', today)) : []
-    var reviewMax = SC && SC.reviewQuota ? SC.reviewQuota('kousuan', settings.count) : 5
+    var review = useWrong && SC && SC.kousuanDue ? SC.kousuanDue(recs, today, settings.count, SC.cuotiToday(recs, 'kousuan', today)) : []
+    var reviewMax = SC && SC.reviewQuota ? SC.reviewQuota('kousuan', settings.count, review.length) : 5
     /* 藏在今天页里出题、点过「重新生成」（种子不是今天的第一个了）：只换题不换知识点——
        复习的错题换成同类新题，各题型出几道照第一张（js/kousuan-tags.js likeKeys / planSeed） */
     var E = S.store && S.store.embed

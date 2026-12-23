@@ -371,7 +371,7 @@
       v.perDay = Number(per.value)
       store.set(K_SET, v)
       /* 今天还没开始做就按新的数量重组 */
-      if (day.pos === 0) { store.remove(K_DAY); day = loadDay(); render() }
+      if (day.pos === 0) { store.set(K_DAY, null); day = loadDay(); render() } /* 写空值，不删键：删除不会同步 */
     })
     /* 重置：清空这个孩子的单词记录、今天重新组（设置保留）。
        不用 remove：删除不会同步，云端的旧记录下次会被拉回来；写一个空记录（新的时间）才能盖过去 */

@@ -134,7 +134,10 @@
     delete stored.review
     var fromUrl = {}
     try {
-      new URLSearchParams(root.location.search).forEach(function (v, k) {
+      var q = new URLSearchParams(root.location.search)
+      q.forEach(function (v, k) {
+        /* 综合卷范围只认存着的：旧网址、旧书签里带的范围会把刚同步下来的盖掉（2026-12-23）。错题卷例外，它的课就写在网址里 */
+        if ((k === 'reviewTopics' || k === 'reviewOff') && q.get('cuoti') !== '1') return
         if (Object.prototype.hasOwnProperty.call(DEFAULTS, k)) fromUrl[k] = v
       })
     } catch (e) {
@@ -153,6 +156,7 @@
     try {
       var params = new URLSearchParams()
       Object.keys(DEFAULTS).forEach(function (k) {
+        if (k === 'reviewTopics' || k === 'reviewOff') return // 范围不进地址，见 load
         if (k !== 'review' && s[k] !== DEFAULTS[k]) params.set(k, String(s[k])) // review 不进地址：刷新后回到那一课
       })
       var qs = params.toString()

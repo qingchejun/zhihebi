@@ -350,7 +350,9 @@
     })
     if (lastAo) {
       var u = (lastAo.units || [])[0]
-      if (u && SC.levelOf(lastAo, u.key) === 'bad' && learned.indexOf(u.key) < 0) {
+      var A = root.SumSum.aoshu
+      var off = !!(u && A && A.isPaused && A.isPaused(u.key)) /* 暂不出题的课不催着再练 */
+      if (u && !off && SC.levelOf(lastAo, u.key) === 'bad' && learned.indexOf(u.key) < 0) {
         out.aoshuRetry = { id: u.key, label: u.label }
       }
     }

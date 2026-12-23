@@ -141,6 +141,22 @@
 
   var papers = loadPapers()
 
+  /* 动存储之前先重读一遍：手机打的分会在这个页面开着时同步进本机存储，
+     拿内存里的旧数据整份写回会把刚记的错字盖掉（2026-12-23）。存储读不了（隐私模式）就照旧用内存里的 */
+  function reread() {
+    var has = function (k) { return root.SumSum.store.getString(k) != null }
+    if (has(KEY)) marks = loadMarks()
+    if (has(LOG_KEY)) log = loadLog()
+    if (has(PAPERS_KEY)) papers = loadPapers()
+    if (has(PICK_KEY)) picks = loadPicks()
+    if (has(UNDO_KEY)) undoSlot = readUndo()
+  }
+
+  /* 今天打过分没有。每日卷看卷子上记的打分日期 on（跟着卷子同步，别的设备也认得）；周卷、错字卷看撤销记录 */
+  function ratedOn(t) {
+    return !!(undoSlot && undoSlot.d === t) || papers.papers.some(function (p) { return p.on === t })
+  }
+
   function savePapers() {
     writeJSON(PAPERS_KEY, { papers: papers.papers.slice(-PAPERS_MAX) })
   }
@@ -179,6 +195,7 @@
   }
 
   function ensurePaper() {
+    reread()
     var t = today()
     var free = isFree()
     var last = papers.papers[papers.papers.length - 1] || null
@@ -196,7 +213,7 @@
     /* 卷面日期可以跑到日历前面（同日连考两张后一直早一两天），但错字的到期日是按真实日期记的：
        组卷按「这张卷实际哪天考」看到期 —— 今天已经登记过就是明天，还没登记就是今天。
        不然昨晚认出的字提前复核、没认出的反被老积压挤掉（2026-11-26 站长实测） */
-    var due = undoSlot && undoSlot.d === t ? C().addDays(t, 1) : t
+    var due = ratedOn(t) ? C().addDays(t, 1) : t
     /* 免费版不插错字：当作错字集是空的，只按字表出新字 */
     var b = C().buildDaily(free ? {} : marks, nextD > due ? due : nextD, null, lastSeq())
     var p = { d: nextD, chars: b.chars.join(''), wrong: b.wrong.join(''), settled: false }
@@ -219,6 +236,7 @@
 
   /* 重新生成还没打分的这一张：该复习的字留着，其余换新（shizi-core rebuildDaily）。打过分的返回 null */
   function regenPaper() {
+    reread()
     var at = papers.papers.length - 1
     var last = papers.papers[at]
     if (!last || last.settled) return null
@@ -233,6 +251,7 @@
 
   /* 作废最后一张未登记的卷：字的数据一律不动，当天可以重新生成一张 */
   function discardPaper() {
+    reread()
     var last = papers.papers[papers.papers.length - 1]
     if (!last || last.settled) return false
     papers.papers.pop()
@@ -379,15 +398,23 @@
 
   /* ---------- 登记与撤销 ---------- */
 
-  /* 撤销快照隔天作废：昨天的登记已经「落章」，再撤会跟今天的记录打架 */
-  var undoSlot = readJSON(UNDO_KEY)
-  if (undoSlot && undoSlot.d !== today()) {
-    undoSlot = null
-    root.SumSum.store.remove(UNDO_KEY)
+  /* 撤销快照隔天作废：昨天的登记已经「落章」，再撤会跟今天的记录打架。
+     只当没有，不删存储：删了再写会被 store 当成第一次写入（时间记 1），同步时输给云端昨天那条，
+     别的设备就看不到今天这笔（2026-12-23） */
+  function readUndo() {
+    var u = readJSON(UNDO_KEY)
+    return isObj(u) && u.d === today() ? u : null
   }
+  var undoSlot = readUndo()
 
   function settle(chars, paper) {
+    reread()
     var t = today()
+    if (paper) {
+      /* 重读过存储，按日期 + 字找回同一张卷 */
+      var given = paper
+      paper = papers.papers.filter(function (p) { return p.d === given.d && p.chars === given.chars }).pop() || given
+    }
     var pickedMap = {}
     if (picks.d === t) {
       Array.from(picks.chars).forEach(function (ch) {
@@ -430,6 +457,7 @@
     }
     if (paper) {
       paper.settled = true
+      paper.on = t
       savePapers()
     }
     clearPicks(chars)
@@ -447,6 +475,7 @@
   }
 
   function undoSettle() {
+    reread()
     if (!undoSlot || undoSlot.d !== today()) return
     marks = isObj(undoSlot.marks) ? undoSlot.marks : {}
     log = Array.isArray(undoSlot.log) ? undoSlot.log : []
@@ -460,7 +489,7 @@
     }
     saveMarks()
     saveLog()
-    root.SumSum.store.remove(UNDO_KEY)
+    writeJSON(UNDO_KEY, null) /* 写空值，不删键：删除不会同步 */
     undoSlot = null
     fire()
   }
@@ -476,6 +505,7 @@
      把刚毕业的字又收回来。 */
   /* only：可选，只清这些字（人教版下只清课本里的字，某恩的错字留着） */
   function clear(only) {
+    reread()
     var t = today()
     Object.keys(marks).forEach(function (ch) {
       var e = marks[ch]
@@ -494,6 +524,7 @@
   /* 错题本「这个字不算错」（2026-11-29 第 3 期）：只让这一个字毕业，不碰当天的点选。
      返回原来那条（给「撤销」用），字不在集里返回 null */
   function dismiss(ch) {
+    reread()
     var e = marks[ch]
     if (!e || e.out) return null
     var o = { n: C().markCount(e), out: today() }
@@ -507,6 +538,7 @@
   /* 撤销「不算错」：把原来那条放回去 */
   function restore(ch, e) {
     if (!isObj(e)) return
+    reread()
     marks[ch] = e
     saveMarks()
     fire()
@@ -599,6 +631,7 @@
     weightOf: function (ch) {
       return C().reviewWeight(marks[ch])
     },
+    reread: reread,
     ensurePaper: ensurePaper,
     todayPaper: todayPaper,
     regenPaper: regenPaper,

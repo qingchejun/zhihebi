@@ -1055,6 +1055,13 @@
   gap: 12px;
 }
 
+/* 有几课学了没混进来（2026-12-23） */
+.scope-miss {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--amber);
+}
+
 /* 39 课排成一列太长，限高自己滚 */
 .scope-list {
   max-height: 300px;

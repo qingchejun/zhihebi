@@ -57,6 +57,7 @@
 
   /* 复习卷的题型不会自己回到日常的纸上，要家长打错题练习卷：说「可以练」不说「会出」 */
   function dueText(e, manual) {
+    if (isOpen(e) && e.say) return e.say
     if (e.stage === 0) return e.cleared ? '标了不算错' : (e.passed ? md(e.passed) + '过关' : '')
     if (e.stage === 3) return md(e.passed) + '过关，' + md(e.due) + (manual ? '再练一次' : '抽查一次')
     if (manual) return e.due <= today ? '今天可以打错题练习卷' : md(e.due) + '起再练'
@@ -72,7 +73,31 @@
 
   function kousuanData(recs) {
     var book = SC.reviewBook(recs, 'kousuan')
+    /* 今天到期的：排得上今天这张（按 20 题算，今天页固定 20 题）的才说会出，和 js/main.js 出题用同一套排法 */
+    var used = SC.cuotiToday(recs, 'kousuan', today)
+    var due = SC.kousuanDue(recs, today, 20, used)
+    var fits = due.filter(kousuanFits())
+    var max = SC.reviewQuota('kousuan', 20, due.length)
+    book.forEach(function (e) {
+      if (!isOpen(e) || e.due > today) return
+      var at = fits.indexOf(e.key)
+      e.say = used.indexOf(e.key) >= 0 ? '今天的错题卷上有'
+        : at < 0 ? '现在的出题范围出不了，印错题卷能练'
+        : at < max ? '今天的纸会出' : '排队中，过几天出'
+    })
     return { book: book, stats: SC.kousuanCatStats(recs, today, 14), weak: SC.kousuanWeak(recs, today) }
+  }
+
+  /* 现在的难度放得下这道错题吗：按数的范围出题时，超出范围的题出不了；按教材、按题型出题都放得下 */
+  function kousuanFits() {
+    var KT = S.kousuanTags
+    var plans = S.kousuanMode.readPlans(S.store)
+    S.kousuanMode.withDefault(plans, S.store.get('sumsum:settings:v1'))
+    var mode = S.kousuanMode.cleanMode(S.store.get('sumsum:kousuan:mode:v1'), plans)
+    var plan = mode.kind === 'level' ? S.kousuanMode.planOf(mode, plans) : null
+    if (!plan || plan.kind !== 'params') return function (k) { return !!KT.mustQuestion(k) }
+    var s = S.settings.sanitize(Object.assign({}, S.store.get('sumsum:settings:v1'), plan.s))
+    return function (k) { return !!S.generator.mustQuestion(k, s) }
   }
 
   var OUTLINE = (S.aoshu && S.aoshu.OUTLINE) || []
@@ -82,7 +107,33 @@
   }
 
   function aoshuData(recs) {
-    return { book: SC.reviewBook(recs, 'aoshu') }
+    var book = SC.reviewBook(recs, 'aoshu')
+    var A = S.aoshu
+    var s = S.store.get('sumsum:aoshu:v1') || {}
+    var ids = String(s.reviewTopics || '').split(',').filter(Boolean)
+    /* 没勾过范围：今天页拿全部已学的课出 */
+    if (!ids.some(function (id) { return !A.isPaused(id) })) ids = S.store.get(SC.AOSHU_LEARNED) || []
+    var off = String(s.reviewOff || '').split(',')
+    var before = recs.filter(function (r) { return r.date < today })
+    var used = SC.cuotiToday(recs, SC.AOSHU_V, today)
+    var list = SC.reviewDue(before, SC.AOSHU_V, today, 99, used).filter(function (k) {
+      return ids.indexOf(k.split(':')[0]) >= 0 && !A.isPaused(k.split(':')[0]) && off.indexOf(k) < 0
+    })
+    var next = list.slice(0, SC.reviewQuota('aoshu', Number(s.count) || 5))
+    book.forEach(function (e) {
+      if (!isOpen(e)) return
+      e.paused = A.isPaused(e.key)
+      if (e.paused) { e.say = '这课先不出题'; return }
+      if (ids.indexOf(e.key) < 0) { e.say = '这课没混进综合卷，不会出'; return }
+      if (e.due > today) return
+      function mine(k) { return k.split(':')[0] === e.key }
+      var due = (e.open || []).filter(function (v) { return v.due <= today }).map(function (v) { return v.key })
+      e.say = next.some(mine) ? '今天的综合卷会出'
+        : list.some(mine) ? '排队中，过几天出'
+        : used.some(mine) ? '今天的错题卷上有'
+        : due.length && due.every(function (k) { return off.indexOf(k) >= 0 }) ? '这种题型在综合卷里去掉了，不会出' : '排队中，过几天出'
+    })
+    return { book: book }
   }
 
   /* 识字错字集 → 同一种状态：在集红底 = 待复习，认出过一次 = 复查中，毕业 = 已过关 */
@@ -149,7 +200,8 @@
 
   /* 没过关 = 待复习、复查中。已过关等 30 天抽查的（stage 3）算过关：不计数、默认不列、不进错题卷 */
   function isOpen(e) { return e.stage === 1 || e.stage === 2 }
-  function open(list) { return list.filter(isOpen) }
+  /* 暂不出题的课不计数，只在列表里写明 */
+  function open(list) { return list.filter(function (e) { return isOpen(e) && !e.paused }) }
 
   /* ---------- 画各块 ---------- */
 
@@ -220,7 +272,7 @@
   }
 
   function aoshuHTML(d) {
-    var list = showAll ? d.book : open(d.book)
+    var list = showAll ? d.book : d.book.filter(isOpen)
     var openIds = open(d.book).map(function (e) { return e.key }).slice(0, 6)
     var act = openIds.length
       ? '<a class="btn btn-primary" href="/aoshu?review=true&amp;reviewTopics=' + encodeURIComponent(openIds.join(',')) + '&amp;cuoti=1" title="这几课各出几道同类新题（换数字）">打印奥数复习卷</a>'

@@ -91,6 +91,19 @@ for (seed = 1; seed < 40; seed++) {
 check(JSON.stringify(run({ units: scope, due: ['a:y'], newest: 'f', count: 10 }, 7)) ===
   JSON.stringify(run({ units: scope, due: ['a:y'], newest: 'f', count: 10 }, 7)), '可复现')
 
+/* 暂不出题的课（2026-12-23）：不提示挑战它，接着看后面的；名单清空就恢复 */
+var A = globalThis.SumSum.aoshu
+check(A.isPaused('qiaosuanjj') && !A.isPaused('qiaosuan'), '暂不出题的只有巧算加减法（进阶）')
+var at = A.OUTLINE.map(function (o) { return o.id }).indexOf('qiaosuanjj')
+var learned = {}
+A.OUTLINE.forEach(function (o, i) { if (i < at || (!o.adv && o.stage === 'L1')) learned[o.id] = 1 })
+var has = function (id) { return !!learned[id] }
+var adv = A.advReady(has)
+check(adv && adv.id !== 'qiaosuanjj', '跳过它，提示后面的进阶课 ' + JSON.stringify(adv))
+var keep = A.PAUSED.splice(0)
+check(A.advReady(has).id === 'qiaosuanjj', '名单清空后又提示它')
+keep.forEach(function (id) { A.PAUSED.push(id) })
+
 /* 空范围 */
 check(run({ units: [], count: 5 }).length === 0, '空范围')
 

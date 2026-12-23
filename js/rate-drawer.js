@@ -114,7 +114,7 @@
         pulling = false
         if (applied.some(function (k) { return k.indexOf(pre) === 0 })) {
           try { if (isOpen()) root.sessionStorage.setItem(REOPEN, module) } catch (e) { /* 忽略 */ }
-          root.location.reload()
+          sync.refreshPage()
           return
         }
         if (applied.length) {

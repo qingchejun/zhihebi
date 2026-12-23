@@ -12,12 +12,17 @@
 import '../js/sheets-core.js'
 import '../js/aoshu-topics.js'
 import '../js/fuxi-core.js'
+import '../js/fuxi-g2.js'
 import '../js/fuxi-yw.js'
+import '../js/fuxi-yw2.js'
 import { sign, verify } from './session.js'
 
 const SC = globalThis.SumSum.sheetsCore
 const OUTLINE = (globalThis.SumSum.aoshu && globalThis.SumSum.aoshu.OUTLINE) || []
-const FX_TAGS = Object.assign({}, (globalThis.SumSum.fuxi && globalThis.SumSum.fuxi.TAGS) || {}, (globalThis.SumSum.fuxiYw && globalThis.SumSum.fuxiYw.TAGS) || {})
+/* 和错题本（js/cuoti-main.js TAGS）同样四份：漏一份，信里就会写成 yw-cha 这样的代号 */
+const FX_TAGS = Object.assign({}, ...['fuxi', 'fuxiG2', 'fuxiYw2', 'fuxiYw'].map(m => (globalThis.SumSum[m] && globalThis.SumSum[m].TAGS) || {}))
+/* 暂不出题的奥数课不写进「还要练」 */
+const paused = id => !!(globalThis.SumSum.aoshu && globalThis.SumSum.aoshu.isPaused && globalThis.SumSum.aoshu.isPaused(id))
 const DAY = 86400000
 const BJ = 8 * 3600000
 const SITE = 'https://zhihebi.com'
@@ -130,7 +135,7 @@ export function buildReport(rows, range) {
   /* 4. 还要练 */
   const weak = SC.kousuanWeak(recs, range.to)
   const openK = ks.filter(e => e.stage === 1 || e.stage === 2)
-  const openA = as.filter(e => e.stage === 1 || e.stage === 2)
+  const openA = as.filter(e => (e.stage === 1 || e.stage === 2) && !paused(e.key))
   const openF = fs.filter(e => e.stage === 1 || e.stage === 2)
   const openZ = marks ? Object.keys(marks).filter(ch => marks[ch] && !marks[ch].out)
     .sort((a, b) => (marks[b].n || 1) - (marks[a].n || 1)) : []

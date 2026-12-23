@@ -42,7 +42,7 @@
   var LOGGED_IN = !!root.__SUMSUM_PLAN
   var FULL = root.__SUMSUM_PLAN === 'full'
   /* 从错题本点进来的复习卷（?review=true&reviewTopics=…&cuoti=1）：记成错题卷，当天日常纸不再复习这几课。
-     要在第一次渲染前读：保存设置会重写网址，把 cuoti 去掉 */
+     错题卷的设置不存、网址不改，见 refresh */
   var CUOTI = new URLSearchParams(root.location.search).get('cuoti') === '1'
   var FREE_IDS = S.aoshu.FREE || []
   function isOpen(id) {
@@ -102,7 +102,7 @@
    */
   function hasSavedScope() {
     try {
-      if (new URLSearchParams(root.location.search).has('reviewTopics')) return true
+      if (CUOTI) return true
       var stored = JSON.parse(root.SumSum.store.getString('sumsum:aoshu:v1'))
       return !!stored && Object.prototype.hasOwnProperty.call(stored, 'reviewTopics')
     } catch (e) {
@@ -132,13 +132,53 @@
     refresh()
   }
 
+  var autoScoped = {} /* 这次打开页面里标「已学」时自动加进综合卷的课：马上又取消的，跟着拿出来 */
+
   function toggleLearned(id) {
-    if (learned.has(id)) learned.delete(id)
-    else learned.add(id)
+    learned = loadLearned() /* 手机打的分可能刚同步进来，先重读再改，别拿旧的整份写回 */
+    var SC = S.sheetsCore
+    if (learned.has(id)) {
+      learned.delete(id)
+      if (SC && autoScoped[id]) SC.scopeDrop(S.store, [id])
+      delete autoScoped[id]
+    } else {
+      learned.add(id)
+      /* 新学的课自动进综合卷（2026-12-23 站长定），规则在 sheets-core scopeAdd */
+      if (SC && SC.scopeAdd(S.store, [id]).length) autoScoped[id] = 1
+    }
     saveLearned(learned)
+    pullScope()
     renderCatalog() // 只刷目录和顶栏按钮，不重新生成题目
     paintLearnedBtn()
   }
+
+  /* 范围刚在存储里变过（标已学、打分）：内存里的设置跟上，不然下次保存又盖回去 */
+  function pullScope() {
+    if (FIXED || CUOTI) return
+    var s = S.store.get('sumsum:aoshu:v1')
+    if (!s || typeof s !== 'object' || !('reviewTopics' in s)) s = { reviewTopics: '' }
+    settings = S.aoshu.settings.sanitize(Object.assign({}, settings, { reviewTopics: s.reviewTopics }))
+    renderScope(settings)
+  }
+
+  /* 同步到新数据要自动刷新：综合复习卷平时不进网址（刷新回到那一课），这次记上，刷新完还在这张卷上 */
+  root.addEventListener('sumsum:autoreload', function () {
+    if (!settings.review || FIXED) return
+    try {
+      var q = new URLSearchParams(root.location.search)
+      q.set('review', 'true')
+      root.history.replaceState(null, '', root.location.pathname + '?' + q)
+    } catch (e) { /* 改不了网址就算了 */ }
+  })
+
+  /* 抽屉里打完分：已学、综合卷范围可能都变了。只刷目录和范围，屏幕上这张纸不动 */
+  root.addEventListener('sumsum:rated', function (e) {
+    if (!e.detail || e.detail.module !== 'aoshu') return
+    learned = loadLearned()
+    pullScope()
+    renderCatalog()
+    paintLearnedBtn()
+  })
 
   function outlineOf(id) {
     return S.aoshu.OUTLINE.filter(function (o) {
@@ -279,11 +319,27 @@
 
   var scopeOpen = {} /* 综合复习范围里哪几课展开了题型（只是看，不记） */
 
-  function scopeIds(s) {
+  /* 家长勾着的全部课（存着的）；出题用 scopeIds：去掉暂不出题的课（js/aoshu-topics.js PAUSED） */
+  function savedScope(s) {
     return s.reviewTopics ? s.reviewTopics.split(',') : []
+  }
+  function scopeIds(s) {
+    return savedScope(s).filter(function (id) { return !S.aoshu.isPaused(id) })
+  }
+  /* 学了、却没混进综合卷的课 */
+  function missedIds(s) {
+    var on = savedScope(s)
+    return learnedIds().filter(function (id) { return on.indexOf(id) < 0 && !S.aoshu.isPaused(id) })
+  }
+
+  /* 家长亲手改范围：当天定死的那张换掉（自动加进来的课本来不换，见 sheets-core compositeMatch） */
+  function scopeTouched() {
+    var f = S.store.get(DAY_KEY)
+    if (f && f.grew) unfreezeComposite()
   }
 
   function setScope(ids) {
+    scopeTouched()
     settings = S.aoshu.settings.sanitize(Object.assign({}, settings, { reviewTopics: ids.join(',') }))
     refresh()
   }
@@ -326,6 +382,10 @@
               (off[o.id + ':' + v.id] ? '' : ' checked') + ' /><span>' + v.label + '</span></label>'
           }).join('') + '</div>'
           : ''
+        if (S.aoshu.isPaused(o.id)) {
+          return '<div class="scope-row"><label class="tick"><input type="checkbox" disabled /><span><span class="scope-no">' + o.no + '</span>' +
+            o.name + '（先不出题）</span></label></div>'
+        }
         return '<div class="scope-row"><label class="tick"><input type="checkbox" data-scope="' + o.id + '"' +
           (on[o.id] ? ' checked' : '') + ' /><span><span class="scope-no">' + o.no + '</span>' +
           o.name + (o.adv ? ADV_TAG : '') + '</span></label>' + sub + '</div>' + list
@@ -334,6 +394,16 @@
     $('scope-list').innerHTML = html
     var n = scopeIds(s).length
     $('scope-n').textContent = n ? '已选 ' + n + ' 课' : '还没选'
+    var miss = missedIds(s)
+    var tip = $('scope-miss')
+    if (!tip) {
+      tip = doc.createElement('p')
+      tip.id = 'scope-miss'
+      tip.className = 'scope-miss'
+      $('scope-list').parentNode.insertBefore(tip, $('scope-list'))
+    }
+    tip.hidden = !miss.length
+    tip.innerHTML = miss.length ? '有 ' + miss.length + ' 课学了没混进来，错题也不会出。<button type="button" class="link-btn" data-scope-act="missed">加进来</button>' : ''
   }
 
   function offList(s) {
@@ -359,9 +429,10 @@
       if (allOff) {
         /* 一课的题型全去掉 = 这课不出了：把课也取消，题型恢复成全选，下次勾回来是完整的 */
         offs = offs.filter(function (x) { return x.split(':')[0] !== tid })
+        scopeTouched()
         settings = S.aoshu.settings.sanitize(Object.assign({}, settings, {
           reviewOff: offs.join(','),
-          reviewTopics: scopeIds(settings).filter(function (id) { return id !== tid }).join(',')
+          reviewTopics: savedScope(settings).filter(function (id) { return id !== tid }).join(',')
         }))
       } else {
         settings = S.aoshu.settings.sanitize(Object.assign({}, settings, { reviewOff: offs.join(',') }))
@@ -370,7 +441,7 @@
     }
     var box = ev.target.closest('[data-scope]')
     if (!box) return
-    var ids = scopeIds(settings).filter(function (id) {
+    var ids = savedScope(settings).filter(function (id) {
       return id !== box.getAttribute('data-scope')
     })
     if (box.checked) ids.push(box.getAttribute('data-scope'))
@@ -382,6 +453,7 @@
     if (!b) return
     var act = b.getAttribute('data-scope-act')
     if (act === 'learned') setScope(learnedIds())
+    else if (act === 'missed') setScope(savedScope(settings).concat(missedIds(settings)))
     else if (act === 'none') setScope([])
   })
 
@@ -653,7 +725,7 @@
 
   /* 新学的课：最后标「已学」的那一课（已学清单按标的先后存）；它第一次上纸满一周后就不算新课了 */
   function newestLesson(seen, today, scope) {
-    var arr = Array.from(learned).filter(function (id) { return S.aoshu.topics[id] })
+    var arr = Array.from(learned).filter(function (id) { return S.aoshu.topics[id] && !S.aoshu.isPaused(id) })
     var id = arr[arr.length - 1]
     if (!id || scope.indexOf(id) < 0) return null
     var first = seen.first[id]
@@ -736,8 +808,9 @@
   function frozenComposite(s, genSeed) {
     var f = null
     try { f = S.store.get(DAY_KEY) } catch (e) { f = null }
-    if (!f || f.date !== ymd(new Date()) || f.sig !== compositeSig(s) || !Array.isArray(f.questions) || !f.questions.length) return null
-    return { questions: f.questions, shortfall: f.shortfall || 0, topicCount: f.topicCount, genSeed: f.genSeed || genSeed }
+    if (!f || f.date !== ymd(new Date()) || !S.sheetsCore.compositeMatch(f, compositeSig(s)) || !Array.isArray(f.questions) || !f.questions.length) return null
+    if (f.questions.some(function (q) { return S.aoshu.isPaused(q.topicId) })) return null
+    return { sig: f.sig, questions: f.questions, shortfall: f.shortfall || 0, topicCount: f.topicCount, genSeed: f.genSeed || genSeed }
   }
   function freezeComposite(s, genSeed, result) {
     if (!result.questions.length) return
@@ -747,7 +820,8 @@
     } catch (e) { /* 存不下（隐私模式）就照旧每次现算 */ }
   }
   function unfreezeComposite() {
-    try { S.store.remove ? S.store.remove(DAY_KEY) : S.store.set(DAY_KEY, null) } catch (e) {}
+    /* 写空值，不删键：删了再存会被当成第一次写入（时间记 1），同步时又被云端早上那张盖回来（2026-12-23） */
+    try { S.store.set(DAY_KEY, null) } catch (e) {}
   }
 
   function registerSheet(s, topic, result, seed) {
@@ -770,7 +844,7 @@
       module: 'aoshu',
       title: s.title || (s.review ? '综合复习' : topicLabel(topic.id)),
       /* 综合卷只拿它自己的设置算纸号：单课卷那边改了题型勾选，当天定死的这张纸号也不变 */
-      idParts: JSON.stringify([useComposite(s) ? ['composite', compositeSig(s)] : Object.assign({}, s, { copies: undefined }) /* 印几份不改纸号 */, seed, result.questions.length, items.map(function (it) { return it.unit })]),
+      idParts: JSON.stringify([useComposite(s) ? ['composite', result.sig || compositeSig(s)] : Object.assign({}, s, { copies: undefined }) /* 印几份不改纸号 */, seed, result.questions.length, items.map(function (it) { return it.unit })]),
       units: units,
       items: items,
       ref: CUOTI && s.review ? { review: true, cuoti: true } : { review: !!s.review }
@@ -893,7 +967,14 @@
   /* 主流程：保存设置 → 同步表单 → 生成题目 → 渲染练习纸 */
   function refresh() {
     var trial = inTrial(settings)
-    if (!trial) S.aoshu.settings.save(settings)
+    if (CUOTI && !settings.review) {
+      /* 从错题卷换去别的课：错题卷结束，综合卷范围恢复成家长自己勾的 */
+      CUOTI = false
+      pullScope()
+    }
+    /* 错题卷只是临时混这几课，不存：以前会把家长勾的综合卷范围盖成这几课（2026-12-23） */
+    if (CUOTI) { /* 网址也原样留着，刷新还是这张错题卷 */ }
+    else if (!trial) S.aoshu.settings.save(settings)
     else {
       /* 试看课不存进设置（下次打开回到能打印的课），网址带上课号，刷新、转发都还是这一课的试看 */
       try { root.history.replaceState(null, '', root.location.pathname + '?topic=' + encodeURIComponent(settings.topic)) } catch (e) { /* 忽略 */ }
@@ -944,7 +1025,8 @@
     var notice = $('notice')
     if (result.noTopics) {
       notice.textContent =
-        '综合复习卷还没选要混哪几课。在右边「综合复习」下面勾几课就能出题了。'
+        '综合复习卷还没选要混哪几课。在右边「综合复习」下面勾几课就能出题了。' +
+        (savedScope(settings).length ? '（勾着的课现在先不出题）' : '')
       notice.hidden = false
     } else if (result.shortfall > 0) {
       notice.textContent = settings.review

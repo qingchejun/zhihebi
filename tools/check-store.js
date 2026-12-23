@@ -157,6 +157,7 @@ console.log(bad ? '---- 有 ' + bad + ' 条没过' : '✓ store 收口全部通�
 var ALLOW = {
   'store.js': '统一收口本身',
   'rate.js': 'zhihebi:rate-draft 打分草稿（按纸号，不分孩子）',
+  'admin-main.js': '站长后台自己的显示设置，不是孩子的记录',
   'sidebar.js': 'lianxizhi:rail 侧栏折叠',
   'account.js': 'zhb-who / zhb-sw 登录身份和离线缓存开关',
   'account-ui.js': 'sumsum:sync:owner 本机归属哪个账号（全家共用）',
@@ -172,4 +173,10 @@ fs.readdirSync(JS).filter(function (f) { return /\.js$/.test(f) }).forEach(funct
   var hit = src.match(/localStorage\.(getItem|setItem|removeItem)/)
   if (hit) check('js/' + f + ' 不直接读写 localStorage（要走 SumSum.store，才分得清是哪个孩子）', false, hit[0])
 })
+/* 删键不会同步，删了再写还会输给云端旧值（2026-12-23）：页面脚本一律写空值，只有 sync.js 清旧纸能删 */
+fs.readdirSync(path.join(__dirname, '../js')).forEach(function (f) {
+  if (!/\.js$/.test(f) || f === 'sync.js' || f === 'store.js') return
+  check('js/' + f + ' 不用 store.remove（写空值才能同步）', !/store\.remove\b/.test(fs.readFileSync(path.join(__dirname, '../js', f), 'utf8')))
+})
 check('全站只有放行的几个文件直接碰 localStorage', true)
+process.exit(bad ? 1 : 0)

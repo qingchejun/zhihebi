@@ -279,6 +279,7 @@ try:
         pg.wait_for_url(BASE + '/', timeout=30000)
         d1("UPDATE users SET admin=1 WHERE email='%s'" % ADMIN_EMAIL)
         pg.goto(BASE + '/admin')
+        pg.click('[data-tab="orders"]', timeout=15000)  # 后台分了页签，订单在「订单」里
         pg.wait_for_selector('[data-refund="%s"]' % order2, timeout=15000)
         check('管理页：订单列表里有这两单', pg.locator('[data-refund="%s"]' % order).count() == 1)
         pg.on('dialog', lambda d: d.accept())

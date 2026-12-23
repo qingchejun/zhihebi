@@ -403,6 +403,86 @@ check(C.resultText({ module: 'pinyin', done: true, wrong: ['2.1', '3.0', '3.1'] 
   check(JSON.stringify(C3.reviewBook([sl], 'kousuan')) === JSON.stringify(C3.reviewBook([ratedOld], 'kousuan')), '瘦身前后错题本一样')
 })()
 
+/* 2026-12-23：积压、奥数按题型算过关、新课自动进综合卷 */
+;(function () {
+  var day = function (n) { return C.addDays('2026-11-01', n) }
+  function paper(id, module, date, items, wrong) {
+    var at = Date.parse(date + 'T12:00:00Z')
+    var r = C.newRecord({ id: id, module: module, title: id, date: date, units: [], items: items }, at)
+    r.rating = { all: { level: 'ok', at: at } }
+    r.wrong = wrong
+    return r
+  }
+  check(C.reviewQuota('kousuan', 20) === 5 && C.reviewQuota('kousuan', 20, 10) === 5 && C.reviewQuota('kousuan', 20, 11) === 8 && C.reviewQuota('aoshu', 5) === 3, '名额：10 道以内 5 道，超过放 8 道')
+
+  /* 12 道旧账 + 6 道昨天新错：前 8 道 = 5 道新的 + 3 道最旧的 */
+  var recs = []
+  for (var i = 0; i < 12; i++) recs.push(paper('old' + i, 'kousuan', day(i), [{ key: 'o' + i }], ['o' + i]))
+  recs.push(paper('new', 'kousuan', day(20), [0, 1, 2, 3, 4, 5].map(function (x) { return { key: 'n' + x } }), ['n0', 'n1', 'n2', 'n3', 'n4', 'n5']))
+  var due = C.kousuanDue(recs, day(21), 20, [])
+  check(due.length === 18 && due.slice(0, 8).filter(function (k) { return k[0] === 'n' }).length === 5 && due.slice(5, 8).join() === 'o0,o1,o2', '积压：3 道留给等得最久的 ' + due)
+  var few = recs.slice(-1)
+  check(C.kousuanDue(few, day(21), 20, []).join() === C.reviewDue(few, 'kousuan', day(21), 99).join(), '没积压：和原来一样')
+
+  /* 60 天积压模拟：每天新错 n 道，纸上按名额出、都做对 */
+  function backlog(n, old) {
+    var rs = []
+    for (var d = 0; d < 60; d++) {
+      var t = day(d)
+      var list = old ? C.reviewDue(rs, 'kousuan', t, 60) : C.kousuanDue(rs, t, 20, [])
+      var out = list.slice(0, old ? 5 : C.reviewQuota('kousuan', 20, list.length))
+      var bad = []
+      for (var j = 0; j < n; j++) bad.push('q' + d + '_' + j)
+      rs.push(paper('p' + d, 'kousuan', t, out.concat(bad).map(function (k) { return { key: k } }), bad))
+    }
+    var late = C.reviewState(rs, 'kousuan').filter(function (s) { return s.due < day(59) })
+    return { n: late.length, wait: late.length ? late[0].due : '' }
+  }
+  var sim = [2, 4, 6].map(function (n) { return [n, backlog(n, true).n, backlog(n, false).n] })
+  if (process.env.SIM) console.log('60 天后过期没出的（每天新错, 原来, 现在）', JSON.stringify(sim))
+  check(sim.every(function (x) { return x[2] < x[1] }), '新规则积压更少 ' + JSON.stringify(sim))
+  check(sim[0][2] <= 12, '每天新错 2 道：压得住 ' + JSON.stringify(sim[0]))
+
+  /* 奥数按课 + 题型：both 错了没复习，another 做对两次，不能抵 */
+  var as = [paper('a1', 'aoshu', day(0), [{ key: '1', unit: 'c', v: 'x' }, { key: '2', unit: 'c', v: 'y' }], ['1', '2']),
+    paper('a2', 'aoshu', day(1), [{ key: '1', unit: 'c', v: 'y' }], []),
+    paper('a3', 'aoshu', day(5), [{ key: '1', unit: 'c', v: 'y' }], [])]
+  var b = C.reviewBook(as, 'aoshu')
+  check(b.length === 1 && b[0].stage === 1 && b[0].due === day(1) && b[0].open.length === 1 && b[0].open[0].key === 'c:x' && !b[0].passed, '还有题型没过关，这课不算过关 ' + JSON.stringify(b))
+  as.push(paper('a4', 'aoshu', day(6), [{ key: '1', unit: 'c', v: 'x' }], []), paper('a5', 'aoshu', day(10), [{ key: '1', unit: 'c', v: 'x' }], []))
+  b = C.reviewBook(as, 'aoshu')
+  check(b[0].stage === 3 && b[0].passed === day(10), '题型都过关了才算 ' + JSON.stringify(b))
+
+  /* 新学的课自动进综合卷 */
+  var SET = 'sumsum:aoshu:v1'
+  var DAYK = 'sumsum:aoshu:composite-day:v1'
+  var m = {}
+  var st = { get: function (k) { return k in m ? JSON.parse(m[k]) : null }, set: function (k, v) { m[k] = JSON.stringify(v) } }
+  var scope = function () { return st.get(SET).reviewTopics }
+  function lesson(id) {
+    return C.newRecord({ id: 'l' + id, module: 'aoshu', title: id, date: day(0), units: [{ key: id }], items: [1, 2, 3, 4, 5].map(function (x) { return { key: String(x), unit: id } }) }, 1)
+  }
+  var sig = JSON.stringify(['L1', 5, 'a,b', ''])
+  st.set(SET, { reviewTopics: 'a,b', count: 5 })
+  st.set(DAYK, { date: day(0), sig: sig, questions: [1] })
+  var r1 = C.submit(st, lesson('n'), [], 10)
+  check(scope() === 'a,b,n' && st.get(SET).count === 5, '学会了自动进范围 ' + scope())
+  check(C.compositeMatch(st.get(DAYK), JSON.stringify(['L1', 5, 'n,a,b', ''])), '当天定死的卷不跟着换')
+  check(!C.compositeMatch(st.get(DAYK), JSON.stringify(['L1', 5, 'a,n', ''])) && !C.compositeMatch(st.get(DAYK), JSON.stringify(['L2', 5, 'a,b,n', ''])), '亲手改范围、改难度照样换')
+  var r2 = C.submit(st, r1, ['1', '2', '3', '4'], 20)
+  check(scope() === 'a,b', '改分成没学会：拿出来 ' + scope())
+  var r3 = C.submit(st, r2, [], 30)
+  check(scope() === 'a,b,n', '再改回学会：又加上')
+  st.set(SET, { reviewTopics: 'a,b' })
+  C.submit(st, r3, ['1'], 40)
+  check(scope() === 'a,b', '亲手去掉以后改分：不加回来 ' + scope())
+  C.submit(st, Object.assign(lesson('n'), { id: 'l2' }), [], 50)
+  check(scope() === 'a,b', '亲手去掉以后再打一张：不加回来')
+  st.set(SET, { reviewTopics: '' })
+  C.submit(st, lesson('z'), [], 60)
+  check(scope() === '', '没勾过范围的不动')
+})()
+
 /* 出题器 mustMax：放得进的错题最多放几道，放不进的（超出范围）不占名额 */
 ;(function () {
   require('../js/generator.js')

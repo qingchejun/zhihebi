@@ -882,10 +882,18 @@
    * 去提示后面主题的进阶课，所以改成按大纲顺序、不越过没学的普通课。
    * learned(id) → 是否已学；ready(id) → 课是否已上线（可选，只用来跳过没上线的进阶课）。
    */
+  /*
+   * 暂不出题的课（2026-12-23 站长定：「巧算加减法（进阶）」对孩子有点难，学了也先不出，要打开时站长会说）。
+   * 综合复习卷、今天页、奥数错题卷都跳过，也不提示去挑战；目录、讲解、视频照常，单独点进这一课仍能出它的练习。
+   * 已学标记、打分记录、家长勾的范围都留着：从名单里删掉就恢复。
+   */
+  var PAUSED = ['qiaosuanjj']
+  function isPaused(id) { return PAUSED.indexOf(id) >= 0 }
+
   function advReady(learned, ready) {
     for (var i = 0; i < OUTLINE.length; i++) {
       var o = OUTLINE[i]
-      if (learned(o.id)) continue
+      if (learned(o.id) || isPaused(o.id)) continue
       if (!o.adv) return null /* 碰到第一节没学的普通课：前面没有待挑战的进阶课 */
       if (!ready || ready(o.id)) return o
     }
@@ -935,6 +943,8 @@
   root.SumSum.aoshu.lessonNo = lessonNo
   root.SumSum.aoshu.stagesWithLessons = stagesWithLessons
   root.SumSum.aoshu.advReady = advReady
+  root.SumSum.aoshu.PAUSED = PAUSED
+  root.SumSum.aoshu.isPaused = isPaused
   /* 免费公开的课（2026-11-25 站长定前三课；2026-12-06 插入 02 第几个和摆数后改成前四课 + 数独；同日插入 04 加减法应用，原来免费的移多补少（基础篇）顺延到 05 仍免费，成了前五课 + 数独）：没登录、免费版都能出题打印，有视频的也公开（functions/v 的 FREE_VIDEO_IDS）。
      服务器那边各有一份：server/gate.js 放行 /aoshu，functions/v 放行这几课的视频 */
   root.SumSum.aoshu.FREE = ['daxiao', 'dijige', 'coushi', 'jiajian', 'yiduobushao', 'shudufa']

@@ -97,6 +97,13 @@ const pm2 = []
 await runWeekly(repo, later, async (e, m) => { pm2.push(m); return true }, now, {})
 check('过了预览期：照常寄给本人', pm2.length === 1 && pm2[0].to === 'c@x.test', pm2[0] && pm2[0].to)
 
+/* 复习卷题型名：错题本用的四份都要有，漏了信里会写成 yw-cha 这样的代号（2026-12-23） */
+{
+  const s = sheet('fuxi', '2026-12-02', [{ key: '1', unit: 'yw-cha' }, { key: '2', unit: 'shu' }], ['1', '2'])
+  const f = buildReport([s], r)
+  check('二年级复习卷题型写中文名', f && !/yw-|shu/.test(f.text.replace(/https?:\S+/g, '')), f && f.text)
+}
+
 /* --- 多孩子（2026-11-29）：二宝的键带 kid2 前缀，一封信按孩子分段 --- */
 {
   const kid2 = (row) => ({ key: row.key.replace(/^sumsum:/, 'sumsum:kid2:'), value: row.value })

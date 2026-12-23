@@ -82,7 +82,7 @@ with sync_playwright() as p:
     newest = learned[-1]
     # 两张老纸：前天错了 A 课的 v2 题型（昨天到期、今天逾期），昨天错了 B 课的 v1、C 课的 v1（今天到期）；
     # 再加一张从没打分的纸（只算上过纸）。都用 store 写进本机记录
-    a, b, c = learned[2], learned[5], learned[9]
+    a, b, c = learned[2], learned[5], learned[10]  # learned[9] 是巧算加减法（进阶），暂不出题
     plan = page.evaluate("""([a, b, c, d1, d2, newest]) => {
       const T = SumSum.aoshu.topics
       const vs = t => T[t].variants.filter(x => x.review !== false)  /* 不进综合卷的题型（巧填算符「填一个算符」）不算 */
