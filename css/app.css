@@ -2575,6 +2575,17 @@ select.input {
   .hy-table tbody th { width: 30%; }
 }
 
+/* ---------- 路线图（roadmap.html，2026-12-23） ---------- */
+.rm-card { max-width: 720px; }
+.rm-stage { margin: 28px 0 0; padding-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--ink-soft); border-bottom: 1px solid var(--card-edge); }
+.rm-item { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--card-edge); }
+.rm-item h4 { margin: 0 0 2px; font-size: 16px; color: var(--ink); }
+.lk-card .rm-item p { margin: 0; font-size: 14px; line-height: 1.7; }
+.rm-item .btn { flex: none; min-width: 84px; }
+.rm-item .btn[aria-pressed="true"] { color: var(--green); border-color: var(--green); background: var(--green-tint); }
+.lk-card .rm-msg { font-size: 14px; color: var(--red); }
+.lk-card .rm-note { margin: 22px 0 6px; font-size: 14px; }
+
 /* ---------- 孩子档案（js/profile.js，2026-11-28） ---------- */
 
 .profile-dialog { width: min(760px, calc(100vw - 32px)); }

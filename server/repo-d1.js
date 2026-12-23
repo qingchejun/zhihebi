@@ -92,6 +92,21 @@ export function repo(db) {
       const r = await db.prepare('SELECT created_at FROM wants WHERE uid=?').bind(uid).first()
       return r ? r.created_at : null
     },
+    /* 路线图「我想要」（roadmap_votes 表，server/roadmap.js，tools/migrate-20261223-roadmap.sql） */
+    async roadmapOf(uid) {
+      const r = await db.prepare('SELECT item FROM roadmap_votes WHERE uid=?').bind(uid).all()
+      return (r.results || []).map(x => x.item)
+    },
+    async roadmapAdd(uid, item, now) {
+      await db.prepare('INSERT OR IGNORE INTO roadmap_votes(uid, item, created_at) VALUES(?, ?, ?)').bind(uid, item, now).run()
+    },
+    async roadmapRemove(uid, item) {
+      await db.prepare('DELETE FROM roadmap_votes WHERE uid=? AND item=?').bind(uid, item).run()
+    },
+    async roadmapAll() {
+      const r = await db.prepare('SELECT v.item, v.uid, u.email FROM roadmap_votes v JOIN users u ON u.id=v.uid ORDER BY v.created_at').all()
+      return r.results || []
+    },
     /* ---- 订单（会员年卡，2026-11-28，server/pay-core.js） ---- */
     async orderInsert(o) {
       await db.prepare('INSERT INTO orders(id,uid,email,amount,currency,days,status,created_at) VALUES(?,?,?,?,?,?,?,?)')
@@ -183,6 +198,7 @@ export function repo(db) {
         db.prepare('DELETE FROM tokens WHERE user_id=?').bind(id),
         db.prepare('DELETE FROM sessions WHERE uid=?').bind(id),
         db.prepare('DELETE FROM wants WHERE uid=?').bind(id),
+        db.prepare('DELETE FROM roadmap_votes WHERE uid=?').bind(id),
         db.prepare('DELETE FROM users WHERE id=?').bind(id)
       ])
     },

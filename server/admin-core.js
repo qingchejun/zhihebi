@@ -13,7 +13,7 @@ function genCode() {
   return [...b].map(x => CODE_ALPHABET[x % CODE_ALPHABET.length]).join('')
 }
 
-async function requireAdmin(repo, session) {
+export async function requireAdmin(repo, session) {
   if (!session) return { status: 401, body: { ok: false, error: '先登录。' } }
   const user = await repo.userById(session.uid)
   if (!user || !user.admin) return { status: 403, body: { ok: false, error: '无权访问。' } }

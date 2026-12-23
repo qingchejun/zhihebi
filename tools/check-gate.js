@@ -33,6 +33,9 @@ Promise.all([import('../server/gate.js'), import('../functions/_middleware.js'),
     return d(p, '?seed=3', false).action === 'pass'
   }))
   check('使用说明没登录也放行（2026-11-25：想免费打印的人要看打印帮助）', ['/help', '/help.html'].every(function (p) { return d(p, '', false).action === 'pass' }))
+  check('路线图：没登录、免费版、会员都放行', ['/roadmap', '/roadmap.html', '/roadmap/'].every(function (p) {
+    return [false, { ok: true, plan: 'free' }, true].every(function (me) { return d(p, '', me).action === 'pass' })
+  }))
   check('其余要登录的页面没登录照样拦', ['/index.html', '/mark', '/admin', '/aoshu/x', '/pinyinx'].every(function (p) {
     return d(p, '', false).action === 'redirect'
   }))
@@ -81,7 +84,7 @@ Promise.all([import('../server/gate.js'), import('../functions/_middleware.js'),
 
   /* --- 免费版（2026-11-24 放开注册）：白名单，每个网页 × 各种写法都试 --- */
   var fs = require('fs')
-  var FREE_OK = ['index', 'kousuan', 'aoshu', 'shizi', 'xiezi', 'pinyin', 'cuoti', 'fuxi', 'shudu', 'huochai', 'mima', 'migong', 'zhizhi', 'zuoyou', 'mark', 'help', 'privacy', 'terms', 'huiyuan', '404']
+  var FREE_OK = ['index', 'kousuan', 'aoshu', 'shizi', 'xiezi', 'pinyin', 'cuoti', 'fuxi', 'shudu', 'huochai', 'mima', 'migong', 'zhizhi', 'zuoyou', 'mark', 'help', 'privacy', 'terms', 'huiyuan', 'roadmap', '404']
   var htmls = fs.readdirSync(require('path').join(__dirname, '..')).filter(function (f) { return /\.html$/.test(f) })
   var free = { ok: true, plan: 'free' }, full = { ok: true, plan: 'full' }
   var leaks = []

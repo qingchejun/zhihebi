@@ -116,6 +116,7 @@ PAGES = {
     # 2026-12-03 英语单词只给管理员：侧栏里没有它的入口（js/sidebar.js 给管理员另插），这里只为让页面带上侧栏
     'yingyu.html': '英语单词',
     'zuoyou.html': '左右',
+    'roadmap.html': '路线图', # 侧栏里没有它的入口（2026-12-23）：从页脚、会员页、更新记录进
 }
 
 
@@ -226,7 +227,7 @@ def sitefoot():
             '      <p>一位小学生家长给自己孩子做的练习纸。能在家练的就不报班，能在纸上做的就不看屏幕。</p>\n'
             '      <p>意见反馈：<a href="mailto:hi@zhihebi.com">hi@zhihebi.com</a>，一般一两天内回复。</p>\n'
             '    </section>\n' + ''.join(cols) +
-            '    <nav class="sf-col" aria-label="关于"><div class="sf-h">关于</div><a href="/">纸和笔首页</a><a href="/help">使用说明</a><a href="/help#print">打印与存 PDF</a><a href="/huiyuan">会员</a><a href="/privacy">隐私说明</a><a href="/terms">服务条款</a><a href="mailto:hi@zhihebi.com">意见反馈</a></nav>\n'
+            '    <nav class="sf-col" aria-label="关于"><div class="sf-h">关于</div><a href="/">纸和笔首页</a><a href="/help">使用说明</a><a href="/help#print">打印与存 PDF</a><a href="/huiyuan">会员</a><a href="/roadmap">路线图</a><a href="/privacy">隐私说明</a><a href="/terms">服务条款</a><a href="mailto:hi@zhihebi.com">意见反馈</a></nav>\n'
             '  </div>\n'
             '  <div class="sf-bot"><span>© 2026 纸和笔 · zhihebi.com</span><span>不报班，少看屏。今天错，明天练。</span></div>\n'
             '</footer>')

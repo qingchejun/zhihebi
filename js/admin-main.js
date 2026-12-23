@@ -10,6 +10,7 @@
   var invites = []
   var users = null /* { now, stats, users } */
   var orders = null /* 订单列表（2026-11-28） */
+  var roadmap = null /* 路线图「我想要」（2026-12-23） */
   var tab = 'overview'
   var filter = 'all'
   var openUid = ''
@@ -135,11 +136,25 @@
       '</div>' +
       (gone.length ? '<h2 class="admin-h2">该问问的</h2><p class="admin-stats">这些家庭一周以上没打印了：' +
         gone.slice(0, 12).map(function (u) { return '<button type="button" class="admin-link" data-goto="' + esc(u.id) + '">' + esc(who(u)) + '</button>' }).join('、') + '。</p>' : '') +
+      roadmapHTML() +
       '<p class="admin-note admin-scope">口径：只数登录后打印的口算、奥数、识字、拼音、复习卷（游戏、写字、知识点卡打印不留记录）；' +
         '「打开过」看登录设备和数据同步。管理员和标成测试号的账号不算。没登录直接打印的人看' +
         '<a href="' + STATS_URL + '" target="_blank" rel="noopener">访问统计</a>。</p>'
   }
   function who(u) { return u.invite_note || u.email }
+  /* 路线图：哪个功能最多人想要（测试号、管理员不算，和概览同一批家庭） */
+  function roadmapHTML() {
+    if (!roadmap) return '<h2 class="admin-h2">路线图「我想要」</h2><p class="admin-note">没拉到，刷新试试。</p>'
+    var by = {}
+    families().forEach(function (u) { by[u.id] = u })
+    var list = roadmap.map(function (x) {
+      return { name: x.name, us: x.users.filter(function (u) { return by[u.id] }).map(function (u) { return by[u.id] }) }
+    }).sort(function (a, b) { return b.us.length - a.us.length })
+    return '<h2 class="admin-h2">路线图「我想要」</h2><table class="admin-table admin-roadmap"><thead><tr><th>功能</th><th>几家想要</th><th>谁</th></tr></thead><tbody>' +
+      list.map(function (x) {
+        return '<tr><td>' + esc(x.name) + '</td><td>' + x.us.length + '</td><td>' + (x.us.map(function (u) { return esc(who(u)) }).join('、') || '—') + '</td></tr>'
+      }).join('') + '</tbody></table>'
+  }
 
   /* ---------- 用户 ---------- */
   var FILTERS = [['all', '全部'], ['active', '在用'], ['cooling', '冷了'], ['new', '新来'], ['gone', '没在用'], ['hidden', '测试号']]
@@ -306,9 +321,10 @@
   }
 
   async function load() {
-    var res = await Promise.all([api('/api/admin/users'), api('/api/admin/orders'), api('/api/admin/invites')])
+    var res = await Promise.all([api('/api/admin/users'), api('/api/admin/orders'), api('/api/admin/invites'), api('/api/admin/roadmap')])
     users = res[0].status === 200 ? res[0].body : null
     orders = res[1].status === 200 ? res[1].body.orders || [] : null
+    roadmap = res[3].status === 200 ? res[3].body.items || [] : null
     if (res[2].status !== 200) {
       doc.getElementById('admin-root').innerHTML = '<p class="admin-note">' + esc(res[2].body.error || '列表没拉到，刷新试试。') + '</p>'
       return

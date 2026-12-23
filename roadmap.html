@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="icons/favicon.svg?v=cbf98f8929" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=d9c2b4369f" />
+  <meta name="theme-color" content="#f6f7f9" />
+  <script>try{if(localStorage.getItem("lianxizhi:rail")==="fold")document.documentElement.classList.add("rail-folded")}catch(e){}</script>
+  <title>路线图：接下来想做的功能 · 纸和笔</title>
+  <meta name="description" content="纸和笔接下来准备做的功能：英语单词、三年级内容、下册复习卷等。想要哪个，点一下告诉我们。" />
+  <meta name="robots" content="noindex" />
+  <link rel="canonical" href="https://zhihebi.com/roadmap" />
+  <link rel="stylesheet" href="css/app.css?v=9495ea2ade" />
+</head>
+<body>
+<!-- 路线图（2026-12-23）：以后想做的功能 +「我想要」。从页脚、会员页、更新记录进来，侧栏不放；不收录。
+     加减功能要和 server/roadmap.js 的 ITEMS 一起改（tools/check-roadmap.js 核对）。不写日期。 -->
+<div class="app">
+<!-- rail:路线图 -->
+<nav class="rail" aria-label="板块">
+  <div class="rail-top"><a class="rail-brand" href="/" aria-label="纸和笔 · 今天"><img src="icons/mark.svg?v=cbf98f8929" width="28" height="28" alt=""><span>纸和笔<small>不报班，少看屏</small></span></a><button type="button" class="rail-fold" data-rail-fold aria-label="收起侧栏" title="收起侧栏"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15M15.5 10l-2 2 2 2"/></svg></button></div>
+  <a class="rail-link" href="/" data-module="今天" title="今天"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><rect class="f" x="7" y="12.5" width="4" height="4" rx="1"/></svg><span>今天</span></a>
+  <a class="rail-link" href="/cuoti" data-module="错题本" title="错题本"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.75h10.75a1.5 1.5 0 0 1 1.5 1.5v13.5a1.5 1.5 0 0 1-1.5 1.5H6.5a1.75 1.75 0 0 1-1.75-1.75V5.5A1.75 1.75 0 0 1 6.5 3.75z"/><path d="M8.5 3.75v16.5M11.75 9.5l4 4M15.75 9.5l-4 4"/></svg><span>错题本</span></a>
+  <a class="rail-link" href="/fuxi" data-module="复习卷" title="复习卷"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.75" width="14" height="16.5" rx="2"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15.5l1.75 1.75 3.5-3.5"/></svg><span>复习卷</span></a>
+  <span class="rail-label">数学</span>
+  <a class="rail-link" href="/kousuan" data-module="口算" title="口算"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7.5h5.5M7.25 4.75v5.5M14 7.5h5.5M5 14.25l4.5 4.5M9.5 14.25L5 18.75M14 15h5.5M14 18.25h5.5"/></svg><span>口算</span></a>
+  <a class="rail-link" href="/aoshu" data-module="奥数" title="奥数"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.75l8.5 15.5h-17z"/><circle cx="12" cy="14" r="2.75"/></svg><span>奥数</span></a>
+  <a class="rail-link" href="/shuxue/zhishi" data-module="数学知识点" title="数学知识点"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="7" width="13" height="13" rx="2.5"/><path d="M4.5 16.5V6a2 2 0 0 1 2-2h10.5M10 12.5h6M10 15.5h4"/></svg><span>知识点</span></a>
+  <span class="rail-label">语文</span>
+  <a class="rail-link" href="/shizi" data-module="识字" title="识字"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 4 5v13.5c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5V20"/></svg><span>识字</span></a>
+  <a class="rail-link" href="/xiezi" data-module="写字" title="写字"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M12 4v16M4 12h16" stroke-dasharray="1.5 2"/><path d="M8.5 15.5l6-6"/></svg><span>写字</span></a>
+  <a class="rail-link" href="/pinyin" data-module="拼音" title="拼音"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="14.25" r="4.25"/><path d="M14.75 10v8.5M7 5.25h8M4 20.25h16"/></svg><span>拼音</span></a>
+  <a class="rail-link" href="/yuwen/zhishi" data-module="语文知识点" title="语文知识点"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="7" width="13" height="13" rx="2.5"/><path d="M4.5 16.5V6a2 2 0 0 1 2-2h10.5M10 12.5h6M10 15.5h4"/></svg><span>知识点</span></a>
+  <span class="rail-label">游戏</span>
+  <a class="rail-link" href="/shudu" data-module="数独" title="数独"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16"/></svg><span>数独</span></a>
+  <a class="rail-link" href="/huochai" data-module="火柴" title="火柴"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L15.5 8.5M17.5 6.5h.01M9 19.5h10"/><circle class="f" cx="17" cy="7" r="1.75"/></svg><span>火柴</span></a>
+  <a class="rail-link" href="/migong" data-module="迷宫" title="迷宫"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h9M12.5 4h5A2.5 2.5 0 0 1 20 6.5V20M8.5 4v4.5h4M16 8.5V16M8 12.5V16h4"/></svg><span>迷宫</span></a>
+  <a class="rail-link" href="/zuoyou" data-module="左右" title="左右"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7.5L4.5 12 9 16.5M4.5 12h5M15 7.5l4.5 4.5-4.5 4.5M19.5 12h-5M12 5v14"/></svg><span>左右</span></a>
+  <a class="rail-link" href="/mima" data-module="密码" title="密码"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M7.75 10.5V7.75a4.25 4.25 0 0 1 8.5 0v2.75M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/></svg><span>密码</span></a>
+  <a class="rail-link" href="/zhizhi" data-module="数织" title="数织"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M12 4v16M4 12h16"/><rect class="f" x="6.25" y="6.25" width="3.5" height="3.5" rx=".75"/><rect class="f" x="14.25" y="14.25" width="3.5" height="3.5" rx=".75"/></svg><span>数织</span></a>
+  <span class="rail-gap"></span>
+  <a class="rail-link rail-tool" href="/help" data-help title="使用说明"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .9-1 1.6v.3M12 16.75h.01"/></svg><span>使用说明</span></a>
+  <a class="rail-link rail-tool rail-vip" href="/huiyuan" data-vip title="会员"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5l4 3.5L12 6l3.5 6 4-3.5-1.75 10h-11.5z"/><path d="M7.25 21h9.5"/></svg><span>会员</span><small class="rail-tag" data-vip-tag></small></a>
+  <div class="rail-me">
+    <button type="button" class="rail-user" data-account-menu aria-haspopup="menu" aria-expanded="false" title="账号"><span class="rail-avatar" data-account-initial aria-hidden="true"></span><span class="rail-who"><b data-account-email>账号</b><small>练习进度自动同步</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4-4 4 4M8 14l4 4 4-4"/></svg></button>
+    <div class="rail-menu" role="menu" hidden>
+      <button type="button" role="menuitem" data-profile><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.25"/><path d="M3.75 19c.9-3 2.9-4.5 5.25-4.5s4.35 1.5 5.25 4.5M15 7.5h5.5M15 11h5.5M17 14.5h3.5"/></svg><span>孩子档案</span></button>
+      <button type="button" role="menuitem" data-account=""><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.25" r="3.75"/><path d="M4.75 19.75c1.4-3.3 4.1-4.75 7.25-4.75s5.85 1.45 7.25 4.75"/></svg><span>账号与密码</span></button>
+      <button type="button" role="menuitem" data-backup><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.25L12 14l4-3.75M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg><span>备份与恢复</span></button>
+      <button type="button" role="menuitem" data-logout><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14M10 16l-4-4 4-4M6 12h9.5"/></svg><span>退出登录</span></button>
+    </div>
+  </div>
+</nav>
+<script src="js/sidebar.js?v=bf2aeeaaa2" defer></script>
+<!-- /rail -->
+
+<div class="work">
+  <header class="work-head">
+    <h1 class="work-title">路线图</h1>
+  </header>
+  <main class="lk-scroll">
+    <section class="lk-card rm-card">
+      <p class="lk-kicker">纸和笔路线图</p>
+      <h2>接下来想做这些</h2>
+      <p>想要哪个，就点一下「我想要」。先做哪个，会参考大家点的。</p>
+      <p class="rm-msg" data-rm-msg role="status" hidden></p>
+      <h3 class="rm-stage">正在做</h3>
+      <div class="rm-item" data-item="english">
+        <div><h4>英语单词</h4><p>每天认几个新词，听发音、看图；忘了的词，过几天再出现。</p></div>
+        <button type="button" class="btn btn-sm" data-rm-want aria-pressed="false" aria-label="我想要：英语单词">我想要</button>
+      </div>
+      <div class="rm-item" data-item="aoshu-video">
+        <div><h4>奥数讲解视频</h4><p>给还没有视频的课接着补上，每课几分钟。</p></div>
+        <button type="button" class="btn btn-sm" data-rm-want aria-pressed="false" aria-label="我想要：奥数讲解视频">我想要</button>
+      </div>
+      <h3 class="rm-stage">接下来</h3>
+      <div class="rm-item" data-item="shizi-card">
+        <div><h4>识字卡片</h4><p>每个字一张卡：听读音、看组词，再配一句话帮孩子记住。</p></div>
+        <button type="button" class="btn btn-sm" data-rm-want aria-pressed="false" aria-label="我想要：识字卡片">我想要</button>
+      </div>
+      <div class="rm-item" data-item="fuxi-b">
+        <div><h4>一、二年级下册复习卷</h4><p>期中、期末各有基础和提高两套，考前在家练一遍。</p></div>
+        <button type="button" class="btn btn-sm" data-rm-want aria-pressed="false" aria-label="我想要：一、二年级下册复习卷">我想要</button>
+      </div>
+      <div class="rm-item" data-item="grade3">
+        <div><h4>三年级</h4><p>口算、知识点、识字和写字，跟着课本单元走。</p></div>
+        <button type="button" class="btn btn-sm" data-rm-want aria-pressed="false" aria-label="我想要：三年级">我想要</button>
+      </div>
+      <h3 class="rm-stage">以后想做</h3>
+      <div class="rm-item" data-item="grade4-6">
+        <div><h4>四到六年级</h4><p>一个年级一个年级往上做，陪孩子读完小学。</p></div>
+        <button type="button" class="btn btn-sm" data-rm-want aria-pressed="false" aria-label="我想要：四到六年级">我想要</button>
+      </div>
+      <div class="rm-item" data-item="forum">
+        <div><h4>会员论坛</h4><p>家长之间聊聊怎么陪孩子练，也可以给我们提建议。</p></div>
+        <button type="button" class="btn btn-sm" data-rm-want aria-pressed="false" aria-label="我想要：会员论坛">我想要</button>
+      </div>
+      <div class="rm-item" data-item="photo">
+        <div><h4>错题拍照</h4><p>学校卷子上的错题拍下来，变成能再练的题。</p></div>
+        <button type="button" class="btn btn-sm" data-rm-want aria-pressed="false" aria-label="我想要：错题拍照">我想要</button>
+      </div>
+      <div class="rm-item" data-item="summary">
+        <div><h4>练习总结</h4><p>一学期练了多少、哪些已经学会，打印出来留个纪念。</p></div>
+        <button type="button" class="btn btn-sm" data-rm-want aria-pressed="false" aria-label="我想要：练习总结">我想要</button>
+      </div>
+      <p class="rm-note">计划可能会调整。开通会员，请以现在已有的功能为准。</p>
+      <p class="lk-back">想要的这里没有？发邮件到 <a href="mailto:hi@zhihebi.com">hi@zhihebi.com</a>。已经做好的，看<a href="/help#changelog">更新记录</a>。</p>
+    </section>
+  </main>
+</div>
+</div>
+
+<script src="js/roadmap.js?v=af7d1d5b04" defer></script>
+<script src="js/store.js?v=1738a2d59e"></script>
+<script src="js/sheets-core.js?v=6c3e30eee3"></script>
+<script src="js/backup.js?v=dffaccd4e3"></script>
+<script src="js/changelog.js?v=d978d437f2"></script>
+<script src="js/help.js?v=fd003914a6"></script>
+<script src="js/account.js?v=45bd1f98a6"></script>
+<script src="js/pay.js?v=2892c9c41f"></script>
+<script src="js/account-ui.js?v=62a6e71a23"></script>
+<script src="js/sync-core.js?v=e40f433fda"></script>
+<script src="js/sync.js?v=7a22494be8"></script>
+</body>
+</html>

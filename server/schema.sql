@@ -61,6 +61,12 @@ CREATE TABLE IF NOT EXISTS wants( -- 「开通时通知我」：付费开通上�
   uid TEXT PRIMARY KEY,
   created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS roadmap_votes( -- 路线图「我想要」：每个账号每项一行（tools/migrate-20261223-roadmap.sql；server/roadmap.js）
+  uid TEXT NOT NULL,
+  item TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY(uid, item)
+);
 CREATE TABLE IF NOT EXISTS orders( -- 完整版年卡订单（Waffo 收款，2026-11-28，tools/migrate-20261128-orders.sql；server/pay-core.js）
   id TEXT PRIMARY KEY,            -- 我们的订单号，也是 Waffo 的 orderMerchantExternalId
   uid TEXT NOT NULL,              -- 账号（删账号不删订单，留作账目）

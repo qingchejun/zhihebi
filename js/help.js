@@ -272,7 +272,7 @@
     function esc(t) {
       return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] })
     }
-    return '<div class="help-log">' + log.map(function (e) {
+    return '<p>接下来准备做什么，看<a href="/roadmap">路线图</a>。</p><div class="help-log">' + log.map(function (e) {
       var d = e.date.split('-')
       return '<div class="help-log-day"><time datetime="' + esc(e.date) + '">' + d[0] + ' 年 ' + (+d[1]) + ' 月 ' + (+d[2]) + ' 日</time>' +
         '<div class="help-list">' + e.items.map(function (t) { return '<p>' + esc(t) + '</p>' }).join('') + '</div></div>'
