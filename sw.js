@@ -11,6 +11,8 @@
  *     和旧页里写的不一样（换了账号、开了会员、过期）就清掉存的网页再刷新——不会拿着旧身份一直用。
  *   带指纹（?v=）的 js/css：内容永远不变，存了就直接用；同一个文件的旧指纹顺手删掉。
  *   字体、图标、图片：先用存的，后台再取一份更新。没带指纹的 js/css 不存（怕新旧对不上）。
+ *   今天页藏着的板块页（?embed=1）：今天页一打开就先把它们一起取回来（js/today.js warm），等真打开时直接用刚取的那份，
+ *     不用再等一趟网。只放在内存里、只用一次、一分钟作废，所以登录态和版本都是新的。
  *   接口（/api/）、视频（/v/）、统计（/nx/）、别的网站：一概不管，照常走网络。
  *
  * 只在正式域名上注册（js/account.js），本机测试默认不装，免得挡住测试脚本拦截请求。
@@ -18,7 +20,7 @@
  */
 'use strict'
 
-var VERSION = 'zhb-sw-2'
+var VERSION = 'zhb-sw-3'
 var PAGES = 'zhb-pages'
 var ASSETS = 'zhb-assets'
 var PAGE_WAIT = 2500
@@ -53,6 +55,10 @@ self.addEventListener('fetch', function (e) {
     e.respondWith(page(e, url))
     return
   }
+  if (isEmbed(url)) {
+    e.respondWith(warm(e, req))
+    return
+  }
   if (/^\/(js|css)\//.test(p) && /[?&]v=[0-9a-f]{6,}/.test(url.search)) {
     e.respondWith(stamped(req, url))
     return
@@ -61,15 +67,38 @@ self.addEventListener('fetch', function (e) {
   if (/^\/(fonts|icons|img)\//.test(p)) e.respondWith(fresh(e, req))
 })
 
+function isEmbed(url) { return /[?&]embed=1(&|$)/.test(url.search) }
+
 function pageKey(url) {
   /* 今天页藏着的板块页（?embed=1，js/today-list.js）没有访问统计，和正常打开的分开存 */
-  return url.origin + url.pathname + (/[?&]embed=1(&|$)/.test(url.search) ? '?embed=1' : '')
+  return url.origin + url.pathname + (isEmbed(url) ? '?embed=1' : '')
+}
+
+/* 今天页提前取的板块页：完整网址 → { t, res }。res 可能还在路上，真打开时接着等同一趟 */
+var warmed = {}
+var WARM_MS = 60000
+
+function warm(e, req) {
+  var net = fetch(req)
+  warmed[req.url] = { t: Date.now(), res: net.then(function (r) { return r.clone() }) }
+  e.waitUntil(warmed[req.url].res.then(function () {}, function () {}))
+  return net
+}
+/* 有提前取好的就用；没有、过期、没取成、不是正常放行的网页（跳转、上锁页）都照常上网取 */
+function load(req) {
+  var w = warmed[req.url]
+  delete warmed[req.url]
+  if (!w || Date.now() - w.t > WARM_MS) return fetch(req)
+  return w.res.then(function (r) { return storable(r) ? r : fetch(req) }, function () { return fetch(req) })
+}
+function storable(res) {
+  return res.status === 200 && res.type === 'basic' && !res.redirected && res.headers.get('X-ZHB-Page') === '1'
 }
 
 function page(e, url) {
   var key = pageKey(url)
-  var net = fetch(e.request).then(function (res) {
-    if (res.status === 200 && res.type === 'basic' && !res.redirected && res.headers.get('X-ZHB-Page') === '1') {
+  var net = load(e.request).then(function (res) {
+    if (storable(res)) {
       var copy = res.clone()
       caches.open(PAGES).then(function (c) { return c.put(key, copy) })
     }

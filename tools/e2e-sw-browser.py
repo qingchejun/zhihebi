@@ -8,7 +8,7 @@
 import asyncio, os, sys, time
 from playwright.async_api import async_playwright
 
-BASE = 'http://localhost:8999'
+BASE = os.environ.get('BASE', 'http://localhost:8999')
 EMAIL, PASSWORD = 'preview@local.test', 'preview123'
 ok_n = 0
 bad = []
@@ -33,7 +33,7 @@ async def main():
         print('要加 PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS=1 再跑')
         sys.exit(2)
     async with async_playwright() as p:
-        b = await p.chromium.launch()
+        b = await p.chromium.launch(channel='chrome')
         ctx = await b.new_context()
         pg = await ctx.new_page()
         errs = []
@@ -77,6 +77,16 @@ async def main():
         await pg.wait_for_timeout(7000)
         await pg.goto(BASE + '/shudu?seed=103', wait_until='domcontentloaded')
         check('网正常：用新的网页', await pg.evaluate('window.__SUMSUM_STALE||0') == 0)
+
+        # 今天页提前取的板块页（?embed=1，js/today.js warm）：真打开时用刚取的那份，不再等网；只用一次
+        opened = """() => new Promise(ok => { const f = document.createElement('iframe'); f.src = '/shudu?embed=1'
+          f.onload = () => { ok([f.contentWindow.__SUMSUM_STALE || 0, !!f.contentDocument.querySelector('#preview')]); f.remove() }
+          document.body.appendChild(f) })"""
+        await pg.evaluate("fetch('/shudu?embed=1').then(r => r.text())")
+        mode.update(tag='embed=1', how='abort')
+        check('提前取好的板块页：断网也能打开，而且是新的', await pg.evaluate(opened) == [0, True])
+        check('提前取好的只用一次：再开就去上网，断网退回存的旧页', await pg.evaluate(opened) == [1, True])
+        mode.update(tag=None, how=None)
 
         # 登录后存下网页，再让登录失效（服务器那边），网页这边不知道
         await pg.goto(BASE + '/')

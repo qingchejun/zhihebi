@@ -165,13 +165,24 @@
     delete got[k]
   }
 
-  /* 一次最多开两个，按清单先后 */
+  /* 等同步的时候先把要用的板块页一起取回来，离线缓存（sw.js）留着，真打开时不用再等一趟网。
+     国内一趟要一两秒，排队取就是好几秒。没装离线缓存的浏览器留不住，不白取 */
+  function warm() {
+    try {
+      if (!root.navigator.serviceWorker.controller) return
+      L.using(cfg, day).forEach(function (k) {
+        root.fetch(L.src(k, aoshuState())).catch(function () { /* 真打开时会再取 */ })
+      })
+    } catch (e) { /* 没有离线缓存：照常打开 */ }
+  }
+
+  /* 一次最多开四个，按清单先后（出题一样只要几十毫秒，慢在等网） */
   var running = 0
   var started = false
   function pump() {
     if (!started) return
     L.using(cfg, day).forEach(function (k) {
-      if (running >= 2 || frames[k]) return
+      if (running >= 4 || frames[k]) return
       running++
       load(k).then(function () { running--; pump() })
     })
@@ -619,6 +630,7 @@
   /* ---------- 开始 ---------- */
 
   paint()
+  warm()
   /* 等登录同步：别的设备上今天已经出过的识字、拼音卷要先拉下来，免得同一天出两张。网慢最多等 2.5 秒。
      account-ui.js 在本脚本后面，等整页脚本跑完再看 */
   function begin() {
