@@ -420,6 +420,12 @@ check(V.of('chaifen').src === '/v/aoshu/chaifen.mp4' && V.of('chaifen').dur === 
   V.of('chaifen').poster === 'https://video.zhihebi.com/aoshu/chaifen.jpg', '数的拆分视频：' + JSON.stringify(V.of('chaifen')))
 check(V.of('kenengxing').src === '/v/aoshu/kenengxing.mp4' && V.of('kenengxing').dur === '6:06' &&
   V.of('kenengxing').poster === 'https://video.zhihebi.com/aoshu/kenengxing.jpg', '可能性视频：' + JSON.stringify(V.of('kenengxing')))
+check(V.of('fuqian').src === '/v/aoshu/fuqian.mp4' && V.of('fuqian').dur === '5:17' &&
+  V.of('fuqian').poster === 'https://video.zhihebi.com/aoshu/fuqian.jpg', '付钱的方法：怎样最简便视频：' + JSON.stringify(V.of('fuqian')))
+check(V.of('fuqian2').src === '/v/aoshu/fuqian2.mp4' && V.of('fuqian2').dur === '5:47' &&
+  V.of('fuqian2').poster === 'https://video.zhihebi.com/aoshu/fuqian2.jpg', '付钱的方法：有几种付法视频：' + JSON.stringify(V.of('fuqian2')))
+check(V.of('zhishu').src === '/v/aoshu/zhishu.mp4' && V.of('zhishu').dur === '5:49' &&
+  V.of('zhishu').poster === 'https://video.zhihebi.com/aoshu/zhishu.jpg', '间隔问题：敲钟和植树视频：' + JSON.stringify(V.of('zhishu')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
