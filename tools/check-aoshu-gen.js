@@ -3031,6 +3031,39 @@ function checkChongdie() {
   })
 }
 
+/* 数字谜（基础）：从题干读算式，所有符号穷举，问的那个答案唯一；解析里的算式逐条验 */
+function checkShuzimi() {
+  ;['one', 'same', 'chain', 'pair'].forEach(function (vid) {
+    each('shuzimi', vid, function (q, d) {
+      var m = /^(.+)。([○△□]) 是几？$/.exec(q.stem)
+      if (!m) return bad('数字谜基础 题干读不出：' + q.stem)
+      var cap = { L1: 20, L2: 50, L3: 100 }[d]
+      var eqs = m[1].split('，').map(function (e) { var h = e.split(' = '); return { t: h[0].split(' '), r: +h[1] } })
+      var syms = ['○', '△', '□'].filter(function (c) { return eqs.some(function (e) { return e.t.indexOf(c) >= 0 }) })
+      function val(e, v) { return e.t.reduce(function (a, k, i) { return i % 2 ? a : a + (e.t[i - 1] === '−' ? -1 : 1) * (k in v ? v[k] : +k) }, 0) }
+      var ok = {}, n = 0, v = {}
+      ;(function go(i) {
+        if (i === syms.length) { if (eqs.every(function (e) { return val(e, v) === e.r })) { ok[v[m[2]]] = 1; n++ } return }
+        for (var x = 0; x <= cap; x++) {
+          v[syms[i]] = x
+          /* 已经定下来的算式先查，剪枝 */
+          var dead = eqs.some(function (e) { return e.t.every(function (k) { return '○△□'.indexOf(k) < 0 || syms.indexOf(k) <= i }) && val(e, v) !== e.r })
+          if (!dead) go(i + 1)
+        }
+        delete v[syms[i]]
+      })(0)
+      if (n !== 1 || !ok[q.answer]) bad('数字谜基础 答案错或不唯一：' + q.stem + ' 给的 ' + q.answer + ' 应 ' + Object.keys(ok))
+      if (eqs.some(function (e) { return e.r > cap })) bad('数字谜基础 超范围：' + d + ' ' + q.stem)
+      /* 招和题要对得上：几条算式里只含一种符号 */
+      var single = eqs.filter(function (e) { return syms.filter(function (c) { return e.t.indexOf(c) >= 0 }).length === 1 }).length
+      if ((vid === 'pair' ? 0 : 1) !== single) bad('数字谜基础 题型和招对不上：' + q.stem)
+      var sol = q.solution.map(function (t) { return t.text }).join('。'), re = /(\d+(?: [+−] \d+)+) = (\d+)/g, x
+      while ((x = re.exec(sol))) if (val({ t: x[1].split(' ') }, {}) !== +x[2]) bad('数字谜基础 解析算错：' + x[0] + ' ' + q.stem)
+      if (/[×÷]/.test(sol)) bad('数字谜基础 解析写了乘除号：' + q.key)
+    })
+  })
+}
+
 /* 数字谜（提高篇）：把题干里的算式当字符串，方框 0～9、符号 0～100 全部试一遍，恰好一种填法 */
 function checkShuzimi2() {
   ;['digit', 'sub'].forEach(function (vid) {
@@ -5316,6 +5349,7 @@ run(checkMeijujj)
 run(checkDengliang)
 run(checkXianjing)
 run(checkChongdie)
+run(checkShuzimi)
 run(checkShuzimi2)
 run(checkDengliangbc)
 run(checkDengliangjj)
