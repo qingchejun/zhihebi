@@ -248,6 +248,7 @@
     for (var j = 1; j < k; j++) if (Bv(j) === Av(j)) eq = j
     var ctx = U.pick(['pian', 'cun'])
     var names = U.pickTwoNames()
+    if (names[1] === '天天') names.reverse() /* 免得写成「第几天天天罐里」 */
     var rowA = ctx === 'pian' ? '白片' : names[0], rowB = ctx === 'pian' ? '黑片' : names[1]
     var head = [ctx === 'pian' ? '第几个图' : '第几天']
     var ra = [rowA], rb = [rowB]

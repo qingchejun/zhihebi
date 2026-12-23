@@ -1741,6 +1741,7 @@ function checkGuilvjj() {
     if (q.answer !== want) bad('找规律进阶 撕纸/拼桌/写数答案错：' + q.key + ' 给 ' + q.answer + ' 应 ' + want)
   })
   each('guilvjj', 'bi', function (q, d) {
+    if (/天天天/.test(q.stem)) bad('找规律（进阶）bi 人名连着「第几天」读不通：' + q.stem)
     var p = q.key.split(':')[1].split(',').map(Number)
     var A0 = p[0], dA = p[1], B0 = p[2], e = p[3], tri = p[4], show = p[5]
     var a = A0, b = B0, inc = e, t = 1, colsA = [a], colsB = [b]
@@ -4213,6 +4214,7 @@ function checkDaotui() {
       if (hits.length !== 1) return bad(tag + ' 能走到结果的原数有 ' + hits.length + ' 个')
       if (q.answer !== hits[0]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + hits[0])
       if (vid === 'yiban' && !steps.some(function (s2) { return /half/.test(s2[0]) })) bad(tag + ' 没有一半')
+      if (/贴纸/.test(q.stem) && /吃/.test(q.stem + JSON.stringify(q.solution))) bad(tag + ' 贴纸不能吃：' + q.stem)
     })
   })
   each('daotui', 'biao', function (q, d) {

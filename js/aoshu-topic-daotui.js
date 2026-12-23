@@ -72,10 +72,11 @@
   }
 
   /* ================= ② 「一半」画方框 ================= */
+  /* eat：自己花掉那一步的动词，要和东西配得上（贴纸不能「吃」） */
   var HALF = [
-    { thing: '糖', u: '颗', who: ['乐乐', '天天', '果果'] },
-    { thing: '饼干', u: '块', who: ['妹妹', '哥哥', '小明'] },
-    { thing: '贴纸', u: '张', who: ['小红', '朵朵', '小华'] }
+    { thing: '糖', u: '颗', eat: '吃', who: ['乐乐', '天天', '果果'] },
+    { thing: '饼干', u: '块', eat: '吃', who: ['妹妹', '哥哥', '小明'] },
+    { thing: '贴纸', u: '张', eat: '用', who: ['小红', '朵朵', '小华'] }
   ]
   function genYiban(s) {
     var d = s.difficulty || 'L1'
@@ -90,7 +91,7 @@
       var x = steps[b], pre = back(cur, x)
       if (x.t === 'half') lines.push('分走一半以后剩 ' + cur + '，剩下的是一半，分之前是两个 ' + cur + '：' + cur + ' + ' + cur + ' = ' + pre + '。')
       else if (x.t === 'halfAdd') lines.push('给出一半多 ' + x.k + ' ' + h.u + '以后剩 ' + cur + '：先把多给的 ' + x.k + ' ' + h.u + '加回来，' + cur + ' + ' + x.k + ' = ' + (cur + x.k) + '，这是一半，原来 ' + (cur + x.k) + ' + ' + (cur + x.k) + ' = ' + pre + '。')
-      else lines.push('吃掉 ' + x.k + ' ' + h.u + '以后剩 ' + cur + '，吃之前：' + cur + ' + ' + x.k + ' = ' + pre + '。')
+      else lines.push(h.eat + '掉 ' + x.k + ' ' + h.u + '以后剩 ' + cur + '，' + h.eat + '之前：' + cur + ' + ' + x.k + ' = ' + pre + '。')
       cur = pre
     }
     var N = cur
@@ -102,7 +103,7 @@
     var parts = steps.map(function (x) {
       if (x.t === 'half') return '把' + (wi ? '剩下的' : '') + '一半分给了' + h.who[Math.min(wi++, 2)]
       if (x.t === 'halfAdd') return '把' + (wi ? '剩下的' : '') + '一半多 ' + x.k + ' ' + h.u + '给了' + h.who[Math.min(wi++, 2)]
-      return '自己吃了 ' + x.k + ' ' + h.u
+      return '自己' + h.eat + '了 ' + x.k + ' ' + h.u
     })
     var stem = '妈妈拿来一些' + h.thing + '，' + parts.join('，又') + '，最后还剩 ' + r + ' ' + h.u + '。妈妈拿来多少' + h.u + h.thing + '？'
     var sol = [{ tag: '想一想', text: '从最后剩下的往前倒推。画个方框分一半：剩下的那一半和分走的那一半一样多。' }]
