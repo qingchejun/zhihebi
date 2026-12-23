@@ -1,285 +1,489 @@
-/* 移多补少（提高篇）讲解视频分镜。约定同数字谜那版：at/out/dim 用 beat 序号或 [beat, 秒]。
- * 新增：row() 生成一排可移动的物品；move() 让物品沿弧线飞到另一排的某个位置。 */
+/* 移多补少（提高篇）· 讲解视频分镜（2026-12-23 重做，method，三招，招名和口诀照讲解页）
+ * 先想一想：8 和 4，给 1 颗还多几颗（2，不是 3）→ 两个秘密：每移 1 个差距缩小 2 个；总数不变。
+ * 第一招 移过头：10、6 给 3（反超 2）→ 往哪边走 → 你来试 11、5 给 5（朵朵多 4）。
+ * 第二招 先留下（冲突：直接分一半就一样多了）：多 10 还多 2（4）→ 你来试 多 11 还多 1（5）。
+ * 第三招 总数不变，倒着想（冲突：原来各几颗、差几颗都没说）：一共 12 给 2（8）→ 你来试 一共 16 给 3（11）。
+ * 挑战：14、6 给几颗还多 2（3）。拓展：lesson.think，只问不答。helper 来自 qiaoyi。 */
 var SCENES = (function () {
-  var YA = 380, YB = 590, X0 = 480, G = 92
-  var BOY = '#3f7fc4', GIRL = '#d9443a'
+  var RED = '#d9443a', BLUE = '#3f7fc4', GREEN = '#3d9a5c', GREY = '#8a7f72', ORANGE = '#e09a2b', INK = '#2b2420'
 
-  function slotX(k) { return X0 + k * G }
-  function rowY(r) { return r === 'A' ? YA : YB }
+  /* 读音：总数 → 总树；倒 → 到；减法的差（的差、差距、差不变）→ 插；相差、差几颗、原来差 → 岔 */
+  function rd(s) {
+    return s.replace(/总数/g, '总树').replace(/倒/g, '到').replace(/的差/g, '的插').replace(/差距/g, '插距').replace(/([^相])差不变/g, '$1插不变')
+      .replace(/相差/g, '相岔').replace(/原来差/g, '原来岔')
+  }
+  function B(sub, say, o) {
+    var b = { sub: sub, say: say }
+    if (o) Object.keys(o).forEach(function (k) { b[k] = o[k] })
+    if (rd(say) !== say) b.tts = rd(say)
+    return b
+  }
+  /* 手写体里的阿拉伯数字换成 Num 字体（0 不会看成方块） */
+  function N(s) { return s.replace(/\d+/g, '<span style="font-family:Num;font-weight:600">$&</span>') }
+  function add(at, dt) {
+    if (!Array.isArray(at)) return [at, dt]
+    if (typeof at[1] === 'string') return [at[0], at[1], (at[2] || 0) + dt]
+    return [at[0], (at[1] || 0) + dt]
+  }
+  function lbl(x, y, s, color, at, o) {
+    o = o || {}
+    var f = o.font || 'kl'
+    return { t: 'txt', id: o.id, x: x, y: y, s: f === 'kl' ? N(s) : s, size: o.size || 44, font: f, color: color || GREY, at: at, out: o.out, anim: o.anim, glow: o.glow, glow2: o.glow2, dim: o.dim, overlapOk: true, move: o.move }
+  }
+  function num(x, y, s, color, at, size, o) { o = o || {}; o.font = 'num'; o.size = size || 60; return lbl(x, y, s, color, at, o) }
+  function fill(id, at, val) { return { t: 'fill', id: id, at: at, val: val } }
+  function svg(x0, y0, w, h, html, at, o) {
+    o = o || {}
+    return { t: 'svg', id: o.id, x: x0 + w / 2, y: y0 + h / 2, w: w, h: h, html: html, at: at, out: o.out, draw: o.draw, dur: o.dur, glow: o.glow, glow2: o.glow2, anim: o.anim, dim: o.dim, overlapOk: true, move: o.move }
+  }
+  function node(cx, cy, w, text, color, at, o) {
+    o = o || {}
+    var fs = o.size || 40, h = fs + 34
+    var html = '<rect x="3" y="3" width="' + (w - 6) + '" height="' + (h - 6) + '" rx="14" fill="#fffaf0" stroke="' + color + '" stroke-width="4"/>' +
+      '<text x="' + w / 2 + '" y="' + (h / 2 + fs * 0.36) + '" font-family="KL" font-size="' + fs + '" text-anchor="middle" fill="' + INK + '">' + text.replace(/\d+/g, '<tspan font-family="Num" font-weight="600">$&</tspan>') + '</text>'
+    var e = svg(cx - w / 2, cy - h / 2, w, h, html, at, { out: o.out, glow: o.glow, anim: 'pop', dim: o.dim })
+    e.overlapOk = false
+    return e
+  }
+  function flowArrow(x, y1, y2, at) { return { t: 'varrow', x: x, y1: y1, y2: y2, color: GREY, at: at } }
+  function line2(x1, y1, x2, y2, at) { return { t: 'seg', x1: x1, y1: y1, x2: x2, y2: y2, color: GREY, sw: 5, at: at } }
+  /* 红色手画的叉，s = 边长 */
+  function cross(x, y, at, s, o) {
+    s = s || 80
+    var html = '<g transform="scale(' + s / 80 + ')"><path class="ap" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="M12 12 L68 68 M68 12 L12 68" fill="none" stroke="' + RED + '" stroke-width="10" stroke-linecap="round"/></g>'
+    return svg(x - s / 2, y - s / 2, s, s, html, at, { draw: true, dur: 0.35, out: (o || {}).out, dim: (o || {}).dim })
+  }
+  function stamp(x, y, s, at, o) { return { t: 'stamp', x: x, y: y, s: N(s), color: (o && o.color) || RED, size: (o && o.size) || 56, rot: -4, at: at, out: o && o.out } }
+  function check(x, y, at, o) { return { t: 'check', x: x, y: y, at: at, sfx: o && o.sfx, out: o && o.out } }
 
-  /* 一排物品：返回元素数组；每个物品带 path（[时间, 排, 位]，第一项是出场位置） */
-  function row(prefix, kind, r, n, at, stagger) {
-    var els = []
-    for (var k = 0; k < n; k++) {
-      els.push({ t: 'item', id: prefix + k, k: kind, path: [[null, r, k]], at: [Array.isArray(at) ? at[0] : at, (Array.isArray(at) ? at[1] : 0) + k * (stagger || 0.06)] })
-    }
-    return els
+  /* L = { x0, g, s, ys: [每排的 y], k: 物品 }；one() 放在第 r 排第 c 位；o.from = [锚点, r, c] 到时从 (r, c) 滑过来 */
+  function X(L, c) { return L.x0 + c * L.g }
+  function one(L, r, c, at, o) {
+    o = o || {}
+    var e = { t: 'item', k: o.k || L.k, x: X(L, c), y: L.ys[r], size: L.s, at: at, out: o.out, glow: o.glow, glow2: o.glow2, anim: o.anim, dim: o.dim, overlapOk: true }
+    if (o.from) e.move = [o.from[0], (o.from[2] - c) * L.g, L.ys[o.from[1]] - L.ys[r]]
+    return e
   }
-  function move(els, ids, r, slot0, beat, delay, gap) {
-    ids.forEach(function (id, j) {
-      var e = els.filter(function (x) { return x.id === id })[0]
-      e.path.push([[beat, (delay || 0) + j * (gap || 0.35)], r, slot0 + j])
-    })
-  }
-  function ids(prefix, from, to) {
+  function row(L, r, c0, n, at, o) {
     var a = []
-    for (var k = from; k <= to; k++) a.push(prefix + k)
+    for (var i = 0; i < n; i++) a.push(one(L, r, c0 + i, add(at, i * 0.04), o))
     return a
   }
-  function names(a, b, ca, cb, at) {
-    return [
-      { t: 'name', x: 330, y: YA, s: a, color: ca, at: at },
-      { t: 'name', x: 330, y: YB, s: b, color: cb, at: [at, 0.15] }
-    ]
+  /* n 个从 (r0, c0) 起滑到 (r1, c1) 起；at 出现，t 出发 */
+  function fly(L, r0, c0, r1, c1, n, at, t, o) {
+    var a = []
+    for (var i = 0; i < n; i++) {
+      var oo = {}
+      Object.keys(o || {}).forEach(function (k) { oo[k] = o[k] })
+      oo.from = [add(t, i * 0.15), r0, c0 + i]
+      a.push(one(L, r1, c1 + i, at, oo))
+    }
+    return a
   }
-  function counter(r, seq, unit, at) {
-    return { t: 'counter', x: 1720, y: rowY(r), seq: seq, unit: unit, at: at }
+  function dbox(L, r0, r1, c0, c1, color, at, o) {
+    var p = L.s / 2 + 3, x = X(L, c0) - p, w = X(L, c1) + p - x, y = L.ys[r0] - p, h = L.ys[r1] + p - y
+    return svg(x, y, w, h, '<rect x="3" y="3" width="' + (w - 6) + '" height="' + (h - 6) + '" rx="18" fill="none" stroke="' + color + '" stroke-width="5" stroke-dasharray="16 11"/>', at, o)
   }
-  /* 把第 from..to 位框起来（虚线框），label 写在框上方 */
-  function dbox(r, from, to, label, color, at, out) {
-    var x1 = slotX(from) - 38, x2 = slotX(to) + 38
-    return { t: 'dbox', x: (x1 + x2) / 2, y: rowY(r), w: x2 - x1, h: 120, label: label, color: color || GIRL, at: at, out: out }
+  /* 盖布：不知道有几个 */
+  function cloth(L, r, n, at, o) {
+    var p = L.s / 2 + 12, x = X(L, 0) - p, w = X(L, n - 1) + p - x, h = L.s + 24, s = ''
+    for (var i = 1; i < 12; i++) s += '<path d="M' + (w * i / 12) + ' 8 q10 ' + h / 2 + ' 0 ' + (h - 16) + '" stroke="#a9c3df" stroke-width="4" fill="none"/>'
+    return svg(x, L.ys[r] - h / 2, w, h, '<rect x="3" y="3" width="' + (w - 6) + '" height="' + (h - 6) + '" rx="16" fill="#c9dcf0" stroke="' + INK + '" stroke-width="4"/>' + s +
+      '<circle cx="' + w / 2 + '" cy="' + h / 2 + '" r="' + (h * 0.38) + '" fill="#fffaf0"/><text x="' + w / 2 + '" y="' + (h / 2 + 22) + '" font-family="Num" font-weight="700" font-size="62" text-anchor="middle" fill="' + RED + '">?</text>', at, o)
   }
-  function brace(r, from, to, label, color, at, out) {
-    var x1 = slotX(from) - 34, x2 = slotX(to) + 34
-    return { t: 'brace', x: (x1 + x2) / 2, y: rowY(r) + 82, w: x2 - x1, label: label, color: color || GIRL, at: at, out: out }
+  /* 长条：里面写字（一样多的部分、原来一共 20 个） */
+  function bar(x, y, w, text, at, o) {
+    o = o || {}
+    return svg(x, y - 38, w, 76, '<rect x="3" y="3" width="' + (w - 6) + '" height="70" rx="12" fill="' + (o.fill || '#a8cbea') + '" stroke="' + INK + '" stroke-width="4"/>' +
+      '<text x="' + w / 2 + '" y="52" font-family="KL" font-size="40" text-anchor="middle" fill="' + INK + '">' + text.replace(/\d+/g, '<tspan font-family="Num" font-weight="600">$&</tspan>') + '</text>', at, { anim: 'wipe', glow: o.glow })
   }
+  function who(x, y, k, s, color, at, size) {
+    return [{ t: 'item', k: k, x: x - 75, y: y, size: size || 92, at: at, overlapOk: true }, lbl(x + 35, y, s, color, at, { size: 46 })]
+  }
+  function think(id, at) { return { t: 'think', x: 960, y: 790, at: at, from: 5, pulse: id } }
+  function slot(id, x, y, at) { return { t: 'slot', id: id, x: x, y: y, size: 120, at: at } }
 
+  /* 知识地图：M = { name, sit: [], mov: [], kw: [[beat, 词]…], kw2 } */
+  var MX = [370, 960, 1550], MC = [BLUE, RED, GREEN]
+  function mapEls(M, at, lit) {
+    var e = [node(960, 230, M.w || 520, M.name, INK, at, { size: 50 })], sits = [], movs = []
+    for (var i = 0; i < 3; i++) {
+      var a = lit ? at : M.kw[i], b = lit ? at : M.kw2[i]
+      e.push(line2(960, 273, MX[i], 377, a))
+      var sn = node(MX[i], 420, 500, M.sit[i], MC[i], a, { size: 44 }); sits.push(sn); e.push(sn)
+      e.push(flowArrow(MX[i], 466, 556, b))
+      var mn = node(MX[i], 605, 520, M.mov[i], MC[i], b, { size: 46 }); movs.push(mn); e.push(mn)
+    }
+    e.sits = sits; e.movs = movs
+    return e
+  }
+  function mapScene(M, n, sub, say) {
+    var e = mapEls(M, 0, true)
+    e.movs.forEach(function (m, k) {
+      if (k === n - 1) m.glow = [0, '学会', 0.3]
+      if (k >= n) { m.dim = 0; e.sits[k].dim = 0 }
+    })
+    for (var k = 0; k < n; k++) e.push(check(MX[k] + 210, 690, k === n - 1 ? [0, '学会', 0.3] : 0, { sfx: k === n - 1 ? undefined : false }))
+    return { tag: M.short + ' | 学到哪了', beats: [B(sub, say, { pitch: '+5Hz', pause: 0.4 })], els: e }
+  }
   var S = []
-
-  var GREEN = '#3d9a5c'
+  var M = {
+    name: '移多补少（提高篇）', short: '移多补少', w: 560,
+    sit: ['给了几个，现在谁多', '给几个，还多几个', '知道一共，求原来'],
+    mov: ['① 移过头', '② 先留下', '③ 总数不变，倒着想'],
+    kw: [[0, 0.2], [1, '给几个'], [2, '知道']], kw2: [[0, '看看'], [1, '先留下'], [2, '想']]
+  }
 
   /* 0 开场 */
+  var L0 = { x0: 610, g: 92, s: 82, ys: [570, 700], k: 'candy' }
   S.push({
     tag: null,
     beats: [
-      { sub: '小朋友，你好！', say: '小朋友，你好！' },
-      { sub: '今天，我们再多想一层。', say: '今天，我们再多想一层。' }
+      B('小朋友，你好！', '小朋友，你好！', { pitch: '+5Hz' }),
+      B('今天学移多补少，提高篇！', '今天，我们来学移多补少，提高篇！')
     ],
     els: [
-      { t: 'txt', x: 960, y: 285, s: '奥数 · 数与计算 · 提高篇', size: 40, color: '#8a7f72', font: 'kai', at: 0, anim: 'fade' },
-      { t: 'tape', x: 960, y: 430, s: '移多补少', size: 130, at: [0, 0.2] },
-      { t: 'stamp', x: 1370, y: 340, s: '提高篇', color: GIRL, size: 44, rot: -8, at: 1 },
-      { t: 'item', k: 'candy', path: [[null, 'X', 0]], x: 640, y: 690, rot: -12, at: [0, 0.6], size: 1.5 },
-      { t: 'item', k: 'candy2', path: [[null, 'X', 0]], x: 960, y: 715, rot: 8, at: [0, 0.75], size: 1.5 },
-      { t: 'item', k: 'candy3', path: [[null, 'X', 0]], x: 1280, y: 690, rot: -6, at: [0, 0.9], size: 1.5 }
-    ]
+      { t: 'txt', x: 960, y: 230, s: '奥数 · 数与计算 · 提高篇', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
+      { t: 'tape', x: 960, y: 370, s: '移多补少（提高篇）', size: 110, at: [0, 0.2] }
+    ].concat(row(L0, 0, 0, 7, [0, 0.5])).concat(row(L0, 1, 0, 4, [0, 0.8])).concat(fly(L0, 0, 7, 1, 4, 1, [0, 0.8], [1, '移多']))
   })
 
-  /* 1 两个秘密：移 1 颗差距缩小 2；总数不变 */
-  var e1 = [].concat(
-    names('小明', '小红', BOY, GIRL, 0),
-    row('a', 'candy', 'A', 8, [0, 0.2], 0.03),
-    row('b', 'candy2', 'B', 4, [0, 0.5], 0.03)
-  )
-  move(e1, ['a7'], 'B', 4, 1, 0.9)
-  e1 = e1.concat([
-    counter('A', [[[0, 0.2], '8'], [[1, 1.6], '7']], '颗', [0, 0.2]),
-    counter('B', [[[0, 0.5], '4'], [[1, 1.6], '5']], '颗', [0, 0.5]),
-    dbox('A', 4, 7, '差 4 颗', GIRL, [0, 2.4], 1),
-    { t: 'pilltxt', x: 1560, y: YA, s: '−1', color: BOY, at: [2, 0.6], out: 4 },
-    { t: 'pilltxt', x: 1560, y: YB, s: '+1', color: GIRL, at: [2, 1.4], out: 4 },
-    dbox('A', 5, 6, '差 2 颗', GIRL, [2, 3.0], 4),
-    { t: 'tape', x: 960, y: 800, s: '每移 1 个，差距缩小 2 个', size: 50, at: 3, out: 4 },
-    { t: 'txt', x: 700, y: 790, s: '8 + 4 = 12', size: 60, font: 'num', at: [4, 3.6], out: 6 },
-    { t: 'txt', x: 1110, y: 790, s: '7 + 5 = 12', size: 60, font: 'num', at: [4, 5.2], out: 6 },
-    { t: 'stamp', x: 1480, y: 790, s: '总数不变', color: GREEN, size: 40, rot: -6, at: [4, 6.4], out: 6 },
-    { t: 'card', x: 760, y: 805, title: '第一招', sub: '移过头', color: GIRL, at: [6, 0.6] },
-    { t: 'card', x: 1160, y: 805, title: '第二招', sub: '先留下', color: BOY, at: [6, 1.6] }
-  ])
+  /* 1 先想一想 */
+  var L1 = { x0: 560, g: 92, s: 82, ys: [290, 430], k: 'candy' }
   S.push({
-    tag: '移多补少（提高）',
+    tag: '先想一想',
     beats: [
-      { sub: '还记得吗？小明 8 颗，小红 4 颗，相差 4 颗。', say: '还记得吗？小明八颗，小红四颗，相差四颗。' },
-      { sub: '现在，小明给小红 1 颗——', say: '现在，小明给小红一颗——' },
-      { sub: '小明少了 1 颗，小红多了 1 颗，差距一下子从 4 变成了 2！', say: '小明少了一颗，小红多了一颗，差距一下子，从四变成了二！' },
-      { sub: '这是第一个秘密：每移 1 个，差距缩小 2 个。', say: '这是第一个秘密：每移一个，差距缩小两个。' },
-      { sub: '第二个秘密：移来移去，两人的总数不变。8 + 4 = 12，7 + 5 还是 12。', say: '第二个秘密：移来移去，两人的总数不变。八加四等于十二，七加五，还是十二。' },
-      { sub: '有了这两个秘密，今天的题就难不倒你。', say: '有了这两个秘密，今天的题，就难不倒你。' },
-      { sub: '今天教你两招：移过头怎么办，想留一点差怎么办。', say: '今天教你两招：移过头了怎么办，想留一点差，又怎么办。' }
+      B('小明 8 颗糖，小红 4 颗，小明多 4 颗。', '小明有八颗糖，小红有四颗，小明多出四颗。'),
+      B('给小红 1 颗，还多几颗？是 3 颗吗？', '小明给小红一颗，还多几颗？是三颗吗？', { rate: '-6%', pause: 0.8 }),
+      B('看，7 颗和 5 颗，只多 2 颗！', '看，七颗和五颗，只多两颗！', { pitch: '+8Hz' }),
+      B('小明拿走 1 颗，小红又添 1 颗：', '小明拿走一颗，小红又添一颗：'),
+      B('每移 1 个，差距缩小 2 个！', '每移一个，差距缩小两个！'),
+      B('再看总数：移来移去，都是 12 颗，不变！', '再看总数：移来移去，都是十二颗，不变！', { pause: 0.5 })
     ],
-    els: e1
+    els: who(390, 290, 'kid0', '小明', BLUE, [0, 0.2]).concat(who(390, 430, 'kid1', '小红', RED, [0, 0.4]))
+      .concat(row(L1, 0, 0, 7, [0, '八颗'])).concat(row(L1, 1, 0, 4, [0, '四颗']))
+      .concat(fly(L1, 0, 7, 1, 4, 1, [0, '八颗', 0.3], [1, '一颗'], { glow: [3, '又添'] }))
+      .concat([
+        dbox(L1, 0, 0, 4, 7, ORANGE, [0, '多出'], { out: [1, '一颗'] }),
+        dbox(L1, 0, 0, 5, 6, ORANGE, [2, '只多']),
+        lbl(860, 610, '还多几颗？', RED, [1, '还多'], { size: 60, out: [3, 0] }),
+        lbl(1190, 610, '3 颗？', GREY, [1, '三颗'], { size: 60, out: [3, 0] }), cross(1350, 610, [2, '只多'], 90, { out: [3, 0] }),
+        lbl(1480, 290, '拿走 1 颗', BLUE, [3, '拿走']), lbl(1480, 430, '添上 1 颗', RED, [3, '又添']),
+        node(960, 610, 860, '每移 1 个，差距缩小 2 个', RED, [4, 0], { size: 58 }),
+        num(560, 770, '8 + 4 = 12', BLUE, [5, '移来'], 62), num(960, 770, '7 + 5 = 12', RED, [5, '都是'], 62),
+        lbl(1360, 770, '总数不变', GREEN, [5, '不变'], { size: 58 })
+      ])
   })
 
-  /* 2 第一招：移过头（小明 10，小红 6，给 3 颗） */
-  var e2 = [].concat(
-    [{ t: 'big', x: 960, y: 470, title: '第一招', sub: '移过头', color: GIRL, at: 0, out: 1 }],
-    names('小明', '小红', BOY, GIRL, 1),
-    row('a', 'candy', 'A', 10, [1, 0.2], 0.03),
-    row('b', 'candy2', 'B', 6, [1, 0.5], 0.03)
-  )
-  move(e2, ids('a', 7, 9), 'B', 6, 5, 1.0, 0.35)
-  e2 = e2.concat([
-    counter('A', [[[1, 0.2], '10'], [[5, 2.2], '7']], '颗', [1, 0.2]),
-    counter('B', [[[1, 0.5], '6'], [[5, 2.2], '9']], '颗', [1, 0.5]),
-    dbox('A', 6, 9, '多 4 颗', GIRL, 2, [5, 0.9]),
-    { t: 'txt', x: 960, y: 790, s: '10 − 6 = 4', size: 64, font: 'num', at: [2, 0.8], out: 3 },
-    { t: 'txt', x: 960, y: 790, s: '3 + 3 = 6', size: 64, font: 'num', at: 3, out: 6 },
-    { t: 'stamp', x: 1330, y: 790, s: '6 比 4 大', color: '#e09a2b', size: 40, rot: -5, at: 4, out: 6 },
-    { t: 'stamp', x: 1720, y: 485, s: '反超啦！', color: GIRL, size: 40, rot: -8, at: [5, 2.4] },
-    dbox('B', 7, 8, '多 2 颗', BOY, [6, 0.4]),
-    { t: 'txt', x: 960, y: 790, s: '6 − 4 = 2', size: 64, font: 'num', at: 6, out: 7 },
-    { t: 'txt', x: 960, y: 790, s: '10 − 3 = 7　　6 + 3 = 9', size: 60, font: 'num', at: 7 },
-    { t: 'check', x: 1330, y: 785, at: [7, 4.2] }
-  ])
+  /* 2 地图 */
+  S.push({
+    tag: '今天学什么',
+    beats: [
+      B('给了几个，现在谁多？看看有没有移过头；', '给了几个，现在谁多？看看有没有移过头；'),
+      B('给几个，还多几个？先留下；', '给几个，还多几个？先留下；'),
+      B('知道一共，求原来：总数不变，倒着想。', '知道一共，求原来：总数不变，倒着想。', { pause: 0.4 })
+    ],
+    els: mapEls(M, 0, false)
+  })
+
+  /* 3 第一招 */
+  var L3 = { x0: 560, g: 88, s: 78, ys: [270, 405], k: 'candy' }
   S.push({
     tag: '第一招 | 移过头',
     beats: [
-      { sub: '第一招：移过头。', say: '第一招，移过头。' },
-      { sub: '小明有 10 颗糖，小红有 6 颗。小明给了小红 3 颗，现在谁多？多几颗？', say: '小明有十颗糖，小红有六颗。小明给了小红三颗，现在谁多？多几颗？' },
-      { sub: '先算原来差多少：10 − 6 = 4，小明多 4 颗。', say: '先算原来差多少：十减六，等于四，小明多四颗。' },
-      { sub: '给了 3 颗，差距就缩小两个 3：3 + 3 = 6。', say: '给了三颗，差距就缩小两个三：三加三，等于六。' },
-      { sub: '可原来只差 4 颗呀，缩小的 6 比 4 还大！', say: '可原来只差四颗呀，缩小的六，比四还大！' },
-      { sub: '说明移过头了，小红反超啦！', say: '说明移过头了，小红反超啦！' },
-      { sub: '反超几颗？6 − 4 = 2，现在小红多 2 颗。', say: '反超几颗？六减四，等于二，现在小红多两颗。' },
-      { sub: '验一验：10 − 3 = 7，6 + 3 = 9，小红比小明多 2 颗，对啦！', say: '验一验：十减三等于七，六加三等于九，小红比小明多两颗，对啦！' }
+      B('小明 10 颗，小红 6 颗，小明给小红 3 颗。', '小明有十颗，小红有六颗，小明给小红三颗。', { rate: '-6%' }),
+      B('现在谁多？多几颗？', '现在谁多？多几颗？', { rate: '-6%', pause: 0.4 }),
+      B('先看原来差几颗：10 − 6 = 4。', '先看原来差几颗：十减六，等于四。'),
+      B('给 3 颗，差距缩小两个 3，就是 6 颗。', '给三颗，差距缩小两个三，就是六颗。'),
+      B('6 比 4 大，移过头了，小红反超！', '六比四大，移过头了，小红反超！', { pitch: '+8Hz' }),
+      B('6 − 4 = 2，现在小红多 2 颗！', '六减四，等于二，现在小红多两颗！', { pause: 0.8 }),
+      B('验一验：7 颗和 9 颗，对了！', '验一验：七颗和九颗，对了！', { pause: 0.8 })
     ],
-    els: e2
+    els: who(390, 270, 'kid0', '小明', BLUE, [0, 0.2]).concat(who(390, 405, 'kid1', '小红', RED, [0, 0.4]))
+      .concat(row(L3, 0, 0, 7, [0, '十颗'])).concat(row(L3, 1, 0, 6, [0, '六颗']))
+      .concat(fly(L3, 0, 7, 1, 6, 3, [0, '十颗', 0.3], [3, '三颗']))
+      .concat([
+        lbl(1580, 337, '小明给小红 3 颗', ORANGE, [0, '给小红'], { size: 46 }),
+        dbox(L3, 0, 0, 6, 9, ORANGE, [2, '原来'], { out: [3, 0] }),
+        lbl(960, 560, '现在谁多？多几颗？', RED, [1, 0], { size: 60, out: [2, 0] }),
+        num(520, 560, '10 − 6 = 4', BLUE, [2, '十减六'], 62), lbl(860, 560, '原来差 4 颗', BLUE, [2, '等于四'], { size: 46 }),
+        num(520, 665, '3 + 3 = 6', ORANGE, [3, '两个三'], 62), lbl(860, 665, '缩小 6 颗', ORANGE, [3, '六颗'], { size: 46 }),
+        lbl(1360, 612, '6 比 4 大，移过头了！', RED, [4, 0], { size: 54 }),
+        num(520, 780, '6 − 4 = 2', RED, [5, '六减四'], 72),
+        dbox(L3, 1, 1, 7, 8, GREEN, [5, '小红多']),
+        stamp(1000, 790, '小红多 2 颗', [5, '两颗']),
+        num(1480, 270, '10 颗', BLUE, [0, '十颗'], 48, { out: [3, 0] }), num(1480, 405, '6 颗', RED, [0, '六颗'], 48, { out: [3, 0] }), num(1480, 270, '7 颗', BLUE, [6, '七颗'], 48), num(1480, 405, '9 颗', RED, [6, '九颗'], 48), check(1360, 780, [6, '对了'])
+      ])
   })
 
-  /* 3 第二招：先留下（多 10 颗，给几颗后还多 2 颗）。画一组 13 和 3 来演示 */
-  var e3 = [].concat(
-    [{ t: 'big', x: 960, y: 470, title: '第二招', sub: '先留下', color: BOY, at: 0, out: 1 }],
-    names('小明', '小红', BOY, GIRL, 2),
-    row('a', 'candy', 'A', 13, [2, 0.0], 0.03),
-    row('b', 'candy2', 'B', 3, [2, 0.3], 0.03)
-  )
-  move(e3, ids('a', 9, 12), 'B', 3, 5, 1.0, 0.3)
-  e3 = e3.concat([
-    { t: 'txt', x: 960, y: 470, s: '小明比小红多 10 颗', size: 60, font: 'kl', color: '#3a332d', at: [1, 0.3], out: 2 },
-    counter('A', [[[2, 0.0], '13'], [[5, 2.4], '9']], '颗', [2, 0.0]),
-    counter('B', [[[2, 0.3], '3'], [[5, 2.4], '7']], '颗', [2, 0.3]),
-    dbox('A', 3, 12, '多 10 颗', GIRL, [2, 1.0], 3),
-    dbox('A', 3, 4, '留 2 颗', GREEN, 3, [5, 0.9]),
-    dbox('A', 7, 8, '多 2 颗', GREEN, [7, 0.4]),
-    dbox('A', 5, 12, '剩 8 颗', GIRL, [3, 2.4], [5, 0.9]),
-    { t: 'txt', x: 960, y: 790, s: '10 − 2 = 8', size: 64, font: 'num', at: [3, 2.4], out: 4 },
-    { t: 'vline', x: (slotX(8) + slotX(9)) / 2, y: YA, h: 96, color: GIRL, at: 4, out: [5, 0.9] },
-    brace('A', 5, 8, '4', GIRL, [4, 0.6], 6),
-    brace('A', 9, 12, '4', GIRL, [4, 0.9], [5, 0.9]),
-    { t: 'txt', x: 960, y: 790, s: '8 = 4 + 4', size: 64, font: 'num', at: 4, out: 6 },
-    { t: 'txt', x: 960, y: 790, s: '10 − 2 = 8　　8 = 4 + 4', size: 60, font: 'num', at: 6, out: 7 },
-    { t: 'txt', x: 960, y: 790, s: '9 − 7 = 2', size: 64, font: 'num', at: 7 },
-    { t: 'check', x: 1190, y: 785, at: [7, 3.0] },
-    { t: 'stamp', x: 1500, y: 790, s: '不是 10 的一半！', color: GIRL, size: 38, rot: -5, at: 8 }
-  ])
+  /* 4 往哪边走 */
+  S.push({
+    tag: '第一招 | 往哪边走',
+    beats: [
+      B('算出差距缩小几颗，和原来的差比一比：', '算出差距缩小几颗，和原来的差，比一比：'),
+      B('比它小，还是小明多；一样大，就一样多；', '比它小，还是小明多；一样大，就一样多；'),
+      B('比它大，小红反超！', '比它大，小红反超！'),
+      B('小心：给 3 颗，缩小的是两个 3！', '小心：给三颗，缩小的，是两个三！', { pause: 0.6 })
+    ],
+    els: [
+      node(960, 245, 940, '缩小的，和原来的差（4 颗）比一比', INK, [0, 0.2], { size: 50 }),
+      line2(960, 290, MX[0], 385, [1, '比它小']), line2(960, 290, MX[1], 385, [1, '一样大']), line2(960, 290, MX[2], 385, [2, '比它大']),
+      node(MX[0], 430, 420, '比它小', BLUE, [1, '比它小'], { size: 50 }), node(MX[1], 430, 420, '一样大', GREEN, [1, '一样大'], { size: 50 }), node(MX[2], 430, 420, '比它大', RED, [2, '比它大'], { size: 50 }),
+      flowArrow(MX[0], 476, 550, [1, '还是']), flowArrow(MX[1], 476, 550, [1, '就一样']), flowArrow(MX[2], 476, 550, [2, '小红']),
+      node(MX[0], 598, 420, '还是小明多', BLUE, [1, '还是'], { size: 50 }), node(MX[1], 598, 420, '两人一样多', GREEN, [1, '就一样'], { size: 50 }), node(MX[2], 598, 420, '小红反超', RED, [2, '小红'], { size: 50 }),
+      lbl(MX[0], 690, '给 1 颗，缩小 2 颗', GREY, [1, '还是'], { size: 42 }), lbl(MX[1], 690, '给 2 颗，缩小 4 颗', GREY, [1, '就一样'], { size: 42 }), lbl(MX[2], 690, '给 3 颗，缩小 6 颗', GREY, [2, '小红'], { size: 42 }),
+      num(660, 820, '4 − 3 = 1', GREY, [3, '三颗'], 64), cross(870, 820, [3, '缩小']), num(1210, 820, '3 + 3 = 6', RED, [3, '两个三'], 64), check(1420, 815, [3, '两个三', 0.4])
+    ]
+  })
+
+  /* 5 你来试 11、5 给 5 */
+  var L5 = { x0: 540, g: 84, s: 76, ys: [265, 390], k: 'ballB' }
+  S.push({
+    tag: '第一招 | 你来试',
+    beats: [
+      B('你来试：乐乐 11 颗弹珠，朵朵 5 颗。', '你来试：乐乐有十一颗弹珠，朵朵有五颗。', { rate: '-6%' }),
+      B('乐乐给朵朵 5 颗，现在谁多？多几颗？', '乐乐给朵朵五颗，现在谁多？多几颗？', { rate: '-6%', pause: 5 }),
+      B('原来差 6 颗；给 5 颗，差距缩小 10 颗。', '原来差六颗；给五颗，差距缩小十颗。'),
+      B('10 比 6 大，反超！', '十比六大，反超！', { pitch: '+5Hz' }),
+      B('10 − 6 = 4，朵朵多 4 颗，对了！', '十减六，朵朵多四颗，对了！', { pitch: '+5Hz', pause: 1 })
+    ],
+    els: who(370, 265, 'kid2', '乐乐', BLUE, [0, 0.2]).concat(who(370, 390, 'kid3', '朵朵', RED, [0, 0.4]))
+      .concat(row(L5, 0, 0, 6, [0, '十一'])).concat(row(L5, 1, 0, 5, [0, '五颗']))
+      .concat(fly(L5, 0, 6, 1, 5, 5, [0, '十一', 0.25], [2, '五颗']))
+      .concat([
+        num(1560, 265, '11 颗', BLUE, [0, '十一'], 48, { out: [2, '五颗'] }), num(1560, 390, '5 颗', RED, [0, '五颗'], 48, { out: [2, '五颗'] }),
+        lbl(960, 510, '乐乐给朵朵 5 颗', ORANGE, [1, 0], { size: 52 }),
+        lbl(780, 630, '现在谁多？多几颗？', RED, [1, '现在'], { size: 56, out: [2, 0] }),
+        slot('a5', 1330, 610, [1, '多几颗']), think('a5', [1, '多几颗', 0.7]),
+        num(520, 610, '11 − 5 = 6', BLUE, [2, '六颗'], 60), lbl(830, 610, '原来差', BLUE, [2, '六颗'], { size: 44 }),
+        num(520, 705, '5 + 5 = 10', ORANGE, [2, '十颗'], 60), lbl(830, 705, '缩小', ORANGE, [2, '十颗'], { size: 44 }),
+        num(520, 805, '10 − 6 = 4', RED, [4, '十减六'], 68),
+        dbox(L5, 1, 1, 6, 9, GREEN, [4, '朵朵多']),
+        fill('a5', [4, '四颗'], '4'), stamp(1330, 770, '朵朵多 4 颗', [4, '对了'])
+      ])
+  })
+
+  S.push(mapScene(M, 1, '第一招学会了！要是给完，还想多几颗呢？', '第一招学会了！要是给完以后，还想多几颗呢？'))
+
+  /* 7 第二招 冲突：直接分一半 */
+  var L7 = { x0: 790, g: 80, s: 72, ys: [290, 425], k: 'candy' }
+  function base7(a, k1, n1, k2, n2) {
+    return who(340, 290, k1, n1, BLUE, a).concat(who(340, 425, k2, n2, RED, add(a, 0.2)))
+      .concat([bar(470, 290, 260, '一样多', add(a, 0.1)), bar(470, 425, 260, '一样多', add(a, 0.3))])
+  }
+  S.push({
+    tag: '第二招 | 分一半行吗？',
+    beats: [
+      B('小明比小红多 10 颗糖，', '小明比小红，多十颗糖，', { rate: '-6%' }),
+      B('给小红几颗以后，还多 2 颗？', '给小红几颗以后，还多两颗？', { rate: '-6%' }),
+      B('分一半，给 5 颗？', '分一半，给五颗？'),
+      B('这下一样多了，没有多 2 颗，不行！', '这下一样多了，没有多两颗，不行！', { pitch: '+5Hz', pause: 0.6 })
+    ],
+    els: base7([0, 0.2], 'kid0', '小明', 'kid1', '小红')
+      .concat(row(L7, 0, 0, 5, [0, '十颗'])).concat(fly(L7, 0, 5, 1, 0, 5, [0, '十颗', 0.2], [2, '五颗']))
+      .concat([
+        dbox(L7, 0, 0, 0, 9, ORANGE, [0, '十颗', 0.4], { out: [2, '五颗'] }), lbl(1660, 290, '多 10 颗', ORANGE, [0, '十颗', 0.4], { size: 46, out: [2, '五颗'] }),
+        lbl(960, 590, '给几颗以后，还多 2 颗？', RED, [1, 0], { size: 60 }),
+        lbl(830, 740, '10 的一半，给 5 颗？', GREY, [2, 0], { size: 54 }), cross(1200, 740, [3, '不行'], 90),
+        dbox(L7, 0, 1, 0, 4, GREEN, [3, '一样多'])
+      ])
+  })
+
+  /* 8 第二招 */
   S.push({
     tag: '第二招 | 先留下',
     beats: [
-      { sub: '第二招：先留下。', say: '第二招，先留下。' },
-      { sub: '小明比小红多 10 颗糖。小明给小红几颗以后，还比小红多 2 颗？', say: '小明比小红多十颗糖。小明给小红几颗以后，还比小红多两颗？' },
-      { sub: '画出来看看：小明多出来的，是这 10 颗。', say: '画出来看看：小明多出来的，是这十颗。' },
-      { sub: '最后还要多 2 颗，就先把这 2 颗留在小明这儿。剩下 10 − 2 = 8 颗。', say: '最后还要多两颗，就先把这两颗，留在小明这儿。剩下十减二，等于八颗。' },
-      { sub: '剩下的 8 颗，像基础篇那样分成两半：4 和 4。', say: '剩下的八颗，像基础篇那样，分成两半：四和四。' },
-      { sub: '把一半给小红，就是 4 颗。', say: '把一半给小红，就是四颗。' },
-      { sub: '列式：10 − 2 = 8，8 = 4 + 4，小明给小红 4 颗。', say: '列式：十减二等于八，八分成四和四，小明给小红四颗。' },
-      { sub: '看图验一验：小明 9 颗，小红 7 颗，还多 2 颗，对啦！', say: '看图验一验：小明九颗，小红七颗，还多两颗，对啦！' },
-      { sub: '可别直接用 10 的一半哦！要先把想留的 2 颗拿出来。', say: '可别直接用十的一半哦！要先把想留的两颗，拿出来。' }
+      B('第二招：先留下！', '第二招：先留下！', { pitch: '+5Hz' }),
+      B('还想多 2 颗，就先把这 2 颗留下。', '还想多两颗，就先把这两颗，留下。'),
+      B('10 − 2 = 8，剩下 8 颗。', '十减二，等于八，剩下八颗。'),
+      B('8 颗再平分，4 和 4，给出 4 颗！', '八颗再平分，四和四，给出四颗！', { pause: 0.8 }),
+      B('验一验：留下的 2 颗，正好是多的，对了！', '验一验：留下的两颗，正好是多出来的，对了！', { pause: 0.8 })
     ],
-    els: e3
+    els: base7(0, 'kid0', '小明', 'kid1', '小红')
+      .concat(row(L7, 0, 0, 4, 0)).concat(row(L7, 0, 4, 2, 0)).concat(fly(L7, 0, 6, 1, 0, 4, 0, [3, '给出']))
+      .concat([
+        lbl(1660, 290, '多 10 颗', ORANGE, 0, { size: 46, out: [3, '给出'] }), lbl(X(L7, 4.5), 214, '留下 2 颗', GREEN, [1, '留下'], { size: 42 }), dbox(L7, 0, 0, 4, 5, GREEN, [1, '这两颗']),
+        dbox(L7, 0, 0, 0, 3, BLUE, [3, '四和']), dbox(L7, 0, 0, 6, 9, ORANGE, [3, '四和', 0.4], { out: [3, '给出'] }),
+        lbl(960, 590, '给几颗以后，还多 2 颗？', RED, 0, { size: 60, out: [2, 0] }),
+        num(640, 590, '10 − 2 = 8', GREEN, [2, '十减二'], 66), lbl(1060, 590, '先留下 2 颗', GREEN, [2, '剩下'], { size: 48 }),
+        num(640, 695, '8 = 4 + 4', BLUE, [3, '四和'], 66), lbl(1060, 695, '剩下的平分', BLUE, [3, '四和'], { size: 48 }),
+        stamp(900, 815, '给出 4 颗', [3, '四颗']), lbl(1370, 815, '还多 2 颗', GREEN, [4, '正好'], { size: 54 }), check(1550, 810, [4, '对了'])
+      ])
   })
 
-  /* 4 口诀（与网站讲解页一致） */
+  /* 9 第二招 你来试 */
+  var L9 = { x0: 790, g: 76, s: 68, ys: [290, 425], k: 'apple' }
+  S.push({
+    tag: '第二招 | 你来试',
+    beats: [
+      B('你来试：姐姐比弟弟多 11 个苹果，', '你来试：姐姐比弟弟，多十一个苹果，', { rate: '-6%' }),
+      B('给弟弟几个以后，还多 1 个？', '给弟弟几个以后，还多一个？', { rate: '-6%', pause: 5 }),
+      B('先留下 1 个：11 − 1 = 10；', '先留下一个：十一减一，等于十；'),
+      B('10 个平分，5 和 5，给 5 个，对了！', '十个平分，五和五，给五个，对了！', { pitch: '+5Hz', pause: 1 })
+    ],
+    els: base7([0, 0.2], 'kid3', '姐姐', 'kid4', '弟弟')
+      .concat(row(L9, 0, 0, 5, [0, '十一'])).concat([one(L9, 0, 5, [0, '十一', 0.2])]).concat(fly(L9, 0, 6, 1, 0, 5, [0, '十一', 0.25], [3, '给五个']))
+      .concat([
+        lbl(1710, 290, '多 11 个', ORANGE, [0, '十一', 0.3], { size: 46, out: [3, '给五个'] }),
+        lbl(760, 600, '给几个以后，还多 1 个？', RED, [1, 0], { size: 56, out: [2, 0] }),
+        slot('a9', 1330, 590, [1, '几个']), think('a9', [1, '一个', 0.6]),
+        lbl(X(L9, 5), 214, '留下 1 个', GREEN, [2, '留下'], { size: 42 }), dbox(L9, 0, 0, 5, 5, GREEN, [2, '留下']),
+        dbox(L9, 0, 0, 0, 4, BLUE, [3, '五和']), dbox(L9, 0, 0, 6, 10, ORANGE, [3, '五和', 0.3], { out: [3, '给五个'] }),
+        num(600, 600, '11 − 1 = 10', GREEN, [2, '十一减'], 66), num(600, 720, '10 = 5 + 5', BLUE, [3, '五和'], 66),
+        fill('a9', [3, '给五个', 0.3], '5'), stamp(1330, 760, '给出 5 个', [3, '对了'])
+      ])
+  })
+
+  S.push(mapScene(M, 2, '第二招学会了！要是只知道一共有几颗呢？', '第二招学会了！要是只知道，一共有几颗呢？'))
+
+  /* 11 第三招 冲突 */
+  var L11 = { x0: 560, g: 88, s: 78, ys: [290, 425], k: 'candy' }
+  function total(s, at) {
+    return [svg(1350, 245, 40, 225, '<path d="M4 4 Q22 4 22 24 V94 Q22 112 36 112 Q22 112 22 130 V200 Q22 220 4 220" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round"/>', at), lbl(1530, 357, s, INK, at, { size: 52 })]
+  }
+  S.push({
+    tag: '第三招 | 差也不知道',
+    beats: [
+      B('小明和小红一共有 12 颗糖，', '小明和小红，一共有十二颗糖，', { rate: '-6%' }),
+      B('小明给小红 2 颗，两人就一样多。', '小明给小红两颗，两人就一样多。', { rate: '-6%' }),
+      B('小明原来有几颗？', '小明原来有几颗？', { rate: '-6%' }),
+      B('原来各有几颗，相差几颗，都没告诉我们！', '原来各有几颗，相差几颗，都没告诉我们！', { pitch: '+5Hz', pause: 0.6 })
+    ],
+    els: who(390, 290, 'kid0', '小明', BLUE, [0, 0.2]).concat(who(390, 425, 'kid1', '小红', RED, [0, 0.4]))
+      .concat([cloth(L11, 0, 9, [0, 0.3]), cloth(L11, 1, 9, [0, 0.5])]).concat(total('一共 12 颗', [0, '一共']))
+      .concat([
+        lbl(960, 590, '小明给小红 2 颗，两人一样多', ORANGE, [1, 0], { size: 54 }),
+        lbl(960, 700, '小明原来有几颗？', RED, [2, 0], { size: 60 }),
+        lbl(700, 820, '各有几颗？', GREY, [3, '各有'], { size: 50 }), lbl(1180, 820, '相差几颗？', GREY, [3, '几颗#2'], { size: 50 })
+      ])
+  })
+
+  /* 12 第三招 */
+  S.push({
+    tag: '第三招 | 总数不变，倒着想',
+    beats: [
+      B('第三招：总数不变，倒着想！', '第三招：总数不变，倒着想！', { pitch: '+5Hz' }),
+      B('给来给去，一共还是 12 颗。', '给来给去，一共，还是十二颗。'),
+      B('给完一样多，平分：每人 6 颗。', '给完一样多，平分：每人六颗。'),
+      B('倒回去：小明给出的 2 颗，要加回来！', '倒回去：小明给出的两颗，要加回来！'),
+      B('6 + 2 = 8，小明原来有 8 颗！', '六加二，等于八，小明原来有八颗！', { pitch: '+5Hz', pause: 0.8 }),
+      B('小红收到的要减掉：6 − 2 = 4。', '小红收到的，要减掉：六减二，等于四。'),
+      B('验一验：8 + 4，正好 12 颗，对了！', '验一验：八加四，正好十二颗，对了！', { pause: 0.8 })
+    ],
+    els: who(390, 290, 'kid0', '小明', BLUE, 0).concat(who(390, 425, 'kid1', '小红', RED, 0))
+      .concat(row(L11, 0, 0, 6, [2, '每人'])).concat(row(L11, 1, 0, 4, [2, '每人'])).concat(row(L11, 1, 4, 2, [2, '每人', 0.16], { glow: [3, '给出'], out: [3, '加回来'] }))
+      .concat(fly(L11, 1, 4, 0, 6, 2, [3, '加回来'], [3, '加回来'], { anim: 'fade' }))
+      .concat([cloth(L11, 0, 9, 0, { out: [2, '每人'] }), cloth(L11, 1, 9, 0, { out: [2, '每人'] })]).concat(total('一共 12 颗', 0))
+      .concat([
+        lbl(960, 590, '小明给小红 2 颗，两人一样多', ORANGE, 0, { size: 54, out: [2, 0] }),
+        num(560, 580, '12 = 6 + 6', INK, [2, '平分'], 62), lbl(930, 580, '一样多时，每人 6 颗', GREY, [2, '每人'], { size: 44 }),
+        dbox(L11, 0, 0, 6, 7, ORANGE, [3, '加回来', 0.7]),
+        num(560, 690, '6 + 2 = 8', BLUE, [4, '六加二'], 68), lbl(930, 690, '给出的，加回来', BLUE, [4, '六加二'], { size: 44 }),
+        stamp(1430, 640, '小明原来 8 颗', [4, '有八颗'], { size: 50 }),
+        num(560, 800, '6 − 2 = 4', RED, [5, '六减二'], 68), lbl(930, 800, '收到的，减掉', RED, [5, '六减二'], { size: 44 }),
+        num(1400, 800, '8 + 4 = 12', GREEN, [6, '八加四'], 62), check(1625, 795, [6, '对了'])
+      ])
+  })
+
+  /* 13 第三招 你来试 */
+  var L13 = { x0: 540, g: 76, s: 68, ys: [280, 405], k: 'orange' }
+  S.push({
+    tag: '第三招 | 你来试',
+    beats: [
+      B('你来试：姐姐和弟弟一共有 16 个橘子，', '你来试：姐姐和弟弟，一共有十六个橘子，', { rate: '-6%' }),
+      B('姐姐给弟弟 3 个，两人就一样多。', '姐姐给弟弟三个，两人就一样多。', { rate: '-6%' }),
+      B('姐姐原来有几个？', '姐姐原来有几个？', { rate: '-6%', pause: 5 }),
+      B('总数不变，16 平分，每人 8 个。', '总数不变，十六平分，每人八个。'),
+      B('加回给出的 3 个：8 + 3 = 11，对了！', '加回给出的三个：八加三，原来有十一个，对了！', { pitch: '+5Hz', pause: 1 })
+    ],
+    els: who(370, 280, 'kid3', '姐姐', RED, [0, 0.2]).concat(who(370, 405, 'kid4', '弟弟', BLUE, [0, 0.4]))
+      .concat(row(L13, 0, 0, 8, [3, '每人'])).concat(row(L13, 1, 0, 5, [3, '每人'])).concat(row(L13, 1, 5, 3, [3, '每人', 0.2], { out: [4, '三个'] }))
+      .concat(fly(L13, 1, 5, 0, 8, 3, [4, '三个'], [4, '三个'], { anim: 'fade' }))
+      .concat([cloth(L13, 0, 11, [0, 0.3], { out: [3, '每人'] }), cloth(L13, 1, 11, [0, 0.5], { out: [3, '每人'] })]).concat(total('一共 16 个', [0, '一共']).map(function (e) { e.x += 20; e.y -= 14; return e }))
+      .concat([
+        lbl(960, 515, '姐姐给弟弟 3 个，两人一样多', ORANGE, [1, 0], { size: 50 }),
+        lbl(800, 625, '姐姐原来有几个？', RED, [2, 0], { size: 56, out: [3, 0] }),
+        slot('a13', 1330, 625, [2, '几个']), think('a13', [2, '几个', 0.5]),
+        num(620, 625, '16 = 8 + 8', INK, [3, '平分'], 64), num(620, 740, '8 + 3 = 11', RED, [4, '八加三'], 70),
+        dbox(L13, 0, 0, 8, 10, ORANGE, [4, '三个', 0.8]),
+        fill('a13', [4, '有十一'], '11'), stamp(1330, 785, '原来有 11 个', [4, '对了'])
+      ])
+  })
+
+  S.push(mapScene(M, 3, '三招都学会了！来个挑战！', '三招都学会了！来个挑战！'))
+
+  /* 15 挑战 */
+  var L15 = { x0: 520, g: 74, s: 66, ys: [280, 405], k: 'candy' }
+  S.push({
+    tag: '挑战 | 这次用哪一招？',
+    beats: [
+      B('哥哥有 14 颗糖，弟弟有 6 颗。', '哥哥有十四颗糖，弟弟有六颗。', { rate: '-6%' }),
+      B('哥哥给几颗以后，还多 2 颗？用哪一招？', '哥哥给弟弟几颗以后，还多两颗？用哪一招？', { rate: '-6%', pause: 5 }),
+      B('先留下！原来差 14 − 6 = 8 颗，', '先留下！原来差几颗？十四减六，八颗。'),
+      B('留下 2 颗，8 − 2 = 6；', '留下两颗，八减二，六颗；'),
+      B('6 颗平分，3 和 3，给 3 颗！', '六颗平分，三和三，给三颗！', { pitch: '+5Hz', pause: 0.8 }),
+      B('验一验：11 颗和 9 颗，还多 2 颗，对了！', '验一验：十一颗和九颗，还多两颗，对了！', { pause: 1 })
+    ],
+    els: who(370, 280, 'kid0', '哥哥', BLUE, [0, 0.2]).concat(who(370, 405, 'kid4', '弟弟', RED, [0, 0.4]))
+      .concat(row(L15, 0, 0, 11, [0, '十四'])).concat(row(L15, 1, 0, 6, [0, '六颗']))
+      .concat(fly(L15, 0, 11, 1, 6, 3, [0, '十四', 0.4], [4, '给三颗']))
+      .concat([
+        lbl(780, 590, '给几颗以后，还多 2 颗？', RED, [1, 0], { size: 56, out: [2, 0] }),
+        slot('a15', 1370, 580, [1, '几颗']), think('a15', [1, '哪一招', 0.6]),
+        dbox(L15, 0, 0, 6, 13, ORANGE, [2, '几颗'], { out: [3, 0] }), dbox(L15, 0, 0, 9, 10, GREEN, [3, '两颗']),
+        dbox(L15, 0, 0, 6, 8, BLUE, [4, '三和']), dbox(L15, 0, 0, 11, 13, ORANGE, [4, '三和', 0.3], { out: [4, '给三颗'] }),
+        num(560, 550, '14 − 6 = 8', ORANGE, [2, '十四减'], 62), lbl(920, 550, '原来差 8 颗', ORANGE, [2, '八颗'], { size: 44 }),
+        num(560, 660, '8 − 2 = 6', GREEN, [3, '八减二'], 62), lbl(920, 660, '先留下 2 颗', GREEN, [3, '八减二'], { size: 44 }),
+        num(560, 770, '6 = 3 + 3', BLUE, [4, '三和'], 62), lbl(920, 770, '剩下的平分', BLUE, [4, '三和'], { size: 44 }),
+        fill('a15', [4, '给三颗', 0.3], '3'), stamp(1370, 750, '给出 3 颗', [5, '对了']),
+        num(1610, 280, '14 颗', BLUE, [0, '十四'], 48, { out: [4, '给三颗'] }), num(1610, 405, '6 颗', RED, [0, '六颗'], 48, { out: [4, '给三颗'] }), num(1610, 280, '11 颗', BLUE, [5, '十一'], 48), num(1610, 405, '9 颗', RED, [5, '九颗'], 48)
+      ])
+  })
+
+  /* 16 口诀 */
   S.push({
     tag: '记住口诀',
     beats: [
-      { sub: '记住这四句口诀：', say: '记住这四句口诀：' },
-      { sub: '每移一个缩小二，', say: '每移一个，缩小二，' },
-      { sub: '总数永远不会变；', say: '总数，永远不会变；' },
-      { sub: '移超一半就反超，', say: '移超一半，就反超，' },
-      { sub: '先算再移不慌乱。', say: '先算再移，不慌乱。' }
+      B('每移一个缩小二，', '口诀：每移一个，缩小二，', { rate: '-15%' }),
+      B('总数永远不会变；', '总数，永远不会变；', { rate: '-15%' }),
+      B('移超一半就反超，', '移超一半，就反超，', { rate: '-15%' }),
+      B('先算再移不慌乱。', '先算再移，不慌乱。', { rate: '-15%', pause: 0.6 })
     ],
     els: [
-      { t: 'paper', x: 960, y: 480, w: 1180, h: 460, at: 0 },
-      { t: 'chant', x: 690, y: 410, s: '每移一个缩小二，', color: GIRL, at: 1, size: 58 },
-      { t: 'chant', x: 1230, y: 410, s: '总数永远不会变；', color: GREEN, at: 2, size: 58 },
-      { t: 'chant', x: 690, y: 560, s: '移超一半就反超，', color: GIRL, at: 3, size: 58 },
-      { t: 'chant', x: 1230, y: 560, s: '先算再移不慌乱。', color: BOY, at: 4, size: 58 }
+      { t: 'paper', x: 960, y: 500, w: 1240, h: 600, at: 0 },
+      { t: 'chant', x: 960, y: 315, s: '每移一个缩小二，', color: BLUE, at: [0, '每移'] },
+      { t: 'chant', x: 960, y: 440, s: '总数永远不会变；', color: GREEN, at: 1 },
+      { t: 'chant', x: 960, y: 565, s: '移超一半就反超，', color: RED, at: 2 },
+      { t: 'chant', x: 960, y: 690, s: '先算再移不慌乱。', color: ORANGE, at: 3 }
     ]
   })
 
-  /* 5 小挑战 1：乐乐 11 颗弹珠，朵朵 5 颗，给 5 颗 */
-  var e5 = [].concat(
-    names('乐乐', '朵朵', BOY, GIRL, 1),
-    row('a', 'marble', 'A', 11, [1, 0.2], 0.03),
-    row('b', 'marble', 'B', 5, [1, 0.8], 0.03)
-  )
-  move(e5, ids('a', 6, 10), 'B', 5, 4, 1.8, 0.3)
-  e5 = e5.concat([
-    counter('A', [[[1, 0.4], '11'], [[4, 3.4], '6']], '颗', [1, 0.4]),
-    counter('B', [[[1, 1.0], '5'], [[4, 3.4], '10']], '颗', [1, 1.0]),
-    { t: 'think', x: 960, y: 800, at: 2, out: 3, from: 3, small: true },
-    dbox('A', 5, 10, '多 6 颗', GIRL, 3, [4, 1.7]),
-    { t: 'txt', x: 960, y: 790, s: '11 − 5 = 6　　5 + 5 = 10', size: 60, font: 'num', at: [3, 0.6], out: 4 },
-    { t: 'txt', x: 960, y: 790, s: '10 − 6 = 4', size: 64, font: 'num', at: 4, out: 5 },
-    dbox('B', 6, 9, '多 4 颗', BOY, [4, 4.0]),
-    { t: 'txt', x: 960, y: 790, s: '11 − 5 = 6　　5 + 5 = 10', size: 60, font: 'num', at: 5 },
-    { t: 'check', x: 1360, y: 785, at: [5, 4.0] }
-  ])
-  S.push({
-    tag: '小挑战 | 第 1 题',
-    beats: [
-      { sub: '小挑战，第一题：', say: '小挑战，第一题：' },
-      { sub: '乐乐有 11 颗弹珠，朵朵有 5 颗。乐乐给了朵朵 5 颗，现在谁多？多几颗？', say: '乐乐有十一颗弹珠，朵朵有五颗。乐乐给了朵朵五颗，现在谁多？多几颗？' },
-      { sub: '想一想。', say: '想一想。', pause: 4 },
-      { sub: '揭晓答案：原来差 11 − 5 = 6；给 5 颗，差距缩小 5 + 5 = 10。', say: '揭晓答案：原来差十一减五，等于六；给五颗，差距缩小五加五，等于十。' },
-      { sub: '10 比 6 大，移过头了！朵朵反超：10 − 6 = 4。', say: '十比六大，移过头了！朵朵反超：十减六，等于四。' },
-      { sub: '验一验：乐乐剩 6 颗，朵朵有 10 颗，朵朵多 4 颗，对啦！', say: '验一验：乐乐剩六颗，朵朵有十颗，朵朵多四颗，对啦！' }
-    ],
-    els: e5
-  })
-
-  /* 6 小挑战 2：哥哥比妹妹多 8 个气球，给几个后还多 2 个。画一组 10 和 2 */
-  var e6 = [].concat(
-    names('哥哥', '妹妹', BOY, GIRL, 0),
-    row('a', 'balloon', 'A', 10, [0, 0.4], 0.04),
-    row('b', 'balloon2', 'B', 2, [0, 0.7], 0.04)
-  )
-  move(e6, ids('a', 7, 9), 'B', 2, 3, 1.4, 0.4)
-  e6 = e6.concat([
-    counter('A', [[[0, 0.4], '10'], [[3, 2.6], '7']], '个', [0, 0.4]),
-    counter('B', [[[0, 0.7], '2'], [[3, 2.6], '5']], '个', [0, 0.7]),
-    dbox('A', 2, 9, '多 8 个', GIRL, [0, 2.0], 2),
-    { t: 'think', x: 960, y: 800, at: [1, 1.4], out: 2, from: 3, small: true },
-    dbox('A', 2, 3, '留 2 个', GREEN, 2, [3, 1.3]),
-    dbox('A', 5, 6, '多 2 个', GREEN, [4, 0.6]),
-    dbox('A', 4, 9, '剩 6 个', GIRL, [2, 1.6], [3, 1.3]),
-    { t: 'txt', x: 960, y: 790, s: '8 − 2 = 6', size: 64, font: 'num', at: [2, 1.6], out: 3 },
-    brace('A', 4, 6, '3', GIRL, [3, 0.3], 4),
-    brace('A', 7, 9, '3', GIRL, [3, 0.5], [3, 1.3]),
-    { t: 'txt', x: 960, y: 790, s: '6 = 3 + 3', size: 64, font: 'num', at: 3, out: 4 },
-    { t: 'txt', x: 960, y: 790, s: '7 − 5 = 2', size: 64, font: 'num', at: 4 },
-    { t: 'check', x: 1190, y: 785, at: [4, 2.2] }
-  ])
-  S.push({
-    tag: '小挑战 | 第 2 题',
-    beats: [
-      { sub: '第二题：哥哥比妹妹多 8 个气球。哥哥给妹妹几个以后，还比妹妹多 2 个？', say: '第二题：哥哥比妹妹多八个气球。哥哥给妹妹几个以后，还比妹妹多两个？' },
-      { sub: '这次，用哪一招呢？', say: '这次，用哪一招呢？', pause: 4 },
-      { sub: '先留下：把想多的 2 个留给哥哥，8 − 2 = 6。', say: '先留下：把想多的两个，留给哥哥，八减二，等于六。' },
-      { sub: '6 分成 3 和 3，哥哥给妹妹 3 个。', say: '六分成三和三，哥哥给妹妹三个。' },
-      { sub: '看图验一验：哥哥 7 个，妹妹 5 个，还多 2 个，对啦！', say: '看图验一验：哥哥七个，妹妹五个，还多两个，对啦！' }
-    ],
-    els: e6
-  })
-
-  /* 7 结尾 */
+  /* 17 结尾 */
   S.push({
     tag: '今天学会了',
     beats: [
-      { sub: '今天，我们学会了两招：', say: '今天，我们学会了两招：' },
-      { sub: '移过头，会反超；要留差，先留下。', say: '移过头，会反超；要留差，先留下。' },
-      { sub: '快去练习纸上试试吧！', say: '快去练习纸上，试试吧！' }
+      B('想一想：小明有 12 颗糖，小红有 4 颗，', '想一想：小明有十二颗糖，小红有四颗，', { rate: '-6%' }),
+      B('小明给几颗以后，小红反而多 2 颗？', '小明给小红几颗以后，小红反而多两颗？', { rate: '-6%', pause: 1 }),
+      B('快去练习纸上试试吧！', '快去练习纸上，试试吧！')
     ],
-    els: [
-      { t: 'card', x: 760, y: 450, title: '第一招', sub: '移过头', color: GIRL, at: 0, glow: [1, 0] },
-      { t: 'card', x: 1160, y: 450, title: '第二招', sub: '先留下', color: BOY, at: [0, 0.3], glow: [1, 1.6] },
-      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 46, at: 2 },
-      { t: 'item', k: 'candy', path: [[null, 'X', 0]], x: 1290, y: 680, rot: -10, at: [2, 0.4], size: 1.4 }
-    ]
+    els: mapEls(M, 0, true).concat(MX.map(function (x) { return check(x + 210, 690, 0, { sfx: false }) })).concat([
+      lbl(700, 765, '小明 12 颗', BLUE, [0, '十二'], { size: 50, out: [2, 0] }), lbl(1220, 765, '小红 4 颗', RED, [0, '四颗'], { size: 50, out: [2, 0] }),
+      lbl(960, 850, '给几颗以后，小红反而多 2 颗？', INK, [1, 0], { size: 48, out: [2, 0] }),
+      { t: 'tape', x: 960, y: 800, s: '快去练习纸上试试吧！', size: 50, at: [2, 0.1] }
+    ])
   })
 
-  S.layout = { YA: YA, YB: YB, X0: X0, G: G }
+  /* 封面 */
+  var LC = { x0: 590, g: 92, s: 84, ys: [560, 695], k: 'candy' }
+  S.cover = {
+    tag: null,
+    els: [
+      { t: 'txt', x: 960, y: 130, s: '奥数 · 数与计算 · 提高篇', size: 44, color: GREY, font: 'kai', at: 0 },
+      { t: 'tape', x: 960, y: 270, s: '移多补少（提高篇）', size: 120, at: 0 },
+      { t: 'txt', x: 960, y: 420, s: '移过头 · 先留下 · 总数不变，倒着想', size: 54, color: RED, font: 'kl', at: 0 }
+    ].concat(who(420, 560, 'kid0', '小明', BLUE, 0)).concat(who(420, 695, 'kid1', '小红', RED, 0)).concat(row(LC, 0, 0, 10, 0)).concat(row(LC, 1, 0, 6, 0))
+      .concat([dbox(LC, 0, 0, 7, 9, ORANGE, 0), lbl(960, 840, '小明给出 3 颗，现在谁多？', BLUE, 0, { size: 56 })])
+  }
   return S
 })()
 if (typeof module !== 'undefined') module.exports = SCENES

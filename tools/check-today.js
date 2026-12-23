@@ -244,8 +244,8 @@ check(V.of('xulie').src === '/v/aoshu/xulie-3.mp4' && V.of('shuzimi').src === '/
 check(V.of('shuzimi').dur === '5:25' && V.of('shuzimi').poster === 'https://video.zhihebi.com/aoshu/shuzimi-4.jpg' && V.of('xulie').poster === 'https://video.zhihebi.com/aoshu/xulie-3.jpg', '数字谜基础篇视频时长：' + JSON.stringify(V.of('shuzimi')))
 check(V.of('yiduobushao').src === '/v/aoshu/yiduobushao-4.mp4' && V.of('yiduobushao').dur === '4:13' &&
   V.of('yiduobushao').poster === 'https://video.zhihebi.com/aoshu/yiduobushao-4.jpg', '移多补少（基础篇）视频：' + JSON.stringify(V.of('yiduobushao')))
-check(V.of('yiduobushao2').src === '/v/aoshu/yiduobushao2-3.mp4' && V.of('yiduobushao2').dur === '3:48' &&
-  V.of('yiduobushao2').poster === 'https://video.zhihebi.com/aoshu/yiduobushao2-3.jpg', '移多补少（提高篇）视频：' + JSON.stringify(V.of('yiduobushao2')))
+check(V.of('yiduobushao2').src === '/v/aoshu/yiduobushao2-4.mp4' && V.of('yiduobushao2').dur === '5:35' &&
+  V.of('yiduobushao2').poster === 'https://video.zhihebi.com/aoshu/yiduobushao2-4.jpg', '移多补少（提高篇）视频：' + JSON.stringify(V.of('yiduobushao2')))
 check(V.of('shuzimi2').src === '/v/aoshu/shuzimi2-4.mp4' && V.of('shuzimi2').dur === '5:41' &&
   V.of('shuzimi2').poster === 'https://video.zhihebi.com/aoshu/shuzimi2-4.jpg', '数字谜问题（提高篇）视频：' + JSON.stringify(V.of('shuzimi2')))
 check(V.of('tuxing').src === '/v/aoshu/tuxing-3.mp4' && V.of('tuxing').dur === '3:39' &&
@@ -273,8 +273,8 @@ check(V.of('xianjing').src === '/v/aoshu/xianjing-4.mp4' && V.of('xianjing').dur
   V.of('xianjing').poster === 'https://video.zhihebi.com/aoshu/xianjing-4.jpg', '趣味陷阱题视频：' + JSON.stringify(V.of('xianjing')))
 check(V.of('fenzu').src === '/v/aoshu/fenzu-3.mp4' && V.of('fenzu').dur === '2:44' &&
   V.of('fenzu').poster === 'https://video.zhihebi.com/aoshu/fenzu-3.jpg', '合理分组问题视频：' + JSON.stringify(V.of('fenzu')))
-check(V.of('hebubian').src === '/v/aoshu/hebubian-3.mp4' && V.of('hebubian').dur === '2:51' &&
-  V.of('hebubian').poster === 'https://video.zhihebi.com/aoshu/hebubian-3.jpg', '和不变与差不变视频：' + JSON.stringify(V.of('hebubian')))
+check(V.of('hebubian').src === '/v/aoshu/hebubian-4.mp4' && V.of('hebubian').dur === '5:32' &&
+  V.of('hebubian').poster === 'https://video.zhihebi.com/aoshu/hebubian-4.jpg', '和不变与差不变视频：' + JSON.stringify(V.of('hebubian')))
 // 大纲、视频登记表改了要马上生效：现在由 tools/stamp-assets.js 按内容盖指纹（不再手写 ?v=课数/最后一课）
 ;(function () {
   var r = require('child_process').spawnSync(process.execPath, [require('path').join(__dirname, 'stamp-assets.js'), '--check'], { encoding: 'utf8' })
