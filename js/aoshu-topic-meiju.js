@@ -1,12 +1,17 @@
 /**
- * 知识点「12 枚举法初步」：把所有情况有顺序地一个一个列出来数——有序、不重、不漏。
- * 变式：①凑钱 ②摆两位数 ③握手问题（稍难默认关）。
+ * 知识点「枚举法初步」（method 两招，2026-12-23 换新版讲解页）：把所有情况有顺序地一个一个列出来数——有序、不重、不漏。
+ *   第一招 排好顺序：一组一组列（凑钱按大硬币的个数，摆两位数按十位）；
+ *   第二招 不回头：两个两个配对（握手、比赛、选两样），每个只和后面的配。
+ * 变式：①凑钱 ②摆两位数 ③两两配对（握手 / 比赛 / 打电话 / 选两样；key = shake:场景:个数）。
  * 解析里的「列一列」必须完整列出所有情况，行数与答案严格一致（自测校验）。
  */
 (function (root) {
   'use strict'
 
   var U = root.SumSum.aoshu.util
+
+  /* 卷子上「列一列」的横格数：只按难度定，不看答案 */
+  function listRows(s) { return s.difficulty === 'L1' ? 3 : 4 }
 
   /* 变式①凑钱：用 c 元和 1 元凑出 n 元，按 c 元个数从多到少列全 */
   function genPay(s) {
@@ -35,7 +40,7 @@
       unit: '种',
       ansLabel: '答：一共有',
       ansSuffix: '种凑法。',
-      workLabel: '列一列',
+      listRows: listRows(s),
       solution: [
         { tag: '想一想', text: '按 ' + c + ' 元硬币的个数，从最多开始一行一行往下列，才能一个不漏。' },
         { tag: '列一列', text: rows.join('；') + '。' },
@@ -93,7 +98,7 @@
       unit: '个',
       ansLabel: '答：能摆出',
       ansSuffix: '个不同的两位数。',
-      workLabel: '列一列',
+      listRows: listRows(s),
       solution: [
         {
           tag: '想一想',
@@ -109,17 +114,29 @@
     }
   }
 
-  /* 变式③握手问题：给小朋友编号 ①②③…，每人只和排在自己后面的人算一次 */
+  /*
+   * 变式③两两配对：给每个编号 ①②③…，每个只和排在自己后面的配一次。
+   * 握手、比赛、打电话、选两样是同一回事，换着场景出（只出握手的话每档才两道题）。
+   */
+  var FRUITS = ['苹果', '香蕉', '梨', '桃子', '橘子', '西瓜', '葡萄']
+  var COLORS = ['红', '黄', '蓝', '绿', '紫', '黑', '白']
+  var PAIRS = [
+    { id: 'wo', q: function (n, m) { return '给 ' + n + ' 个小朋友编号 ' + m + '，每两个人都要握一次手。一共要握几次手？' }, u: '次', l: '一共要握', t: '次手。', v: '握手' },
+    { id: 'sai', q: function (n, m) { return n + ' 个小朋友下棋，编号 ' + m + '，每两个人都要下一盘。一共要下几盘棋？' }, u: '盘', l: '一共要下', t: '盘棋。', v: '下棋' },
+    { id: 'dian', q: function (n, m) { return n + ' 个好朋友编号 ' + m + '，每两个人都要通一次电话。一共要通几次电话？' }, u: '次', l: '一共要通', t: '次电话。', v: '通电话' },
+    { id: 'guo', q: function (n) { return '有' + FRUITS.slice(0, n).join('、') + '这 ' + n + ' 种水果，要选 2 种不同的做果盘。一共有几种选法？' }, u: '种', l: '一共有', t: '种选法。', v: '搭配', names: FRUITS },
+    { id: 'se', q: function (n) { return '有' + COLORS.slice(0, n).join('、') + '这 ' + n + ' 种颜色的彩笔各一支，要借走 2 支。一共有几种借法？' }, u: '种', l: '一共有', t: '种借法。', v: '搭配', names: COLORS }
+  ]
   function genShake(s) {
-    var R = { L1: [4, 5], L2: [5, 6], L3: [5, 6] }[s.difficulty] || [4, 5] // 3 个人握 3 次，一眼就看出来
-    var n = U.randInt(R[0], R[1])
-    var marks = '①②③④⑤⑥'.slice(0, n)
+    var R = { L1: [4, 5], L2: [5, 6], L3: [5, 7] }[s.difficulty] || [4, 5] // 3 个人握 3 次，一眼就看出来
+    var n = U.randInt(R[0], R[1]), P = U.pick(PAIRS)
+    var marks = '①②③④⑤⑥⑦'.slice(0, n)
     var answer = (n * (n - 1)) / 2
     var rows = []
     for (var i = 0; i < n - 1; i++) {
       var ps = []
       for (var j = i + 1; j < n; j++) ps.push(marks[i] + marks[j])
-      rows.push(marks[i] + ' 和后面的每个人握：' + ps.join('、'))
+      rows.push(marks[i] + ' 和后面的配：' + ps.join('、'))
     }
     var chainParts = []
     for (var k = n - 1; k >= 1; k--) chainParts.push(k)
@@ -127,22 +144,56 @@
     return {
       topic: 'meiju',
       variant: 'shake',
-      stem: '给 ' + n + ' 个小朋友编号 ' + marks + '，每两个人都要握一次手。一共要握几次手？',
+      theme: P.id,
+      stem: P.q(n, marks),
       answer: answer,
-      unit: '次',
-      ansLabel: '答：一共要握',
-      ansSuffix: '次手。',
-      workLabel: '列一列',
+      unit: P.u,
+      ansLabel: '答：' + P.l,
+      ansSuffix: P.t,
+      listRows: listRows(s),
       solution: [
-        { tag: '想一想', text: '① 和 ② 握过手，② 就不用再和 ① 握了——每人只和「排在自己后面」的人算一次，才不会重复。' },
+        {
+          tag: '想一想',
+          text: (P.names ? '先编号：' + P.names.slice(0, n).map(function (x, i) { return marks[i] + x }).join('、') + '。' : '') +
+            '①② 和 ②① 是同一' + (P.names ? '种' : P.u) + '，不能算两' + P.u + '。所以不回头：每个只和「排在自己后面」的配。'
+        },
         { tag: '列一列', text: rows.join('；') + '。' },
-        { tag: '数一数', text: '每行的次数是 ' + chain + '（次）。' },
-        { tag: '验一验', text: '每一对小朋友都出现了一次、也只出现一次，不重不漏 ✓' },
-        { tag: '答', text: '一共要握 ' + answer + ' 次手。' }
+        { tag: '数一数', text: '一行比一行少 1：' + chain + '（' + P.u + '）。' },
+        { tag: '验一验', text: marks[n - 1] + ' 后面没有了，每一对都出现一次、也只出现一次，不重不漏 ✓' },
+        { tag: '答', text: P.l + ' ' + answer + ' ' + P.t }
       ],
-      key: 'shake:' + n
+      key: 'shake:' + P.id + ':' + n
     }
   }
+
+  /* ---------- 讲解页的小图 ---------- */
+  function T(x, y, t, size, a) { return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" text-anchor="' + (a || 'middle') + '">' + t + '</text>' }
+  /* 三张卡片 */
+  function cardsSVG(ds, style) {
+    var W = ds.length * 26 + 4
+    return '<svg style="' + style + '" viewBox="0 0 ' + W + ' 34" width="' + W * 1.6 + '" height="54">' + ds.map(function (d, i) {
+      return '<rect x="' + (4 + i * 26) + '" y="3" width="21" height="28" rx="3" fill="#fff" stroke="#000" stroke-width="1.2"/>' + T(14.5 + i * 26, 23, d, 16)
+    }).join('') + '</svg>'
+  }
+  /* 按十位一组一组列 */
+  function groupSVG(ds, style) {
+    var H = ds.length * 15 + 4, W = 44 + (ds.length - 1) * 24
+    return '<svg style="' + style + '" viewBox="0 0 ' + W + ' ' + H + '" width="' + W * 1.6 + '" height="' + H * 1.6 + '">' + ds.map(function (t, i) {
+      var y = 13 + i * 15
+      return T(2, y, '十位 ' + t, 8, 'start') + '<path d="M34 ' + (y - 9) + 'v11" stroke="#000" stroke-width="0.9"/>' +
+        ds.filter(function (u) { return u !== t }).map(function (u, j) { return T(50 + j * 24, y, String(t) + u, 11) }).join('')
+    }).join('') + '</svg>'
+  }
+  /* n 个编号，每两个连一条线 */
+  function pairSVG(n, style) {
+    var P = [], s = '<svg style="' + style + '" viewBox="0 0 84 84" width="134" height="134">'
+    for (var i = 0; i < n; i++) { var a = (i / n) * 2 * Math.PI - Math.PI / 2 - Math.PI / n; P.push([42 + 32 * Math.cos(a), 42 + 32 * Math.sin(a)]) }
+    var dash = ['', '5 2.5', '1.5 2']
+    for (i = 0; i < n; i++) for (var j = i + 1; j < n; j++) s += '<path d="M' + P[i].map(r1).join(' ') + 'L' + P[j].map(r1).join(' ') + '" stroke="#000" stroke-width="1.3"' + (dash[i % 3] ? ' stroke-dasharray="' + dash[i % 3] + '"' : '') + '/>'
+    P.forEach(function (p, i) { s += '<circle cx="' + r1(p[0]) + '" cy="' + r1(p[1]) + '" r="7.5" fill="#fff" stroke="#000" stroke-width="1.2"/>' + T(r1(p[0]), r1(p[1] + 3.6), i + 1, 10) })
+    return s + '</svg>'
+  }
+  function r1(v) { return +v.toFixed(1) }
 
   var MEIJU = {
     id: 'meiju',
@@ -150,25 +201,58 @@
     stage: 'L1',
     name: '枚举法初步',
     lesson: {
+      v2: true,
+      type: 'method',
       title: '枚举法初步 · 方法讲解',
+      goal: '会把所有情况有顺序地列出来，不重复、不漏掉：能分组的一组一组列，两个两个配对的不回头。',
+      think: {
+        q: '用 5 元、2 元和 1 元的硬币凑出 10 元（每种硬币都有很多个，可以不用），有几种不同的凑法？',
+        a: '10 种。先按 5 元的个数分组：2 个 5 元，正好，1 种；1 个 5 元，还差 5 元，2 元可以用 2、1、0 个，3 种；0 个 5 元，2 元可以用 5、4、3、2、1、0 个，6 种。1 + 3 + 6 = 10。'
+      },
       sections: [
         {
-          heading: '这是什么问题？',
-          paras: ['有些题不是一步算出来的，要把所有情况一个一个列出来数——这就是枚举法。本事全在六个字：有序、不重、不漏。']
+          kind: 'hook',
+          heading: '先想一想',
+          paras: [
+            '用 1、2、3 三张卡片摆两位数，每张只用一次。小明随手摆：12、31、23、12……',
+            '12 摆了两次，还有 13、21、32 没摆到。想到哪个写哪个，又会重复、又会漏掉。怎样列才放心？'
+          ],
+          figHTML: cardsSVG([1, 2, 3], 'height:15mm;width:auto')
         },
         {
-          heading: '怎么想？',
-          perVariantIdea: true,
-          paras: [
-            '先定一个顺序再动手列：比如按 2 元硬币的个数从多到少、按十位从小到大。',
-            '列完一行再列下一行，列到头就停；最后数一数一共几行，就是几种。'
+          kind: 'move',
+          name: '排好顺序',
+          tip: '先定一个顺序，一组一组列；一组列完了，再列下一组。',
+          steps: [
+            '定顺序：摆两位数看十位，从小到大；凑钱看大的硬币，从最多到 0 个。',
+            '一组一组往下列，写整齐，一行一行对着看。',
+            '列到头就停，数一数一共有几个。'
+          ],
+          pitfall: '0 不能放在十位；凑钱时大硬币用 0 个（全用 1 元）也是一种，别漏掉。',
+          figHTML: groupSVG([1, 2, 3], 'height:20mm;width:auto'),
+          variants: ['digit', 'pay']
+        },
+        {
+          kind: 'move',
+          name: '不回头',
+          tip: '两个两个配对，①② 和 ②① 是同一对：每个只和后面的配，不回头。',
+          steps: [
+            '先编号：①②③④……',
+            '① 和后面的每一个配，② 只和 ② 后面的配，一直到最后。',
+            '一行比一行少 1 个，全加起来：4 个人就是 3 + 2 + 1 = 6。'
+          ],
+          pitfall: '摆两位数时 12 和 21 是两个数，都要；握手时 ①② 和 ②① 是同一次，只算一次。',
+          figHTML: pairSVG(4, 'height:26mm;width:auto'),
+          variants: ['shake']
+        },
+        {
+          kind: 'pick',
+          rows: [
+            ['摆两位数、凑钱有几种凑法（能分组的）', '排好顺序', ['digit', 'pay']],
+            ['每两个人一次、任选两样（①② 和 ②① 是同一个）', '不回头', ['shake']]
           ]
         },
-        {
-          heading: '例题示范',
-          perVariant: true
-        },
-        { heading: '记住口诀', chant: '定好顺序列一列，不重不漏数一数。' }
+        { kind: 'chant', chant: '定好顺序列一列，不重不漏数一数；两个两个来配对，只找后面不回头。' }
       ]
     },
     variants: [
@@ -189,9 +273,9 @@
       {
         id: 'shake',
         setting: 'vMjShake',
-        label: '握手问题',
-        idea: '每人只跟排在他后面的人握一次，就不会重复：第一个人握得最多，往后一个比一个少 1，全加起来。',
-        def: false,
+        label: '两两配对（握手、选两样）',
+        idea: '先编号，每个只和排在自己后面的配一次，就不会重复：第一个配得最多，往后一个比一个少 1，全加起来。',
+        lessonOk: function (q) { return q.theme === 'wo' },
         gen: genShake
       }
     ],
@@ -203,6 +287,7 @@
     }
   }
 
+  MEIJU._test = { cardsSVG: cardsSVG, groupSVG: groupSVG, pairSVG: pairSVG }
   root.SumSum.aoshu.topics.meiju = MEIJU
   root.SumSum.aoshu.topicList.push(MEIJU)
 })(typeof window !== 'undefined' ? window : globalThis)

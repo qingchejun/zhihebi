@@ -1973,11 +1973,27 @@ function checkFloors() {
   var digitAnswers = new Set()
   each('meiju', 'digit', function (q) { digitAnswers.add(q.answer) })
   if (digitAnswers.size < 3) bad('12 摆两位数答案只有 ' + Array.from(digitAnswers).join('、') + '，背下来就会')
-  each('meiju', 'shake', function (q) {
-    var n = nums(q.stem)[0]
-    if (n < 4) bad('12 握手人数太少：' + q.stem)
-    if (q.answer !== (n * (n - 1)) / 2) bad('12 握手答案错：' + q.stem)
+  each('meiju', 'pay', function (q) {
+    var n = nums(q.stem), c = 0
+    for (var x = 0; x * n[0] <= n[2]; x++) for (var y = 0; y <= n[2]; y++) if (x * n[0] + y * n[1] === n[2]) c++
+    if (c !== q.answer) bad('枚举法 凑钱答案错（应为 ' + c + '）：' + q.stem)
+    if (q.solution[1].text.split('；').length !== c) bad('枚举法 凑钱列出的行数不对：' + q.stem)
   })
+  var shakeKinds = new Set()
+  each('meiju', 'shake', function (q) {
+    var kd = q.key.split(':')[1], n = nums(q.stem)[0]
+    shakeKinds.add(kd)
+    if (n < 4 || n !== Number(q.key.split(':')[2])) bad('枚举法 配对个数不对：' + q.stem)
+    var pairs = new Set()
+    for (var a = 0; a < n; a++) for (var b = 0; b < n; b++) if (a !== b) pairs.add([Math.min(a, b), Math.max(a, b)].join())
+    if (q.answer !== pairs.size) bad('枚举法 配对答案错：' + q.stem)
+    /* 列一列里写出来的每一对都要不一样，正好这么多对 */
+    var listed = q.solution[1].text.match(/[①-⑦]{2}/g) || []
+    var norm = new Set(listed.map(function (t) { return Array.from(t).sort().join('') }))
+    if (listed.length !== q.answer || norm.size !== q.answer) bad('枚举法 列出的对数不对：' + q.stem)
+    if (/水果|彩笔/.test(q.stem) && q.stem.split('这')[0].split('、').length !== n) bad('枚举法 选两样：列的东西和个数对不上 ' + q.stem)
+  })
+  if (shakeKinds.size !== 5) bad('枚举法 配对的场景只有 ' + shakeKinds.size + ' 种')
   each('fendui', 'two', function (q) {
     var n = nums(q.stem)[0]
     if (n < 6) bad('13 分两堆数太小：' + q.stem)
@@ -1986,6 +2002,34 @@ function checkFloors() {
   each('kongping', 'drink', function (q, d) {
     if (d === 'L1' && nums(q.stem)[2] < 5) bad('14 空瓶太少：' + q.stem)
   })
+  each('jiange', 'saw', function (q) {
+    /* 一次一次锯：每锯一次多一段 */
+    var n = nums(q.stem), pieces = 1, cuts = 0
+    if (/锯成 \d+ 段/.test(q.stem)) {
+      while (pieces < n[0]) { pieces++; cuts++ }
+      if (q.answer !== cuts) bad('间隔 锯木头次数错：' + q.stem)
+    } else {
+      while (cuts < n[0]) { pieces++; cuts++ }
+      if (q.answer !== pieces) bad('间隔 锯木头段数错：' + q.stem)
+    }
+  })
+  var rowForms = {}
+  each('jiange', 'row', function (q, d) {
+    /* 照题干把队伍一个一个摆出来再数：A = 排队的，b = 放在中间的 */
+    var f = /一共(有几个小朋友|挂了几个灯笼|穿了几颗珠子)/.test(q.stem) ? 'all' : /正好用了/.test(q.stem) ? 'back' : /两头也各/.test(q.stem) ? 'ends' : 'mid'
+    ;(rowForms[d] = rowForms[d] || new Set()).add(f)
+    if (f !== q.key.split(':')[1]) bad('间隔 排一排形式对不上 ' + q.key)
+    function line(n) { var t = f === 'ends' ? 'b' : ''; for (var i = 0; i < n; i++) t += (i ? 'b' : '') + 'A'; return f === 'ends' ? t + 'b' : t }
+    function cnt(t, c) { return t.split(c).length - 1 }
+    var v = nums(q.stem.replace(/[放挂插站穿] 1 /g, '')), want
+    if (f === 'back') { want = 1; while (cnt(line(want), 'b') < v[0]) want++ }
+    else { var t = line(v[0]); want = f === 'all' ? t.length : cnt(t, 'b') }
+    if (q.answer !== want) bad('间隔 排一排答案错（应为 ' + want + '）：' + q.stem)
+    var wh = (q.diagramHTML.match(/fill="#fff"/g) || []).length, bl = (q.diagramHTML.match(/fill="#000"/g) || []).length
+    var len = f === 'back' ? want : v[0]
+    if (!/…/.test(q.diagramHTML) && (wh !== len || bl !== cnt(line(len), 'b'))) bad('间隔 排一排图上个数不对：' + q.stem)
+  })
+  if (!rowForms.L1.has('back') || !rowForms.L2.has('ends') || !rowForms.L3.has('all')) bad('间隔 排一排三档没拉开')
   each('jiange', 'stairs', function (q) {
     var n = nums(q.stem)
     if (q.answer !== n[1] - n[0]) bad('16 爬楼梯答案错：' + q.stem)
