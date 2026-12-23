@@ -764,6 +764,11 @@ function sfxList() {
 }
 /* 版面自检：返回压字幕区 / 出画 / 实心元素互相重叠的问题 */
 var SOLID = { clock: 1, txt: 1, item: 1, shp: 1, slot: 1, sym: 1, badge: 1, stamp: 1, note: 1, card: 1, tape: 1, pebble: 1, big: 1, think: 1, mess: 1, check: 1, dcard: 1, coin: 1 }
+/* t 秒时看得见的元素有几个（淡淡的底色条 band 不算），check.py 查空屏用 */
+function visibleCount(t) {
+  render(t)
+  return ELS.filter(function (r) { return r.e.t !== 'band' && r.e.t !== 'fill' && parseFloat(r.n.style.opacity || 1) >= 0.4 }).length
+}
 function layoutReport(t) {
   render(t)
   var st = stage.getBoundingClientRect(), vis = [], out = []

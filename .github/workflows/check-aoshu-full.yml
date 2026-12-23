@@ -1,0 +1,35 @@
+# 奥数出题全量自检（2026-12-23）：每天夜里 3:23（北京时间）跑一次，过去一天 main 上改过出题代码才真跑，约 15 分钟。
+# 上线前只跑 node tools/check-aoshu-gen.js --changed（几秒到几分钟），别的课有没有受影响由这里兜底。
+# 没过时这次运行显示失败；手动跑：Actions 页面 → 奥数全量自检 → Run workflow。
+name: 奥数全量自检
+
+on:
+  schedule:
+    - cron: '23 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 看过去一天有没有改过出题代码
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ -n "$(git log --since='26 hours ago' --format=%h -- 'js/aoshu-topic*.js' js/render.js tools/check-aoshu-gen.js)" ]; then
+            echo "run=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "过去一天没改过，跳过"
+          fi
+      - name: 全量自检
+        if: steps.changed.outputs.run == '1'
+        run: node tools/check-aoshu-gen.js

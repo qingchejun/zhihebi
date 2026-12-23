@@ -1,5 +1,10 @@
 /**
- * 奥数出题校验。用法：node tools/check-aoshu-gen.js
+ * 奥数出题校验。用法：
+ *   node tools/check-aoshu-gen.js             全量，110 课约 13 分钟。每天夜里 GitHub Actions 自动跑（check-aoshu-full.yml）
+ *   node tools/check-aoshu-gen.js --changed   只查和 origin/main 比改过的课，和用到它们图形工具的课；上线前跑这个。
+ *                                             改到公用代码（render.js、aoshu-topics.js 大纲以外的部分）会自动改跑全量
+ *   node tools/check-aoshu-gen.js --only=chongdie,shuzimi2   只查点名的课
+ * 改了本脚本公用的部分（each、sample、checkGroups 这些）要自己跑一次全量，--changed 看不出来。
  *
  * 盯两件事：
  * 1.【5 道一组】家长的用法是先做 5 道、错了再做下一组 5 道。每组都要把勾选的题型轮一遍，
@@ -29,6 +34,71 @@ fs.readdirSync(JS)
 var A = globalThis.SumSum.aoshu
 var U = A.util
 var DIFFS = ['L1', 'L2', 'L3']
+
+/* ---------- 只查一部分课（2026-12-23）：ONLY = null 是全量，否则是 { 课 id: true } ---------- */
+var ONLY = pickOnly()
+
+function pickOnly() {
+  var arg = process.argv.slice(2)
+  var bad = arg.filter(function (a) { return a !== '--changed' && !/^--only=./.test(a) })
+  if (bad.length) { console.error('✗ 不认识的参数：' + bad.join(' ')); process.exit(2) }
+  var only = arg.filter(function (a) { return /^--only=/.test(a) })[0]
+  var ids
+  if (only) {
+    ids = only.slice(7).split(',')
+    var no = ids.filter(function (id) { return !A.topics[id] })
+    if (no.length) { console.error('✗ 没有这一课：' + no.join('、')); process.exit(2) }
+  } else if (arg.indexOf('--changed') >= 0) {
+    ids = changedIds()
+    if (!ids) return null
+  } else return null
+  /* 借别的课的图形工具（topics.<id>）的课，跟着一起查；借的借也算 */
+  var set = {}
+  ids.forEach(function (id) { set[id] = true })
+  for (var more = true; more;) {
+    more = false
+    A.topicList.forEach(function (t) {
+      var f = path.join(JS, 'aoshu-topic-' + t.id + '.js')
+      if (set[t.id] || !fs.existsSync(f)) return
+      var src = fs.readFileSync(f, 'utf8'), m, re = /topics\.(\w+)/g
+      while ((m = re.exec(src))) if (set[m[1]]) { set[t.id] = more = true; break }
+    })
+  }
+  console.log('只查 ' + Object.keys(set).length + ' 课：' + Object.keys(set).join('、'))
+  return set
+}
+
+/* 和 origin/main 分叉以后改过的课（含没提交的、新加的文件）；要跑全量时返回 null */
+function changedIds() {
+  var ROOT = path.join(__dirname, '..')
+  function git(args) { return require('child_process').execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }
+  try {
+    var base = git(['merge-base', 'HEAD', 'origin/main']).trim()
+    var files = (git(['diff', '--name-only', base, '--', 'js']) + git(['ls-files', '-o', '--exclude-standard', '--', 'js'])).split('\n').filter(Boolean)
+    if (files.indexOf('js/render.js') >= 0) { console.log('改了 js/render.js，跑全量'); return null }
+    if (files.indexOf('js/aoshu-topics.js') >= 0) {
+      /* 只动了大纲里的行（插课、改课号）不算公用代码 */
+      var lines = git(['diff', '-U0', base, '--', 'js/aoshu-topics.js']).split('\n').filter(function (l) { return /^[+-](?![+-]{2} )/.test(l) })
+      if (lines.some(function (l) { return !/^[+-]\s*(\{ no: '\d+', stage: .*\},?)?$/.test(l) })) { console.log('改了 js/aoshu-topics.js 的公用部分，跑全量'); return null }
+    }
+    return files.map(function (f) { return (/^js\/aoshu-topic-(\w+)\.js$/.exec(f) || [])[1] }).filter(function (id) { return id && A.topics[id] })
+  } catch (e) {
+    console.log('比不出改了哪些课（' + String(e.message).split('\n')[0] + '），跑全量')
+    return null
+  }
+}
+
+/* 只查一部分课时：出卷检查只看这些课；各课自己的 checkXxx 里，each 跳过别的课 */
+if (ONLY) A.topicList.splice(0, A.topicList.length, ...A.topicList.filter(function (t) { return ONLY[t.id] }))
+
+/* 各课的检查：源码里没提到要查的课就整个不跑 */
+function run(fn) {
+  if (ONLY) {
+    var src = fn.toString()
+    if (!Object.keys(ONLY).some(function (id) { return new RegExp("['.]" + id + "\\b").test(src) })) return
+  }
+  fn()
+}
 
 var problems = []
 function bad(msg) {
@@ -166,6 +236,7 @@ function checkReviewPlan() {
 var N = 200
 
 function each(id, vid, fn) {
+  if (ONLY && !ONLY[id]) return
   var t = A.topics[id]
   DIFFS.forEach(function (d) {
     sample(t, vid, d, N).forEach(function (q) { fn(q, d) })
@@ -5216,82 +5287,82 @@ function checkJianpinJian() {
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
-checkFloors()
-checkDijige()
-checkJiajian()
-checkBichang()
-checkBizhong()
-checkZhongbiao()
-checkZhongbiao2()
-checkDuichen()
-checkJingzi()
-checkDiefang()
-checkFanzhuan()
-checkWoniu()
-checkJiangebc()
-checkXianjingbc()
-checkZhishao()
-checkKongpingbc()
-checkHunhe()
-checkQiaosuan()
-checkQiaosuanjj()
-checkGuilvjj()
-checkXuliebc()
-checkTuxingbc()
-checkTujian()
-checkPinfen()
-checkPinfenjj()
-checkMeijujj()
-checkDengliang()
-checkXianjing()
-checkChongdie()
-checkShuzimi2()
-checkDengliangbc()
-checkDengliangjj()
-checkHuochaijj()
-checkShutujj()
-checkPaiduibc()
-checkRenxian()
-checkRenjiao()
-checkSanjiao()
-checkSibian()
-checkShudufa()
-checkShudujj()
-checkQiefang()
-checkLiti()
-checkZhengfang()
-checkZhengfangjj()
-checkShutu()
-checkShutu2()
-checkShushi()
-checkTianshu()
-checkTianfudt()
-checkQiaoyi()
-checkTuwen()
-checkTuwenjj()
-checkDaotui()
-checkBianhua()
-checkJioushu()
-checkKaiguan()
-checkShushimi()
-checkHanzimi()
-checkDianzhen()
-checkBijiao()
-checkTiaojian()
-checkTuilijj()
-checkShijian()
-checkJingguo()
-checkJianpin()
-checkLitishu()
-checkLitishujj()
-checkShuzhenfs()
-checkShuzhenfb()
-checkChaifen()
-checkKenengxing()
-checkFuqian()
-checkFuqian2()
-checkZhishu()
-checkJianpinJian()
+run(checkFloors)
+run(checkDijige)
+run(checkJiajian)
+run(checkBichang)
+run(checkBizhong)
+run(checkZhongbiao)
+run(checkZhongbiao2)
+run(checkDuichen)
+run(checkJingzi)
+run(checkDiefang)
+run(checkFanzhuan)
+run(checkWoniu)
+run(checkJiangebc)
+run(checkXianjingbc)
+run(checkZhishao)
+run(checkKongpingbc)
+run(checkHunhe)
+run(checkQiaosuan)
+run(checkQiaosuanjj)
+run(checkGuilvjj)
+run(checkXuliebc)
+run(checkTuxingbc)
+run(checkTujian)
+run(checkPinfen)
+run(checkPinfenjj)
+run(checkMeijujj)
+run(checkDengliang)
+run(checkXianjing)
+run(checkChongdie)
+run(checkShuzimi2)
+run(checkDengliangbc)
+run(checkDengliangjj)
+run(checkHuochaijj)
+run(checkShutujj)
+run(checkPaiduibc)
+run(checkRenxian)
+run(checkRenjiao)
+run(checkSanjiao)
+run(checkSibian)
+run(checkShudufa)
+run(checkShudujj)
+run(checkQiefang)
+run(checkLiti)
+run(checkZhengfang)
+run(checkZhengfangjj)
+run(checkShutu)
+run(checkShutu2)
+run(checkShushi)
+run(checkTianshu)
+run(checkTianfudt)
+run(checkQiaoyi)
+run(checkTuwen)
+run(checkTuwenjj)
+run(checkDaotui)
+run(checkBianhua)
+run(checkJioushu)
+run(checkKaiguan)
+run(checkShushimi)
+run(checkHanzimi)
+run(checkDianzhen)
+run(checkBijiao)
+run(checkTiaojian)
+run(checkTuilijj)
+run(checkShijian)
+run(checkJingguo)
+run(checkJianpin)
+run(checkLitishu)
+run(checkLitishujj)
+run(checkShuzhenfs)
+run(checkShuzhenfb)
+run(checkChaifen)
+run(checkKenengxing)
+run(checkFuqian)
+run(checkFuqian2)
+run(checkZhishu)
+run(checkJianpinJian)
 checkSupply()
 
 if (problems.length) {
@@ -5299,5 +5370,5 @@ if (problems.length) {
   problems.forEach(function (p) { console.log('  - ' + p) })
   process.exit(1)
 }
-console.log('✓ 奥数出题：5 道一组轮题型 / 组内少撞答案 / 复习卷排课 / 送分题下限 + 答案重算 / 默认至少出满一组 全部通过（' + (Date.now() - t0) + 'ms）')
+console.log('✓ 奥数出题' + (ONLY ? '（只查了 ' + A.topicList.length + ' 课）' : '（全量 ' + A.topicList.length + ' 课）') + '：5 道一组轮题型 / 组内少撞答案 / 复习卷排课 / 送分题下限 + 答案重算 / 默认至少出满一组 全部通过（' + (Date.now() - t0) + 'ms）')
 if (thinTopics.length) console.log('  （题目本身种类少、凑不满 10 道：' + thinTopics.join('；') + '）')
