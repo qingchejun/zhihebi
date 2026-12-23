@@ -17,6 +17,11 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 HEAD_NOTE = '<!-- 本页由 tools/derive_pages.py 从 %s 生成，别手改：改源页面再跑 python3 tools/rail.py -->\n'
 RAIL_RE = re.compile(r'(<!-- rail:[^>]*-->).*?(<!-- /rail -->)', re.S)
 
+# 识字页的「识字 / 复习」页签和卡片（2026-12-23）：写字页用不上，整块去掉
+LEARN = re.compile(r' *<!-- learn -->\n.*?<!-- /learn -->\n', re.S)
+# 识字页的标题框收在「更多设置」里；写字页照旧单独一块，放在面板最下面
+TITLE = re.compile(r' *<!-- title -->\n(.*?) *<!-- /title -->\n(.*?)(    </aside>)', re.S)
+
 PY_TABS = re.compile(r'      <section class="group bare">\n        <nav class="stage-tabs" id="py-tabs".*?</nav>\n      </section>\n', re.S)
 
 DERIVED = {
@@ -27,7 +32,9 @@ DERIVED = {
          '<meta name="description" content="按统编版课本写字表，一课一张田字格练字纸：范字、笔顺分解、描红，再自己写。" />'),
         ('<!-- rail:识字 -->', '<!-- rail:写字 -->'),
         ('<h1 class="work-title">识字</h1>', '<h1 class="work-title">写字</h1>'),
-        ('placeholder="留空则自动生成，如：识字复习 · 第 3 周"', 'placeholder="留空则自动生成，如：写字 · 课文 3"'),
+        (LEARN, '', 5),
+        (TITLE, r'\2      <section class="group" id="sec-title">\n\1      </section>\n\n\3'),
+        ('placeholder="留空则自动生成，如：错字复习 · 12 字"', 'placeholder="留空则自动生成，如：写字 · 课文 3"'),
     ]),
     'yuwen-zhishi.html': ('pinyin.html', [
         ('<html lang="zh-CN">', '<html lang="zh-CN" data-view="cards">'),
@@ -46,13 +53,14 @@ DERIVED = {
 def derive(name):
     src, subs = DERIVED[name]
     text = (ROOT / src).read_text(encoding='utf-8')
-    for old, new in subs:
+    for old, new, *times in subs:
+        want = times[0] if times else 1
         if isinstance(old, re.Pattern):
-            text, n = old.subn(new, text, count=1)
+            text, n = old.subn(new, text, count=want)
         else:
             n = text.count(old)
             text = text.replace(old, new, 1)
-        if n != 1:
+        if n != want:
             raise SystemExit('%s → %s：没找到要替换的「%s」（源页面改过了？改这里的替换表）' % (src, name, getattr(old, 'pattern', old)[:60]))
     return text.replace('<!doctype html>\n', '<!doctype html>\n' + HEAD_NOTE % src, 1)
 

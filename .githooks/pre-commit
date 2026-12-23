@@ -10,3 +10,5 @@ python3 tools/derive_pages.py --check || exit 1
 python3 tools/guides.py --check || exit 1
 # 侧栏每个入口在使用说明里都要有一节（js/help.js），新加板块别忘了写说明
 node tools/check-help.js || exit 1
+# 识字卡片的内容由 tools/shizi-cards/ 生成，改了没重新生成就拦下
+node tools/build-shizi-cards.js --check || exit 1

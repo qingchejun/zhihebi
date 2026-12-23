@@ -193,11 +193,7 @@
   }
 }
 
-/* ============ 设置面板里的周次导航 ============
- * 只在屏幕上出现（打印时 .panel 整块被 css/sheet.css 隐藏）。
- * 这个板块的主操作不是调参数，而是「这周印哪一批」，所以进度做成面板最上面
- * 最显眼的一块，而不是藏在一个数字输入框里。
- */
+/* ============ 写字页面板上的「现在练哪一课」 ============ */
 
 .week-now {
   margin: 0;
@@ -211,38 +207,6 @@
   margin: -6px 0 0;
   font-size: 13px;
   color: var(--ink-soft);
-}
-
-.week-bar {
-  height: 7px;
-  border-radius: 999px;
-  background: #e9edf3;
-  overflow: hidden;
-}
-
-.week-bar > i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--blue);
-  transition: width 0.2s;
-}
-
-.week-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.week-nav .btn {
-  flex: 1;
-  padding: 9px 10px;
-  font-size: 14px;
-}
-
-.week-nav .btn:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 
 /* ---------- 纸张上方的图例：点字标记各是什么意思（只在屏幕上，打印隐藏，见 sheet.css） ---------- */
@@ -340,14 +304,7 @@
   color: var(--ink);
 }
 
-.hist-link {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-/* ---------- 「历史」页签：纸张区里的统计页（只在屏幕上，不印） ---------- */
+/* ---------- 「错过的字」：纸张区里的统计页（只在屏幕上，不印） ---------- */
 
 .hist {
   max-width: 820px;

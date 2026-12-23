@@ -854,6 +854,8 @@ function checkSettings() {
     [{}, 'mode', 'daily'],
     [{ mode: 'wrong' }, 'mode', 'wrong'],
     [{ mode: 'history' }, 'mode', 'history'],
+    /* 2026-12-23 去掉本周复习 / 单元检查：老链接进每日一卷 */
+    [{ mode: 'week' }, 'mode', 'daily'],
     [{ mode: 'proof' }, 'mode', 'daily'],
     [{ mode: 'xx' }, 'mode', 'daily'],
     [{ mode: '' }, 'mode', 'daily'],

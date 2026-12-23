@@ -143,16 +143,19 @@
       member('：免费版能印一年级上册前两个单元；会员每个单元都有，还会按孩子口算的错题挑卡，卡上的例子就用孩子做错的那道题。') + go('/shuxue/zhishi', '数学知识点')],
 
     ['语文', 'shizi', '识字',
-      lead('每天一张「每日一卷」：20 个字，孩子念、你听。') +
+      lead('先用卡片学字，再印一张「今日卷」：20 个字，孩子念、你听。') +
       steps([
-        '<b>选字表</b>：默认是孩子档案那一学期的统编版课本识字表（也能选某恩识字）。再选「学校学到」哪一课，卷子只考学校教过的字。',
-        '<b>打印每日一卷</b>：一天一张，生成后字就固定了，切走再回来还是同一张。不想做这张，点「换一张」。',
+        '<b>学字</b>：在「识字」里选一课。孩子先念，再翻过来看答案：听读音、看词语和一句话。点「还不认识」的字，这一轮最后会再出现。现在有一年级上册的 280 个字，免费用。',
+        '<b>选字表</b>：到「复习」里选，默认是孩子档案那一学期的统编版课本识字表（也能选某恩识字）。再选「学校学到」哪一课，卷子只考学校教过的字。',
+        '<b>打印今日卷</b>：一天一张，生成后字就固定了，切走再回来还是同一张。不想做这张，点「换一张」。',
         '<b>考完打分（会员）</b>：点出没认出的字，再点「提交」。'
       ]) +
       paras([
-        '<b>其他页签</b>：「本周复习」每周印 100 个字，只印字不印拼音（用课本字表时叫「单元检查」，学完一个单元考一张）；「错字集」把错字印成整页；「历史」记着错过的所有字。'
+        '<b>错字卷</b>：把还没认牢的字单独印一张。',
+        '<b>错过的字</b>：每个字错过几次、哪一课没掌握，在「复习」右边点开看。',
+        '学卡片不算考试：点「认识」或「还不认识」，都不会改动错字和今日卷。'
       ]) +
-      member('：没认出的字第二天接着考，认出后隔 3 天再复核一次，两次都认出才过关。单元检查和错字集整页打印也是会员功能。') + go('/shizi', '识字')],
+      member('：没认出的字第二天接着考，认出后隔 3 天再复核一次，两次都认出才过关。错字卷也是会员功能。') + go('/shizi', '识字')],
     ['', 'xiezi', '写字',
       lead('按课本「写字表」一课一张田字格练字纸，注册就能免费用。') +
       steps([
@@ -279,6 +282,10 @@
     }).join('') + '</div>'
   }
 
+  /* 识字卡片用的真人录音：许可要求署名、写明改动。对方允许放在「关于」一类的页面，卡片上就不写了 */
+  var CREDITS = '<p class="help-credits">识字卡片的读音来自 <a href="https://github.com/hugolpz/audio-cmn/" target="_blank" rel="noopener">Audio-CMN</a>（2015），' +
+    '作者 Chen Wang、Yue Tan、Nicolas Vion、Hugo Pierre Lopez，按 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-SA 4.0</a> 使用，音量做过调整。</p>'
+
   function renderPage(host) {
     var toc = []
     var nav = ''
@@ -290,7 +297,7 @@
       return (x[0] ? '<h2 class="help-group">' + x[0] + '</h2>' : '') + '<section id="' + x[1] + '"><h3>' + x[2] + (MEMBER_ONLY.indexOf(x[1]) >= 0 ? '<span class="help-vip">会员</span>' : '') + '</h3>' + body + '</section>'
     })
     host.innerHTML = '<nav class="help-toc" aria-label="目录">' + nav + '</ol></nav>' +
-      '<article class="help-article">' + secs.join('') + '</article>'
+      '<article class="help-article">' + secs.join('') + CREDITS + '</article>'
     wireBackup(host.querySelector('.help-backup'))
 
     /* 目录高亮跟着读到的那一节走 */

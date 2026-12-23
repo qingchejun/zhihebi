@@ -227,5 +227,5 @@
   })
 
   root.SumSum = root.SumSum || {}
-  root.SumSum.shell = { sync: sync, summary: summary, fit: fit }
+  root.SumSum.shell = { sync: sync, summary: summary, fit: fit, wantPrint: wantPrint }
 })(window)

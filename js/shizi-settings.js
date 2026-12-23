@@ -2,9 +2,7 @@
  * 识字页设置管理：默认值、输入校验（钳位）、localStorage 持久化、URL 参数编解码。
  * 加载优先级：默认值 ← localStorage ← URL 参数。套路与 js/shudu-settings.js 一致。
  *
- * 与其它板块最大的不同：week（复习到第几周）也是设置项。
- * 奥数的「已学」进度是刻意不进 URL 的，但这里的 week 就是决定印什么的核心参数 ——
- * 不进 URL 就没法把「第 3 周那一张」收藏下来或发给人，所以它和别的参数一视同仁。
+ * week / perWeek / unit 是 2026-12-23 去掉的「本周复习 / 单元检查」留下的，见 RETIRED。
  */
 (function (root) {
   'use strict'
@@ -22,10 +20,10 @@
     copies: 1,
     /*
      * 看哪一张卷子：
-     *   daily 每日一卷 —— 默认，每天一张冻住的 20 字卷（到期错字 + 认识字随机）
-     *   week  本周复习 —— 按周次印该复习的那一批字
-     *   wrong 错字集   —— 把攒下来的错字单独印一张
+     *   daily 今日卷   —— 默认，每天一张冻住的 20 字卷（到期错字 + 认识字随机）
+     *   wrong 错字卷   —— 把攒下来的错字单独印一张
      *   history 历史   —— 屏幕上的统计页：错过的字按次数排、每次复习的记录。不印
+     * 2026-12-23 去掉「本周复习 / 单元检查」（week），老链接进今日卷；下面 RETIRED 几项跟着退役。
      * 哪种模式下字格都可以点：打分卡上点一下＝这次没认出，提交时结算（见 shizi-mark）。
      */
     mode: 'daily',
@@ -79,6 +77,9 @@
   /* 只决定「打开哪一块」的参数：网址里只有它们时照常叠加本机设置（见 load） */
   var NAV_ONLY = ['pane', 'mode', 'xieKind']
 
+  /* 退役的设置（本周复习 / 单元检查）：存过的照样读、照样存，不丢用户数据；网址里不再认、也不再写 */
+  var RETIRED = ['week', 'perWeek', 'unit']
+
   function pagePane() {
     var d = root.document && root.document.documentElement
     var p = d && d.getAttribute('data-pane')
@@ -87,7 +88,7 @@
 
   var FONTS = ['kai', 'hei']
 
-  var MODES = ['daily', 'week', 'wrong', 'history']
+  var MODES = ['daily', 'wrong', 'history']
 
   /*
    * 每页字数的合法取值，必须与 shizi.html 里 #f-perpage 的 <option> 一一对应。
@@ -118,7 +119,7 @@
 
   /*
    * 模式。曾经还有一个「整表核对」（?mode=proof，更早是 ?proof=true），字表核对完后下架了；
-   * 老链接里的 mode=proof 不在白名单里，自然回到本周复习，?proof= 参数 load() 不再放行。
+   * 老链接里的 mode=proof 不在白名单里，自然回到今日卷，?proof= 参数 load() 不再放行。
    */
   function pickMode(given, merged) {
     if (given.mode != null && given.mode !== '') return oneOf(String(given.mode), MODES, DEFAULTS.mode)
@@ -202,7 +203,7 @@
     try {
       new URLSearchParams(root.location.search).forEach(function (v, k) {
         /* LOCAL_ONLY 的项 save() 不会写进网址，手敲进来的也不认。 */
-        if (LOCAL_ONLY.indexOf(k) >= 0) return
+        if (LOCAL_ONLY.indexOf(k) >= 0 || RETIRED.indexOf(k) >= 0) return
         if (Object.prototype.hasOwnProperty.call(DEFAULTS, k)) {
           fromUrl[k] = v
           /* pane / mode 只是「打开哪一块」，不是卷子参数：「今天」页链到 ?pane=xie 时
@@ -248,7 +249,7 @@
     try {
       var params = new URLSearchParams()
       Object.keys(DEFAULTS).forEach(function (k) {
-        if (LOCAL_ONLY.indexOf(k) >= 0) return
+        if (LOCAL_ONLY.indexOf(k) >= 0 || RETIRED.indexOf(k) >= 0) return
         if (k === 'pane' && pagePane()) return /* 哪一块由页面决定，网址里不用再写 */
         if (s[k] !== DEFAULTS[k]) params.set(k, String(s[k]))
       })
@@ -265,6 +266,7 @@
     PER_PAGE: PER_PAGE,
     MODES: MODES,
     LOCAL_ONLY: LOCAL_ONLY,
+    RETIRED: RETIRED,
     sanitize: sanitize,
     load: load,
     save: save

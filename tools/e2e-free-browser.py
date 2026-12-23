@@ -1,8 +1,8 @@
 # 放开注册 · 免费版 / 会员（2026-11-24；11-27 改：注册送 7 天会员，识字、拼音对免费版开放每日一张）浏览器验收：
 #   1. 不填邀请码注册 → 7 天体验期：账号里写「会员体验」，能看奥数视频；
 #   2. 把体验改成已结束（本机 D1）→ 免费版：今天页清单里没有奥数综合，下面写一句会员有什么；侧栏不挂锁；
-#      识字每日一卷能用，单元检查 / 错字集显示「会员功能」，写字（12-01 起免费）能出练字纸；拼音今日卷能用，专题 / 课程上锁；/admin 是上锁页；
-#   3. 免费版看奥数视频 → 403；账号里补填错码报错，好码开通后识字单元检查能用、视频能播（含拖动进度条的分段请求）；
+#      识字今日卷能用，错字卷显示「会员功能」，写字（12-01 起免费）能出练字纸；拼音今日卷能用，专题 / 课程上锁；/admin 是上锁页；
+#   3. 免费版看奥数视频 → 403；账号里补填错码报错，好码开通后识字错字卷能用、视频能播（含拖动进度条的分段请求）；
 #   4. 带邀请码注册 → 直接会员；已注册的邮箱再注册 → 页面不暴露「注册过」；
 #   5. 删除账号。
 # 用法：先起本机预览（npx wrangler pages dev . --port 8999 --binding SESSION_SECRET=dev-secret --binding DEV_SHOW_CODE=1），
@@ -73,7 +73,7 @@ def video(page, rng=None):
 
 
 with sync_playwright() as p:
-    br = p.chromium.launch()
+    br = p.chromium.launch(channel='chrome')
     errs = []
 
     # ---------- 免费注册 ----------
@@ -94,9 +94,9 @@ with sync_playwright() as p:
     page.wait_for_selector('dialog.account-dialog[open] .account-plan', timeout=5000)
     check('账号里写「会员体验」，也能补填邀请码', '会员体验' in page.inner_text('.account-plan') and page.query_selector('dialog .account-plan [data-redeem]') is not None, page.inner_text('.account-plan'))
     page.keyboard.press('Escape')
-    page.goto(BASE + '/shizi?mode=week')
-    page.wait_for_selector('#preview .sheet, #preview .full-lock', timeout=15000)
-    check('体验期识字单元检查不上锁', page.query_selector('#preview .full-lock') is None)
+    page.goto(BASE + '/shizi?mode=wrong')
+    page.wait_for_selector('html[data-sumsum-ready="1"]', timeout=15000)
+    check('体验期识字错字卷不上锁', page.query_selector('#preview .full-lock') is None)
 
     # ---------- 体验结束 → 免费版 ----------
     subprocess.run(['npx', 'wrangler', 'd1', 'execute', 'lianxizhi', '--local', '--command',
@@ -140,18 +140,18 @@ with sync_playwright() as p:
     page.goto(BASE + '/xiezi')
     page.wait_for_selector('#preview .sheet, #preview .full-lock, #preview .empty', timeout=15000)
     check('免费版写字：能出练字纸、能打印（2026-12-01 起免费）', page.query_selector('#preview .full-lock') is None and page.query_selector('#preview .sheet') is not None and not page.is_disabled('#btn-print'))
-    for q, name in [('mode=week', '单元检查'), ('mode=wrong', '错字集')]:
+    for q, name in [('mode=wrong', '错字卷')]:
         page.goto(BASE + '/shizi?' + q)
         page.wait_for_selector('#preview .sheet, #preview .full-lock, #preview .empty', timeout=15000)
         check('免费版识字：' + name + '显示「会员功能」、打印按钮不可用', page.query_selector('#preview .full-lock') is not None and page.is_disabled('#btn-print'))
-    # 2026-11-28 写字单独成页（/shizi?pane=xie 301 到 /xiezi，上面已测），识字页上只剩单元检查、错字集两个页签带锁
+    # 2026-11-28 写字单独成页（/shizi?pane=xie 301 到 /xiezi，上面已测），识字页上只有错字卷带锁（2026-12-23 去掉单元检查）
     page.goto(BASE + '/shizi')
     page.wait_for_selector('#preview .sheet, #preview .full-lock, #preview .empty', timeout=15000)
     try:
         page.wait_for_selector('#mode-tabs .tab-lock', timeout=8000)
     except Exception:
         pass
-    check('识字页签上有小锁（单元检查、错字集）', len(page.query_selector_all('#mode-tabs .tab-lock')) >= 2, page.inner_html('#mode-tabs')[:300])
+    check('识字页签上有小锁（错字卷）', len(page.query_selector_all('#mode-tabs .tab-lock')) == 1, page.inner_html('#mode-tabs')[:300])
     page.goto(BASE + '/pinyin')
     page.wait_for_selector('#py-rate', timeout=15000)
     check('免费版拼音：今日卷能用', page.query_selector('#preview .full-lock') is None)
@@ -173,7 +173,7 @@ with sync_playwright() as p:
     # ---------- 账号弹窗补填邀请码 ----------
     # 新账号没有孩子档案：识字页会弹档案（2026-11-28），这里等同点了「以后再说」（档案见 tools/e2e-profile-browser.py）
     page.evaluate("sessionStorage.setItem('sumsum-profile-later', '1')")
-    page.goto(BASE + '/shizi?mode=week')
+    page.goto(BASE + '/shizi?mode=wrong')
     page.wait_for_selector('#preview .full-lock', timeout=15000)
     page.click('#preview [data-fl-redeem]')
     page.wait_for_selector('dialog.account-dialog[open] .account-plan [data-redeem]', timeout=5000)
@@ -186,10 +186,10 @@ with sync_playwright() as p:
     page.fill('dialog .account-plan [data-redeem] input[name="invite"]', code)
     page.click('dialog .account-plan [data-redeem] button[type="submit"]')
     time.sleep(4)
-    page.goto(BASE + '/shizi?mode=week')
-    page.wait_for_selector('#preview .sheet', timeout=15000)
+    page.goto(BASE + '/shizi?mode=wrong')
+    page.wait_for_selector('html[data-sumsum-ready="1"]', timeout=15000)
     close_help(page)
-    check('补填好码 → 识字单元检查能用', page.query_selector('#preview .full-lock') is None)
+    check('补填好码 → 识字错字卷能用', page.query_selector('#preview .full-lock') is None)
     v = video(page)
     check('会员能看视频（整段 200）', v['status'] == 200 and v['len'] > 1000 and v['type'] == 'video/mp4', v)
     v = video(page, 'bytes=0-99')

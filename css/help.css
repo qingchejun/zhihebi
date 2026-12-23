@@ -258,3 +258,6 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
+
+/* 说明页最下面的素材署名 */
+.help-credits { margin: 40px 0 0; font-size: 12px; line-height: 1.7; color: var(--ink-soft); }
