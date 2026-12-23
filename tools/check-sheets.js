@@ -70,6 +70,13 @@ check(C.pending(all5, '2026-11-23', 'huochai').length === 0, '游戏不进待打
 check(C.prevDate('2026-03-01') === '2026-02-28', 'prevDate 跨月')
 var hist = C.history(all5, 'kousuan')
 check(hist.length === 5 && hist[hist.length - 1].id === 'z00000', '历史含打过分和超过 2 天的 ' + hist.map(function (r) { return r.id }))
+/* 识字：考过的卷重新打印（2026-12-23） */
+var szA = rec('szaaaa', 'shizi', '2026-11-21', NOW - 2 * 86400000, { done: true, doneAt: NOW - 2 * 86400000 + 5000, wrong: ['甲'], ref: { kind: 'daily', d: '2026-11-23' }, items: [{ key: '甲' }, { key: '乙' }] })
+var szB = Object.assign({}, szA, { id: 'szbbbb', date: '2026-11-23', printedAt: NOW, done: undefined, doneAt: undefined, wrong: null })
+var szC = Object.assign({}, szB, { id: 'szcccc', printedAt: szA.printedAt + 1000 })
+check(!C.isDone(C.shiziDone(szB, [szA, szB])) && C.resultText(C.shiziDone(szB, [szA, szB])) === '没打分', '识字：打过分之后又重新打印的，算没打分')
+check(C.resultText(C.shiziDone(szC, [szA, szC])) === '错 1 题', '识字：打分之前就印了两张的，另一张跟着显示错题，不显示全对')
+check(C.resultText(C.shiziDone(szA, [szA, szB])) === '错 1 题', '识字：原来那张的分不变')
 check(C.resultText(rated) === '全对' && C.resultText(y) === '没打分' && C.resultText(skipped) === '没打分', 'resultText')
 check(C.resultText(rec('w', 'kousuan', '2026-11-23', NOW, { rating: { all: { level: 'ok', at: NOW } }, wrong: ['a', 'b'] })) === '错 2 题', 'resultText 错题')
 check(!C.isPractice('shudu') && C.isPractice('pinyin'), 'isPractice')

@@ -224,11 +224,23 @@
     return p
   }
 
-  /* 今天页要打的那张（2026-12-23）：有今天的就是今天的（打过分也不提前出明天的）；
-     以前的卷没打分：打印过的留着等打分，没打印过的孩子没做，直接换成今天的 */
+  /* 今天页要打的那张（2026-12-23）：今天打过分的、或今天打印过的就是今天的（打过分也不提前出明天的）。
+     不能看卷面日期 d 是不是今天：同一天连考两张后 d 会一直比日历早一两天，
+     写着今天日期的那张其实前天就考过了，会被当成今天的又打一遍。
+     以前的卷没打分：打印过的留着等打分，没打印过的孩子没做，直接换成今天的。
+     printed(卷, 日期)：这张卷有没有还没打分的纸记录；给了日期就只看那天打印的 */
   function todayPaper(printed) {
+    reread()
     var t = today()
-    for (var i = papers.papers.length - 1; i >= 0; i--) if (papers.papers[i].d === t) return papers.papers[i]
+    function find(ok) {
+      for (var i = papers.papers.length - 1; i >= 0; i--) {
+        var p = papers.papers[i]
+        if (p.d >= t && ok(p)) return p
+      }
+      return null
+    }
+    var mine = find(function (p) { return p.on === t }) || find(function (p) { return printed(p, t) })
+    if (mine) return mine
     var last = papers.papers[papers.papers.length - 1]
     if (last && !last.settled && last.d < t && !printed(last)) discardPaper()
     return ensurePaper()
@@ -426,7 +438,8 @@
        更不能把撤销槽覆盖掉，否则「撤销登记」变成无声的无效按钮。 */
     var r = C().settleApply(marks, chars, pickedMap, t)
     var marksChanged = JSON.stringify(r.marks) !== JSON.stringify(marks)
-    var paperLocks = !!(paper && !paper.settled)
+    /* 考过的卷重新打印、今天又打一次分：也要记下今天，今天页靠 on 认 */
+    var paperLocks = !!(paper && (!paper.settled || paper.on !== t))
     if (!marksChanged && !paperLocks) {
       fire()
       return

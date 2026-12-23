@@ -269,6 +269,22 @@ require('../js/shizi-core.js')
   var M3 = fresh({ 'sumsum:shizi:daily:v1': JSON.stringify({ papers: [{ d: T, chars: '一二三', wrong: '', settled: true }] }) })
   check('今天的打过分了：还显示今天这张，不提前出明天的', M3.todayPaper(function () { return true }).d === T && M3.paperCount() === 1)
   check('打过分的不能重新生成', M3.regenPaper() === null)
+  /* 2026-12-23 站长遇到的：卷面日期早排了两天，写着今天日期的那张其实前天就考过了，不能再拿出来 */
+  function ahead(on) { return { 'sumsum:shizi:daily:v1': JSON.stringify({ papers: [
+    { d: T, chars: '一二三', wrong: '', settled: true }, { d: Z.addDays(T, 1), chars: '四五六', wrong: '', settled: true, on: on }] }) } }
+  var no = function () { return false }
+  var M4 = fresh(ahead(Z.addDays(T, -1)))
+  var n4 = M4.todayPaper(no)
+  check('日期写着今天、其实早考过的卷：出新的一张', n4.d === Z.addDays(T, 2) && !n4.settled && M4.paperCount() === 3, n4)
+  check('再打开还是这张新的', M4.todayPaper(no).chars === n4.chars && M4.paperCount() === 3)
+  M4.settle(arr(n4.chars), M4.paperAt(2))
+  M4.ensurePaper()
+  check('新的这张打完分：今天还显示它', M4.todayPaper(no).chars === n4.chars && M4.todayPaper(no).settled)
+  var M5 = fresh(ahead(Z.addDays(T, -1)))
+  var printedOld = function (p, day) { return day === T && p.d === T }
+  check('旧卷今天已经重新打印了：就用它，不再多出一张', M5.todayPaper(printedOld).d === T && M5.paperCount() === 2)
+  M5.settle(arr('一二三'), M5.paperAt(0))
+  check('重印的旧卷今天打完分：今天页认得', M5.paperAt(0).on === T && M5.todayPaper(no).d === T && M5.paperCount() === 2)
 })()
 
 console.log((bad ? '✗ ' + bad + ' 处不对，' : '✓ ') + good + ' 项通过')

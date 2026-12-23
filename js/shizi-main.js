@@ -166,7 +166,9 @@
   /* 每日一卷：屏幕上永远是最新一张（往期卷在顶栏「打分」抽屉的历史里看）。
      打分在抽屉里（js/rate-drawer.js），打了分页面收到 sumsum:rated 再 refresh，出下一张 */
   function dailyPaper() {
-    if (S.store.embed) return S.shiziMark.todayPaper(function (p) { return paperRecords(p).length > 0 })
+    if (S.store.embed) return S.shiziMark.todayPaper(function (p, day) {
+      return paperRecords(p).some(function (r) { return !day || r.date === day })
+    })
     return S.shiziMark.ensurePaper()
   }
 

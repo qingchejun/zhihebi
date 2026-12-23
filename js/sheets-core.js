@@ -188,6 +188,22 @@
     return !!(rec && (rated(rec) || rec.done))
   }
 
+  /* 识字每日卷：这张卷已经结算过、但这张纸自己没有打分记录时，算不算打过分（2026-12-23）。
+     打完分以后又重新打印的 → 新的一张，没打分；打分之前就印了的另一张 → 跟着那张算，错的字也带上 */
+  function shiziDone(rec, records) {
+    if (rec.done) return rec
+    var chars = function (r) { return (r.items || []).map(function (it) { return it.key }).join('') }
+    var mine = chars(rec)
+    var twin = null
+    records.forEach(function (r) {
+      if (r.id === rec.id || r.module !== 'shizi' || !r.done || r.skipped || !r.ref || r.ref.kind !== 'daily') return
+      if (r.ref.d !== rec.ref.d || chars(r) !== mine) return
+      if (!twin || (r.doneAt || 0) > (twin.doneAt || 0)) twin = r
+    })
+    if (twin && (rec.printedAt || 0) > (twin.doneAt || 0)) return Object.assign({}, rec, { done: false })
+    return Object.assign({}, rec, { done: true }, twin ? { wrong: twin.wrong, doneAt: twin.doneAt } : {})
+  }
+
   /* 待打分：练习四板块、打印后 2 天内（今天和昨天）、还没打分的纸，新的在前。module 给了就只看这个板块。
      更早没打的不催（站长 11-27 定：不累积），到历史里能补 */
   function pending(records, today, module) {
@@ -935,6 +951,7 @@
     isDone: isDone,
     resultText: resultText,
     prevDate: prevDate,
+    shiziDone: shiziDone,
     pending: pending,
     history: history
   }

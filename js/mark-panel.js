@@ -72,11 +72,11 @@
     return rec.module === 'pinyin' && !(rec.items && rec.items.length)
   }
 
-  /* 打过分没有，以板块自己的数据为准：识字每日卷看那张卷 settled；拼音看这张卷有没有每题结果 */
+  /* 打过分没有，以板块自己的数据为准：识字每日卷看那张卷 settled（考过又重新打印的另算，见 sheets-core shiziDone）；拼音看这张卷有没有每题结果 */
   function withDone(rec) {
     if (rec.module === 'shizi' && rec.ref && rec.ref.kind === 'daily') {
       var p = shiziPaper(rec)
-      if (p) return Object.assign({}, rec, { done: !!p.settled })
+      if (p) return p.settled ? SC().shiziDone(rec, SC().records(S.store)) : Object.assign({}, rec, { done: false })
       return rec
     }
     if (rec.module === 'pinyin' && rec.ref && rec.ref.sheetId && !pinyinLegacy(rec)) {
@@ -170,6 +170,16 @@
       M.clearPicks(chars)
       wrong.forEach(function (ch) { if (!M.picked(ch)) M.togglePick(ch) })
       M.settle(chars, shiziPaper(rec) || undefined)
+      /* 同一张卷打分之前印过两次（纸号不同）：另一张一起标成已打分，今天页才不会一直催 */
+      if (rec.ref && rec.ref.kind === 'daily') {
+        SC().records(S.store).forEach(function (r) {
+          if (r.id === rec.id || r.module !== 'shizi' || !r.ref || r.ref.kind !== 'daily' || r.ref.d !== rec.ref.d) return
+          if ((r.items || []).map(function (it) { return it.key }).join('') !== chars.join('')) return
+          /* 早就单独打过分的那张不动；改一下时，上回一起标的跟着改 */
+          if (r.done && r.doneAt !== rec.doneAt) return
+          S.store.set(SC().keyOf(r.id), Object.assign({}, r, { done: true, doneAt: now, wrong: wrong.slice() }))
+        })
+      }
     } else if (rec.module === 'pinyin') {
       if (!pinyinSheetHere(rec)) return
       var res = SC().pinyinResults(rec, wrong)
