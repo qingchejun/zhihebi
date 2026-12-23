@@ -847,22 +847,27 @@ body.welcome .wl-main {
   }
 }
 
-/* 手机：一栏。表单在最上面，样张变成一排小图 */
-@media (max-width: 820px) {
+/* 页眉一行放不下（平板、窄窗口、手机）：板块换到第二行，还放不下就左右滑 */
+@media (max-width: 1120px) {
   .sh-in {
     flex-wrap: wrap;
     gap: 4px 12px;
     height: auto;
-    padding: 10px 16px 6px;
+    padding: 10px 32px 6px;
   }
 
-  .sh-nav { /* 手机：板块排成一行，左右滑 */
+  .sh-nav {
     order: 3;
     flex-basis: 100%;
     overflow-x: auto;
   }
 
   .sh-act { margin-left: auto; }
+}
+
+/* 手机：一栏。表单在最上面，样张变成一排小图 */
+@media (max-width: 820px) {
+  .sh-in { padding: 10px 16px 6px; }
 
   .wl-slogan {
     margin-bottom: 14px;
