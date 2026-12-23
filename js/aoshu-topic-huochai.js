@@ -1,6 +1,15 @@
 /**
- * 知识点「15 火柴棒游戏」：用火柴棒摆连排图形，找「第一个整着摆、后面每个靠着添」的规律。
- * 变式：①连排三角形（2n+1）②连排正方形（3n+1）③分开摆比连排多用几根（n−1，2026-12-23 起默认出：视频第二招讲的就是它）。
+ * 知识点「火柴棒游戏」：用火柴棒摆连排图形。method，两招：
+ *   第一招 头一个整摆：第一个整着摆、后面每个靠着添。tri 连排三角形（2n+1）、squ 连排正方形（3n+1）。
+ *   第二招 挨着省一根：看有几处挨着。compare 分开摆比连排多用几根（n−1，2026-12-23 起默认出：视频第二招讲的就是它）。
+ *
+ * 每个题型有几种问法（2026-12-23 补题量，都用同一招，视频只讲了 all）：
+ *   all 一共几根            key tri:n / squ:n / cmp:形状:n
+ *   jie 已经摆好几个，接着再摆几个还要添几根     key 形状:jie:已有:再摆
+ *   dao 几根正好用完，能摆几个   key 形状:dao:n
+ *   cha 有几根，摆 n 个还差几根  key 形状:cha:n:差几根
+ *   zui 有几根，最多摆几个（用不完）  key 形状:zui:n:剩几根
+ *   sheng 连着摆省了几根，倒推一排几个   key cmp:sheng:形状:n
  * 火柴列表由「顶点 + 线段」构造器生成，SVG 与答案同源：根数 = 线段数组长度，
  * 生成器里再用公式互验，两边对不上就丢弃——图和答案不可能脱节。
  */
@@ -65,11 +74,12 @@
         )
       })
       .join('')
+    /* 省略号画在图里：svg 是整行显示的，写在外面会掉到下一行 */
+    var w = maxX + 8 + (ellipsis ? 26 : 0), h = maxY + 8
+    for (var i = 0; ellipsis && i < 3; i++) lines += '<circle cx="' + (maxX + 10 + i * 7) + '" cy="' + (maxY / 2 + 2) + '" r="1.5" />'
     return (
-      '<svg width="' + (maxX + 8) + '" height="' + (maxY + 8) +
-      '" viewBox="-4 -2 ' + (maxX + 8) + ' ' + (maxY + 8) + '" style="vertical-align:middle">' +
-      lines + '</svg>' +
-      (ellipsis ? '<span style="font-size:15px;letter-spacing:2px">……</span>' : '')
+      '<svg width="' + (w * 1.4).toFixed(1) + '" height="' + (h * 1.4).toFixed(1) +
+      '" viewBox="-4 -2 ' + w + ' ' + h + '" style="vertical-align:middle">' + lines + '</svg>'
     )
   }
 
@@ -115,6 +125,7 @@
     return {
       topic: 'huochai',
       variant: shapeId,
+      theme: 'all',
       stem: stem,
       stemHTML:
         stem + '<div style="margin-top:1.5mm">' + sticksSVG(drawn, n > 4) +
@@ -133,16 +144,104 @@
     }
   }
 
-  function genTriangle(s) {
-    return genShape(s, 'tri')
+  /* 题干下面的示意图：最多画 4 个，画不完的带省略号 */
+  function rowFig(shape, n, more) {
+    var k = Math.min(n, 4)
+    return '<div style="margin-top:1.5mm">' + sticksSVG(shape.build(k), more || n > k) + '</div>'
+  }
+  /* 一个一个往上添，数到 n 个：3、5、7…… */
+  function upTo(shape, n) {
+    var out = []
+    for (var i = 1; i <= n; i++) out.push(shape.build(i).length)
+    return out.join('、')
+  }
+  function times(x, n) { var a = []; for (var i = 0; i < n; i++) a.push(x); return a.join(' + ') }
+  function mk(v, form, stem, fig, ans, unit, label, suffix, sol, key) {
+    return {
+      topic: 'huochai', variant: v, theme: form, stem: stem, stemHTML: stem + (fig || ''),
+      answer: ans, unit: unit, ansLabel: '答：' + label, ansSuffix: suffix,
+      solution: sol.concat([{ tag: '答', text: label + ' ' + ans + ' ' + suffix }]), key: key
+    }
+  }
+  var SHARE = '（相邻的两个共用一根火柴）'
+
+  /* 已经连着摆好 a 个，接着再摆 m 个，还要添几根：都是「后面的」，每个只添 add 根 */
+  function genJie(s, id) {
+    var sh = SHAPES[id], top = { L1: 4, L2: 6, L3: 9 }[s.difficulty] || 4
+    var a = U.randInt(2, 4), m = U.randInt(2, top)
+    var ans = sh.build(a + m).length - sh.build(a).length
+    return mk(id, 'jie',
+      U.pick(U.NAMES) + '已经连着摆好了 ' + a + ' 个' + sh.name + '（如图），接着再摆 ' + m + ' 个' + SHARE + '，还要添几根火柴？',
+      rowFig(sh, a), ans, '根', '还要添', '根火柴。', [
+        { tag: '想一想', text: '头一个早就摆好了，新摆的每一个都靠着前一个，每个只添 ' + sh.add + ' 根。' },
+        { tag: '列算式', text: times(sh.add, m) + ' = ' + ans + '（根）。' },
+        { tag: '小心陷阱', text: '新摆的第一个也靠着前面那一个，也是添 ' + sh.add + ' 根，不是 ' + sh.per + ' 根。' }
+      ], id + ':jie:' + a + ':' + m)
+  }
+  /* 倒过来：几根正好用完，能摆几个 */
+  function genDao(s, id) {
+    var sh = SHAPES[id], n = U.randInt(3, Math.min(nMax(s), 12)), all = sh.build(n).length
+    return mk(id, 'dao',
+      '用 ' + all + ' 根火柴连着摆' + sh.name + SHARE + '，正好用完，能摆几个？',
+      rowFig(sh, 2, true), n, '个', '能摆', '个' + sh.name + '。', [
+        { tag: '想一想', text: '头一个用 ' + sh.per + ' 根，还剩 ' + all + ' − ' + sh.per + ' = ' + (all - sh.per) + '（根）；后面每 ' + sh.add + ' 根摆一个。' },
+        { tag: '数一数', text: '一个一个往上摆，火柴用了 ' + upTo(sh, n) + ' 根，数一数正好摆了 ' + n + ' 个。' },
+        { tag: '小心陷阱', text: '剩下的 ' + (all - sh.per) + ' 根摆了 ' + (n - 1) + ' 个，别忘了加上头一个：1 + ' + (n - 1) + ' = ' + n + '（个）。' }
+      ], id + ':dao:' + n)
+  }
+  /* 有 have 根，想摆 n 个，还差几根（差的不到一个图形，或者差两三个） */
+  function genCha(s, id) {
+    var sh = SHAPES[id], n = U.randInt(4, nMax(s)), all = sh.build(n).length, lack = U.randInt(2, 6), have = all - lack
+    if (have < sh.per) return null
+    return mk(id, 'cha',
+      U.pick(U.NAMES) + '有 ' + have + ' 根火柴，想连着摆 ' + n + ' 个' + sh.name + SHARE + '，还差几根？',
+      rowFig(sh, 2, true), lack, '根', '还差', '根火柴。', [
+        { tag: '想一想', text: '先算摆 ' + n + ' 个一共要几根：头一个 ' + sh.per + ' 根，后面 ' + (n - 1) + ' 个每个添 ' + sh.add + ' 根。' },
+        { tag: '列算式', text: sumText(sh, n, s, all) + all + ' − ' + have + ' = ' + lack + '（根）。' },
+        { tag: '验一验', text: have + ' + ' + lack + ' = ' + all + ' ✓' }
+      ], id + ':cha:' + n + ':' + lack)
+  }
+  /* 有几根火柴，最多连着摆几个：剩下的不够再摆一个 */
+  function genZui(s, id) {
+    var sh = SHAPES[id], n = U.randInt(4, Math.min(nMax(s), 12)), left = U.randInt(1, sh.add - 1), all = sh.build(n).length + left
+    return mk(id, 'zui',
+      U.pick(U.NAMES) + '有 ' + all + ' 根火柴，连着摆' + sh.name + SHARE + '，最多能摆几个？',
+      rowFig(sh, 2, true), n, '个', '最多能摆', '个' + sh.name + '。', [
+        { tag: '想一想', text: '头一个用 ' + sh.per + ' 根，后面每个添 ' + sh.add + ' 根，一个一个往上摆，摆到不够为止。' },
+        { tag: '数一数', text: '火柴用了 ' + upTo(sh, n) + ' 根，摆了 ' + n + ' 个，还剩 ' + all + ' − ' + (all - left) + ' = ' + left + '（根）。' },
+        { tag: '小心陷阱', text: '再摆一个还要 ' + sh.add + ' 根，只剩 ' + left + ' 根，不够了。' }
+      ], id + ':zui:' + n + ':' + left)
   }
 
-  function genSquare(s) {
-    return genShape(s, 'squ')
+  /* 各档出哪几种问法（写两遍的多出一些） */
+  var FORMS = {
+    L1: [genShape, genShape, genJie, genDao, genCha],
+    L2: [genShape, genShape, genJie, genDao, genCha, genZui],
+    L3: [genShape, genJie, genDao, genCha, genZui]
   }
+  function genOf(id) {
+    return function (s) {
+      for (var i = 0; i < 100; i++) { var q = U.pick(FORMS[s.difficulty] || FORMS.L1)(s, id); if (q) return q }
+      return null
+    }
+  }
+  function isAll(q) { return q.theme === 'all' } // 讲解页的例题只用最基本的问法，和视频一致
 
   /* 变式③：分开摆比连排多用几根（= 相邻处数 n−1） */
+  /* 倒过来：连着摆省了几根，一排有几个 */
+  function genSheng(s) {
+    var id = U.pick(['tri', 'squ']), sh = SHAPES[id], n = U.randInt(4, Math.min(nMax(s) + 2, 15)), k = sh.per * n - sh.build(n).length
+    return mk('compare', 'sheng',
+      '把几个' + sh.name + '连着摆成一排' + SHARE + '，比一个一个分开摆省了 ' + k + ' 根火柴。这一排有几个' + sh.name + '？',
+      rowFig(sh, 2, true), n, '个', '这一排有', '个' + sh.name + '。', [
+        { tag: '想一想', text: '挨着一处就省一根，省了 ' + k + ' 根，就有 ' + k + ' 处挨着。' },
+        { tag: '列算式', text: '挨着的处数比个数少 1，所以个数是 ' + k + ' + 1 = ' + n + '（个）。' },
+        { tag: '验一验', text: n + ' 个连成一排，中间正好有 ' + k + ' 处挨着 ✓' }
+      ], 'cmp:sheng:' + id + ':' + n)
+  }
+
   function genCompare(s) {
+    if (U.rand() < 0.4) return genSheng(s)
     var shapeId = U.pick(['tri', 'squ'])
     var shape = SHAPES[shapeId]
     var n = U.randInt(3, Math.min(nMax(s), 9))
@@ -155,6 +254,7 @@
     return {
       topic: 'huochai',
       variant: 'compare',
+      theme: 'all',
       stem: stem,
       stemHTML: stem + '<div style="margin-top:1.5mm">' + sticksSVG(shape.build(Math.min(n, 4)), n > 4) + '</div>',
       answer: answer,
@@ -174,7 +274,7 @@
 
   /* 讲解页的图：放大两倍；apart 把 n 个图形分开摆，每个隔 gap */
   function figSticks(sticks) {
-    return sticksSVG(sticks, false).replace(/width="([\d.]+)" height="([\d.]+)"/, function (m, w, h) { return 'width="' + w * 2 + '" height="' + h * 2 + '"' })
+    return sticksSVG(sticks, false).replace(/width="([\d.]+)" height="([\d.]+)"/, function (m, w, h) { return 'width="' + w * 1.43 + '" height="' + h * 1.43 + '"' })
   }
   function apart(build, n, gap) {
     var out = []
@@ -193,8 +293,8 @@
       title: '火柴棒游戏 · 方法讲解',
       goal: '会算连着摆一排图形要几根火柴；知道挨着一处就共用一根，也就省下一根。',
       think: {
-        q: '用 13 根火柴连着摆三角形（相邻的两个共用一根），正好用完，能摆几个？',
-        a: '6 个。第一个用 3 根，还剩 13 − 3 = 10 根；后面每个添 2 根，10 = 2 + 2 + 2 + 2 + 2，再摆 5 个，一共 1 + 5 = 6 个。'
+        q: '先摆 1 个正方形，后面接着连摆 4 个三角形（相邻的两个都共用一根），一共要用几根火柴？',
+        a: '12 根。头一个是正方形，整个摆 4 根；后面 4 个三角形都靠着前一个，每个只添 2 根：4 + 2 + 2 + 2 + 2 = 12。'
       },
       sections: [
         {
@@ -215,7 +315,7 @@
             '后面 3 个，每个只添 2 根。',
             '列式：3 + 2 + 2 + 2 = 9 根。正方形也一样：第一个 4 根，后面每个添 3 根。'
           ],
-          pitfall: '后面的个数要先减去第一个：摆 4 个，只添 3 次。',
+          pitfall: '后面的个数要先减去第一个：摆 4 个，只添 3 次。倒过来问能摆几个，别忘了把头一个加回来。',
           figHTML: figSticks(triangleSticks(4)) + '<div style="height:2mm"></div>' + figSticks(squareSticks(4)),
           variants: ['tri', 'squ']
         },
@@ -228,15 +328,15 @@
             '每处共用一根，省一根，一共省 3 根。',
             '所以分开摆要多用 3 根。验一验：分开 3 + 3 + 3 + 3 = 12 根，连着 9 根，12 − 9 = 3。'
           ],
-          pitfall: '4 个图形只有 3 处挨着，处数比个数少 1。',
+          pitfall: '4 个图形只有 3 处挨着，处数比个数少 1。知道省了 3 根，倒过来就是 4 个。',
           figHTML: figSticks(apart(triangleSticks, 4, 34)) + '<div style="height:2mm"></div>' + figSticks(triangleSticks(4)),
           variants: ['compare']
         },
         {
           kind: 'pick',
           rows: [
-            ['连着摆一排，问一共用几根', '头一个整摆', ['tri', 'squ']],
-            ['问分开摆比连着摆多用几根', '挨着省一根', ['compare']]
+            ['连着摆一排，问一共几根、还差几根、能摆几个', '头一个整摆', ['tri', 'squ']],
+            ['分开摆和连着摆比，多几根、省几根', '挨着省一根', ['compare']]
           ]
         },
         { kind: 'chant', chant: '头一个整个摆，后面靠着添；共用那一根，就是省下的。' }
@@ -248,21 +348,24 @@
         setting: 'vHcTriangle',
         label: '连排三角形',
         idea: '第一个三角形要 3 根，后面每个靠着前一个共用一根，只添 2 根 —— 先写 3，后面有几个就加几次 2。',
-        gen: genTriangle
+        gen: genOf('tri'),
+        lessonOk: isAll
       },
       {
         id: 'squ',
         setting: 'vHcSquare',
         label: '连排正方形',
         idea: '第一个正方形要 4 根，后面每个靠着前一个共用一根，只添 3 根 —— 先写 4，后面有几个就加几次 3。',
-        gen: genSquare
+        gen: genOf('squ'),
+        lessonOk: isAll
       },
       {
         id: 'compare',
         setting: 'vHcCompare',
         label: '分开摆多用几根',
         idea: '分开摆多用的，就是连排时省下的共用根：两个挨着就共用 1 根，相邻处正是图形个数减 1。',
-        gen: genCompare
+        gen: genCompare,
+        lessonOk: isAll
       }
     ],
     generate: function (s) {

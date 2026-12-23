@@ -2043,7 +2043,7 @@ function checkFloors() {
   })
   var digitAnswers = new Set()
   each('meiju', 'digit', function (q) { digitAnswers.add(q.answer) })
-  if (digitAnswers.size < 3) bad('12 摆两位数答案只有 ' + Array.from(digitAnswers).join('、') + '，背下来就会')
+  if ((!ONLY || ONLY.meiju) && digitAnswers.size < 3) bad('12 摆两位数答案只有 ' + Array.from(digitAnswers).join('、') + '，背下来就会')
   each('meiju', 'pay', function (q) {
     var n = nums(q.stem), c = 0
     for (var x = 0; x * n[0] <= n[2]; x++) for (var y = 0; y <= n[2]; y++) if (x * n[0] + y * n[1] === n[2]) c++
@@ -2064,12 +2064,7 @@ function checkFloors() {
     if (listed.length !== q.answer || norm.size !== q.answer) bad('枚举法 列出的对数不对：' + q.stem)
     if (/水果|彩笔/.test(q.stem) && q.stem.split('这')[0].split('、').length !== n) bad('枚举法 选两样：列的东西和个数对不上 ' + q.stem)
   })
-  if (shakeKinds.size !== 5) bad('枚举法 配对的场景只有 ' + shakeKinds.size + ' 种')
-  each('fendui', 'two', function (q) {
-    var n = nums(q.stem)[0]
-    if (n < 6) bad('13 分两堆数太小：' + q.stem)
-    if (q.answer !== Math.floor(n / 2)) bad('13 分两堆答案错：' + q.stem)
-  })
+  if ((!ONLY || ONLY.meiju) && shakeKinds.size !== 5) bad('枚举法 配对的场景只有 ' + shakeKinds.size + ' 种')
   each('kongping', 'drink', function (q, d) {
     if (d === 'L1' && nums(q.stem)[2] < 5) bad('14 空瓶太少：' + q.stem)
   })
@@ -2100,7 +2095,7 @@ function checkFloors() {
     var len = f === 'back' ? want : v[0]
     if (!/…/.test(q.diagramHTML) && (wh !== len || bl !== cnt(line(len), 'b'))) bad('间隔 排一排图上个数不对：' + q.stem)
   })
-  if (!rowForms.L1.has('back') || !rowForms.L2.has('ends') || !rowForms.L3.has('all')) bad('间隔 排一排三档没拉开')
+  if ((!ONLY || ONLY.jiange) && (!rowForms.L1.has('back') || !rowForms.L2.has('ends') || !rowForms.L3.has('all'))) bad('间隔 排一排三档没拉开')
   each('jiange', 'stairs', function (q) {
     var n = nums(q.stem)
     if (q.answer !== n[1] - n[0]) bad('16 爬楼梯答案错：' + q.stem)
@@ -2663,6 +2658,117 @@ function checkShutu2() {
  * 不算错，列出来心里有数；但连一组 5 道都出不满就不行了。
  */
 var thinTopics = []
+
+/* 分堆与枚举：从题干读数和条件，把每颗东西放进哪一堆全试一遍（不按顺序列），排好序去重，再数；不调出题器的函数 */
+function checkFendui() {
+  function norm(p) { return p.slice().sort(function (a, b) { return a - b }) }
+  function split(n, k) {
+    var set = {}
+    ;(function rec(left, cur) {
+      if (cur.length === k - 1) { if (left > 0) set[norm(cur.concat(left)).join('-')] = 1; return }
+      for (var x = left; x >= 1; x--) rec(left - x, cur.concat(x))
+    })(n, [])
+    return Object.keys(set).map(function (t) { return t.split('-').map(Number) })
+  }
+  function rowsIn(t) { return (t.match(/\d+ 和 \d+/g) || t.match(/\d+、\d+、\d+/g) || []).map(function (x) { return x.match(/\d+/g).map(Number) }) }
+  function uniq(list) { return new Set(list.map(function (p) { return norm(p).join('-') })).size }
+  var forms = {}
+  ;['two', 'differ', 'three'].forEach(function (vid) {
+    each('fendui', vid, function (q, d) {
+      var s = q.stem, k = vid === 'three' ? 3 : 2, m, want, ok = null
+      ;(forms[vid + d] = forms[vid + d] || new Set()).add(q.theme)
+      if (/undefined|NaN|[×÷]/.test(s + JSON.stringify(q.solution))) bad('分堆 文字有错或写了乘除号：' + q.key)
+      if (q.solution[q.solution.length - 1].tag !== '答' || q.solution[q.solution.length - 1].text.indexOf(String(q.answer)) < 0) bad('分堆 答句和答案不一样：' + q.key)
+      if ((m = /正好有 (\d+) 种分法。这些.+最(多|少)有几/.exec(s))) {
+        var hit = []
+        for (var t = 2; t < 40; t++) if (split(t, 2).length === +m[1]) hit.push(t)
+        want = m[2] === '多' ? Math.max.apply(null, hit) : Math.min.apply(null, hit)
+        if (q.answer !== want) bad('分堆 倒推答案错（应为 ' + want + '）：' + s)
+        return
+      }
+      m = /把 (\d+) /.exec(s)
+      if (!m) return bad('分堆 题干读不出：' + s)
+      var n = +m[1], all = split(n, k)
+      if (n < 6 || n > 20) bad('分堆 总数超范围：' + s)
+      if ((m = /写了 \d+ 种：(.+)。还漏了哪一种？$/.exec(s))) {
+        var got = rowsIn(m[1])
+        if (+/写了 (\d+) 种/.exec(s)[1] !== got.length || uniq(got) !== got.length || got.length !== all.length - 1) return bad('分堆 漏一种：写的行数不对 ' + s)
+        var have = got.map(function (p) { return norm(p).join('-') })
+        want = all.filter(function (p) { return have.indexOf(norm(p).join('-')) < 0 })
+        if (want.length !== 1 || norm(q.answer.match(/\d+/g).map(Number)).join('-') !== want[0].join('-')) bad('分堆 漏的不是这一种：' + s + ' 给的 ' + q.answer)
+        return
+      }
+      if ((m = /按顺序写：(.+?)。(.*)$/.exec(s))) {
+        var rows = rowsIn(m[1]), seen = {}, drop = 0, noEq = /不能一样多/.test(m[2])
+        rows.forEach(function (p) {
+          var key = norm(p).join('-')
+          if (p[0] + p[1] !== n) bad('分堆 写的行合起来不对：' + s)
+          if (seen[key] || (noEq && p[0] === p[1])) drop++
+          seen[key] = 1
+        })
+        if (q.answer !== drop || drop < 1) bad('分堆 多写几行答案错（应为 ' + drop + '）：' + s)
+        return
+      }
+      if ((m = /随手写了 (\d+) 行：(.+?)。/.exec(s))) {
+        var r = rowsIn(m[2])
+        if (r.length !== +m[1] || r.some(function (p) { return p.length !== 3 || p[0] + p[1] + p[2] !== n }) || new Set(r.map(String)).size !== r.length) bad('分堆 随手写的行不对：' + s)
+        if (q.answer !== uniq(r) || q.answer === r.length) bad('分堆 其实几种答案错（应为 ' + uniq(r) + '）：' + s)
+        return
+      }
+      ok = all
+      if (/不能一样多|都不一样多/.test(s)) ok = ok.filter(function (p) { return new Set(p).size === k })
+      if ((m = /每堆至少 (\d+) /.exec(s))) { var lo = +m[1]; ok = ok.filter(function (p) { return p[0] >= lo }) }
+      if ((m = /至少要比少的那堆多 (\d+) /.exec(s))) { var g = +m[1]; ok = ok.filter(function (p) { return p[1] - p[0] >= g }) }
+      if ((m = /第一堆是 (\d+) /.exec(s))) { var a = +m[1]; ok = ok.filter(function (p) { return p[0] === a }) }
+      if (/多的那堆最少有几/.test(s)) want = Math.min.apply(null, ok.map(function (p) { return p[1] }))
+      else if (/少的那堆最多有几/.test(s)) want = Math.max.apply(null, ok.map(function (p) { return p[0] }))
+      else if (/有几种分法？$/.test(s)) {
+        want = ok.length
+        if (want < 2 || want > 8) bad('分堆 种数太少或太多：' + s)
+        /* 列一列写全：「。」以前正好这么多行，行行都合条件 */
+        var li = rowsIn(q.solution.filter(function (x) { return x.tag === '列一列' })[0].text.split('。')[0]).map(function (p) { return norm(p).join('-') }).sort().join()
+        if (li !== ok.map(function (p) { return p.join('-') }).sort().join()) bad('分堆 列一列和答案对不上：' + q.key)
+      } else return bad('分堆 问句读不出：' + s)
+      if (q.answer !== want) bad('分堆 答案错（应为 ' + want + '）：' + s + ' 给的 ' + q.answer)
+    })
+  })
+  var need = { twoL1: 3, twoL2: 4, twoL3: 4, differL1: 4, differL2: 6, differL3: 6, threeL1: 4, threeL2: 6, threeL3: 6 }
+  Object.keys(need).forEach(function (x) { if (forms[x] && forms[x].size !== need[x]) bad('分堆 ' + x + ' 只出了 ' + Array.from(forms[x]).join('、')) })
+}
+
+/* 火柴棒游戏：一个图形一个图形往上摆，两个图形共用的那根只记一次；再数卷子图上的火柴 */
+function checkHuochai() {
+  function need(sides, n) {
+    /* 第 i 个图形的边：和前一个共用的那条记同一个名字 */
+    var set = {}
+    for (var i = 0; i < n; i++) { set['share' + i] = 1; set['share' + (i + 1)] = 1; for (var j = 0; j < sides - 2; j++) set['own' + i + '-' + j] = 1 }
+    return Object.keys(set).length
+  }
+  var forms = {}
+  ;['tri', 'squ', 'compare'].forEach(function (vid) {
+    each('huochai', vid, function (q, d) {
+      var s = q.stem, sd = /三角形/.test(s) ? 3 : 4, m, want, fig, i
+      ;(forms[vid + d] = forms[vid + d] || new Set()).add(q.key.split(':').length > (vid === 'compare' ? 3 : 2) ? q.key.split(':')[1] : 'all')
+      if ((vid === 'tri' && sd !== 3) || (vid === 'squ' && sd !== 4)) bad('火柴 图形和题型对不上：' + s)
+      if (/undefined|NaN|[×÷]/.test(s + JSON.stringify(q.solution))) bad('火柴 文字有错或写了乘除号：' + q.key)
+      if (q.solution[q.solution.length - 1].text.indexOf(' ' + q.answer + ' ') < 0) bad('火柴 答句和答案不一样：' + q.key)
+      var v = nums(s)
+      if (/^用火柴棒摆 \d+ 个连在一起/.test(s)) { want = need(sd, v[0]); fig = Math.min(v[0], 4) }
+      else if (/一个一个分开摆，比连排着摆/.test(s)) { want = sd * v[0] - need(sd, v[0]); fig = Math.min(v[0], 4) }
+      else if (/已经连着摆好了/.test(s)) { want = need(sd, v[0] + v[1]) - need(sd, v[0]); fig = v[0]; if (v[0] > 4) bad('火柴 如图画不全：' + s) }
+      else if (/正好用完，能摆几个/.test(s)) { for (i = 1; need(sd, i) < v[0]; i++); if (need(sd, i) !== v[0]) bad('火柴 用不完：' + s); want = i; fig = 2 }
+      else if (/最多能摆几个/.test(s)) { for (i = 1; need(sd, i + 1) <= v[0]; i++); if (need(sd, i) === v[0]) bad('火柴 正好用完了：' + s); want = i; fig = 2 }
+      else if (/还差几根/.test(s)) { want = need(sd, v[1]) - v[0]; fig = 2; if (want < 1) bad('火柴 不差：' + s) }
+      else if (/省了 \d+ 根火柴/.test(s)) { for (i = 1; sd * i - need(sd, i) < v[0]; i++); want = i; fig = 2 }
+      else return bad('火柴 题干读不出：' + s)
+      if (q.answer !== want) bad('火柴 答案错（应为 ' + want + '）：' + s + ' 给的 ' + q.answer)
+      var ls = (q.stemHTML.match(/<line [^>]+>/g) || []).map(function (t) { return t.match(/[xy][12]="[-\d.]+"/g).join(' ') })
+      if (ls.length !== need(sd, fig) || new Set(ls).size !== ls.length) bad('火柴 图上 ' + ls.length + ' 根，应画 ' + need(sd, fig) + ' 根：' + s)
+    })
+  })
+  var cnt = { triL1: 4, triL2: 5, triL3: 5, squL1: 4, squL2: 5, squL3: 5, compareL1: 2, compareL2: 2, compareL3: 2 }
+  Object.keys(cnt).forEach(function (x) { if (forms[x] && forms[x].size !== cnt[x]) bad('火柴 ' + x + ' 只出了 ' + Array.from(forms[x]).join('、')) })
+}
 
 function checkSupply() {
   A.topicList.forEach(function (t) {
@@ -5321,6 +5427,8 @@ checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
 run(checkFloors)
+run(checkFendui)
+run(checkHuochai)
 run(checkDijige)
 run(checkJiajian)
 run(checkBichang)
