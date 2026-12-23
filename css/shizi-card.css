@@ -7,6 +7,14 @@
   font-display: block;
 }
 
+/* 手机系统里没有楷体：排在系统楷体后面，电脑上不会下载（tools/build-card-font.py 生成，只含卡片用字） */
+@font-face {
+  font-family: "Card Kai";
+  src: url("../fonts/card-kai.woff2?v=55a9cd558a") format("woff2");
+  font-display: block;
+}
+.learn { --kai: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "Card Kai", serif; }
+
 /* 还没定进哪个页签之前先不露出来，免得手机上先闪一下复习 */
 html:not([data-view]) .work-body { visibility: hidden; }
 

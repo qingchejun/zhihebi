@@ -150,4 +150,14 @@ test('默认按宽度；带卷子参数、内嵌、#print 一律进复习', func
   assert.strictEqual(v('?utm_source=x', { width: 390 }), 'learn')
 })
 
+test('手机用的楷体字体包含卡片上的每个字（缺了重跑 tools/build-card-font.py）', function () {
+  var have = new Set(fs.readFileSync(path.join(__dirname, 'shizi-cards/font-chars.txt'), 'utf8'))
+  var miss = new Set()
+  fs.readdirSync(path.join(__dirname, 'shizi-cards')).filter(function (f) { return /\.json$/.test(f) }).forEach(function (f) {
+    ;(fs.readFileSync(path.join(__dirname, 'shizi-cards', f), 'utf8').match(/[\u3400-\u9fff]/g) || []).forEach(function (c) { if (!have.has(c)) miss.add(c) })
+  })
+  assert.strictEqual(Array.from(miss).join(''), '')
+  assert(fs.existsSync(path.join(__dirname, '../fonts/card-kai.woff2')))
+})
+
 console.log((process.exitCode ? '✗ ' : '✓ ') + '识字卡片 ' + n + ' 项通过')

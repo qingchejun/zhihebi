@@ -284,7 +284,8 @@
 
   /* 识字卡片用的真人录音：许可要求署名、写明改动。对方允许放在「关于」一类的页面，卡片上就不写了 */
   var CREDITS = '<p class="help-credits">识字卡片的读音来自 <a href="https://github.com/hugolpz/audio-cmn/" target="_blank" rel="noopener">Audio-CMN</a>（2015），' +
-    '作者 Chen Wang、Yue Tan、Nicolas Vion、Hugo Pierre Lopez，按 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-SA 4.0</a> 使用，音量做过调整。</p>'
+    '作者 Chen Wang、Yue Tan、Nicolas Vion、Hugo Pierre Lopez，按 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-SA 4.0</a> 使用，音量做过调整。' +
+    '手机上卡片的楷体是 文鼎PL简中楷（AR PL KaitiM GB，© 1994–1999 文鼎科技），按 <a href="/fonts/ARPHICPL.TXT" target="_blank" rel="noopener">Arphic Public License</a> 使用，只留了卡片用到的字。</p>'
 
   function renderPage(host) {
     var toc = []

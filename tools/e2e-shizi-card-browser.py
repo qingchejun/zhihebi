@@ -250,21 +250,37 @@ def mobile(br, ctx, pg, errs, email):
     check('档案是二上：先给一上，写明原因', '统编二上的卡片正在做，先学一年级上册' in m.text_content('#learn-panel'), m.text_content('#learn-panel')[:200])
 
 
+def no_system_kai(route):
+    r = route.fetch()
+    css = r.text().replace('"Kaiti SC", "STKaiti", "KaiTi", "楷体", "Card Kai"', '"Card Kai"')
+    assert '--kai: "Card Kai"' in css
+    route.fulfill(response=r, body=css)
+
+
 def sweep(br, ctx, pg, errs, email):
     # ---------- 280 张卡逐张量 ----------
-    for w, h in [(360, 600), (375, 667), (390, 760), (768, 1024), (1000, 640), (1360, 760), (1965, 1000)]:
+    # phone=True：手机没有系统楷体，把字体名拿掉，逼它用网站自带的 Card Kai
+    sizes = [(360, 600), (375, 667), (390, 760), (768, 1024), (1000, 640), (1360, 760), (1965, 1000)]
+    for w, h, phone in [(w, h, False) for w, h in sizes] + [(w, h, True) for w, h in sizes[:4]]:
         c = br.new_context(viewport={'width': w, 'height': h}, storage_state=ctx.storage_state())
         s = c.new_page()
+        if phone:
+            s.route('**/css/shizi-card.css*', no_system_kai)
         go(s, '/shizi?tab=learn')
+        if phone:
+            s.evaluate("document.fonts.load('40px \"Card Kai\"', '天')")
+            check('%d×%d：手机用上了自带楷体' % (w, h), s.evaluate("[...document.fonts].some(f => f.family.includes('Card Kai') && f.status === 'loaded')"))
+        else:
+            check('%d×%d：有系统楷体就不下载' % (w, h), s.evaluate("[...document.fonts].every(f => !f.family.includes('Card Kai') || f.status === 'unloaded')"))
         r = s.evaluate(SWEEP)
-        check('%d×%d：%d 张卡都不用滚' % (w, h, r['n']), r['n'] >= 280 and not r['bad'] and not r['scroll'], r)
+        check('%d×%d%s：%d 张卡都不用滚' % (w, h, '（手机字体）' if phone else '', r['n']), r['n'] >= 280 and not r['bad'] and not r['scroll'], r)
         s.evaluate("document.querySelector('#learn-panel [data-group=\"36\"]').click()")
         for _ in range(4):
             s.evaluate("document.querySelector('.lc-acts [data-act=flip]').click()")
             if '着' in s.inner_text('.lc-head >> nth=0'):
                 break
             s.evaluate("document.querySelector('[data-act=yes]').click()")
-        s.screenshot(path='/tmp/shizi-%d-back.png' % w)
+        s.screenshot(path='/tmp/shizi-%d%s-back.png' % (w, '-phone' if phone else ''))
         c.close()
 
 
