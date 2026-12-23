@@ -8,7 +8,6 @@ import { requireAdmin } from './admin-core.js'
 export const ITEMS = [
   { id: 'english', name: '英语单词' },
   { id: 'aoshu-video', name: '奥数讲解视频' },
-  { id: 'shizi-card', name: '识字卡片' },
   { id: 'fuxi-b', name: '一、二年级下册复习卷' },
   { id: 'grade3', name: '三年级' },
   { id: 'grade4-6', name: '四到六年级' },
