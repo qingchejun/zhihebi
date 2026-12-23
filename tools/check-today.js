@@ -246,8 +246,8 @@ check(V.of('yiduobushao').src === '/v/aoshu/yiduobushao-4.mp4' && V.of('yiduobus
   V.of('yiduobushao').poster === 'https://video.zhihebi.com/aoshu/yiduobushao-4.jpg', '移多补少（基础篇）视频：' + JSON.stringify(V.of('yiduobushao')))
 check(V.of('yiduobushao2').src === '/v/aoshu/yiduobushao2-3.mp4' && V.of('yiduobushao2').dur === '3:48' &&
   V.of('yiduobushao2').poster === 'https://video.zhihebi.com/aoshu/yiduobushao2-3.jpg', '移多补少（提高篇）视频：' + JSON.stringify(V.of('yiduobushao2')))
-check(V.of('shuzimi2').src === '/v/aoshu/shuzimi2-3.mp4' && V.of('shuzimi2').dur === '4:28' &&
-  V.of('shuzimi2').poster === 'https://video.zhihebi.com/aoshu/shuzimi2-3.jpg', '数字谜问题（提高篇）视频：' + JSON.stringify(V.of('shuzimi2')))
+check(V.of('shuzimi2').src === '/v/aoshu/shuzimi2-4.mp4' && V.of('shuzimi2').dur === '5:41' &&
+  V.of('shuzimi2').poster === 'https://video.zhihebi.com/aoshu/shuzimi2-4.jpg', '数字谜问题（提高篇）视频：' + JSON.stringify(V.of('shuzimi2')))
 check(V.of('tuxing').src === '/v/aoshu/tuxing-3.mp4' && V.of('tuxing').dur === '3:39' &&
   V.of('tuxing').poster === 'https://video.zhihebi.com/aoshu/tuxing-3.jpg', '图形找规律视频：' + JSON.stringify(V.of('tuxing')))
 check(V.of('dengliang').src === '/v/aoshu/dengliang-4.mp4' && V.of('dengliang').dur === '4:15' &&
@@ -255,8 +255,8 @@ check(V.of('dengliang').src === '/v/aoshu/dengliang-4.mp4' && V.of('dengliang').
 check(Object.keys(V.list).every(function (id) { var p = V.of(id).poster, f = V.files[id] || id; return p === '' || p === 'https://video.zhihebi.com/aoshu/' + f + '.jpg' }),
   '封面地址要么为空，要么是 aoshu/<文件名>.jpg（文件名默认是 id，重做过的见 FILE）')
 Object.keys(V.posters).forEach(function (id) { check(Object.prototype.hasOwnProperty.call(V.list, id), '登记了封面却没有视频：' + id) })
-check(V.of('chongdie').src === '/v/aoshu/chongdie-3.mp4' && V.of('chongdie').dur === '3:54' &&
-  V.of('chongdie').poster === 'https://video.zhihebi.com/aoshu/chongdie-3.jpg', '重叠问题视频：' + JSON.stringify(V.of('chongdie')))
+check(V.of('chongdie').src === '/v/aoshu/chongdie-4.mp4' && V.of('chongdie').dur === '5:33' &&
+  V.of('chongdie').poster === 'https://video.zhihebi.com/aoshu/chongdie-4.jpg', '重叠问题视频：' + JSON.stringify(V.of('chongdie')))
 check(V.of('meiju').src === '/v/aoshu/meiju-4.mp4' && V.of('meiju').dur === '5:39' &&
   V.of('meiju').poster === 'https://video.zhihebi.com/aoshu/meiju-4.jpg', '枚举法初步视频：' + JSON.stringify(V.of('meiju')))
 check(V.of('fendui').src === '/v/aoshu/fendui-3.mp4' && V.of('fendui').dur === '3:20' &&

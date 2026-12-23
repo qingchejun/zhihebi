@@ -1,307 +1,267 @@
-/* 11 重叠问题 · 讲解视频分镜 v1（对标 08；关键动作用 [beat, '关键词'] 对齐配音） */
+/* 一上 重叠问题 · 讲解视频分镜（重做，2026-12-23，method 两招，配新版讲解页）
+ * 第一招 先加，再减一次（跳绳踢毽、粘纸条、三根粘两处）；第二招 比总数，找重叠（重叠几个题里没说，没得减了）。
+ * 例题数：6+5−3=8、8+6−2=12、12+9−4=17、10+10+10−2−2=26、7+6−10=3、9+8−15=2、苹果 8 香蕉 7 都带 4 一共 11。
+ * 帮手：bar() 一格一格的长条，seg3() 验算时三块上的数；人用 item 的 kid0～5。 */
 var SCENES = (function () {
-  var RED = '#d9443a', BLUE = '#3f7fc4', GREEN = '#3d9a5c', GREY = '#8a7f72', ORANGE = '#e09a2b', INK = '#2b2420'
-  var PALE_B = '#cfe0f2', PALE_R = '#f6d3cf', PALE_G = '#e6ded0'
-
-  function stagger(at, d) {
-    if (!Array.isArray(at)) return [at, d]
-    if (typeof at[1] === 'string') return [at[0], at[1], (at[2] || 0) + d]
-    return [at[0], (at[1] || 0) + d]
+  var RED = '#d9443a', BLUE = '#3f7fc4', GREEN = '#3d9a5c', GREY = '#8a7f72', ORANGE = '#e09a2b', INK = '#2b2420', PURPLE = '#8a5cc4', PAPER = '#fffaf0'
+  /* 配音读音：字后面加记号定读音（say、关键词里都不带记号）；没有记号的「数」一律读 shù */
+  var MARK = { '数^': '蜀', '只~': '支', '长^': '常', '差^': '岔', '少^': '勺', '种^': '众', '间^': '建', '重^': '虫', '几^': '挤', '倒^': '到', '划^': '画', '长~': '涨', '差~': '插', '粘^': '沾' }
+  function rd(s) {
+    s = s.replace(/[\u4e00-\u9fa5][\^~]/g, function (m) { if (!MARK[m]) throw new Error('没登记的读音记号 ' + m + ' ' + s); return MARK[m] })
+    return s.replace(/数/g, '树').replace(/圈/g, '悛')
   }
+  function B(sub, say, o) {
+    if (typeof say !== 'string') { o = say; say = sub }
+    var clean = say.replace(/[\^~]/g, ''), b = { sub: sub.replace(/[\^~]/g, ''), say: clean }
+    if (o) Object.keys(o).forEach(function (k) { b[k] = o[k] })
+    if (rd(say) !== clean) b.tts = rd(say)
+    return b
+  }
+  function add(at, dt) {
+    if (!Array.isArray(at)) return [at, dt]
+    if (typeof at[1] === 'string') return [at[0], at[1], (at[2] || 0) + dt]
+    return [at[0], (at[1] || 0) + dt]
+  }
+  function dig(s) { return /</.test(s) ? s : s.replace(/\d+/g, function (n) { return '<span style="font-family:Num;font-weight:600">' + n + '</span>' }) }
   function lbl(x, y, s, color, at, o) {
     o = o || {}
-    return { t: 'txt', id: o.id, x: x, y: y, s: s, size: o.size || 40, font: o.font || 'kai', color: color || GREY, at: at, out: o.out, anim: o.anim, glow: o.glow, move: o.move, overlapOk: o.overlapOk }
+    if (!o.font) s = dig(s)
+    return { t: 'txt', id: o.id, x: x, y: y, s: s, size: o.size || 52, font: o.font || 'kl', color: color || GREY, at: at, out: o.out, anim: o.anim, glow: o.glow, glow2: o.glow2, dim: o.dim, overlapOk: o.overlapOk, move: o.move, sfx: o.sfx }
   }
+  function num(x, y, s, color, at, size, o) { o = o || {}; o.font = 'num'; o.size = size || 58; return lbl(x, y, s, color, at, o) }
+  function svg(cx, cy, w, h, html, at, o) {
+    o = o || {}
+    return { t: 'svg', id: o.id, x: cx, y: cy, w: w, h: h, html: html, at: at, out: o.out, outDur: o.outDur, draw: o.draw, dur: o.dur, glow: o.glow, glow2: o.glow2, anim: o.anim, dim: o.dim, overlapOk: true, move: o.move }
+  }
+  function node(cx, cy, w, text, color, at, o) {
+    o = o || {}
+    var fs = o.size || 46, h = fs + 34
+    return svg(cx, cy, w, h, '<rect x="3" y="3" width="' + (w - 6) + '" height="' + (h - 6) + '" rx="14" fill="' + PAPER + '" stroke="' + color + '" stroke-width="4"/>' +
+      '<text x="' + w / 2 + '" y="' + (h / 2 + fs * 0.36) + '" font-family="KL" font-size="' + fs + '" text-anchor="middle" fill="' + INK + '">' + text.replace(/\d+/g, '<tspan font-family="Num" font-weight="600">$&</tspan>') + '</text>', at, { out: o.out, glow: o.glow, anim: 'pop', dim: o.dim })
+  }
+  function item(k, x, y, size, at, o) {
+    o = o || {}
+    return { t: 'item', k: k, x: x, y: y, size: size, at: at, out: o.out, outDur: o.outDur, move: o.move, glow: o.glow, glow2: o.glow2, dim: o.dim, anim: o.anim, overlapOk: true }
+  }
+  function cross(x, y, at, o) {
+    o = o || {}
+    var s = o.size || 60
+    return svg(x, y, s, s, '<path class="ap" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="M' + s * 0.14 + ' ' + s * 0.14 + 'L' + s * 0.86 + ' ' + s * 0.86 + 'M' + s * 0.86 + ' ' + s * 0.14 + 'L' + s * 0.14 + ' ' + s * 0.86 + '" fill="none" stroke="' + RED + '" stroke-width="' + s * 0.13 + '" stroke-linecap="round"/>', at, { draw: true, dur: 0.35, out: o.out })
+  }
+  function check(x, y, at, o) { return { t: 'check', x: x, y: y, at: at, out: o && o.out, sfx: o && o.sfx, overlapOk: true } }
+  function stamp(x, y, s, at, o) { return { t: 'stamp', x: x, y: y, s: dig(s), color: RED, size: (o && o.size) || 58, rot: -4, at: at, out: o && o.out } }
+  function slot(id, x, y, at, o) { return { t: 'slot', id: id, x: x, y: y, size: (o && o.size) || 130, at: at, out: o && o.out } }
   function fill(id, at, val) { return { t: 'fill', id: id, at: at, val: val } }
-  function kid(i, x, y, size, at, o) {
-    o = o || {}
-    return { t: 'item', k: 'kid' + (i % 6), id: o.id, x: x, y: y, size: size, at: at, out: o.out, dim: o.dim, glow: o.glow, overlapOk: o.overlapOk }
-  }
-  /* 韦恩图两个圈：左蓝右红 */
-  function venn(at, o) {
-    o = o || {}
-    return [
-      { t: 'loop', x: 780, y: 500, w: 700, h: 480, color: BLUE, at: o.atL || at, out: o.out },
-      { t: 'loop', x: 1140, y: 500, w: 700, h: 480, color: RED, at: o.atR || at, out: o.out }
-    ]
-  }
-
+  function small(s) { return '<span style="font-size:31%;line-height:1.35;text-align:center;font-family:KL;font-weight:400">' + s.replace(/\d+/g, '<span style="font-family:Num;font-weight:700">$&</span>') + '</span>' }
+  function think(at, id) { return { t: 'think', x: 960, y: 790, at: at, from: 5, pulse: id } }
+  function line(x1, y1, x2, y2, at, o) { o = o || {}; return { t: 'seg', x1: x1, y1: y1, x2: x2, y2: y2, color: o.color || GREY, sw: o.sw || 5, at: at, out: o.out, dashed: o.dashed } }
+  function tn(x, y, s, size, color, o) { return '<text x="' + x + '" y="' + y + '" font-family="' + ((o && o.kl) ? 'KL' : 'Num') + '" font-weight="' + ((o && o.kl) ? 400 : 700) + '" font-size="' + size + '" text-anchor="' + ((o && o.a) || 'middle') + '" fill="' + (color || INK) + '">' + s + '</text>' }
+  var UP = { pitch: '+5Hz' }, ASK = { rate: '-6%' }, HIT = { pitch: '+5Hz', pause: 1 }, Q5 = { rate: '-6%', pause: 5 }
   var S = []
 
-  /* 0 开场 */
-  S.push({
-    tag: null,
-    beats: [
-      { sub: '小朋友，你好！', say: '小朋友，你好！', pitch: '+5Hz' },
-      { sub: '今天，来学「重叠问题」：小心，有人会被数两次！', say: '今天，来学重叠问题：小心，有人会被数两次！' }
-    ],
-    els: [
-      { t: 'txt', x: 960, y: 230, s: '奥数 · 计数与枚举', size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' },
-      { t: 'tape', x: 960, y: 360, s: '重叠问题', size: 130, at: [0, 0.2] },
-      { t: 'loop', x: 820, y: 680, w: 440, h: 300, color: BLUE, at: [1, '重叠问题'] },
-      { t: 'loop', x: 1100, y: 680, w: 440, h: 300, color: RED, at: [1, '重叠问题', 0.3] },
-      kid(0, 700, 680, 110, [1, '重叠问题', 0.5]),
-      kid(3, 960, 680, 120, [1, '有人'], { glow: [1, '数两次'] }),
-      kid(4, 1220, 680, 110, [1, '重叠问题', 0.7])
-    ]
-  })
-
-  /* 1 引入：举手数人数 → 5 + 4 = 9，可只有 7 人 */
-  var KX = [420, 600, 780, 960, 1140, 1320, 1500], KY = 470
-  var e1 = []
-  var hb = ['一', '二', '三', '四', '五'], hs = ['一', '二', '三', '四']
-  KX.forEach(function (x, i) {
-    var draw = i < 5 ? [1, hb[i]] : null, sing = i >= 3 ? [3, hs[i - 3]] : null
-    var o = { id: 'k' + i, out: 7, glow: draw || sing }
-    if (draw && sing) o.glow2 = sing
-    var k = kid(i, x, KY, 150, stagger(0, i * 0.12), o); if (o.glow2) k.glow2 = o.glow2
-    e1.push(k)
-    if (draw) e1.push(lbl(x, KY - 125, String(i + 1), BLUE, draw, { font: 'num', size: 56, out: 7 }))
-    if (sing) e1.push(lbl(x, KY + 125, String(i - 2), RED, sing, { font: 'num', size: 56, out: 7 }))
-  })
-  e1 = e1.concat([
-    lbl(330, KY - 125, '画画', BLUE, [0, '画画'], { font: 'kl', size: 40, out: 7 }),
-    lbl(330, KY + 125, '唱歌', RED, [2, '唱歌'], { font: 'kl', size: 40, out: 7 }),
-    { t: 'txt', x: 700, y: 790, s: '5 + 4 = 9', size: 66, font: 'num', color: INK, at: [4, '五加四'], out: 5 },
-    { t: 'stamp', x: 1300, y: 790, s: '只有 7 个人！', color: ORANGE, size: 50, rot: -5, at: [4, '只有'], out: 5 },
-    { t: 'loop', x: 1050, y: KY, w: 400, h: 440, color: ORANGE, at: [5, '这两个'], out: 7 },
-    lbl(1050, 790, '被数了 2 次', ORANGE, [5, '数了两次'], { font: 'kl', size: 56, out: 7 }),
-    { t: 'tape', x: 960, y: 230, s: '重叠', size: 70, at: [6, '重叠'], out: 7 },
-    { t: 'card', x: 760, y: 470, title: '第一招', sub: '分三块数', color: BLUE, at: [7, '两招'] },
-    { t: 'card', x: 1160, y: 470, title: '第二招', sub: '先加再减', color: RED, at: [7, '两招', 0.3] }
-  ])
-  S.push({
-    tag: '重叠问题',
-    beats: [
-      { sub: '老师问：参加画画的，举手！', say: '老师问：参加画画的，举手！' },
-      { sub: '1、2、3、4、5，5 个人。', say: '一、二、三、四、五，五个人。' },
-      { sub: '参加唱歌的，举手！', say: '参加唱歌的，举手！' },
-      { sub: '1、2、3、4，4 个人。', say: '一、二、三、四，四个人。' },
-      { sub: '5 + 4 = 9。可是数一数，这里只有 7 个小朋友！', say: '五加四，等于九。可是数一数，这里只有七个小朋友！', pitch: '+6Hz' },
-      { sub: '原来，这两个小朋友画画、唱歌都参加了——被数了两次！', say: '原来，这两个小朋友，画画唱歌都参加了，被数了两次！' },
-      { sub: '两组里都有的，就叫「重叠」。', say: '两组里都有的，就叫重叠。' },
-      { sub: '怎样才不会数错？今天，教你两招。', say: '怎样才不会数错？今天，教你两招。' }
-    ],
-    els: e1
-  })
-
-  /* 2 第一招：分三块数（跳绳 6，踢毽 5，都参加 3 → 8） */
-  var MID = [[900, 425], [1020, 425], [960, 555]], LEFT = [[540, 425], [680, 425], [610, 555]], RIGHT = [[1280, 425], [1370, 555]]
-  var e2 = [
-    { t: 'big', x: 960, y: 470, title: '第一招', sub: '分三块数', color: BLUE, at: 0, out: 1 },
-    lbl(560, 215, '跳绳 6 人', BLUE, [1, '跳绳'], { font: 'kl', size: 44 }),
-    lbl(960, 215, '都参加 3 人', ORANGE, [1, '两样都'], { font: 'kl', size: 44 }),
-    lbl(1360, 215, '踢毽 5 人', RED, [1, '踢毽'], { font: 'kl', size: 44 })
-  ].concat(venn(null, { atL: [1, '跳绳'], atR: [1, '踢毽'] }))
-  MID.forEach(function (p, i) { var k = kid(i + 3, p[0], p[1], 90, [3, '三人', i * 0.2], { glow: [7, '六个', 0.15 * (3 + i)] }); k.glow2 = [7, '五个', 0.15 * i]; e2.push(k) })
-  LEFT.forEach(function (p, i) { e2.push(kid(i, p[0], p[1], 90, [4, '放左边', -0.6 + i * 0.2], { glow: [7, '六个', 0.15 * i] })) })
-  RIGHT.forEach(function (p, i) { e2.push(kid(i + 1, p[0], p[1], 90, [5, '放右边', -0.6 + i * 0.2], { glow: [7, '五个', 0.15 * (3 + i)] })) })
-  e2 = e2.concat([
-    { t: 'varrow', x: 960, y1: 245, y2: 330, color: ORANGE, at: [3, '放在中间'] },
-    lbl(640, 642, '6 − 3 = 3', BLUE, [4, '六减三'], { font: 'num', size: 44 }),
-    lbl(1285, 642, '5 − 3 = 2', RED, [5, '五减三'], { font: 'num', size: 44 }),
-    { t: 'txt', x: 760, y: 825, s: '3 + 3 + 2 =', size: 64, font: 'num', color: INK, at: [6, '三加三'] },
-    { t: 'slot', id: 'q2', x: 1040, y: 825, size: 104, at: [2, '几个人'] },
-    lbl(1145, 825, '人', GREY, [2, '几个人', 0.2], { font: 'kl', size: 48 }),
-    fill('q2', [6, '一共八'], '8'),
-    { t: 'check', x: 1240, y: 820, at: [7, '对啦'] },
-    { t: 'stamp', x: 1560, y: 825, s: '答：8 人', color: RED, size: 50, rot: -6, at: [7, '对啦', 0.9] }
-  ])
-  S.push({
-    tag: '第一招 | 分三块数',
-    beats: [
-      { sub: '第一招：分三块数。', say: '第一招：分三块数。' },
-      { sub: '跳绳 6 人，踢毽 5 人，两样都参加的 3 人。', say: '参加跳绳的有六人，踢毽的有五人，两样都参加的有三人。' },
-      { sub: '一共有几个人？', say: '一共有几个人？', rate: '-6%' },
-      { sub: '先把两样都参加的 3 人，放在中间。', say: '先把两样都参加的三人，放在中间。' },
-      { sub: '只跳绳的：6 − 3 = 3 人，放左边。', say: '只跳绳的：六减三，等于三人，放左边。' },
-      { sub: '只踢毽的：5 − 3 = 2 人，放右边。', say: '只踢毽的：五减三，等于二人，放右边。' },
-      { sub: '三块加起来：3 + 3 + 2 = 8，一共 **8** 人。', say: '三块加起来：三加三加二，等于八，一共八人。' },
-      { sub: '验一验：蓝圈里 6 个，红圈里 5 个，对啦！', say: '验一验：蓝圈里六个，红圈里五个，对啦！', pause: 1 }
-    ],
-    els: e2
-  })
-  /* 3 冲突：数字一大，画不下了 */
-  var e3 = [
-    lbl(560, 215, '足球 18 人', BLUE, [0, '足球'], { font: 'kl', size: 44 }),
-    lbl(960, 215, '都参加 6 人', ORANGE, [0, '两样都'], { font: 'kl', size: 44 }),
-    lbl(1360, 215, '篮球 15 人', RED, [0, '篮球'], { font: 'kl', size: 44 })
-  ].concat(venn(null, { atL: [0, '足球'], atR: [0, '篮球'] }))
-  /* 27 个小人：只足球 12、都参加 6、只篮球 9，挤在圈里（伪随机位置，固定种子） */
-  var seed = 7
-  function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280 }
-  var pos = []
-  function scatter(n, x0, x1) { for (var i = 0; i < n; i++) pos.push([x0 + rnd() * (x1 - x0), 340 + rnd() * 320]) }
-  scatter(12, 470, 750); scatter(6, 840, 1080); scatter(9, 1170, 1450)
-  pos.forEach(function (p, i) { e3.push(kid(i, p[0], p[1], 86, [2, '一个一个画', 0.25 + i * 0.09], { overlapOk: true, dim: [3, '画不下'] })) })
-  e3 = e3.concat([
-    { t: 'slot', id: 'q3', x: 1700, y: 760, size: 104, at: [1, '几个人'] },
-    lbl(1700, 860, '人', GREY, [1, '几个人', 0.2], { font: 'kl', size: 40 }),
-    { t: 'stamp', x: 960, y: 500, s: '画不下了！', color: ORANGE, size: 72, rot: -5, at: [3, '画不下'] },
-    { t: 'mess', x: 1640, y: 470, at: [3, '画不下', 0.3] }
-  ])
-  S.push({
-    tag: '第一招 | 分三块数',
-    beats: [
-      { sub: '再看这道：足球 18 人，篮球 15 人，两样都参加 6 人。', say: '再看这道：参加足球的有十八人，篮球的有十五人，两样都参加的有六人。' },
-      { sub: '一共有几个人？', say: '一共有几个人？', rate: '-6%' },
-      { sub: '还用分三块数？一个一个画……要画好多好多小人！', say: '还用分三块数？一个一个画，要画好多好多小人！' },
-      { sub: '画不下了！', say: '画不下了！', pitch: '+10Hz', rate: '-5%' }
-    ],
-    els: e3
-  })
-
-  /* 4 第二招：先加再减（人数画成长条：30px = 1 人） */
-  var U = 30, BX = 555, BY = 330, RY = 450
-  var bx1 = BX + 18 * U, rx0 = bx1 - 6 * U, rx1 = rx0 + 15 * U
-  S.push({
-    tag: '第二招 | 先加再减',
-    beats: [
-      { sub: '别急，用第二招：先加，再减。', say: '别急，用第二招：先加，再减。' },
-      { sub: '把人数画成两根长条：足球 18 人，篮球 15 人。', say: '把人数画成两根长条：足球十八人，篮球十五人。' },
-      { sub: '两样都参加的 6 人，两根条里都有——这一段叠在一起。', say: '两样都参加的六人，两根条里都有，这一段叠在一起。' },
-      { sub: '先加：18 + 15 = 33。可重叠的 6 人被数了两次！', say: '先加：十八加十五，等于三十三。可是，重叠的六人，被数了两次！' },
-      { sub: '再减：33 − 6 = 27，一共 **27** 人。', say: '再减：三十三减六，等于二十七，一共二十七人。' },
-      { sub: '验一验：12 + 6 + 9，正好 27 人！', say: '验一验：只足球的十二人，加都参加的六人，再加只篮球的九人，正好二十七人！', pause: 1 }
-    ],
-    els: [
-      { t: 'big', x: 960, y: 470, title: '第二招', sub: '先加再减', color: RED, at: 0, out: 1 },
-      { t: 'strip', x0: BX, y: BY, w: 18 * U, h: 80, unit: U, fill: PALE_B, at: [1, '足球'] },
-      lbl(BX - 135, BY, '足球 18 人', BLUE, [1, '足球'], { font: 'kl', size: 42 }),
-      { t: 'strip', x0: rx0, y: RY, w: 15 * U, h: 80, unit: U, fill: PALE_R, at: [1, '篮球'] },
-      lbl(rx1 + 135, RY, '篮球 15 人', RED, [1, '篮球'], { font: 'kl', size: 42 }),
-      { t: 'zone', id: 'z4', x0: rx0 - 6, y: (BY + RY) / 2, w: 6 * U + 12, h: RY - BY + 104, at: [2, '这一段'], glow: [3, '重叠的'] },
-      lbl((rx0 + bx1) / 2, 230, '都参加 6 人', ORANGE, [2, '六人'], { font: 'kl', size: 42 }),
-      { t: 'txt', x: 960, y: 660, s: '18 + 15 = 33', size: 64, font: 'num', color: INK, at: [3, '十八加十五'] },
-      { t: 'txt', x: 860, y: 780, s: '33 − 6 =', size: 64, font: 'num', color: RED, at: [4, '三十三减六'] },
-      { t: 'slot', id: 'q4', x: 1100, y: 780, size: 104, at: [4, '三十三减六', 0.3] },
-      lbl(1205, 780, '人', GREY, [4, '三十三减六', 0.5], { font: 'kl', size: 48 }),
-      fill('q4', [4, '一共'], '27'),
-      { t: 'badge', x: (BX + rx0) / 2, y: BY, s: '12', color: GREEN, at: [5, '十二人'] },
-      { t: 'badge', x: (rx0 + bx1) / 2, y: (BY + RY) / 2, s: '6', color: GREEN, at: [5, '六人'] },
-      { t: 'badge', x: (bx1 + rx1) / 2, y: RY, s: '9', color: GREEN, at: [5, '九人'] },
-      { t: 'check', x: 1300, y: 775, at: [5, '正好'] },
-      { t: 'stamp', x: 1580, y: 660, s: '答：27 人', color: RED, size: 50, rot: -6, at: [5, '正好', 1.2] }
-    ]
-  })
-
-  /* 5 口诀（讲解页原文） */
-  S.push({
-    tag: '记住口诀',
-    beats: [
-      { sub: '记住这句口诀：', say: '记住这句口诀：' },
-      { sub: '两组加起来，', say: '两组，加起来，', rate: '-15%' },
-      { sub: '重叠减一次。', say: '重叠，减一次。', rate: '-15%' }
-    ],
-    els: [
-      { t: 'paper', x: 960, y: 480, w: 900, h: 400, at: 0 },
-      { t: 'chant', x: 960, y: 420, s: '两组加起来，', color: BLUE, at: 1 },
-      { t: 'chant', x: 960, y: 570, s: '重叠减一次。', color: RED, at: 2 }
-    ]
-  })
-
-  /* 6 小挑战 1：纸条 8 + 6，重叠 2（80px = 1 厘米） */
-  var C = 100, AX = 360, AY = 370, BYY = 420, bx0 = AX + 6 * C
-  S.push({
-    tag: '小挑战 | 第 1 题',
-    beats: [
-      { sub: '小挑战，第一题：', say: '小挑战，第一题：' },
-      { sub: '纸条一根 8 厘米、一根 6 厘米，粘起来重叠 2 厘米。', say: '一根纸条长八厘米，一根长六厘米，粘在一起，中间重叠了二厘米。' },
-      { sub: '粘好后，一共长多少厘米？', say: '粘好后，一共长多少厘米？', rate: '-6%' },
-      { sub: '想一想。', say: '想一想。', pause: 5 },
-      { sub: '重叠的 2 厘米，两根纸条都量到了，多算了一次。', say: '重叠的二厘米，两根纸条都量到了，多算了一次。' },
-      { sub: '8 + 6 = 14，14 − 2 = 12，一共 **12** 厘米。', say: '先加：八加六，等于十四；再减：十四减二，等于十二，一共十二厘米。' },
-      { sub: '验一验：露出 6 + 重叠 2 + 露出 4，正好 12 厘米！', say: '验一验：左边露出六，加重叠的二，再加右边露出的四，正好十二厘米！', pause: 1 }
-    ],
-    els: [
-      { t: 'strip', x0: AX, y: AY, w: 8 * C, h: 74, unit: C, fill: PALE_B, at: [1, '八厘米'] },
-      lbl(AX + 4 * C, AY - 80, '8 厘米', BLUE, [1, '八厘米'], { font: 'kl', size: 44 }),
-      { t: 'strip', x0: bx0, y: BYY, w: 6 * C, h: 74, unit: C, fill: PALE_R, at: [1, '六厘米'], move: [[1, '粘在一起'], 300, 110] },
-      lbl(bx0 + 3 * C, BYY + 82, '6 厘米', RED, [1, '六厘米'], { font: 'kl', size: 44, move: [[1, '粘在一起'], 300, 110] }),
-      { t: 'zone', x0: bx0 - 6, y: (AY + BYY) / 2, w: 2 * C + 12, h: BYY - AY + 96, at: [1, '重叠了'], glow: [4, '都量到了'] },
-      lbl(bx0 + C, AY - 80, '重叠 2', ORANGE, [1, '重叠了', 0.2], { font: 'kl', size: 44 }),
-      { t: 'slot', id: 'q6', x: 1720, y: 400, size: 104, at: [2, '多少厘米'] },
-      lbl(1720, 500, '厘米', GREY, [2, '多少厘米', 0.2], { font: 'kl', size: 40 }),
-      { t: 'think', x: 960, y: 790, at: [3, '想一想', 0.7], from: 5, pulse: 'q6' },
-      { t: 'txt', x: 700, y: 640, s: '8 + 6 = 14', size: 60, font: 'num', color: INK, at: [5, '八加六'] },
-      { t: 'txt', x: 1180, y: 640, s: '14 − 2 = 12', size: 60, font: 'num', color: RED, at: [5, '十四减二'] },
-      fill('q6', [5, '一共十二'], '12'),
-      { t: 'badge', x: AX + 3 * C, y: AY - 4, s: '6', color: GREEN, at: [6, '露出六'] },
-      { t: 'badge', x: bx0 + C, y: (AY + BYY) / 2, s: '2', color: GREEN, at: [6, '重叠的二'] },
-      { t: 'badge', x: bx0 + 4 * C, y: BYY + 4, s: '4', color: GREEN, at: [6, '露出的四'] },
-      { t: 'check', x: 1830, y: 400, at: [6, '正好'] },
-      { t: 'stamp', x: 1420, y: 790, s: '答：12 厘米', color: RED, size: 48, rot: -6, at: [6, '正好', 1.2] }
-    ]
-  })
-
-  /* 7 小挑战 2：反求重叠（70px = 1 人）。画画 7 + 唱歌 6 = 13，一共只有 10 → 多 3 */
-  var V = 80, PX = 500, PY = 320, QY = 400, TY = 570
-  var p1 = PX + 7 * V, q0 = p1 - 3 * V, tot1 = PX + 10 * V
-  S.push({
-    tag: '小挑战 | 第 2 题',
-    beats: [
-      { sub: '第二题：画画 7 人，唱歌 6 人，一共只有 10 人。', say: '第二题：画画的有七人，唱歌的有六人，参加活动的一共只有十人。' },
-      { sub: '两样都参加的，有几人？', say: '两样都参加的，有几人？', rate: '-6%' },
-      { sub: '这次，用哪一招？', say: '这次，用哪一招？', pause: 5 },
-      { sub: '还是先加：7 + 6 = 13。', say: '还是先加：七加六，等于十三。' },
-      { sub: '比 10 人多了 3 人——多出来的，就是被数了两次的人！', say: '比十人多了三人，多出来的，就是被数了两次的人！' },
-      { sub: '13 − 10 = 3，两样都参加的有 **3** 人。', say: '十三减十，等于三，两样都参加的有三人。' },
-      { sub: '验一验：4 + 3 + 3，正好 10 人！', say: '验一验：只画画的四人，加都参加的三人，再加只唱歌的三人，正好十人！', pause: 1 }
-    ],
-    els: [
-      { t: 'strip', x0: PX, y: PY, w: 7 * V, h: 74, unit: V, fill: PALE_B, at: [0, '画画'] },
-      lbl(PX - 130, PY, '画画 7 人', BLUE, [0, '画画'], { font: 'kl', size: 40 }),
-      { t: 'strip', x0: q0, y: QY, w: 6 * V, h: 74, unit: V, fill: PALE_R, at: [0, '唱歌'], move: [[5, '十三减十'], 3 * V, 0] },
-      lbl(q0 + 3 * V, QY + 72, '唱歌 6 人', RED, [0, '唱歌'], { font: 'kl', size: 40, move: [[5, '十三减十'], 3 * V, 0] }),
-      { t: 'strip', x0: PX, y: TY, w: 10 * V, h: 74, unit: V, fill: PALE_G, s: '一共 10 人', size: 36, at: [0, '一共只有'] },
-      { t: 'slot', id: 'q7', x: 1720, y: 420, size: 104, at: [1, '有几人'] },
-      lbl(1720, 520, '人', GREY, [1, '有几人', 0.2], { font: 'kl', size: 40 }),
-      { t: 'think', x: 960, y: 790, at: [2, '哪一招', 0.6], from: 5, pulse: 'q7' },
-      { t: 'txt', x: 700, y: 700, s: '7 + 6 = 13', size: 60, font: 'num', color: INK, at: [3, '七加六'] },
-      { t: 'zone', x0: tot1 - 4, y: QY, w: 3 * V + 8, h: 96, at: [4, '多了三人'], out: [5, '十三减十'] },
-      lbl(tot1 + 1.5 * V, QY - 72, '多出 3 人', ORANGE, [4, '多了三人'], { font: 'kl', size: 40, out: [5, '十三减十'] }),
-      { t: 'txt', x: 1220, y: 700, s: '13 − 10 = 3', size: 60, font: 'num', color: RED, at: [5, '十三减十'] },
-      { t: 'zone', x0: q0 - 6, y: (PY + QY) / 2, w: 3 * V + 12, h: QY - PY + 96, at: [5, '十三减十', 0.8] },
-      fill('q7', [5, '都参加的有三'], '3'),
-      { t: 'badge', x: (PX + q0) / 2, y: PY, s: '4', color: GREEN, at: [6, '四人'] },
-      { t: 'badge', x: (q0 + p1) / 2, y: (PY + QY) / 2, s: '3', color: GREEN, at: [6, '都参加的三人'] },
-      { t: 'badge', x: p1 + 1.5 * V, y: QY, s: '3', color: GREEN, at: [6, '唱歌的三人'] },
-      { t: 'check', x: 1830, y: 420, at: [6, '正好'] },
-      { t: 'stamp', x: 1420, y: 800, s: '答：3 人', color: RED, size: 50, rot: -6, at: [6, '正好', 1.2] }
-    ]
-  })
-
-  /* 8 结尾 */
-  S.push({
-    tag: '今天学会了',
-    beats: [
-      { sub: '今天，我们学会了两招：', say: '今天，我们学会了两招：' },
-      { sub: '分三块数；先加，再减。', say: '分三块数；先加，再减。' },
-      { sub: '快去练习纸上试试吧！', say: '快去练习纸上，试试吧！' }
-    ],
-    els: [
-      { t: 'card', x: 760, y: 420, title: '第一招', sub: '分三块数', color: BLUE, at: 0, glow: [1, '分三块数'] },
-      { t: 'card', x: 1160, y: 420, title: '第二招', sub: '先加再减', color: RED, at: [0, 0.3], glow: [1, '先加'] },
-      { t: 'tape', x: 960, y: 690, s: '去练习纸上试试吧！', size: 50, at: [2, '练习纸'] }
-    ]
-  })
-
-  /* 封面 */
-  S.cover = {
-    tag: null,
-    els: [
-      { t: 'txt', x: 960, y: 140, s: '奥数 · 计数与枚举 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
-      { t: 'tape', x: 960, y: 300, s: '重叠问题', size: 160, at: 0 },
-      { t: 'txt', x: 960, y: 455, s: '分三块数 · 先加再减', size: 50, color: RED, font: 'kl', at: 0 },
-      { t: 'loop', x: 800, y: 760, w: 520, h: 320, color: BLUE, at: 0 },
-      { t: 'loop', x: 1120, y: 760, w: 520, h: 320, color: RED, at: 0 },
-      kid(0, 640, 760, 140, 0),
-      kid(3, 960, 760, 150, 0),
-      kid(1, 1280, 760, 140, 0),
-      lbl(640, 570, '画画', BLUE, 0, { font: 'kl', size: 44 }),
-      lbl(1280, 570, '唱歌', RED, 0, { font: 'kl', size: 44 })
-    ]
+  /* 知识地图：M = { x, w, top, sit, mov, say }；学会的打勾、没学的变淡 */
+  function mapEls(M, at, lit, n) {
+    var MC = [BLUE, RED, GREEN], e = [node(960, 230, 460, M.top, INK, at, { size: 50 })], kw = ['第一招', '第二招', '第三招']
+    M.x.forEach(function (x, i) {
+      var a = lit ? at : [i, i ? 0 : 0.2], b = lit ? at : [i, kw[i]], d = n !== undefined && i >= n ? [0, 0.3] : undefined
+      e.push(line(960, 273, x, 377, a), node(x, 420, M.w, M.sit[i], MC[i], a, { size: 44 }), { t: 'varrow', x: x, y1: 466, y2: 556, color: GREY, at: b }, node(x, 605, M.w, M.mov[i], MC[i], b, { dim: d, size: 44 }))
+      if (n !== undefined && i < n) e.push(check(x + 200, 700, [0, 0.3 + i * 0.25]))
+    })
+    return e
   }
+  function mapScene(M, n, sub, say) { return { tag: '课 | 学到哪了', beats: [B(sub, say || sub, { pitch: '+5Hz', pause: 0.4 })], els: mapEls(M, 0, true, n) } }
+  function chantScene(lines) {
+    var C = [BLUE, RED, GREEN], gap = 150, y0 = 490 - (lines.length - 1) * gap / 2
+    return { tag: '记住口诀', beats: lines.map(function (l, i) { return B(l[0], l[1], { rate: '-15%', pause: i === lines.length - 1 ? 0.6 : 0 }) }),
+      els: [{ t: 'paper', x: 960, y: 490, w: 1560, h: 560, at: 0 }].concat(lines.map(function (l, i) { return { t: 'chant', x: 960, y: y0 + i * gap, s: l[0], color: C[i], size: 68, at: [i, i ? 0 : 0.2] } })) }
+  }
+  function title(theme, big, size) { return [{ t: 'txt', x: 960, y: 210, s: '奥数 · ' + theme, size: 40, color: GREY, font: 'kai', at: 0, anim: 'fade' }, { t: 'tape', x: 960, y: 340, s: big, size: size || 92, at: [0, 0.2] }] }
+  function loop(x, y, w, h, color, at, o) { return { t: 'loop', x: x, y: y, w: w, h: h, color: color, at: at, out: o && o.out } }
+  function row(k, n, x0, gap, y, size, at, dt, o) { var a = []; for (var i = 0; i < n; i++) a.push(item(k, x0 + i * gap, y, size, add(at, i * (dt === undefined ? 0.08 : dt)), typeof o === 'function' ? o(i) : o)); return a }
+  function varrow(x, y1, y2, color, at, o) { return { t: 'varrow', x: x, y1: y1, y2: y2, color: color, at: at, out: o && o.out } }
+  var NAME = '重叠问题', PB = '#cfe0f2', PR = '#f6d3cf', PG = '#e6ded0'
+  function kid(i, x, y, size, at, o) { return item('kid' + (i % 6), x, y, size, at, o) }
+  function bar(x0, y, n, u, fill, at, o) { o = o || {}; return { t: 'strip', x0: x0, y: y, w: n * u, h: o.h || 80, unit: o.plain ? 0 : u, fill: fill, s: o.s, size: o.size || 42, at: at, out: o.out, move: o.move, overlapOk: true } }
+  function zone(x0, y, w, h, at, o) { o = o || {}; return { t: 'zone', x0: x0, y: y, w: w, h: h, at: at, out: o.out, glow: o.glow, overlapOk: true } }
+  function badge(x, y, s, at) { return { t: 'badge', x: x, y: y, s: String(s), color: GREEN, at: at, overlapOk: true } }
+
+  /* 0 开场 */
+  S.push({ tag: null,
+    beats: [B('小朋友，你好！', UP), B('今天，我们来学重叠问题！', { pause: 0.4 })],
+    els: title('计数与枚举', '重叠问题', 130).concat([loop(820, 660, 460, 330, BLUE, [1, 0]), loop(1100, 660, 460, 330, RED, [1, 0.3]), kid(0, 710, 660, 120, [1, 0.5]), kid(3, 960, 660, 130, [1, '重叠'], { glow: [1, '重叠', 0.3] }), kid(4, 1210, 660, 120, [1, 0.7])]) })
+
+  /* 1 先想一想：举手 5 + 4 = 9，只有 7 人 */
+  var KX = [480, 650, 820, 990, 1160, 1330, 1500], hb = ['一，', '二，', '三，', '四，', '五，'], hs = ['一，', '二，', '三，', '四，'], e1 = []
+  KX.forEach(function (x, i) {
+    var d = i < 5 ? [1, hb[i]] : null, s = i >= 3 ? [2, hs[i - 3]] : null
+    e1.push(kid(i, x, 480, 150, [0, i * 0.08], { glow: d || s, glow2: d && s ? s : undefined }))
+    if (d) e1.push(num(x, 350, String(i + 1), BLUE, d, 64))
+    if (s) e1.push(num(x, 612, String(i - 2), RED, s, 64))
+  })
+  S.push({ tag: '先想一想',
+    beats: [
+      B('参加画画的，举手！', '参加画画的，举手！'),
+      B('1、2、3、4、5，有 5 人。', '一，二，三，四，五，有五人。'),
+      B('唱歌的举手！1、2、3、4，有 4 人。', '参加唱歌的，举手！一，二，三，四，有四人。'),
+      B('5 + 4 = 9。可是，这里只有 7 个人！', '五加四，等于九。可是，这里只有七个人！', { pitch: '+8Hz', pause: 0.5 }),
+      B('原来，这两个小朋友，举了两次手，', '原来，这两个小朋友，举了两次手，'),
+      B('被数了两次！', '被数^了两次！', UP),
+      B('两组里都有的，就叫重叠。', { pause: 0.4 })],
+    els: e1.concat([lbl(320, 350, '画画', BLUE, [0, 0.2], { size: 54 }), lbl(320, 612, '唱歌', RED, [2, 0.1], { size: 54 }), num(720, 790, '5 + 4 = 9', INK, [3, '五加'], 84, { out: [5, 0] }), stamp(1230, 790, '只有 7 人！', [3, '只有'], { size: 62, out: [5, 0] }),
+      loop(1075, 480, 350, 430, ORANGE, [4, '这两个']), lbl(1075, 790, '数了 2 次', ORANGE, [5, 0], { size: 72, out: [6, 0] }), { t: 'tape', x: 1075, y: 800, s: '重叠', size: 72, at: [6, '重叠'] }]) })
+
+  /* 2 地图 */
+  var M = { x: [560, 1360], w: 600, top: '有重叠吗？', sit: ['知道重叠，问一共', '知道一共，问重叠'], mov: ['① 先加，再减一次', '② 比总数，找重叠'] }
+  S.push({ tag: '今天学什么', beats: [B('知道重叠，问一共：先加，再减一次；', '知道重叠，问一共：第一招，先加，再减一次；'), B('知道一共，问重叠：比总数，找重叠。', '知道一共，问重叠：第二招，比总数，找重叠。', { pause: 0.4 })], els: mapEls(M, 0, false) })
+
+  /* 3 第一招：跳绳 6、踢毽 5、都参加 3 */
+  var L3 = [[560, 420], [690, 490], [570, 560]], M3 = [[960, 390], [960, 490], [960, 590]], R3 = [[1290, 420], [1290, 570]]
+  function venn(at1, at2) { return [loop(790, 490, 720, 450, BLUE, at1), loop(1130, 490, 720, 450, RED, at2)] }
+  function crowd(a, b, c, o) {
+    o = o || {}
+    return L3.map(function (p, i) { return kid(i, p[0], p[1], 96, add(a, i * 0.12), { glow: o.l && add(o.l, i * 0.15) }) })
+      .concat(M3.map(function (p, i) { return kid(i + 3, p[0], p[1], 96, add(c, i * 0.15), { glow: o.m && add(o.m, i * 0.15), glow2: o.m2 && add(o.m2, i * 0.15) }) }))
+      .concat(R3.map(function (p, i) { return kid(i + 1, p[0], p[1], 96, add(b, i * 0.12), { glow: o.r && add(o.r, i * 0.15) }) }))
+  }
+  S.push({ tag: '第一招 | 先加，再减一次',
+    beats: [
+      B('第一招：先加，再减一次！', UP),
+      B('跳绳的有 6 人，踢毽的有 5 人，', '参加跳绳的，有六人，参加踢毽的，有五人，'),
+      B('两样都参加的有 3 人。', '两样都参加的，有三人。'),
+      B('参加活动的，一共有几人？', '参加活动的，一共有几人？', ASK),
+      B('先加：6 + 5 = 11。', '先加：六加五，等于十一。'),
+      B('可是，中间的 3 人，被数了两次！', '可是，中间的三人，被数^了两次！', UP),
+      B('再减一次：11 − 3 = 8，一共 **8** 人！', '再减一次：十一减三，等于八，一共八人！', HIT)],
+    els: venn([1, 0.2], [1, '踢毽']).concat([lbl(960, 440, '先加，再减一次', BLUE, [0, 0.2], { size: 100, out: [1, 0] })], crowd([1, '六人'], [1, '五人'], [2, '三人'], { m: [5, '中间'] })).concat([
+      lbl(620, 215, '跳绳 6 人', BLUE, [1, 0.2], { size: 58 }), lbl(1300, 215, '踢毽 5 人', RED, [1, '踢毽'], { size: 58 }), lbl(960, 215, '都参加 3 人', ORANGE, [2, 0.1], { size: 54 }),
+      slot('q3', 1690, 420, [3, '几人']), lbl(1690, 530, '人', GREY, [3, '几人'], { size: 48 }), num(560, 815, '6 + 5 = 11', INK, [4, '六加'], 80), num(1090, 815, '11 − 3 = 8', RED, [6, '十一减'], 80), stamp(1570, 810, '一共 8 人', [6, '一共八'], { size: 62 }), fill('q3', [6, '一共八'], '8')]) })
+  S.push({ tag: '第一招 | 分三块，验一验',
+    beats: [
+      B('对不对？分成三块，数一数。', '对不对？分成三块，数^一数^。'),
+      B('只跳绳的 3 人，都参加的 3 人，', '只跳绳的，三人，都参加的，三人，'),
+      B('只踢毽的 2 人：3 + 3 + 2 = 8，对啦！', '只踢毽的，两人：三加三加二，等于八，对啦！', HIT),
+      B('小心！跳绳的 6 人里，已经有中间的 3 人。', '小心！跳绳的六人里，已经有中间这三人了。', { pitch: '+5Hz', pause: 0.5 })],
+    els: venn(0, [0, 0.1]).concat(crowd(0, 0, 0, { l: [1, '只跳绳'], m: [1, '都参加'], r: [2, '两人'], m2: [3, '中间'] })).concat([
+      lbl(620, 215, '跳绳 6 人', BLUE, 0, { size: 58, glow: [3, '跳绳'] }), lbl(1300, 215, '踢毽 5 人', RED, 0, { size: 58 }),
+      badge(440, 490, 3, [1, '只跳绳']), badge(960, 260, 3, [1, '都参加']), badge(1420, 490, 2, [2, '两人']), num(960, 815, '3 + 3 + 2 = 8', INK, [2, '三加'], 84), check(1330, 805, [2, '对啦'])]) })
+
+  /* 5 粘纸条 8 + 6，重叠 2（1 厘米 = 95px） */
+  var C = 95, AX = 390, AY = 330, BY = 425, BX = AX + 6 * C
+  S.push({ tag: '第一招 | 粘纸条',
+    beats: [
+      B('粘纸条，也有重叠！', '粘^纸条，也有重叠！', UP),
+      B('一根 8 厘米，一根 6 厘米，', '一根，八厘米，一根，六厘米，'),
+      B('粘在一起，重叠了 2 厘米。', '粘^在一起，重叠了两厘米。'),
+      B('粘好以后，一共长几厘米？', '粘^好以后，一共长^几厘米？', ASK),
+      B('重叠的这一段，两根里都有，算了两次。', '重叠的这一段，两根里都有，算了两次。'),
+      B('先加：8 + 6 = 14，再减一次：14 − 2 = 12。', '先加：八加六，等于十四，再减一次：十四减二，等于十二。'),
+      B('一共 **12** 厘米！', '一共十二厘米！', HIT)],
+    els: [bar(AX, AY, 8, C, PB, [1, 0.1]), lbl(AX + 3 * C, AY - 80, '8 厘米', BLUE, [1, '八厘米'], { size: 54 }), bar(BX, BY, 6, C, PR, [1, '六厘米', -0.3], { move: [[2, 0.2], 190, 130] }), lbl(BX + 4 * C, BY + 82, '6 厘米', RED, [1, '六厘米'], { size: 54, move: [[2, 0.2], 190, 130] }),
+      lbl(960, 240, '两根纸条，粘在一起', GREY, [0, 0.2], { size: 58, out: [1, 0] }), zone(BX - 6, (AY + BY) / 2, 2 * C + 12, BY - AY + 100, [2, '重叠了'], { glow: [4, '这一段'] }), lbl(BX + C, AY - 80, '重叠 2', ORANGE, [2, '重叠了'], { size: 54 }),
+      slot('q5', 1770, 370, [3, '一共']), lbl(1770, 480, '厘米', GREY, [3, '一共'], { size: 46 }), lbl(960, 640, '算了 2 次', ORANGE, [4, '算了'], { size: 60 }), num(600, 790, '8 + 6 = 14', INK, [5, '八加'], 80), num(1130, 790, '14 − 2 = 12', RED, [5, '十四减'], 80), stamp(1590, 785, '12 厘米', [6, 0.1], { size: 62 }), fill('q5', [6, 0.1], '12')] })
+
+  /* 6 你来试 12 + 9 − 4 = 17（1 人 = 62px） */
+  var U6 = 62, X6 = 420, Q6 = X6 + 8 * U6
+  S.push({ tag: '第一招 | 你来试',
+    beats: [
+      B('你来试：踢足球的 12 人，打篮球的 9 人，', '你来试：踢足球的，有十二人，打篮球的，有九人，', ASK),
+      B('两样都参加的 4 人。一共有几人？', '两样都参加的，有四人。一共有几人？', Q5),
+      B('先加：12 + 9 = 21；', '先加：十二加九，等于二十一；'),
+      B('4 人数了两次，减一次：21 − 4 = 17。', '四人被数^了两次，减一次：二十一减四，等于十七。'),
+      B('一共 **17** 人，你做对了吗？', '一共十七人，你做对了吗？', HIT)],
+    els: [bar(X6, 330, 12, U6, PB, [0, '足球']), lbl(X6 - 150, 330, '足球 12 人', BLUE, [0, '足球'], { size: 48 }), bar(Q6, 430, 9, U6, PR, [0, '篮球']), lbl(Q6 + 9 * U6 + 145, 430, '篮球 9 人', RED, [0, '篮球'], { size: 48 }),
+      zone(Q6 - 6, 380, 4 * U6 + 12, 200, [1, '四人'], { glow: [3, 0.1] }), lbl(Q6 + 2 * U6, 230, '都参加 4 人', ORANGE, [1, '四人'], { size: 52 }), slot('q6', 1740, 590, [1, '几人']), lbl(1740, 700, '人', GREY, [1, '几人'], { size: 48 }), think([1, '几人', 0.6], 'q6'),
+      num(560, 640, '12 + 9 = 21', INK, [2, '十二加'], 80), num(1130, 640, '21 − 4 = 17', RED, [3, '二十一减'], 80), stamp(960, 800, '一共 17 人', [4, 0.1], { size: 66 }), fill('q6', [4, 0.1], '17')] })
+
+  /* 7 小心：三根粘两处 */
+  var W7 = 480, O7 = 96, X7 = 240, P7 = [0, 1, 2].map(function (i) { return X7 + i * (W7 - O7) })
+  S.push({ tag: '第一招 | 小心',
+    beats: [
+      B('小心！三根纸条，每根 10 厘米，', '小心！三根纸条，每根十厘米，', UP),
+      B('一根接一根粘，每处重叠 2 厘米。', '一根接一根，粘^起来，每个地方，都重叠两厘米。'),
+      B('要减几次？看粘了几处：1、2，两处！', '要减几次？看有几个重叠：一，二，两个！', { rate: '-6%' }),
+      B('先加：10 + 10 + 10 = 30；', '先加：十加十加十，等于三十；'),
+      B('减两次：30 − 2 − 2 = 26，**26** 厘米！', '减两次：三十减二，再减二，等于二十六，二十六厘米！', HIT)],
+    els: P7.map(function (x, i) { return { t: 'strip', x0: x, y: i === 1 ? 445 : 350, w: W7, h: 80, unit: W7 / 10, fill: [PB, PR, PB][i], at: [0, '三根', i * 0.25], move: [[1, 0.2], (i - 1) * 100, 0], overlapOk: true } }).concat(
+      P7.map(function (x, i) { return lbl(x + W7 / 2, i === 1 ? 540 : 262, '10 厘米', [BLUE, RED, BLUE][i], [0, '十厘米', i * 0.15], { size: 50, move: [[1, 0.2], (i - 1) * 100, 0] }) }),
+      [1, 2].reduce(function (a, i) { return a.concat([zone(P7[i] - 6, 397, O7 + 12, 200, [1, '重叠', i * 0.2], { glow: [2, i === 1 ? '一，' : '二，'] }), lbl(P7[i] + O7 / 2, 565, '2', ORANGE, [1, '重叠', i * 0.2], { font: 'num', size: 60 }), badge(P7[i] + O7 / 2, 262, i, [2, i === 1 ? '一，' : '二，'])]) }, []), [
+        num(960, 690, '10 + 10 + 10 = 30', INK, [3, '十加'], 78), num(760, 820, '30 − 2 − 2 = 26', RED, [4, '三十减'], 82), stamp(1330, 815, '26 厘米', [4, '二十六厘'], { size: 64 })]) })
+
+  S.push(mapScene(M, 1, '第一招会了！再看这道题。'))
+
+  /* 9 冲突：画画 7、唱歌 6，一共 10 */
+  var V = 84, X9 = 360
+  function two(at1, at2, o) {
+    o = o || {}
+    return [bar(X9, 330, 7, V, PB, at1), lbl(X9 + 3.5 * V, 245, '画画 7 人', BLUE, at1, { size: 52 }), bar(X9 + 7 * V, 330, 6, V, PR, at2, { out: o.out, }), lbl(X9 + 10 * V, 245, '唱歌 6 人', RED, at2, { size: 52, out: o.out })]
+  }
+  S.push({ tag: '第二招 | 没法减了',
+    beats: [
+      B('画画 7 人，唱歌 6 人，一共只有 10 人。', '参加画画的，有七人，参加唱歌的，有六人，一共，只有十人。'),
+      B('两样都参加的，有几人？', '两样都参加的，有几人？', ASK),
+      B('先加：7 + 6 = 13。再减……减几呀？', '先加：七加六，等于十三。再减，减几呀？'),
+      B('重叠几个，题里没说，没法减了！', '重叠几个，题里没说，没法减了！', { pitch: '+8Hz', pause: 0.6 })],
+    els: two([0, '画画'], [0, '唱歌']).concat([bar(X9, 470, 10, V, PG, [0, '一共'], { plain: true, s: '一共 10 人' }), slot('q9', 1680, 400, [1, '几人']), lbl(1680, 510, '人', GREY, [1, '几人'], { size: 48 }), num(700, 680, '7 + 6 = 13', INK, [2, '七加'], 84), num(1220, 680, '13 − ?', RED, [2, '再减'], 84), stamp(960, 820, '没法减了！', [3, '没法'], { size: 66 })]) })
+
+  /* 10 第二招：多出来 3 人 */
+  S.push({ tag: '第二招 | 比总数，找重叠',
+    beats: [
+      B('第二招：比总数，找重叠！', '第二招：比总数，找重叠！', UP),
+      B('明明只有 10 人，怎么加出了 13？', '明明只有十人，怎么，加出了十三？', ASK),
+      B('多出来的，就是被数了两次的人！', '多出来的，就是被数^了两次的人！', UP),
+      B('13 − 10 = 3，**3** 人两样都参加！', '十三减十，等于三，三人，两样都参加！', HIT),
+      B('验一验：4 + 3 + 3 = 10，对啦！', '验一验：四加三，再加三，等于十，对啦！', { pause: 0.8 })],
+    els: two(0, [0, 0.1], { out: [3, '三人'] }).concat([bar(X9 + 4 * V, 425, 6, V, PR, [3, '三人', 0.01], { move: [[3, '三人', 0.1], 3 * V, -95] }), bar(X9, 570, 10, V, PG, [0, 0.2], { plain: true, s: '一共 10 人' }),
+      zone(X9 + 10 * V - 4, 330, 3 * V + 8, 110, [2, 0.1], { out: [3, '三人'], glow: [2, '两次'] }), lbl(X9 + 11.5 * V, 440, '多出 3 人', ORANGE, [2, 0.1], { size: 56, out: [3, '三人'] }), zone(X9 + 4 * V - 6, 377, 3 * V + 12, 196, [3, '两样']), lbl(X9 + 11.4 * V, 425, '唱歌 6 人', RED, [3, '两样'], { size: 50 }),
+      num(600, 740, '7 + 6 = 13', INK, [1, '加出'], 80), num(1180, 740, '13 − 10 = 3', RED, [3, '十三减'], 80), stamp(1650, 735, '3 人', [3, '两样'], { size: 66 }),
+      badge(X9 + 2 * V, 330, 4, [4, '四加']), badge(X9 + 5.5 * V, 377, 3, [4, '三，']), badge(X9 + 8.5 * V, 425, 3, [4, '再加']), num(890, 850, '4 + 3 + 3 = 10', GREEN, [4, '四加'], 66), check(1230, 845, [4, '对啦'])]) })
+
+  /* 11 你来试：9 + 8 − 15 = 2（1 厘米 = 76px） */
+  var K = 76, X11 = 270
+  S.push({ tag: '第二招 | 你来试',
+    beats: [
+      B('你来试：两根纸条，9 厘米和 8 厘米，', '你来试：两根纸条，一根九厘米，一根八厘米，', ASK),
+      B('粘好后，一共 15 厘米。重叠了几厘米？', '粘^好以后，一共十五厘米。重叠了几厘米？', Q5),
+      B('先加：9 + 8 = 17。', '先加：九加八，等于十七。'),
+      B('比 15 多了 2，重叠了 **2** 厘米！', '比十五，多了二，重叠了两厘米！', HIT)],
+    els: [lbl(960, 205, '两根纸条，粘在一起', GREY, [0, 0.2], { size: 56 }), bar(X11, 310, 9, K, PB, [0, '九厘米', -0.2], { plain: true, s: '9 厘米' }), bar(X11, 425, 8, K, PR, [0, '八厘米', -0.2], { plain: true, s: '8 厘米', out: [2, 0] }), bar(X11, 550, 15, K, PG, [1, '一共'], { plain: true, s: '粘好后 15 厘米' }), slot('q11', 1740, 350, [1, '重叠']), lbl(1740, 460, '厘米', GREY, [1, '重叠'], { size: 46 }), think([1, '几厘米', 0.5], 'q11'),
+      bar(X11 + 9 * K, 425, 8, K, PR, [2, 0.01], { plain: true, s: '8 厘米', move: [[2, '九加'], -9 * K, 0], out: [3, '重叠'] }), zone(X11 + 15 * K, 425, 2 * K, 110, [3, 0.1], { out: [3, '重叠'] }), bar(X11 + 7 * K, 385, 8, K, PR, [3, '重叠', 0.01], { plain: true, s: '8 厘米', move: [[3, '重叠', 0.1], 2 * K, 40] }), zone(X11 + 7 * K - 5, 348, 2 * K + 10, 180, [3, '重叠', 0.6]),
+      num(600, 760, '9 + 8 = 17', INK, [2, '九加'], 80), num(1130, 760, '17 − 15 = 2', RED, [3, '多了'], 80), stamp(1600, 755, '2 厘米', [3, '重叠'], { size: 62 }), fill('q11', [3, '重叠'], '2')] })
+
+  S.push(mapScene(M, 2, '两招都学会了！来个挑战！'))
+
+  /* 13 挑战：同一组数，两种问法 */
+  function panel(cx, color, at) { return svg(cx, 440, 820, 470, '<rect x="4" y="4" width="812" height="462" rx="26" fill="' + PAPER + '" stroke="' + color + '" stroke-width="5"/>', at) }
+  S.push({ tag: '挑战 | 各用哪一招？',
+    beats: [
+      B('挑战：带苹果的 8 人，带香蕉的 7 人。', '挑战：带苹果的，有八人，带香蕉的，有七人。', ASK),
+      B('左边：两样都带的 4 人，一共有几人？', '左边：两样都带的，有四人，一共有几人？', ASK),
+      B('右边：一共 11 人，两样都带的有几人？', '右边：一共有十一人，两样都带的，有几人？', ASK),
+      B('各用哪一招？', '两道题，各用哪一招？', Q5),
+      B('先加：8 + 7 = 15，两边都一样。', '先加：八加七，等于十五，两边都一样。'),
+      B('左边知道重叠，用第一招：15 − 4 = 11。', '左边，知道重叠，用第一招：十五减四，等于十一，一共十一人。'),
+      B('右边知道一共，用第二招：15 − 11 = 4。', '右边，知道一共，用第二招：十五减十一，等于四，四人两样都带。', HIT)],
+    els: [panel(500, GREY, [0, 0.05]), panel(1420, GREY, [0, 0.15])].concat([500, 1420].reduce(function (a, x) { return a.concat([item('apple', x - 290, 270, 84, [0, '苹果']), lbl(x - 150, 270, '8 人', INK, [0, '苹果'], { size: 54 }), lbl(x + 60, 270, '香蕉', '#b07a10', [0, '香蕉'], { size: 54 }), lbl(x + 200, 270, '7 人', INK, [0, '香蕉'], { size: 54 }), num(x - 130, 590, '8 + 7 = 15', INK, [4, '八加'], 60)]) }, []), [
+      lbl(500, 375, '都带的 4 人', ORANGE, [1, '都带'], { size: 60 }), lbl(430, 475, '一共有几人？', BLUE, [1, '一共'], { size: 60 }), slot('q13a', 760, 475, [1, '一共'], { size: 110 }),
+      lbl(1420, 375, '一共 11 人', ORANGE, [2, '一共'], { size: 60 }), lbl(1350, 475, '都带的有几人？', RED, [2, '都带'], { size: 60 }), slot('q13b', 1705, 475, [2, '都带'], { size: 110 }), think([3, '哪一招', 0.5], 'q13a'),
+      lbl(740, 590, '15 − 4 = 11', BLUE, [5, '十五减'], { font: 'num', size: 60 }), fill('q13a', [5, '一共'], '11'), stamp(500, 790, '第一招：再减一次', [5, '第一招'], { size: 58 }),
+      lbl(1660, 590, '15 − 11 = 4', RED, [6, '十五减'], { font: 'num', size: 60 }), fill('q13b', [6, '四人'], '4'), stamp(1400, 790, '第二招：比总数', [6, '第二招'], { size: 58 })]) })
+
+  S.push(chantScene([['两组加起来，重叠减一次；', '口诀：两组加起来，重叠，减一次；'], ['比比总数多几个，重叠就是几。', '比比总数，多几个，重叠，就是几^。']]))
+
+  /* 结尾：lesson.think，只问不答 */
+  S.push({ tag: '今天学会了',
+    beats: [B('两招都学会了！', UP), B('想一想：全班 20 人，借故事书的 12 人，', '想一想：全班二十人，借故事书的，有十二人，', ASK), B('借画册的 9 人，两样都借的 5 人。', '借画册的，有九人，两样都借的，有五人。', ASK), B('两样都没借的，有几人？', '两样都没借的，有几人？', { rate: '-6%', pause: 1.2 }), B('快去练习纸上试试吧！')],
+    els: mapEls(M, 0, true).map(function (e) { e.out = [1, 0]; return e }).concat(M.x.map(function (x) { return check(x + 200, 700, 0, { sfx: false, out: [1, 0] }) }), [
+      node(960, 240, 520, '全班 20 人', INK, [1, 0.2], { size: 58 }), loop(800, 530, 620, 380, BLUE, [1, '故事书']), loop(1120, 530, 620, 380, RED, [2, 0]), lbl(620, 530, '故事书 12', BLUE, [1, '故事书'], { size: 52 }), lbl(1300, 530, '画册 9', RED, [2, 0], { size: 52 }), lbl(960, 530, '都借 5', ORANGE, [2, '都借'], { size: 48 }), lbl(960, 800, '都没借的 = ？人', RED, [3, 0], { size: 72 })]) })
+
+  S.cover = { tag: null, els: [
+    { t: 'txt', x: 960, y: 130, s: '奥数 · 计数与枚举 · 讲解视频', size: 44, color: GREY, font: 'kai', at: 0 },
+    { t: 'tape', x: 960, y: 280, s: '重叠问题', size: 150, at: 0 },
+    { t: 'txt', x: 960, y: 435, s: '先加，再减一次 · 比总数，找重叠', size: 58, color: RED, font: 'kl', at: 0 },
+    loop(790, 710, 560, 370, BLUE, 0), loop(1130, 710, 560, 370, RED, 0), kid(0, 610, 690, 130, 0), kid(2, 730, 750, 130, 0), kid(3, 960, 650, 112, 0), kid(4, 960, 768, 112, 0), kid(1, 1240, 710, 135, 0), lbl(400, 600, '画画', BLUE, 0, { size: 60 }), lbl(1520, 600, '唱歌', RED, 0, { size: 60 })] }
+  S.cover.els.forEach(function (e) { e.at = 0 })
+  S.forEach(function (s) { if (s.tag) s.tag = s.tag.replace(/^课 /, NAME + ' ') })
   return S
 })()
 if (typeof module !== 'undefined') module.exports = SCENES
