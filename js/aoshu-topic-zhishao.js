@@ -2,7 +2,8 @@
  * 知识点「至少和至多」（对照学而思 1 级第 7 讲好方法 6、练 16、练 18，第 18 讲好方法 6、练 12、16、17、巅峰；
  * 拆题笔记 docs/xes-1ji/18-左右脑开发2.md）。method 课，两招：
  *   第一招 挑最便宜、挑最贵：买几千克，至少（至多）付几元 —— 全买单价最低（最高）的。
- *   第二招 先想最倒霉的：拿走 t 个，至少有几个是 A —— 别的全拿光，剩下的才是 A；保证摸到 —— 不要的全摸完再 + 1。
+ *   第二招 先想最倒霉的：拿走 t 个，至少有几个是 A —— 别的全拿光，剩下的才是 A；保证摸到 —— 不要的全摸完再 + 1；
+ *     保证有 2 个（挑战 3 个）颜色一样 —— 每种颜色先各摸 1 个（2 个）再 + 1（2026-12-23 补，2 级第 16 讲好方法 6，视频里没有）。
  * key 带全部参数，tools/check-aoshu-gen.js 的 checkZhishao 用枚举（不用公式）独立重算。
  */
 (function (root) {
@@ -109,12 +110,41 @@
   }
 
   /* ---------------- ③摸球：至少摸几个才能保证 ---------------- */
-  var BALL = ['红', '蓝', '黄']
+  var BALL = ['红', '蓝', '黄', '绿', '白']
+  /* 保证有 m 个颜色一样：最倒霉时每种颜色都先摸到 m − 1 个，再摸 1 个。球、手套、袜子换着出 */
+  var SAME = [
+    { pre: '{A}的口袋里有{D}，球的形状大小都一样。不看口袋，至少要摸出几个球，才能保证有 {m} 个球颜色一样？', c: '球', u: '个', v: '摸出', w: '摸' },
+    { pre: '盒子里有{D}，积木的形状大小都一样。{A}闭着眼睛拿，至少要拿出几块积木，才能保证有 {m} 块颜色一样？', c: '积木', u: '块', v: '拿出', w: '拿' },
+    { pre: '抽屉里有{D}，袜子只有颜色不一样。{A}闭着眼睛拿，至少要拿出几只袜子，才能保证有 {m} 只颜色一样？', c: '袜子', u: '只', v: '拿出', w: '拿' }
+  ]
+  function genSame(s) {
+    var d = s.difficulty || 'L1'
+    var k = d === 'L2' ? U.randInt(2, 4) : U.randInt(3, 5)
+    var m = d === 'L2' ? 2 : U.pick([2, 3])
+    var tp = U.pick(SAME)
+    var cnt = BALL.slice(0, k).map(function () { return U.randInt(m, 8) })
+    var ans = k * (m - 1) + 1
+    var desc = BALL.slice(0, k).map(function (c, i) { return c + tp.c + ' ' + cnt[i] + ' ' + tp.u }).join('、')
+    var stem = tp.pre.replace('{A}', U.pick(U.NAMES)).replace('{D}', desc).replace('{m}', m)
+    var each = m - 1
+    var sol = [
+      { tag: '想一想', text: '最倒霉的时候，' + k + ' 种颜色每种都' + tp.w + '到 ' + each + ' ' + tp.u + '，一共 ' + sumTxt(each, k).replace(/^.* = /, '') + ' ' + tp.u + '，还没有 ' + m + ' ' + tp.u + '颜色一样的。' },
+      { tag: '列算式', text: (m === 2 ? '' : rep(each, k).join(' + ') + ' = ' + k * each + '（' + tp.u + '），') + k * each + ' + 1 = ' + ans + '（' + tp.u + '）：再' + tp.w + ' 1 ' + tp.u + '，不管是什么颜色，都能凑成 ' + m + ' ' + tp.u + '一样的。' },
+      { tag: '小心陷阱', text: '要看有几种颜色，不是看哪种颜色最多；每种有几' + tp.u + '，这里用不上。' },
+      { tag: '答', text: '至少要' + tp.v + ' ' + ans + ' ' + tp.u + tp.c + '。' }
+    ]
+    return {
+      topic: 'zhishao', variant: 'ball', stem: stem, answer: ans, unit: '',
+      ansLabel: '答：至少要' + tp.v, ansSuffix: tp.u + tp.c + '。', workLabel: '列算式', solution: sol,
+      key: 'ball:same' + m + ',' + cnt.join('-'), theme: 'same' + m
+    }
+  }
   function genBall(s) {
     var d = s.difficulty || 'L1'
     var k = d === 'L1' ? 2 : 3
-    var kinds = d === 'L1' ? ['one'] : d === 'L2' ? ['one', 'two'] : ['one', 'two', 'all']
+    var kinds = d === 'L1' ? ['one'] : d === 'L2' ? ['one', 'two', 'same'] : ['one', 'two', 'all', 'same']
     var kind = U.pick(kinds)
+    if (kind === 'same') return genSame(s)
     var cnt = BALL.slice(0, k).map(function () { return U.randInt(2, d === 'L1' ? 6 : 8) })
     var A = U.pick(U.NAMES), ans, q, sol, worst
     var desc = BALL.slice(0, k).map(function (c, i) { return c + '球 ' + cnt[i] + ' 个' }).join('、')
@@ -208,7 +238,8 @@
           steps: [
             '先算别的一共有几个，假设它们全被拿走了。',
             '拿走的总数 − 别的个数 = 至少有几个。',
-            '摸球要「保证」：不要的全摸出来，再摸 1 个就一定有。'
+            '摸球要「保证」：不要的全摸出来，再摸 1 个就一定有。',
+            '要保证有 2 个颜色一样：每种颜色先各摸 1 个，再摸 1 个就一定重样。3 种颜色，3 + 1 = 4 个。'
           ],
           pitfall: '5 块巧克力、6 块软糖拿走 6 块：至少有 1 块软糖，不是 0 块 —— 巧克力只有 5 块。',
           figHTML: takeFig('height:15mm;width:auto'),
@@ -228,7 +259,7 @@
     variants: [
       { id: 'buy', setting: 'vZsBuy', label: '买东西至少、至多付几元', idea: '要付得最少，全买每千克最便宜的；要付得最多，全买最贵的；买几千克就把价钱加几次。', gen: genBuy },
       { id: 'take', setting: 'vZsTake', label: '拿走几个，至少有几个', idea: '先让别的全被拿走（最倒霉），拿走的总数减去别的个数，剩下的一定是要问的那种。', gen: genTake },
-      { id: 'ball', setting: 'vZsBall', label: '摸球保证摸到', idea: '按最倒霉的情况想：不要的颜色全摸出来，再摸 1 个就一定能摸到。', gen: genBall }
+      { id: 'ball', setting: 'vZsBall', label: '摸球保证摸到', idea: '按最倒霉的情况想：不要的颜色全摸出来，再摸 1 个就一定能摸到；要两个颜色一样，就每种颜色先各摸 1 个，再加 1 个。', gen: genBall }
     ],
     generate: function (s) {
       return U.generateFrom(TOPIC.variants, s)

@@ -1,7 +1,8 @@
 /**
  * 知识点「01 数的大小比较」：比数、比算式，重点是「不用算的巧比」。
  * 变式：①两数比大小 ②挑出符合要求的数（大于 / 小于 / 不大于 / 不小于，对照学而思 1 级第 8 讲）
- *       ③算式与数比（先算再比）④巧比（两边有相同部分，盖住只比不同的）。
+ *       ③一串数从大到小排 ④先算再比（算式和数；挑战档还有算式和算式）⑤巧比（两边有相同部分，盖住只比不同的）。
+ *       ③和挑战档的「算式和算式」是 2026-12-23 补的（第 8 讲练 17、练 6），视频里没有。
  * 讲解页 2026-12-06 升级成新版（lesson.v2，method 三招：比两个数 → 比算式 → 巧比），配讲解视频。
  */
 (function (root) {
@@ -133,9 +134,96 @@
     }
   }
 
-  /* 变式③算式与数比：先算左边再比 */
+  /* 变式③排一排：一串数从大到小排（第 8 讲练 17）。放一对数字颠倒的数（26 和 62）、一对只差 1、2 的数，挑战档混进三位数 */
+  function genPai(s) {
+    var L = s.difficulty || 'L1'
+    var cap = U.diff(s).numMax
+    var top = L === 'L3' ? 120 : cap
+    var size = L === 'L1' ? 4 : L === 'L2' ? 5 : 6
+    var list = []
+    function add(x) { if (x >= 1 && x <= top && list.length < size && list.indexOf(x) < 0) list.push(x) }
+    var a = U.randInt(11, cap)
+    var sw = (a % 10) * 10 + Math.floor(a / 10)
+    add(a)
+    if (a % 10 !== 0 && sw !== a) add(sw <= cap ? sw : a % 10)
+    add(a + U.pick([-2, -1, 1, 2]))
+    if (L === 'L3') add(U.randInt(100, 120))
+    var guard = 0
+    while (list.length < size && guard++ < 60) add(U.randInt(L === 'L1' ? 3 : 5, top))
+    if (list.length < size) return null
+    list = U.shuffled(list)
+    var sorted = list.slice().sort(function (x, y) { return y - x })
+    if (list.join() === sorted.join() || list.join() === sorted.slice().reverse().join()) return null
+    var groups = [3, 2, 1].map(function (n) { return { n: n, xs: sorted.filter(function (x) { return String(x).length === n }) } }).filter(function (g) { return g.xs.length })
+    /* 挨着的两个里最容易排反的：十位一样，要看个位的那一对 */
+    var close = null
+    for (var i = 0; i + 1 < sorted.length && !close; i++) if (sorted[i] < 100 && sorted[i + 1] >= 10 && Math.floor(sorted[i] / 10) === Math.floor(sorted[i + 1] / 10)) close = [sorted[i], sorted[i + 1]]
+    var sol = [
+      { tag: '想一想', text: '先看位数，位数多的排前面' + (groups.length > 1 ? '：' + groups.map(function (g) { return LEN_NAME[g.n] + '有 ' + g.xs.length + ' 个' }).join('，') : '；这里都是' + LEN_NAME[groups[0].n]) + '。位数一样的，从最高位比起。' },
+      { tag: '排一排', text: '每次从剩下的数里挑最大的，写下来，在题里划掉：' + sorted.join('，') + '。' }
+    ]
+    if (close) sol.push({ tag: '小心陷阱', text: close[0] + ' 和 ' + close[1] + ' 的十位一样，要比个位，' + close[0] + ' 排前面。' })
+    sol.push({ tag: '验一验', text: '题里 ' + size + ' 个数，排好也是 ' + size + ' 个，一个不漏 ✓' })
+    sol.push({ tag: '答', text: sorted.join(' > ') + '。' })
+    return {
+      topic: 'daxiao',
+      variant: 'pai',
+      stem: '把下面的数从大到小排一排：' + list.join('，'),
+      answer: sorted.join(' > '),
+      unit: '',
+      ansLabel: '答：',
+      ansSuffix: '',
+      ansSlots: size,
+      workLabel: '排一排',
+      solution: sol,
+      key: 'pai:' + sorted.join(',')
+    }
+  }
+
+  /* 变式④挑战档：两边都是算式，没有相同的数，都要先算（第 8 讲练 6：4 + 6 ○ 5 + 2） */
+  function oneExpr(cap) {
+    var plus = U.rand() < 0.5
+    var x = plus ? U.randInt(5, cap - 5) : U.randInt(12, cap)
+    var y = plus ? U.randInt(3, cap - x) : U.randInt(3, x - 3)
+    return { t: x + (plus ? ' + ' : ' − ') + y, v: plus ? x + y : x - y, x: x, y: y, plus: plus }
+  }
+  function genExprTwo(cap) {
+    var a = oneExpr(cap), b = null
+    for (var i = 0; i < 400; i++) {
+      var c = oneExpr(cap)
+      if (Math.abs(c.v - a.v) <= 2 && c.x !== a.x && c.y !== a.y && c.x !== a.y && c.y !== a.x) { b = c; break }
+    }
+    if (!b || (a.v === b.v && U.rand() < 0.6)) return null
+    var sym = symOf(a.v, b.v)
+    /* 只看第一个数会比反的，点出来 */
+    var wrong = a.x !== b.x && symOf(a.x, b.x) !== sym
+    return {
+      topic: 'daxiao',
+      variant: 'expr',
+      theme: 'two',
+      stem: '在 ○ 里填上「>」「<」或「=」：' + a.t + ' ○ ' + b.t,
+      answer: sym,
+      unit: '',
+      ansLabel: '答：○ 里填',
+      ansSuffix: '。',
+      workLabel: '比一比',
+      solution: [
+        { tag: '想一想', text: '两边都是算式，也没有相同的数可以盖住：两边都先算出来，再比两个得数。' },
+        { tag: '第 1 步', text: '左边：' + a.t + ' = ' + a.v + '。' },
+        { tag: '第 2 步', text: '右边：' + b.t + ' = ' + b.v + '。' },
+        { tag: '比一比', text: (sym === '=' ? a.v + ' 和 ' + b.v + ' 正好相等。' : a.v + ' ' + sym + ' ' + b.v + '。') + (wrong ? '（别拿 ' + a.x + ' 和 ' + b.x + ' 直接比。）' : '') },
+        { tag: '答', text: a.t + ' ' + sym + ' ' + b.t + '，○ 里填「' + sym + '」。' }
+      ],
+      key: 'expr2:' + a.t.replace(/ /g, '') + ':' + b.t.replace(/ /g, '')
+    }
+  }
+
+  /* 变式④先算再比：一边是算式，先算左边再比 */
   function genExpr(s) {
     var cap = U.diff(s).numMax
+    if (s.difficulty === 'L3' && U.rand() < 0.5) {
+      for (var t = 0; t < 30; t++) { var two = genExprTwo(cap); if (two) return two }
+    }
     var plus = U.rand() < 0.5
     var x, y, left
     if (plus) {
@@ -183,7 +271,7 @@
     }
   }
 
-  /* 变式④巧比：两边只有一个数不同，盖住相同的部分直接比 */
+  /* 变式⑤巧比：两边只有一个数不同，盖住相同的部分直接比 */
   function genSmart(s) {
     var cap = U.diff(s).numMax
     var shape = U.pick(['add', 'sub1', 'sub2'])
@@ -295,7 +383,7 @@
       a: '最大：十位放最大的 8，个位放 5，是 85。最小：十位放最小的 3，个位放 5，是 35。'
     },
     title: '数的大小比较 · 方法讲解',
-    goal: '会比两个数、会挑出比某个数大（小）的数，算式也会比，有相同部分的不用算就能比。',
+    goal: '会比两个数、会挑出比某个数大（小）的数、会把一串数排好队，算式也会比，有相同部分的不用算就能比。',
     sections: [
       {
         kind: 'hook',
@@ -315,15 +403,15 @@
         kind: 'move',
         name: '比两个数',
         tip: '先看位数，位数多的大；位数一样，从最高位比起。',
-        steps: ['数一数两个数各有几位，位数多的大。', '位数一样，先比十位（三位数先比百位），大的那个数就大。', '这一位一样，再比下一位。'],
+        steps: ['数一数两个数各有几位，位数多的大。', '位数一样，先比十位（三位数先比百位），大的那个数就大。', '这一位一样，再比下一位。', '一串数从大到小排：每次挑出最大的写下来、划掉，再从剩下的里挑。'],
         pitfall: '41 和 38：别看 8 比 1 大就说 38 大，先比十位，4 比 3 大，41 大。',
         figHTML: DX_NUM,
-        variants: ['num', 'pick']
+        variants: ['num', 'pick', 'pai']
       },
       {
         kind: 'move',
         name: '比算式',
-        tip: '一边是算式，先算出来，再拿得数去比。',
+        tip: '有算式的那边先算出来，再拿得数去比；两边都是算式，就两边都算。',
         steps: ['先把算式算出来。', '再用得数和另一边的数比。', '填符号：开口朝大的那边。'],
         pitfall: '9 + 5 ○ 13：别拿 9 去和 13 比，9 + 5 = 14，14 比 13 大。',
         figHTML: DX_EXPR,
@@ -341,8 +429,8 @@
       {
         kind: 'pick',
         rows: [
-          ['两边都是数', '比两个数', ['num', 'pick']],
-          ['一边是算式，没有相同的部分', '比算式', ['expr']],
+          ['都是数（两个数、一串数）', '比两个数', ['num', 'pick', 'pai']],
+          ['有算式，两边没有相同的数', '比算式', ['expr']],
           ['两边算式里有相同的数', '巧比', ['smart']]
         ]
       },
@@ -373,10 +461,17 @@
         gen: genPick
       },
       {
+        id: 'pai',
+        setting: 'vDxPai',
+        label: '一串数从大到小排',
+        idea: '先看位数，位数多的排前面；位数一样从最高位比起。每次从剩下的数里挑最大的，写一个划一个，不漏不重。',
+        gen: function (s) { for (var i = 0; i < 40; i++) { var q = genPai(s); if (q) return q } return null }
+      },
+      {
         id: 'expr',
         setting: 'vDxExpr',
-        label: '算式与数比（先算再比）',
-        idea: '一边是算式就先把它算成一个数，再拿这个得数去和另一边比 —— 别抓着算式里的数直接比。',
+        label: '算式比大小（先算再比）',
+        idea: '是算式的那边先算成一个数，再拿得数去比；两边都是算式就两边都算 —— 别抓着算式里的数直接比。',
         gen: genExpr
       },
       {

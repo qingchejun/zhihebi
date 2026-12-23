@@ -1504,7 +1504,7 @@ function checkZhishao() {
     ;(function go(i, take) {
       if (i === cnt.length) {
         var tot = take.reduce(function (a, b) { return a + b }, 0), kinds = take.filter(function (x) { return x > 0 }).length
-        var ok = kind === 'one' ? take[0] > 0 : kind === 'two' ? kinds >= 2 : kinds === cnt.length
+        var ok = kind.indexOf('same') === 0 ? take.some(function (x) { return x >= +kind[4] }) : kind === 'one' ? take[0] > 0 : kind === 'two' ? kinds >= 2 : kinds === cnt.length
         if (!ok) worst = Math.max(worst, tot)
         return
       }
@@ -1512,6 +1512,11 @@ function checkZhishao() {
     })(0, [])
     if (q.answer !== worst + 1) bad('至少至多 摸球答案错：' + q.key + ' 给的 ' + q.answer + ' 算出 ' + (worst + 1))
     if (d === 'L1' && cnt.length !== 2) bad('至少至多 入门不是两种颜色：' + q.key)
+    if (kind.indexOf('same') === 0) {
+      if (d === 'L1') bad('至少至多 入门出了「颜色一样」：' + q.key)
+      if (nums(q.stem).slice(0, cnt.length).join('-') !== f[1] || q.stem.indexOf('有 ' + kind[4] + ' ') < 0) bad('至少至多 颜色一样题干和 key 对不上：' + q.stem)
+      if (Math.min.apply(null, cnt) < +kind[4]) bad('至少至多 有的颜色不够 ' + kind[4] + ' 个：' + q.key)
+    }
   })
   if (A.topics.zhishao.lesson.think.a.indexOf('1、2、3、4、5') < 0) bad('至少至多 拓展想一想答案不对')
 }
@@ -1825,7 +1830,27 @@ function checkFloors() {
     if (/^不/.test(m[1]) && list.indexOf(n) < 0) bad('01 不大于 / 不小于题里没放 ' + n + ' 自己：' + q.stem)
     if (new Set(list).size !== list.length) bad('01 挑一挑有重复的数：' + q.stem)
   })
-  each('daxiao', 'expr', function (q) {
+  /* 01 排一排：从题干读出那串数，独立排序；答题行括号数 = 数的个数；不能本来就排好 */
+  each('daxiao', 'pai', function (q, d) {
+    var list = q.stem.split('：')[1].split('，').map(Number), left = list.slice(), out = []
+    while (left.length) { var m = Math.max.apply(null, left); out.push(m); left.splice(left.indexOf(m), 1) }
+    if (q.answer !== out.join(' > ')) bad('01 排一排答案错：给的 ' + q.answer + ' 应为 ' + out.join(' > '))
+    if (q.ansSlots !== list.length || list.length !== { L1: 4, L2: 5, L3: 6 }[d]) bad('01 排一排个数不对：' + d + ' ' + q.stem)
+    if (new Set(list).size !== list.length) bad('01 排一排有重复的数：' + q.stem)
+    if (list.join() === out.join() || list.join() === out.slice().reverse().join()) bad('01 排一排本来就排好了：' + q.stem)
+    if (out[0] > { L1: 20, L2: 50, L3: 120 }[d]) bad('01 排一排超范围：' + d + ' ' + q.stem)
+  })
+  each('daxiao', 'expr', function (q, d) {
+    /* 两边都是算式（挑战档）：两边各算一遍；没有相同的数（有相同的是巧比） */
+    if (q.key.indexOf('expr2:') === 0) {
+      var e = q.stem.split('：')[1].split(' ○ ').map(function (t) { var z = nums(t); return { z: z, v: /\+/.test(t) ? z[0] + z[1] : z[0] - z[1] } })
+      if (d !== 'L3') bad('01 两边算式出在了 ' + d + '：' + q.stem)
+      if (e.length !== 2 || q.answer !== sym(e[0].v, e[1].v)) bad('01 两边算式答案错：' + q.stem)
+      if (Math.abs(e[0].v - e[1].v) > 2) bad('01 两边算式差得太远：' + q.stem)
+      if (e[0].z.some(function (x) { return e[1].z.indexOf(x) >= 0 })) bad('01 两边算式有相同的数，该归巧比：' + q.stem)
+      if (e.some(function (x) { return x.v < 1 || x.v > 100 || Math.max.apply(null, x.z) > 100 })) bad('01 两边算式超出 100：' + q.stem)
+      return
+    }
     var n = nums(q.stem)
     var left = /\+/.test(q.stem) ? n[0] + n[1] : n[0] - n[1]
     if (q.answer !== sym(left, n[2])) bad('01 算式比大小答案错：' + q.stem)
@@ -3465,6 +3490,11 @@ function checkShutujj() {
           } else if (m[0] === 'ji') {
             var mm = m[1].match(/^([a-z]+)(\d)$/)
             want = angs(X.angleFig(mm[1], +mm[2]))
+          } else if (m[0] === 'xd') {
+            /* 数线段：两两点之间连得上的有几对 */
+            var sg = X.xianFig(m[1]).segs, PP = points(sg)
+            want = 0
+            for (var u = 0; u < PP.length; u++) for (var w = u + 1; w < PP.length; w++) if (joined(sg, PP[u], PP[w])) want++
           }
           memo[k] = want
         }
@@ -3482,6 +3512,8 @@ function checkShutujj() {
           if (q.stem.indexOf(String(c3[0] * c3[1])) < 0) bad('shutujj ' + k + ' 题干钉子数不对')
         } else if (m[0] === 'xi') {
           if ((html.match(/<line /g) || []).length !== X.starFig(m[1]).segs.length) bad('shutujj ' + k + ' 线条数不对')
+        } else if (m[0] === 'xd') {
+          if ((html.match(/<line /g) || []).length !== X.xianFig(m[1]).segs.length) bad('shutujj ' + k + ' 线条数不对')
         } else if (m[0] === 'ji') {
           var mm2 = m[1].match(/^([a-z]+)(\d)$/)
           if ((html.match(/<line /g) || []).length !== X.angleFig(mm2[1], +mm2[2]).length) bad('shutujj ' + k + ' 线条数不对')
@@ -4609,6 +4641,16 @@ function checkJingguo() {
   ;['jian', 'zhong'].forEach(function (v) {
     each('jingguo', v, function (q, d) {
       var k = q.key.split(':'), a = +k[1], b = +k[2], tag = '经过 ' + v + ' ' + d + ' ' + q.key
+      if (k[0] === 'deng') {
+        /* 等下一班：从到站那一分钟起，一分钟一分钟往后走，走到有车为止 */
+        var f0 = a, g = b, at = +k[3], w = 0
+        while (((at + w - f0) % g + g) % g !== 0 || at + w < f0) w++
+        if (w < 3 || at <= f0 || at + w >= 720) bad(tag + ' 时刻不对')
+        if (d !== 'L3') bad(tag + ' 等车只在挑战档')
+        if (q.answer !== w + '分') bad(tag + ' 答案 ' + q.answer + ' 应 ' + w + '分')
+        if (q.stem.indexOf(sjF(f0)) < 0 || q.stem.indexOf(sjF(at)) < 0 || q.stem.indexOf('每隔 ' + g + ' 分钟') < 0) bad(tag + ' 题干时刻不对')
+        return
+      }
       if (!(b > a) || b >= 720) bad(tag + ' 时刻不对')
       if (q.answer !== sjD(b - a)) bad(tag + ' 答案 ' + q.answer + ' 应 ' + sjD(b - a))
       if (v === 'jian' && (q.stem.indexOf(sjF(a)) < 0 || q.stem.indexOf(sjF(b)) < 0)) bad(tag + ' 题干时刻不对')
@@ -4955,6 +4997,19 @@ function checkJianpinJian() {
   each('jianpin', 'jian', function (q, d) {
     var k = q.key.split(':'), w = +k[2], h = +k[3], s = +k[4]
     if (q.answer !== w + ' ' + h) bad('剪拼 jian ' + q.key + ' 答案 ' + q.answer)
+    /* 从卷子上那张图量：四边形面积 = 长 × 宽，两腰一样斜（梯形）或同方向斜（平行四边形），高 = 宽 */
+    var pg = /<polygon points="([^"]+)"/.exec(q.stemHTML)[1].trim().split(/\s+/).map(function (t) { return t.split(',').map(Number) })
+    var ar = 0
+    pg.forEach(function (p, i) { var z = pg[(i + 1) % 4]; ar += p[0] * z[1] - z[0] * p[1] })
+    var ys = pg.map(function (p) { return p[1] }), cell = (Math.max.apply(null, ys) - Math.min.apply(null, ys)) / h
+    if (pg.length !== 4 || Math.abs(Math.abs(ar) / 2 / cell / cell - w * h) > 0.01) bad('剪拼 jian ' + q.key + ' 图的面积和长方形对不上')
+    if (d !== 'L3' && w <= h) bad('剪拼 jian ' + q.key + ' 长不比宽长')
+    if (k[1] === 'T' || k[1] === 'D') {
+      var top = Math.abs(pg[1][0] - pg[0][0]) / cell, bot = Math.abs(pg[2][0] - pg[3][0]) / cell
+      if (Math.abs(Math.abs(top - bot) - 2 * s) > 0.01 || Math.abs(pg[0][0] + pg[1][0] - pg[2][0] - pg[3][0]) > 0.01) bad('剪拼 jian ' + q.key + ' 梯形两腰不一样斜')
+      if (d === 'L1' || q.stem.indexOf('梯形') < 0) bad('剪拼 jian ' + q.key + ' 梯形档位或题干不对')
+      return
+    }
     if (s < 1 || s >= w) bad('剪拼 jian ' + q.key + ' 错开太多，一刀剪不出')
     if (d === 'L3' && w !== h) bad('剪拼 jian 挑战应是正方形 ' + q.key)
   })

@@ -4,7 +4,8 @@
  * 倒着的也算、田字挪一格。这一课只讲它们没讲的。method，四招：
  *   第一招 一行几个乘几行：大方格里数正方形，每种大小看一行能放几个、能放几行。题型 fang。
  *   第二招 斜着的也要数：钉子板上围正方形，正着的数完，再数藏在正框里的斜正方形。题型 ding。
- *   第三招 数一个，转一转：五角星、六角星这种转一转样子不变的图，每种样子数一个再转一转。题型 xing。
+ *   第三招 数一个，转一转：五角星、六角星这种转一转样子不变的图，每种样子数一个再转一转。题型 xing、xian。
+ *     xian 数线段：一条直线一条直线看，上面有几个点就打枪法，点数一样的直线放一起算（2026-12-23 补，第 6 题第二问，视频里没有）。
  *   第四招 一个点一个点数：图里有好几个顶点，每个点打枪法配对，拉成直线的不算角。题型 jiao。
  * 答案全部用程序算：正方形按每个位置、每个方向枚举；三角形和角用通用的「线段图」算法（合并共线线段、求交点，
  * 三点两两在同一条画出的线上就是三角形；每个点的射线两两配对、不共线就是角）。
@@ -349,6 +350,7 @@
       var a = X(s[0]).split(','), b = X(s[1]).split(',')
       p.push('<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="#000" stroke-width="' + (opt.sw || 1.6) + '" stroke-linecap="round"/>')
     })
+    ;(opt.dots || []).forEach(function (q) { var c = X(q).split(','); p.push('<circle cx="' + c[0] + '" cy="' + c[1] + '" r="3" fill="#000"/>') })
     if (opt.fill) p.push('<polygon points="' + opt.fill.map(X).join(' ') + '" fill="none" stroke="#000" stroke-width="' + ((opt.sw || 1.6) * 2.2) + '" stroke-linejoin="round"/>')
     var W = 2 * (R + pad)
     return svgOpen(W, W, opt.cls === undefined ? 'fig-stj' : opt.cls, opt.k || 1.3, opt.style) + p.join('') + '</svg>'
@@ -388,6 +390,50 @@
         { tag: '答', text: '一共有 ' + ans + ' 个三角形。' }
       ],
       key: 'xi:' + nm
+    }
+  }
+
+  /* 数线段：每条直线（合并后的）上有几个点，点数一样的归一类 */
+  var XIAN = { L1: ['sanxin', 'sqdiag', 'liubian', 'tri1', 'tri2', 'trih0'], L2: ['mizi', 'wujiao', 'liujiao', 'sanzhong', 'tri3', 'trih1'], L3: ['wubian', 'liubianx', 'sqling', 'liujiao3', 'trih2', 'trih3'] }
+  /* 数线段的图：星形图，加上「从一个角画几条线」的三角形（tri2 = 画 2 条，trih2 = 再横一条） */
+  function xianFig(nm) {
+    var m = /^(trih?)(\d)$/.exec(nm)
+    return m ? { segs: angleFig(m[1], +m[2]) } : starFig(nm)
+  }
+  function linePlan(G) {
+    var by = {}
+    G.on.forEach(function (o) { var k = Object.keys(o.m).length; by[k] = (by[k] || 0) + 1 })
+    return Object.keys(by).map(Number).sort(function (a, b) { return a - b }).map(function (k) { return { pts: k, lines: by[k], per: C2(k), n: by[k] * C2(k) } })
+  }
+  function gun(k) { var a = []; for (var m = k - 1; m >= 1; m--) a.push(m); return a.join(' + ') + (a.length > 1 ? ' = ' + C2(k) : '') }
+  function genXian(s) {
+    var d = s.difficulty || 'L1'
+    var nm = U.pick(XIAN[d])
+    var F = xianFig(nm), G = buildFig(F.segs), plan = linePlan(G)
+    var ans = plan.reduce(function (a, b) { return a + b.n }, 0)
+    var lines = G.L.length
+    var stem = '数一数，下图中一共有几条线段？'
+    return {
+      topic: 'shutujj',
+      variant: 'xian',
+      stem: stem,
+      stemHTML: stem + '<div>' + starSVG(F) + '</div>',
+      diagramHTML: '<div class="sol-diagram">' + starSVG(F, { cls: '', k: 0.8, dots: G.P, style: 'height:26mm;width:auto' }) + '<div class="dot-note">黑点是线的两头，和线与线碰在一起的地方。</div></div>',
+      answer: ans,
+      unit: '条',
+      ansLabel: '答：一共有',
+      ansSuffix: '条线段。',
+      workLabel: '一条一条看',
+      solution: [
+        { tag: '想一想', text: '这个图是 ' + lines + ' 条直直的线画成的。一条一条看：线上有几个点，就用打枪法数；点数一样的线放在一起算。' },
+        { tag: '数一数', text: plan.map(function (g) {
+          return '有 ' + g.pts + ' 个点的线 ' + g.lines + ' 条，' + (g.lines > 1 ? '每条上' : '上面') + (g.pts === 2 ? '只有 1 条线段' : '有 ' + gun(g.pts) + '（条）线段') + (g.lines > 1 ? '，' + rep(g.per, g.lines) : '')
+        }).join('；') + '。' },
+        { tag: '加起来', text: plan.length > 1 ? plan.map(function (g) { return g.n }).join(' + ') + ' = ' + ans + '（条）。' : '一共 ' + ans + ' 条。' },
+        { tag: '小心陷阱', text: '线段要直：拐了弯的两段不能连成一条。一条线被别的线碰到几次，就多几个点，长的、短的都要数。' },
+        { tag: '答', text: '一共有 ' + ans + ' 条线段。' }
+      ],
+      key: 'xd:' + nm
     }
   }
 
@@ -521,7 +567,7 @@
       type: 'method',
       think: { q: '国际象棋的棋盘是 8 行 8 列的方格。棋盘上一共有几个正方形？', a: '一行几个乘几行：1×1 的 64 个，2×2 的 49 个，3×3 的 36 个……最大的 1 个：64 + 49 + 36 + 25 + 16 + 9 + 4 + 1 = 204（个）。' },
       title: '图形计数（进阶）· 方法讲解',
-      goal: '大方格按「一行几个乘几行」数正方形；钉子板上斜着的正方形也要数；转一转样子不变的图，每种样子数一个再转一转；数角一个点一个点数。',
+      goal: '大方格按「一行几个乘几行」数正方形；钉子板上斜着的正方形也要数；转一转样子不变的图，每种样子数一个再转一转；数线段一条线一条线看；数角一个点一个点数。',
       sections: [
         {
           kind: 'hook',
@@ -565,11 +611,12 @@
           steps: [
             '从最小的三角形开始，找一种样子，描出来。',
             '把图转一转（五角星转 5 下，六角星转 6 下），每个尖上都有一个这样的：数出几个。',
-            '换下一种样子，一直到最大的，最后加起来。六角星：小尖 6 个，大三角形 2 个，一共 8 个。'
+            '换下一种样子，一直到最大的，最后加起来。六角星：小尖 6 个，大三角形 2 个，一共 8 个。',
+            '数线段也找一样的：看每条直直的线上有几个点，打枪法数一条，再看这样的线有几条。五角星 5 条线，每条 4 个点，3 + 2 + 1 = 6，6 + 6 + 6 + 6 + 6 = 30 条。'
           ],
           pitfall: '中间的大三角形转一转会和别的重合：六角星的大三角形只有 2 个，不是 6 个。',
           figHTML: M3_FIG,
-          variants: ['xing']
+          variants: ['xing', 'xian']
         },
         {
           kind: 'move',
@@ -590,6 +637,7 @@
             ['好多行好多列的方格，数正方形', '一行几个乘几行', ['fang']],
             ['钉子板（点阵）上围正方形', '斜着的也要数', ['ding']],
             ['星星、米字这种转一转样子不变的图', '数一个，转一转', ['xing']],
+            ['数图里一共有几条线段', '数一个，转一转', ['xian']],
             ['数角，图里有好几个点', '一个点一个点数', ['jiao']]
           ]
         },
@@ -600,6 +648,7 @@
       { id: 'fang', setting: 'vStjFang', label: '大方格数正方形', idea: '每种大小的正方形：一行能放几个（宽 − 边长 + 1）、能放几行，几个几个加起来；各种大小再加起来。', gen: retry(genFang) },
       { id: 'ding', setting: 'vStjDing', label: '钉子板围正方形', idea: '正着的按一行几个乘几行数；斜着的藏在正框里：2 格的框 1 个、3 格的框 2 个、4 格的框 3 个，再加起来。', gen: retry(genDing) },
       { id: 'xing', setting: 'vStjXing', label: '星形图数三角形', idea: '图转一转样子不变：按样子分类，每种样子数一个，再转一转数出几个；转一转会重合的只数一次。', gen: retry(genXing) },
+      { id: 'xian', setting: 'vStjXian', label: '图里数线段', idea: '一条线一条线看：线上有几个点就打枪法数；点数一样的线数一条，再看有几条，几个几个加起来。', gen: retry(genXian) },
       { id: 'jiao', setting: 'vStjJiao', label: '数角（好几个点）', idea: '一个点一个点看：几条边就打枪法配对，拉成直线的两条边不算角；底边上的点 2 个、十字交叉 4 个。', gen: retry(genJiao) }
     ],
     generate: function (s) {
@@ -612,8 +661,8 @@
 
   TOPIC._test = {
     sqBySize: sqBySize, sqTotal: sqTotal, gridSVG: gridSVG, dingSquares: dingSquares, dingPlan: dingPlan, dingSVG: dingSVG,
-    buildFig: buildFig, figTriangles: figTriangles, figAngles: figAngles, pointRays: pointRays, starFig: starFig, starClasses: starClasses,
-    starSVG: starSVG, angleFig: angleFig, angleSVG: angleSVG, anglePlan: anglePlan, FANG: FANG, DING: DING, XING: XING, JIAO: JIAO
+    buildFig: buildFig, figTriangles: figTriangles, figAngles: figAngles, pointRays: pointRays, starFig: starFig, xianFig: xianFig, starClasses: starClasses,
+    starSVG: starSVG, angleFig: angleFig, angleSVG: angleSVG, anglePlan: anglePlan, FANG: FANG, DING: DING, XING: XING, XIAN: XIAN, JIAO: JIAO
   }
   root.SumSum.aoshu.topics.shutujj = TOPIC
   root.SumSum.aoshu.topicList.push(TOPIC)

@@ -4,7 +4,7 @@
  *   qq：七巧板（5 个三角形、1 个正方形、1 个平行四边形）；按「几个小三角形一样大」比大小：小三角形 1，中三角形、正方形、平行四边形 2，大三角形 4，一整副 16。
  *   san：方格里每格沿对角线分成两个小三角形，边上还可能多出半格，数一共几个小三角形。
  *   pin：四块方格拼块，只有两块能拼成长方形（可以转、可以翻），选出来。
- * 剪一刀再拼（好方法 4、5）要动手画，题库不出，写在讲解页里。
+ *   jian：剪一刀再拼成长方形 / 正方形（画图作答，def: false）：平行四边形；提高、挑战还有两腰一样斜的梯形（2026-12-23 补，视频里没有）。
  * 答案程序算：qq 按块的面积；san 数画出来的三角形；pin 用拼块穷举所有摆法确认只有一对能拼。key 带全部参数，自检另算。
  */
 (function (root) {
@@ -287,9 +287,41 @@
     o.push('</svg>')
     return o.join('')
   }
+  /* 梯形：上底 a、下底 a + 2k、高 h，两边一样斜。沿顶点那条竖格线剪下一个三角形（底 k、高 h），翻过来补到另一头，拼成 a + k 长、h 宽 */
+  function genTi(d) {
+    var up = U.rand() < 0.5 /* 短边在上 */
+    var k = R(1, 3), a = R(1, 5), h = R(2, 5), w = a + k
+    if (d === 'L3' ? w !== h : w <= h) return null
+    var B = a + 2 * k
+    if (B > 9) return null
+    var pts = up ? [[k, 0], [k + a, 0], [B, h], [0, h]] : [[0, 0], [B, 0], [k + a, h], [k, h]]
+    var shape = d === 'L3' ? '正方形' : '长方形'
+    var q = '在格子图上，把这个梯形沿着竖的格子线剪一刀，再拼成一个' + shape + '（剪下来的可以转、可以翻过来）。画出剪的那一刀，再写出拼成的图形长几格、宽几格。'
+    var cut = '<line x1="X(' + k + ')" y1="Y(0)" x2="X(' + k + ')" y2="Y(' + h + ')" stroke="#000" stroke-width="1.4" stroke-dasharray="4 3"/>'
+    /* 拼好以后，剪下的三角形在右头：斜的虚线是接缝 */
+    var seam = up
+      ? '<line x1="X(' + a + ')" y1="Y(0)" x2="X(' + w + ')" y2="Y(' + h + ')" stroke="#000" stroke-width="1.4" stroke-dasharray="4 3"/>'
+      : '<line x1="X(' + w + ')" y1="Y(0)" x2="X(' + a + ')" y2="Y(' + h + ')" stroke="#000" stroke-width="1.4" stroke-dasharray="4 3"/>'
+    return {
+      topic: 'jianpin', variant: 'jian', stem: q, stemHTML: q + '<div>' + gridPoly(pts, B, h) + '</div>',
+      diagramHTML: '<div class="sol-diagram">' + gridPoly(pts, B, h, [cut]) + ' → ' + gridPoly([[0, 0], [w, 0], [w, h], [0, h]], w, h, [seam]) + '</div>',
+      answer: w + ' ' + h, unit: '', ansLabel: '答：', ansSuffix: '', ansFields: ['长几格', '宽几格'], workLabel: '画一画', theme: 'ti',
+      solution: [
+        { tag: '想一想', text: '梯形左右两边一样斜。从短边的一个顶点沿竖格子线剪一刀，剪出一个直角三角形。' },
+        { tag: '拼一拼', text: '把剪下的三角形翻过来，挪到另一头，斜边对上斜边，正好补成' + shape + '：短边 ' + a + ' 格，再加上三角形的 ' + k + ' 格，' + a + ' + ' + k + ' = ' + w + '，长 ' + w + ' 格；宽还是 ' + h + ' 格。' },
+        { tag: '验一验', text: '剪下的也可以是另一头那个，或者从正中间剪开，拼成的都是长 ' + w + ' 格、宽 ' + h + ' 格。' },
+        { tag: '答', text: '长 ' + w + ' 格，宽 ' + h + ' 格。' }
+      ],
+      key: 'jian:' + (up ? 'T' : 'D') + ':' + w + ':' + h + ':' + k
+    }
+  }
   function genJian(s) {
     var d = s.difficulty || 'L1'
+    if (d !== 'L1' && U.rand() < 0.5) {
+      for (var t = 0; t < 60; t++) { var ti = genTi(d); if (ti) return ti }
+    }
     var w = d === 'L3' ? R(2, 4) : R(3, 6), h = d === 'L3' ? w : R(2, 4), k = R(1, Math.min(3, w - 1))
+    if (d !== 'L3' && w <= h) return null /* 拼成的要是长方形，「长」要比「宽」长 */
     var left = U.rand() < 0.5
     /* 平行四边形：上边往右（或往左）错开 k 格 */
     var pts = left ? [[k, 0], [k + w, 0], [w, h], [0, h]] : [[0, 0], [w, 0], [w + k, h], [k, h]]
@@ -360,7 +392,7 @@
           name: '两块拼成长方形',
           tip: '凸出来的地方要正好补进凹下去的地方；可以转、可以翻。',
           steps: ['先数格子：两块合起来的格数要能排成几行几列。', '找一块的凸起和另一块的缺口，大小要一样。', '在纸上转一转、翻一翻，拼严了才算。'],
-          pitfall: '格数对了还不够，缺口的形状要对得上。剪一刀拼长方形也一样：先剪出直角，再把剪下的那块挪过去补上。',
+          pitfall: '格数对了还不够，缺口的形状要对得上。剪一刀拼长方形也一样：先剪出直角，再把剪下的那块挪过去补上；梯形剪下的三角形要翻过来再补。',
           variants: ['pin', 'jian']
         },
         {
@@ -378,7 +410,7 @@
     variants: [
       { id: 'qq', setting: 'vJpQq', label: '七巧板比大小', idea: '都换成几个小三角形：小 1，中、正方形、平行四边形 2，大 4，一整副 16。', gen: retry(genQq) },
       { id: 'san', setting: 'vJpSan', label: '几个小三角形拼成', idea: '一个小正方形是 2 个小三角形，突出的半格是 1 个。', gen: retry(genSan) },
-      { id: 'jian', setting: 'vJpJian', label: '剪一刀拼长方形（画图）', idea: '从顶点沿格线竖直剪一刀，剪下的直角三角形挪到另一头；拼成的长方形长等于底边、宽等于高。', def: false, gen: retry(genJian) },
+      { id: 'jian', setting: 'vJpJian', label: '剪一刀拼长方形（画图）', idea: '从顶点沿格线竖直剪一刀，剪下的直角三角形挪到另一头，斜边对斜边；平行四边形直接挪，梯形翻过来再补。', def: false, gen: retry(genJian) },
       { id: 'pin', setting: 'vJpPin', label: '两块拼长方形', idea: '格数能排成长方形，凸起正好补缺口；可以转、可以翻。', gen: retry(genPin, 500) }
     ],
     generate: function (s) {

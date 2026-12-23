@@ -2,6 +2,7 @@
  * 知识点「时间的计算：经过多长时间」（一年级下 18，对照学而思秘籍 2 级第 17 讲好方法 4～6；拆题笔记 docs/xes-2ji/18-时间的计算经过多长时间.md）。
  * 接着「时间的计算：再过多久」：知道开始和结束，求经过了多久。method，两招：
  *   第一招 结束 − 开始：时减时、分减分，分不够减向时借 1 当 60 分（jian：文字题；zhong：看两个钟面）。
+ *     jian 的挑战档还有「等下一班车」：先列发车时刻找到下一班，再减（2026-12-23 补，练习 12，视频里没有）。
  *   第二招 分段算再加：中间有一段不算（回家吃饭、课间），一段一段求再加起来（duan）。
  * 都在一个上午或一个下午之内（不跨 12 时），下午的时刻按钟面写 1:30、3:30。
  * key 带全部时刻（分钟数），tools/check-aoshu-gen.js 的 checkJingguo 另算、量钟面针的角度。
@@ -74,8 +75,36 @@
     { s: '考试上午 {a} 开始，{b} 交卷。考试用了多长时间？', am: true, lab: '用了' },
     { s: '妈妈下午 {a} 把面包放进烤箱，{b} 拿出来。面包烤了多长时间？', am: false, lab: '烤了' }
   ]
+  /* 等下一班车：第一班 f，每 g 分一班，a 到站，下一班 b；答案 b − a。key 带 f、g、a */
+  var BUS = [
+    { who: '公交车', q: '公交车早上 {f} 发第一班，以后每隔 {g} 分钟发一班。{A} {a} 到车站，还要等多少分钟，下一班车才开？' },
+    { who: '游船', q: '公园的游船上午 {f} 开第一班，以后每隔 {g} 分钟开一班。{A} {a} 到码头，还要等多少分钟，下一班船才开？' }
+  ]
+  function genDeng() {
+    var tp = U.pick(BUS)
+    var f = (tp.who === '公交车' ? R(6, 7) : R(8, 9)) * 60 + U.pick([0, 10, 20, 30])
+    var g = U.pick([15, 20, 25, 30, 40])
+    var n = R(2, 4) /* 下一班是第 n + 1 班 */
+    var b = f + n * g, a = b - R(3, g - 3)
+    if (b >= 12 * 60) return null
+    var list = []
+    for (var i = 0; i <= n; i++) list.push(fmt(f + i * g))
+    var q = tp.q.replace('{f}', fmt(f)).replace('{g}', g).replace('{A}', U.pick(['妈妈', '爷爷', '小明', '小红'])).replace('{a}', fmt(a))
+    var it = tp.who === '公交车' ? '车' : '船'
+    var o = mk('jian', q, null, a, b, [
+      { tag: '想一想', text: '先找出下一班是几时几分，再用开' + it + '的时刻减去到的时刻。' },
+      { tag: '列一列', text: '每隔 ' + g + ' 分钟一班，一班一班往下写：' + list.join('，') + '。' },
+      { tag: '找一找', text: fmt(a) + ' 到，' + list[n - 1] + ' 那班已经开走了，下一班是 ' + list[n] + '。' },
+      { tag: '算一算', text: subLine(a, b) + '。' },
+      { tag: '答', text: '还要等 ' + (b - a) + ' 分钟。' }
+    ], 'deng:' + f + ':' + g + ':' + a, '还要等')
+    o.answer = (b - a) + '分'
+    o.theme = 'deng'
+    return o
+  }
   function genJian(s) {
     var d = s.difficulty || 'L1'
+    if (d === 'L3' && U.rand() < 0.35) return genDeng()
     var st = U.pick(STORY)
     var a, b
     if (st.am) { a = R(7, 9) * 60 + R(0, 11) * 5; b = R(10, 11) * 60 + R(0, 11) * 5 } else { a = R(1, 3) * 60 + R(0, 11) * 5; b = a + R(4, 34) * 5 }
@@ -179,7 +208,8 @@
           steps: [
             '读出开始和结束的时刻（看钟面的先读钟）。',
             '分减分：够减直接减。',
-            '不够减：10:00 写成 9 时 60 分，再减 8 时 45 分 = 1 时 15 分。'
+            '不够减：10:00 写成 9 时 60 分，再减 8 时 45 分 = 1 时 15 分。',
+            '问「还要等几分钟」：先一班一班写出发车时刻，找到下一班，再减去到站的时刻。'
           ],
           pitfall: '借来的 1 时是 60 分，不是 100 分：10:05 − 9:50 是 15 分，不是 55 分。',
           variants: ['jian', 'zhong']
@@ -199,7 +229,7 @@
         {
           kind: 'pick',
           rows: [
-            ['知道开始和结束的时刻', '结束减开始', ['jian']],
+            ['知道开始和结束的时刻，或者等下一班车', '结束减开始', ['jian']],
             ['两个钟面', '结束减开始', ['zhong']],
             ['中间有休息、回家', '分段算再加', ['duan']]
           ]
@@ -208,7 +238,7 @@
       ]
     },
     variants: [
-      { id: 'jian', setting: 'vJgJian', label: '结束减开始', idea: '时减时、分减分，分不够减向时借 1 当 60 分。', gen: retry(genJian) },
+      { id: 'jian', setting: 'vJgJian', label: '结束减开始', idea: '时减时、分减分，分不够减向时借 1 当 60 分；等下一班车，先找到下一班的时刻再减。', gen: retry(genJian) },
       { id: 'zhong', setting: 'vJgZhong', label: '看钟面求经过', idea: '先把两个钟读成几时几分，再结束减开始。', gen: retry(genZhong) },
       { id: 'duan', setting: 'vJgDuan', label: '分段算再加', idea: '中间有不算的时间，一段一段减，再加起来。', gen: retry(genDuan) }
     ],
