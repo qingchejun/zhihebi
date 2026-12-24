@@ -6579,6 +6579,35 @@ function checkNianling() {
   })
 }
 
+/* 二下 10 画线段图：价钱、人数、筐重从 1 试起 */
+function checkYingkui() {
+  function one(q, h, w) { if (h.length !== 1 || h[0] !== q.answer) bad('盈亏 ' + w + ' ' + q.stem + q.answer + ' 应 ' + h.slice(0, 4)) }
+  each('yingkui', 'ying', function (q) {
+    var n = nums(q.stem), t = q.theme, h = [], p
+    for (p = 1; p < 60; p++) {
+      if (t === 'fen') { if (n[0] * p + n[1] === n[2] * p - n[3]) h.push(/几个小朋友/.test(q.stem) ? p : n[0] * p + n[1]) }
+      else if (n[0] * p + n[1] === n[2] * p + (t === 'shuang' ? n[3] : -n[3])) h.push(t === 'qian' ? n[0] * p + n[1] : p)
+    }
+    if (t !== 'fen' && t !== 'shuang' && n[1] >= h[0]) { if (t !== 'qian') bad('盈亏 剩的够再买一份 ' + q.stem) }
+    one(q, h, t)
+  })
+  each('yingkui', 'kuang', function (q) {
+    var n = nums(q.stem), t = q.theme, h = [], c, g
+    for (c = 1; c < 60; c++) for (g = 1; g < 100; g++) { /* c 空筐；g 一份货 */
+      if (t === 'bei') { if (g + c === n[0] && 2 * g + c === n[1]) h.push(c) }
+      else if (t === 'bu') { if (n[0] * g + c === n[1] && n[2] * g + c === n[3]) h.push(c) }
+      else if (t === 'si') { if (4 * g + c === n[0] && 4 * g / 2 / 2 + c === n[1]) h.push(4 * g) }
+      else if (2 * g + c === n[0] && g + c === n[1]) h.push(t === 'kong' ? c : 2 * g)
+    }
+    one(q, h, t)
+  })
+  each('yingkui', 'gou', function (q) {
+    var n = nums(q.stem), t = q.theme, h = [], p, m = t === 'duo' ? n[2] : t === 'cha' ? -n[2] : 0
+    for (p = 1; p < 100; p++) if (p > n[0] && p > n[1] && p - n[0] + p - n[1] === p + m) h.push(t === 'ren' ? p - n[1] : p)
+    one(q, h, t)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6700,6 +6729,7 @@ run(checkBeishu)
 run(checkHebei)
 run(checkChabei)
 run(checkNianling)
+run(checkYingkui)
 checkSupply()
 
 if (problems.length) {
