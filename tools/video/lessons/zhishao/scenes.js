@@ -1,10 +1,12 @@
-/* 至少和至多 · 讲解视频分镜 v1（2026-12-07，method 两招；对照学而思 1 级第 7 讲好方法 6、第 18 讲好方法 6）
+/* 至少和至多 · 讲解视频分镜 v2（2026-12-24 第二招后面加「保证 2 个颜色一样」一段；v1 2026-12-07，method 两招；对照学而思 1 级第 7 讲好方法 6、第 18 讲好方法 6）
  * 开场直接进题（不提上一课、结尾不预告）。
  * 引入：西瓜 5 元、苹果 3 元、桃子 6 元每千克，买 2 千克可能付多少？买法好多种 → 最少叫至少、最多叫至多。
  * 知识地图：买东西付多少 → 挑最便宜、挑最贵；拿走几个至少有几个 → 先想最倒霉的。
  * 第一招：至少 3 + 3 = 6，至多 6 + 6 = 12（buy:min/max,2,3-5-6）。你来试：奶糖 4、水果糖 2、软糖 7，买 3 千克至少 2 + 2 + 2 = 6（buy:min,3,2-4-7）。
  * 第二招：5 巧克力 6 软糖拿 6 块，至少 6 − 5 = 1 块软糖（take:5-6,1,6）；摸球：红 3 蓝 4，保证 1 个红 → 4 + 1 = 5（ball:one,3-4）。
  *   你来试：5 本故事书 4 本漫画书拿 7 本，至少 7 − 4 = 3 本故事书（take:5-4,0,7）。
+ *   保证 2 个颜色一样：红 3 蓝 4 黄 5，每种先各摸 1 个再 + 1 → 3 + 1 = 4（ball:same2,3-4-5）；同一袋和「保证有红球」4 + 5 + 1 = 10 放一起比；
+ *   你来试：积木红 2 蓝 6 黄 3 绿 4，4 + 1 = 5（ball:same2,2-6-3-4）。
  * 挑战：2 橘子 7 苹果 4 桃吃掉 7 个，至少 7 − 2 − 4 = 1 个苹果（take:2-7-4,1,7）。
  * 拓展：15 块糖 5 个盘子各不一样（1、2、3、4、5，讲解页 think）。 */
 var SCENES = (function () {
@@ -175,7 +177,7 @@ var SCENES = (function () {
   e5.push(lbl(960, 560, '拿走 6 块：先算 5 块巧克力全拿走', BLUE, [3, '全拿走'], { size: 46 }))
   e5.push(lbl(960, 660, '6 − 5 = 1', RED, [4, '六减五'], { font: 'num', size: 60 }))
   e5.push({ t: 'stamp', x: 1400, y: 660, s: '至少 1 块', color: RED, size: 60, rot: -6, at: [4, '一块'] })
-  e5.push(lbl(960, 800, '不是 0 块：巧克力只有 5 块', ORANGE, [5, '不是'], { size: 48 }))
+  e5.push(lbl(960, 800, '不是<span style="font-family:Num;font-weight:700"> 0 </span>块：巧克力只有 5 块', ORANGE, [5, '不是'], { size: 48 }))
   S.push({
     tag: '第二招 | 先想最倒霉的',
     beats: [
@@ -191,7 +193,7 @@ var SCENES = (function () {
 
   /* ---------- 6 第二招 · 摸球保证 ---------- */
   var e6 = [svg(300, 180, 460, 380, '<path d="M60 70Q20 360 230 370Q440 360 400 70Z" fill="#e9d7b6" stroke="' + INK + '" stroke-width="6"/><path d="M50 70H410" stroke="' + INK + '" stroke-width="8" stroke-linecap="round"/>', [0, '口袋'])]
-  var RB = [[420, 330], [510, 330], [600, 330], [450, 430], [540, 430], [630, 430], [400, 500]]
+  var RB = [[420, 330], [510, 330], [600, 330], [450, 430], [540, 430], [630, 430], [540, 512]]
   RB.forEach(function (p, i) {
     var blue = i >= 3
     if (!blue) { e6.push(item('ballR', p[0], p[1], 80, [0, '红球', 0.05 * i])); return }
@@ -214,7 +216,7 @@ var SCENES = (function () {
 
   /* ---------- 7 第二招 · 你来试：5 故事书 4 漫画书拿 7 本 → 3 ---------- */
   var e7 = []
-  for (var b = 0; b < 5; b++) e7.push(book(400 + b * 70, 320, BLUE, [0, '故事书', 0.06 * b]))
+  for (var b = 0; b < 5; b++) e7.push(book(400 + b * 70, 320, BLUE, [0, 0.2 + 0.06 * b]))
   for (var b2 = 0; b2 < 4; b2++) e7.push(book(860 + b2 * 70, 270, ORANGE, [0, '漫画书', 0.06 * b2], { move: [[2, '漫画书', 0.1 * b2], 0, 50] }))
   e7.push(lbl(540, 430, '故事书 5', BLUE, [0, '故事书'], { size: 42 }))
   e7.push(lbl(965, 430, '漫画书 4', ORANGE, [0, '漫画书'], { size: 42 }))
@@ -232,6 +234,104 @@ var SCENES = (function () {
       { sub: '剩下的只能是故事书：7 − 4 = **3** 本！', say: '剩下的只能是故事书：七减四，等于三本！', pause: 1 }
     ],
     els: e7
+  })
+
+  /* ---------- 第二招 · 保证 2 个颜色一样 ---------- */
+  var SAME = []
+  function qball(x, y, d, at, o) {
+    return svg(x - d / 2, y - d / 2, d, d, '<circle cx="' + d / 2 + '" cy="' + d / 2 + '" r="' + d * 0.42 + '" fill="#fffaf0" stroke="' + INK + '" stroke-width="4" stroke-dasharray="9 7"/><text x="' + d / 2 + '" y="' + d * 0.68 + '" font-family="Num" font-weight="700" font-size="' + d * 0.5 + '" text-anchor="middle" fill="' + RED + '">?</text>', at, { anim: 'pop', out: (o || {}).out })
+  }
+  function pairBox(cx, cy, w, h, color, at) {
+    return svg(cx - w / 2, cy - h / 2, w, h, '<rect x="4" y="4" width="' + (w - 8) + '" height="' + (h - 8) + '" rx="34" fill="none" stroke="' + color + '" stroke-width="6" stroke-dasharray="16 11"/>', at)
+  }
+  var KB = ['ballR', 'ballB', 'ballY'], KC = [RED, BLUE, ORANGE], PX = [1080, 1300, 1520]
+  var ea = [svg(230, 180, 560, 460, '<g transform="scale(1.217 1.2)"><path d="M60 70Q20 360 230 370Q440 360 400 70Z" fill="#e9d7b6" stroke="' + INK + '" stroke-width="5"/><path d="M50 70H410" stroke="' + INK + '" stroke-width="7" stroke-linecap="round"/></g>', [0, 0.2])]
+  /* 12 个球在袋子里，每种第一个到时候滑出来 */
+  ;[2, 0, 1, 2, 1, 2, 0, 1, 2, 1, 2, 0].forEach(function (k, i) {
+    var x = i < 8 ? 368 + (i % 4) * 95 : 405 + (i % 4) * 70, y = 345 + Math.floor(i / 4) * 95, pick = [1, 2, 0].indexOf(i) >= 0
+    var a0 = [0, ['红球', '蓝球', '黄球'][k], 0.04 * i]
+    ea.push(pick ? item(KB[k], PX[k], 290, 90, a0, { move: [[3, ['红的', '蓝的', '黄的'][k]], x - PX[k], y - 290] }) : item(KB[k], x, y, 90, a0))
+  })
+  ea.push(lbl(510, 690, '红 3 个，蓝 4 个，黄 5 个', GREY, [0, '红球'], { size: 44 }))
+  ea.push(lbl(1300, 420, '保证有 2 个颜色一样？', INK, [1, '保证'], { size: 56, out: [3, 0] }))
+  PX.forEach(function (x, k) {
+    ea.push(item(KB[k], x, 400, 90, [4, ['是红', '是蓝', '还是黄'][k]]))
+    ea.push(pairBox(x, 345, 130, 240, KC[k], [4, ['是红', '是蓝', '还是黄'][k], 0.15]))
+  })
+  ea.push(lbl(1300, 520, '3 种颜色，每种先各摸 1 个', BLUE, [3, '三个了'], { size: 46 }))
+  ea.push(lbl(1300, 625, '3 + 1 = 4', RED, [5, '三加一'], { font: 'num', size: 64 }))
+  ea.push({ t: 'stamp', x: 1300, y: 760, s: '至少 4 个', color: RED, size: 60, rot: -6, at: [5, '四个'] })
+  SAME.push({
+    tag: '第二招 | 颜色一样',
+    beats: [
+      { sub: '换个问法：口袋里有红球 3 个、蓝球 4 个、黄球 5 个。', say: '换个问法：口袋里有红球三个、蓝球四个、黄球五个。' },
+      { sub: '至少摸几个，才能保证有 2 个颜色一样？', say: '至少摸几个，才能保证有两个颜色一样？', rate: '-6%', pause: 0.8 },
+      { sub: '还是先想最倒霉的：每次摸到的颜色都不一样！', say: '还是先想最倒霉的：每次摸到的，颜色都不一样！' },
+      { sub: '红的、蓝的、黄的，3 个了，还没有一样的。', say: '红的一个，蓝的一个，黄的一个，三个了，还没有一样的。' },
+      { sub: '再摸 1 个，不管什么颜色，都能配成一对！', say: '再摸一个，不管是红，是蓝，还是黄，都能配成一对！' },
+      { sub: '3 + 1 = **4**，至少摸 4 个！', say: '三加一，等于四，至少摸四个！', pause: 1 }
+    ],
+    els: ea
+  })
+
+  /* 同一个口袋，两种问法放一起比 */
+  var eb = [
+    { t: 'seg', x1: 960, y1: 270, x2: 960, y2: 690, color: GREY, sw: 4, at: [0, 0.2] },
+    lbl(960, 205, '口袋里：红 3 个，蓝 4 个，黄 5 个', INK, [0, 0.2], { size: 50 }),
+    node(500, 310, 560, '保证有 1 个红球', RED, [0, '两种'], { size: 48 }),
+    node(1420, 310, 560, '保证有 2 个颜色一样', BLUE, [0, '两种', 0.3], { size: 48 })
+  ]
+  for (var m = 0; m < 4; m++) eb.push(item('ballB', 230 + m * 72, 430, 68, [1, '蓝球', 0.06 * m]))
+  for (m = 0; m < 5; m++) eb.push(item('ballY', 230 + m * 72, 510, 68, [1, '黄球', 0.06 * m]))
+  eb.push(qball(680, 470, 84, [1, '再摸']))
+  eb.push(lbl(500, 620, '4 + 5 + 1 = 10', RED, [1, '四加五'], { font: 'num', size: 62 }))
+  KB.forEach(function (k, i) { eb.push(item(k, 1250 + i * 100, 470, 84, [2, '每种', 0.2 * i])) })
+  eb.push(qball(1590, 470, 84, [2, '再摸']))
+  eb.push(lbl(1420, 620, '3 + 1 = 4', BLUE, [2, '四个'], { font: 'num', size: 62 }))
+  eb.push(lbl(960, 790, '颜色一样：只看有几种颜色', ORANGE, [3, '几种'], { size: 58 }))
+  SAME.push({
+    tag: '第二招 | 比一比',
+    beats: [
+      { sub: '同一个口袋，两种问法，放在一起比一比。', say: '同一个口袋，两种问法，放在一起比一比。' },
+      { sub: '保证有红球：蓝的、黄的全摸完，再摸 1 个，要 10 个！', say: '保证有红球：蓝球、黄球全摸完，再摸一个，四加五加一，要十个！', pause: 0.5 },
+      { sub: '保证颜色一样：每种各摸 1 个，再摸 1 个，只要 4 个！', say: '保证两个颜色一样：每种各摸一个，再摸一个，只要四个！', pause: 0.5 },
+      { sub: '小心：这时只看有几种颜色，不看每种有几个！', say: '小心：这时候，只看有几种颜色，不看每种有几个！', pitch: '+5Hz', pause: 0.6 }
+    ],
+    els: eb
+  })
+
+  /* 你来试：四种颜色的积木 */
+  function block(x, y, color, at, o) {
+    o = o || {}
+    return svg(x - 33, y - 33, 66, 66, '<rect x="4" y="4" width="58" height="58" rx="9" fill="' + color + '" stroke="' + INK + '" stroke-width="4"/>', at, { anim: 'pop', move: o.move })
+  }
+  var ec = [], BN = [['红', 2, RED], ['蓝', 6, BLUE], ['黄', 3, '#f2c230'], ['绿', 4, GREEN]]
+  BN.forEach(function (q, k) {
+    var cx = 270 + k * 290
+    for (var j = 0; j < q[1]; j++) {
+      var x = cx + (j % 3 - (Math.min(q[1], 3) - 1) / 2) * 74, y = 250 + Math.floor(j / 3) * 74
+      var a0 = [0, 0.2 + 0.15 * k + 0.04 * j], tx = 330 + k * 100
+      ec.push(j === 0 ? block(tx, 570, q[2], a0, { move: [[2, '各拿', 0.2 * k], x - tx, y - 570] }) : block(x, y, q[2], a0))
+    }
+    ec.push(lbl(cx, 410, q[0] + ' ' + q[1] + ' 块', GREY, [0, '红蓝黄绿'[k] + '的'], { size: 42 }))
+  })
+  ec.push(lbl(705, 520, '闭着眼睛拿，保证有 2 块颜色一样', INK, [1, '保证'], { size: 50, out: [2, 0] }))
+  ec.push({ t: 'slot', id: 'qs', x: 1560, y: 310, size: 200, at: [1, '几块'] })
+  ec.push(lbl(1560, 455, '块', GREY, [1, '几块'], { size: 48 }))
+  ec.push({ t: 'think', x: 960, y: 790, at: [1, '想一想', 0.5], from: 5, pulse: 'qs' })
+  ec.push(qball(760, 570, 84, [3, '再拿']))
+  ec.push(lbl(1110, 565, '4 + 1 = 5', RED, [3, '四加一'], { font: 'num', size: 64 }))
+  ec.push(lbl(540, 670, '4 种颜色，各拿 1 块', BLUE, [2, '四种'], { size: 46 }))
+  ec.push(fill('qs', [3, '五块'], '5'))
+  SAME.push({
+    tag: '第二招 | 你来试',
+    beats: [
+      { sub: '你来试：积木有红 2 块、蓝 6 块、黄 3 块、绿 4 块。', say: '你来试：盒子里的积木，红的两块、蓝的六块、黄的三块、绿的四块。', rate: '-6%' },
+      { sub: '至少拿几块，才能保证有 2 块颜色一样？想一想。', say: '闭着眼睛拿，至少拿几块，才能保证有两块颜色一样？想一想。', rate: '-6%', pause: 5 },
+      { sub: '最倒霉：4 种颜色，各拿到 1 块，都不一样。', say: '最倒霉的时候：四种颜色，各拿到一块，都不一样。' },
+      { sub: '再拿 1 块，一定能配成一对：4 + 1 = **5** 块！', say: '再拿一块，一定能配成一对：四加一，等于五块！', pause: 1 }
+    ],
+    els: ec
   })
 
   /* ---------- 8 挑战：三种水果 ---------- */
@@ -300,8 +400,8 @@ var SCENES = (function () {
     var say = ['第一招学会了！还有一招。', '两招都学会了！来个挑战！'][n - 1]
     return { tag: '至少和至多 | 学到哪了', beats: [{ sub: say, say: say, pitch: '+5Hz', pause: 0.4 }], els: e }
   }
-  /* 0 开场 1 引入 2 地图 3 第一招 4 你来试1 | 5 第二招 6 摸球 7 你来试2 | 8 挑战 9 口诀 10 结尾 */
-  S.splice(8, 0, mapScene(2))
+  /* 0 开场 1 引入 2 地图 3 第一招 4 你来试1 | 5 第二招 6 摸球 7 你来试2（后面插 SAME 三场：颜色一样、比一比、你来试） | 8 挑战 9 口诀 10 结尾 */
+  S.splice(8, 0, SAME[0], SAME[1], SAME[2], mapScene(2))
   S.splice(5, 0, mapScene(1))
 
   S.cover = {
