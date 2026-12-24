@@ -259,12 +259,12 @@ check(V.of('chongdie').src === '/v/aoshu/chongdie-4.mp4' && V.of('chongdie').dur
   V.of('chongdie').poster === 'https://video.zhihebi.com/aoshu/chongdie-4.jpg', '重叠问题视频：' + JSON.stringify(V.of('chongdie')))
 check(V.of('meiju').src === '/v/aoshu/meiju-4.mp4' && V.of('meiju').dur === '5:39' &&
   V.of('meiju').poster === 'https://video.zhihebi.com/aoshu/meiju-4.jpg', '枚举法初步视频：' + JSON.stringify(V.of('meiju')))
-check(V.of('fendui').src === '/v/aoshu/fendui-3.mp4' && V.of('fendui').dur === '3:20' &&
-  V.of('fendui').poster === 'https://video.zhihebi.com/aoshu/fendui-3.jpg', '分堆与枚举视频：' + JSON.stringify(V.of('fendui')))
+check(V.of('fendui').src === '/v/aoshu/fendui-4.mp4' && V.of('fendui').dur === '6:05' &&
+  V.of('fendui').poster === 'https://video.zhihebi.com/aoshu/fendui-4.jpg', '分堆与枚举视频：' + JSON.stringify(V.of('fendui')))
 check(V.of('kongping').src === '/v/aoshu/kongping-3.mp4' && V.of('kongping').dur === '3:20' &&
   V.of('kongping').poster === 'https://video.zhihebi.com/aoshu/kongping-3.jpg', '空瓶换水视频：' + JSON.stringify(V.of('kongping')))
-check(V.of('huochai').src === '/v/aoshu/huochai-3.mp4' && V.of('huochai').dur === '2:52' &&
-  V.of('huochai').poster === 'https://video.zhihebi.com/aoshu/huochai-3.jpg', '火柴棒游戏视频：' + JSON.stringify(V.of('huochai')))
+check(V.of('huochai').src === '/v/aoshu/huochai-4.mp4' && V.of('huochai').dur === '5:44' &&
+  V.of('huochai').poster === 'https://video.zhihebi.com/aoshu/huochai-4.jpg', '火柴棒游戏视频：' + JSON.stringify(V.of('huochai')))
 check(V.of('jiange').src === '/v/aoshu/jiange-4.mp4' && V.of('jiange').dur === '4:58' &&
   V.of('jiange').poster === 'https://video.zhihebi.com/aoshu/jiange-4.jpg', '间隔问题视频：' + JSON.stringify(V.of('jiange')))
 check(V.of('paidui').src === '/v/aoshu/paidui-4.mp4' && V.of('paidui').dur === '5:30' &&
