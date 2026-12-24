@@ -248,8 +248,8 @@ check(V.of('yiduobushao2').src === '/v/aoshu/yiduobushao2-4.mp4' && V.of('yiduob
   V.of('yiduobushao2').poster === 'https://video.zhihebi.com/aoshu/yiduobushao2-4.jpg', '移多补少（提高篇）视频：' + JSON.stringify(V.of('yiduobushao2')))
 check(V.of('shuzimi2').src === '/v/aoshu/shuzimi2-4.mp4' && V.of('shuzimi2').dur === '5:41' &&
   V.of('shuzimi2').poster === 'https://video.zhihebi.com/aoshu/shuzimi2-4.jpg', '数字谜问题（提高篇）视频：' + JSON.stringify(V.of('shuzimi2')))
-check(V.of('tuxing').src === '/v/aoshu/tuxing-3.mp4' && V.of('tuxing').dur === '3:39' &&
-  V.of('tuxing').poster === 'https://video.zhihebi.com/aoshu/tuxing-3.jpg', '图形找规律视频：' + JSON.stringify(V.of('tuxing')))
+check(V.of('tuxing').src === '/v/aoshu/tuxing-4.mp4' && V.of('tuxing').dur === '5:12' &&
+  V.of('tuxing').poster === 'https://video.zhihebi.com/aoshu/tuxing-4.jpg', '图形找规律视频：' + JSON.stringify(V.of('tuxing')))
 check(V.of('dengliang').src === '/v/aoshu/dengliang-4.mp4' && V.of('dengliang').dur === '4:15' &&
   V.of('dengliang').poster === 'https://video.zhihebi.com/aoshu/dengliang-4.jpg', '等量代换视频：' + JSON.stringify(V.of('dengliang')))
 check(Object.keys(V.list).every(function (id) { var p = V.of(id).poster, f = V.files[id] || id; return p === '' || p === 'https://video.zhihebi.com/aoshu/' + f + '.jpg' }),
@@ -267,8 +267,8 @@ check(V.of('huochai').src === '/v/aoshu/huochai-3.mp4' && V.of('huochai').dur ==
   V.of('huochai').poster === 'https://video.zhihebi.com/aoshu/huochai-3.jpg', '火柴棒游戏视频：' + JSON.stringify(V.of('huochai')))
 check(V.of('jiange').src === '/v/aoshu/jiange-4.mp4' && V.of('jiange').dur === '4:58' &&
   V.of('jiange').poster === 'https://video.zhihebi.com/aoshu/jiange-4.jpg', '间隔问题视频：' + JSON.stringify(V.of('jiange')))
-check(V.of('paidui').src === '/v/aoshu/paidui-3.mp4' && V.of('paidui').dur === '2:53' &&
-  V.of('paidui').poster === 'https://video.zhihebi.com/aoshu/paidui-3.jpg', '排队问题视频：' + JSON.stringify(V.of('paidui')))
+check(V.of('paidui').src === '/v/aoshu/paidui-4.mp4' && V.of('paidui').dur === '5:30' &&
+  V.of('paidui').poster === 'https://video.zhihebi.com/aoshu/paidui-4.jpg', '排队问题视频：' + JSON.stringify(V.of('paidui')))
 check(V.of('xianjing').src === '/v/aoshu/xianjing-4.mp4' && V.of('xianjing').dur === '5:24' &&
   V.of('xianjing').poster === 'https://video.zhihebi.com/aoshu/xianjing-4.jpg', '趣味陷阱题视频：' + JSON.stringify(V.of('xianjing')))
 check(V.of('fenzu').src === '/v/aoshu/fenzu-3.mp4' && V.of('fenzu').dur === '2:44' &&
