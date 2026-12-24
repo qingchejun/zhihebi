@@ -6921,6 +6921,44 @@ function checkZhouchang2() {
   })
 }
 
+/* 二下 21 巧求周长（进阶）：图上量折线、把方块真的摆出来数边、长和宽从 1 试起 */
+function checkZhouchangjj() {
+  function path(h) { return h.match(/class="bian" d="M([^Z]+)Z"/)[1].split('L').map(function (p) { return p.split(' ').map(Number) }) }
+  function texts(h) { return (h.match(/<text[^>]*>[^<]+</g) || []).map(function (t) { return t.replace(/^.*>([^<]+)<$/, '$1') }) }
+  each('zhouchangjj', 'wan', function (q) {
+    var P = path(q.stemHTML), n = P.length, dn = 0, up = 0, hz = 0, T = texts(q.stemHTML).map(Number), W = 0
+    P.forEach(function (p, i) { var r = P[(i + 1) % n], y = r[1] - p[1], x = Math.abs(r[0] - p[0]); W = Math.max(W, x); hz += x; if (y > 0) dn += y; else up -= y })
+    var k = W / T.filter(function (t) { return true }).reduce(function (m, t, i) { return i === T.length - 2 ? t : m }, 0), a = q.theme === 'bu' ? Math.round(dn / k) : Math.round((hz + up + dn) / k)
+    if (T.reduce(function (x, y) { return x + y }, 0) !== Math.round((W + up) / k)) bad('周长进阶 往上的没标全 ' + q.key)
+    if (a !== q.answer) bad('周长进阶 wan ' + q.key + q.answer + ' 应 ' + a)
+  })
+  each('zhouchangjj', 'liang', function (q) {
+    /* 同一个走向、别的边长随便换几十次：量的几条一样时，周长也一定一样，才算够 */
+    var P = path(q.stemHTML), n = P.length, T = texts(q.stemHTML), D = P.map(function (p, i) { var r = P[(i + 1) % n]; return [Math.sign(Math.round(r[0] - p[0])), Math.sign(Math.round(r[1] - p[1]))] })
+    var o = q.stem.split('？　')[1].split('　').map(function (t) { return t.replace(/^.\u00a0/, '').split('、').map(function (c) { return T.indexOf(c) }) })
+    function vary(set) { /* 找一组边长变化：量的不变、走一圈还能回来、周长变了 */
+      for (var t = 0; t < 4000; t++) { var v = D.map(function (_, i) { return set.indexOf(i) >= 0 ? 0 : Math.floor(Math.random() * 5) - 2 }), x = 0, y = 0, s = 0; v.forEach(function (e, i) { x += e * D[i][0]; y += e * D[i][1]; s += e }); if (!x && !y && s) return true }
+      return false
+    }
+    var ok = o.map(function (s, i) { return s.indexOf(-1) < 0 && !vary(s) ? '①②③'[i] : '' }).join('')
+    if (ok !== q.answer) bad('周长进阶 liang ' + q.key + q.answer + ' 应 ' + ok)
+  })
+  each('zhouchangjj', 'ceng', function (q) {
+    var n = nums(q.stem.split('（看图')[0]), a = n[n.length - 1], k = q.theme.replace('2', ''), tail = nums(q.stem.split('往下都这样）')[1])[0]
+    function per(N) { var S = {}, c = 0; for (var i = 1; i <= N; i++) { var w = k === 'lou' ? i : k === 'ta' ? 2 * i - 1 : 2 * i, x0 = k === 'lou' ? 0 : -i; for (var j = 0; j < w; j++) S[i + ',' + (x0 + j)] = 1 } Object.keys(S).forEach(function (z) { var p = z.split(',').map(Number); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { if (!S[(p[0] + d[0]) + ',' + (p[1] + d[1])]) c++ }) }); return c * a }
+    var r; if (/2$/.test(q.theme)) { for (r = 1; per(r) < tail; r++); if (per(r) !== tail) r = -1 } else r = per(tail)
+    if (r !== q.answer) bad('周长进阶 ceng ' + q.stem + q.answer + ' 应 ' + r)
+  })
+  each('zhouchangjj', 'dao', function (q) {
+    var n = nums(q.stem), t = q.theme, h = [], a, b, zh = /周长是几厘米？$/.test(q.stem)
+    if (t === 'ban' || t === 'san') { for (a = 1; a < 200; a++) if (Math.abs(2 * (a + a / n[0]) - n[1]) < 1e-9) h.push(zh ? 4 * a : a) }
+    else if (t === 'cha') { for (a = 1; a < 60; a++) for (b = 1; b < a; b++) if (2 * (2 * a + b) === n[0] && 2 * (a + 2 * b) === n[1]) h.push(a - b) }
+    else if (t === 'zui') { for (a = 1; a < 60; a++) for (b = 1; b < 60; b++) if (4 * a === n[0] && 2 * (a + b) === n[1]) h.push(zh ? 2 * (a + b + a) : a + b) }
+    else { for (a = 1; a < 60; a++) for (b = 2; b < 60; b++) if (2 * (b + 2 * a) === n[0] && 2 * (b + a) === n[1]) h.push(t === 'zhong1' ? b : a) } /* a 重合的边，b 两段长加起来 */
+    if (h.length !== 1 || h[0] !== q.answer) bad('周长进阶 dao ' + q.stem + q.answer + ' 应 ' + h.slice(0, 4))
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7053,6 +7091,7 @@ run(checkZhenhua)
 run(checkCipin)
 run(checkZhouchang)
 run(checkZhouchang2)
+run(checkZhouchangjj)
 checkSupply()
 
 if (problems.length) {

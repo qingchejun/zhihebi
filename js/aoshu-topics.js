@@ -995,7 +995,8 @@
     { no: '17', stage: 'L2B', theme: '比较与代换', id: 'zhenhua', name: '真话和假话：找相反的两句' },
     { no: '18', stage: 'L2B', theme: '比较与代换', id: 'cipin', name: '找次品' },
     { no: '19', stage: 'L2B', theme: '线与图形', id: 'zhouchang', name: '周长：一圈有多长' },
-    { no: '20', stage: 'L2B', theme: '线与图形', id: 'zhouchang2', name: '巧求周长' }
+    { no: '20', stage: 'L2B', theme: '线与图形', id: 'zhouchang2', name: '巧求周长' },
+    { no: '21', stage: 'L2B', theme: '线与图形', id: 'zhouchangjj', name: '巧求周长（进阶）', adv: true }
   ]
 
   /*
