@@ -6371,6 +6371,39 @@ function checkYushu1() {
   })
 }
 
+/* 二下 02 余数的应用：一个一个发、一条一条坐，数出来 */
+function checkYushu2() {
+  function bags(T, k) { var o = []; while (T > 0) { o.push(Math.min(k, T)); T -= k } return o }
+  function deal(T, k) { var p = Array(k).fill(0); while (T >= k) { for (var i = 0; i < k; i++) p[i]++; T -= k } return [p[0], T] }
+  each('yushu2', 'jin', function (q) {
+    var n = nums(q.stem), b = q.theme === 'he' ? bags(n[0] + n[1], n[2]) : bags(n[0], n[1]), k = n[n.length - 1], z = b[b.length - 1], a = q.theme === 'zui' ? z : q.theme === 'kong' ? k - z : b.length
+    if (z === k || a !== q.answer) bad('余用 jin ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('yushu2', 'qu', function (q) {
+    var n = nums(q.stem), a, t = q.theme
+    if (t === 'tao') { a = 0; while (n[2] >= n[0] && n[3] >= n[1]) { n[2] -= n[0]; n[3] -= n[1]; a++ } }
+    else if (t === 'cha') { var b0 = deal(n[0], n[1])[0]; a = 1; while (deal(n[0] + a, n[1])[0] === b0) a++ }
+    else a = t === 'yong' ? deal(n[0] - n[1], n[2])[0] : deal(n[0], n[1])[0]
+    if (a !== q.answer) bad('余用 qu ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('yushu2', 'duo', function (q) {
+    var n = nums(q.stem), t = q.theme, a = 0, ok = [], N, p
+    if (t === 'tian') while (deal(n[0] + a, n[1])[1]) a++
+    else if (t === 'na') while (deal(n[0] - a, n[1])[1]) a++
+    else if (t === 'shuang') { for (N = n[1] + 1; N < n[0]; N++) if (deal(N, n[2])[1] === n[4] && deal(N, n[5])[1] === n[4]) ok.push(N); if (ok.length !== 1 || n[7] !== n[4]) bad('余用 shuang 不唯一 ' + q.stem + ok); a = ok[0] }
+    else { for (N = 1; N < 200; N++) { p = deal(N, n[0]); if (p[0] === n[1] && p[1]) ok.push(N) } a = t === 'cha' ? ok.length : t === 'duo' ? ok[ok.length - 1] : ok[0] }
+    if (a !== q.answer) bad('余用 duo ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('yushu2', 'zi', function (q) {
+    var n = nums(q.stem), t = q.theme, p, a
+    if (t === 'liu') a = deal(n[0], n[1])[1]
+    if (t === 'dou') { p = deal(n[1], n[0]); a = p[0] + p[1] }
+    if (t === 'shi' || t === 'shisheng') a = deal(n[1], n[0] + 1)[t === 'shi' ? 0 : 1]
+    if (t === 'lai') a = deal(n[1], n[0] + 1 + n[2])[0]
+    if (a !== q.answer) bad('余用 zi ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6484,6 +6517,7 @@ run(checkFangzhen)
 run(checkTongchou)
 run(checkTongchou2)
 run(checkYushu1)
+run(checkYushu2)
 checkSupply()
 
 if (problems.length) {
