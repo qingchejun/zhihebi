@@ -113,7 +113,7 @@
     lesson: {
       v2: true,
       type: 'trap',
-      title: '余数的应用：进一和去尾 · 方法讲解',
+      title: '进一和去尾 · 方法讲解',
       goal: '算出商和余数以后，会看余下的该怎么办：加一份、不算，还是归别人。',
       think: { q: '一条船最多坐 6 人，来回要有 1 个人划船。25 个人过河，船要过几次河才能把大家都送到对岸？（只数去的次数）', a: '5 次。每次去 6 人，要有 1 人划回来，只送过去 5 人；最后一次 6 人都不用回来。25 − 6 = 19，19 ÷ 5 = 3……4，还要 4 次，再加最后一次，一共 5 次。' },
       sections: [
@@ -133,7 +133,7 @@
       { id: 'zi', setting: 'vYs2Zi', label: '有没有算上自己', idea: '先数清楚一共几个人分，再除；剩下的归谁，就给谁加上。', gen: U.retry(genZi) }
     ],
     generate: function (s) { return U.generateFrom(TOPIC.variants, s) },
-    titleFor: function (s) { return '余数的应用：进一和去尾练习 · ' + (U.DIFF_LABEL[s.difficulty] || '入门') }
+    titleFor: function (s) { return '进一和去尾练习 · ' + (U.DIFF_LABEL[s.difficulty] || '入门') }
   }
 
   root.SumSum.aoshu.topics.yushu2 = TOPIC
