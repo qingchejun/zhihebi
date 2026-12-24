@@ -67,6 +67,22 @@ CREATE TABLE IF NOT EXISTS roadmap_votes( -- 路线图「我想要」：每个�
   created_at INTEGER NOT NULL,
   PRIMARY KEY(uid, item)
 );
+-- 「有错？」用户报错（tools/migrate-20261224-reports.sql；server/report.js）
+CREATE TABLE IF NOT EXISTS reports(
+  id TEXT PRIMARY KEY,
+  uid TEXT NOT NULL,
+  module TEXT NOT NULL,
+  spot TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  word TEXT NOT NULL,
+  note TEXT NOT NULL,
+  ref TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  closed_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS reports_status ON reports(status, created_at);
+CREATE INDEX IF NOT EXISTS reports_uid ON reports(uid);
 CREATE TABLE IF NOT EXISTS orders( -- 完整版年卡订单（Waffo 收款，2026-11-28，tools/migrate-20261128-orders.sql；server/pay-core.js）
   id TEXT PRIMARY KEY,            -- 我们的订单号，也是 Waffo 的 orderMerchantExternalId
   uid TEXT NOT NULL,              -- 账号（删账号不删订单，留作账目）

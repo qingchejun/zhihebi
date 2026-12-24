@@ -107,6 +107,19 @@ export function repo(db) {
       const r = await db.prepare('SELECT v.item, v.uid, u.email FROM roadmap_votes v JOIN users u ON u.id=v.uid ORDER BY v.created_at').all()
       return r.results || []
     },
+    /* 「有错？」（reports 表，server/report.js，tools/migrate-20261224-reports.sql） */
+    async reportAdd(r) {
+      await db.prepare('INSERT INTO reports(id, uid, module, spot, kind, word, note, ref, created_at) VALUES(?,?,?,?,?,?,?,?,?)')
+        .bind(r.id, r.uid, r.module, r.spot, r.kind, r.word, r.note, r.ref, r.created_at).run()
+    },
+    async reportsOpen() {
+      const r = await db.prepare("SELECT r.module, r.spot, r.kind, r.word, r.note, r.ref, r.created_at, u.email FROM reports r JOIN users u ON u.id=r.uid WHERE r.status='open' ORDER BY r.created_at DESC LIMIT 500").all()
+      return r.results || []
+    },
+    async reportsClose(g, now) {
+      await db.prepare("UPDATE reports SET status=?, closed_at=? WHERE status='open' AND module=? AND spot=? AND kind=? AND word=? AND created_at<=?")
+        .bind(g.status, now, g.module, g.spot, g.kind, g.word, g.last).run()
+    },
     /* ---- 订单（会员年卡，2026-11-28，server/pay-core.js） ---- */
     async orderInsert(o) {
       await db.prepare('INSERT INTO orders(id,uid,email,amount,currency,days,status,created_at) VALUES(?,?,?,?,?,?,?,?)')
@@ -199,6 +212,7 @@ export function repo(db) {
         db.prepare('DELETE FROM sessions WHERE uid=?').bind(id),
         db.prepare('DELETE FROM wants WHERE uid=?').bind(id),
         db.prepare('DELETE FROM roadmap_votes WHERE uid=?').bind(id),
+        db.prepare('DELETE FROM reports WHERE uid=?').bind(id),
         db.prepare('DELETE FROM users WHERE id=?').bind(id)
       ])
     },

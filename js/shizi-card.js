@@ -427,6 +427,21 @@
       closePick()
       stop()
     },
+    /* 屏幕上是哪张卡（js/report.js「有错？」用）；没在学卡片就是 null */
+    current: function () {
+      var ch = shown && round && C.current(round)
+      if (!ch) return null
+      var c = cardOf(ch)
+      var sounds = []
+      c.r.forEach(function (r) {
+        if (r[1]) sounds.push({ t: ch + ' ' + r[0], f: r[1] })
+        r[2].forEach(function (w) { if (w[2]) sounds.push({ t: w[0], f: C.wordFile(w[0]) }) })
+      })
+      return {
+        book: short(group === 'wrong' ? bookOf(ch) : BOOK), ch: ch, sounds: sounds,
+        text: c.r.map(function (r) { return r[0] + '：' + r[2].map(function (w) { return w[0] + ' ' + w[1] }).join('、') }).join('；') + '。' + c.t
+      }
+    },
     wrongCount: function () { return wrong().chars.length }
   }
 })(window)

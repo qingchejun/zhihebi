@@ -1452,3 +1452,10 @@ svg.fig-ssms { max-height: 17mm; width: auto; }
 .aq-stem svg.fig-ltf { max-height: 30mm; width: auto; }
 .sol-stem svg.fig-ltf { max-height: 16mm; width: auto; }
 .lesson-stem svg.fig-ltf { max-height: 22mm; width: auto; }
+
+/* 顶栏放不下时（2026-12-24）：课名先省略（左边目录里有全名），再窄就换行，不能把「打印」挤出屏幕 */
+#lesson-title { flex: 0 1 auto; min-width: 8em; overflow: hidden; text-overflow: ellipsis; }
+#lesson-title ~ .work-sum { flex-shrink: 50; }
+@media (max-width: 1200px) {
+  .work-head { flex-wrap: wrap; }
+}

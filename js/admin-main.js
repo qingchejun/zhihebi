@@ -11,6 +11,7 @@
   var users = null /* { now, stats, users } */
   var orders = null /* 订单列表（2026-11-28） */
   var roadmap = null /* 路线图「我想要」（2026-12-23） */
+  var reports = null /* 「有错？」用户报错，合并好的（2026-12-24） */
   var tab = 'overview'
   var filter = 'all'
   var openUid = ''
@@ -94,12 +95,12 @@
     '</tr>'
   }
 
-  var TABS = [['overview', '概览'], ['users', '用户'], ['videos', '视频'], ['invites', '邀请码'], ['orders', '订单']]
+  var TABS = [['overview', '概览'], ['users', '用户'], ['videos', '视频'], ['reports', '报错'], ['invites', '邀请码'], ['orders', '订单']]
   function render() {
     var el = doc.getElementById('admin-root')
-    var body = tab === 'users' ? usersHTML() : tab === 'videos' ? videosHTML() : tab === 'invites' ? invitesHTML() : tab === 'orders' ? ordersHTML() : overviewHTML()
+    var body = tab === 'users' ? usersHTML() : tab === 'videos' ? videosHTML() : tab === 'reports' ? reportsHTML() : tab === 'invites' ? invitesHTML() : tab === 'orders' ? ordersHTML() : overviewHTML()
     el.innerHTML = '<nav class="admin-tabs" role="tablist">' + TABS.map(function (x) {
-      return '<button type="button" role="tab" data-tab="' + x[0] + '" aria-selected="' + (tab === x[0]) + '"' + (tab === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'
+      return '<button type="button" role="tab" data-tab="' + x[0] + '" aria-selected="' + (tab === x[0]) + '"' + (tab === x[0] ? ' class="on"' : '') + '>' + x[1] + (x[0] === 'reports' && reports && reports.length ? ' ' + reports.length : '') + '</button>'
     }).join('') + '</nav>' + body
     var f = doc.getElementById('admin-create')
     if (f) f.addEventListener('submit', onCreate)
@@ -272,6 +273,32 @@
       }).join('') + '</tbody></table>'
   }
 
+  /* ---------- 报错（2026-12-24，server/report.js）：同一处同一种问题一行，报的人多的在前 ---------- */
+  var KIND = { sound: '读音不对', pinyin: '拼音不对', word: '词语或句子不合适', content: '内容写错了', question: '题目有错', answer: '答案错了',
+    unclear: '看不懂', video: '讲解视频有错', look: '显示或打印不对', broken: '点了没反应', other: '其他' }
+  function reportsHTML() {
+    if (!reports) return '<p class="admin-note">报错没拉到，刷新试试。</p>'
+    if (!reports.length) return '<p class="admin-note">没有要处理的报错。</p>'
+    return '<p class="admin-stats">核对后点「已改」或「没问题」收起。收起以后又有人报，会重新出现。</p>' +
+      '<table class="admin-table admin-reports"><thead><tr><th>哪里</th><th>什么问题</th><th>几个人</th><th>说了什么</th><th></th></tr></thead><tbody>' +
+      reports.map(function (g, i) {
+        var file = (g.items.find(function (x) { return x.ref.file }) || { ref: {} }).ref.file
+        return '<tr><td><b>' + esc(g.module) + '</b><br>' + esc(g.spot || '—') + '</td>' +
+          '<td>' + (KIND[g.kind] || esc(g.kind)) + (g.word ? '<br>' + esc(g.word) : '') +
+            (file ? ' <button type="button" class="admin-btn" data-hear="' + esc(file) + '">听一下</button>' : '') + '</td>' +
+          '<td>' + g.people + '</td><td>' + g.items.map(reportItem).join('') + '</td>' +
+          '<td class="admin-ops"><button type="button" class="admin-btn admin-btn-primary" data-report="' + i + '" data-status="fixed">已改</button> ' +
+            '<button type="button" class="admin-btn" data-report="' + i + '" data-status="fine">没问题</button></td></tr>'
+      }).join('') + '</tbody></table>'
+  }
+  function reportItem(x) {
+    var r = x.ref
+    return '<div class="admin-report"><p>' + (x.note ? esc(x.note) : '<small>没写</small>') + '</p><small>' + esc(x.email) + ' · ' + fmtTime(x.at) +
+        (r.url ? ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">打开那一页</a>' : '') + '</small>' +
+      (r.text || r.set ? '<details><summary>当时的内容</summary><p>' + esc(r.text) + '</p>' +
+        (r.sheet || r.set ? '<small>' + (r.sheet ? '纸号 ' + esc(r.sheet) + ' ' : '') + esc(r.set) + '</small>' : '') + '</details>' : '') + '</div>'
+  }
+
   /* ---------- 邀请码 ---------- */
   function invitesHTML() {
     return '<form class="admin-form" id="admin-create">' +
@@ -321,10 +348,11 @@
   }
 
   async function load() {
-    var res = await Promise.all([api('/api/admin/users'), api('/api/admin/orders'), api('/api/admin/invites'), api('/api/admin/roadmap')])
+    var res = await Promise.all([api('/api/admin/users'), api('/api/admin/orders'), api('/api/admin/invites'), api('/api/admin/roadmap'), api('/api/admin/reports')])
     users = res[0].status === 200 ? res[0].body : null
     orders = res[1].status === 200 ? res[1].body.orders || [] : null
     roadmap = res[3].status === 200 ? res[3].body.items || [] : null
+    reports = res[4].status === 200 ? res[4].body.groups || [] : null
     if (res[2].status !== 200) {
       doc.getElementById('admin-root').innerHTML = '<p class="admin-note">' + esc(res[2].body.error || '列表没拉到，刷新试试。') + '</p>'
       return
@@ -392,6 +420,18 @@
   function onRootClick(e) {
     var tb = e.target.closest('[data-tab]')
     if (tb) { tab = tb.dataset.tab; render(); return }
+    var hr = e.target.closest('[data-hear]')
+    if (hr) { new root.Audio('/img/shizi/audio/' + hr.dataset.hear + '.mp3').play().catch(function () { root.alert('这个录音放不出来。') }); return }
+    var rp = e.target.closest('[data-report]')
+    if (rp) {
+      var g = reports[rp.dataset.report]
+      rp.disabled = true
+      api('/api/admin/reports', { module: g.module, spot: g.spot, kind: g.kind, word: g.word, last: g.last, status: rp.dataset.status }).then(function (r) {
+        if (r.status !== 200) root.alert(r.body.error || '没收起来，稍后再试。')
+        load()
+      })
+      return
+    }
     var fl = e.target.closest('[data-filter]')
     if (fl) { filter = fl.dataset.filter; render(); return }
     var gt = e.target.closest('[data-goto]')

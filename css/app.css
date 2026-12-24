@@ -2709,3 +2709,49 @@ select.input {
 .mcard-gate .pay-acts { flex-wrap: wrap; justify-content: flex-start; }
 .mcard-gate b { font-size: 17px; }
 .mcard.mcard-gate .rate-gate-had b { display: inline; font-size: inherit; margin: 0; color: var(--amber); }
+
+/* 「有错？」（js/report.js，2026-12-24）：顶栏小字入口 + 弹窗 */
+.head-report {
+  flex: none;
+  padding: 8px 4px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.head-report:hover { color: var(--blue); }
+.work-sum + .head-report { margin-left: auto; }
+.rp-body { display: flex; flex-direction: column; gap: 14px; padding: 16px 24px 22px; overflow: auto; }
+.rp-body p { margin: 0; }
+.rp-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.rp-opts label { position: relative; cursor: pointer; }
+.rp-opts input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.rp-opts span {
+  display: block;
+  padding: 9px 14px;
+  font-size: 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+.rp-opts input:checked + span { color: var(--blue-deep); background: var(--blue-tint); border-color: var(--blue); }
+.rp-opts input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; }
+.rp-which p, .rp-note span { display: block; margin-bottom: 6px; font-size: 14px; color: var(--ink-2); }
+.rp-note textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  resize: vertical;
+}
+.rp-msg { font-size: 14px; color: var(--red-deep); }
+.rp-done { align-items: center; padding: 32px 24px 28px; text-align: center; }
+.rp-done h2 { margin: 0; font-size: 20px; font-weight: 600; }

@@ -120,6 +120,10 @@ PAGES = {
 }
 
 
+# 顶栏的「有错？」（js/report.js）：后台、上锁页不用
+NO_REPORT = ['管理员后台', '上锁']
+
+
 def rail(current):
     out = ['<nav class="rail" aria-label="板块">\n', BRAND]
     for label, links in GROUPS:
@@ -133,6 +137,8 @@ def rail(current):
             )
     out.append(tail(current))
     out.append('</nav>\n<script src="js/sidebar.js" defer></script>')
+    if current not in NO_REPORT:
+        out.append('\n<script src="js/report.js" defer></script>')
     return ''.join(out)
 
 

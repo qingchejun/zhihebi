@@ -15,7 +15,7 @@
        例外：?reset= 是密码重设邮件的落地链接（js/account-ui.js 接管）、?paid= 是付款后回来确认到账（js/pay.js），必须留在首页。 */
     if (location.search && !/[?&](reset|paid)=/.test(location.search)) location.replace('kousuan.html' + location.search)
   </script>
-  <link rel="stylesheet" href="css/app.css?v=9495ea2ade" />
+  <link rel="stylesheet" href="css/app.css?v=09cf82d94c" />
   <link rel="stylesheet" href="css/today.css?v=41f3df8991" />
   <link rel="stylesheet" href="css/kai.css?v=75c43755e0" media="(hover: none) and (pointer: coarse)" />
   <style>@page { size: A4 portrait; margin: 15mm; }</style>
@@ -59,6 +59,7 @@
   </div>
 </nav>
 <script src="js/sidebar.js?v=bf2aeeaaa2" defer></script>
+<script src="js/report.js?v=708fa8670c" defer></script>
 <!-- /rail -->
 
 <div class="work">
@@ -140,10 +141,10 @@
 <script src="js/print-copies.js?v=ff10c87cd8"></script>
 <script src="js/sheets.js?v=41c818c41a"></script>
 <script src="js/shell.js?v=bbac61f4ae"></script>
-<script src="js/changelog.js?v=7d3d1e3fee"></script>
+<script src="js/changelog.js?v=09f9662edb"></script>
 <script src="js/today.js?v=28820cdb36"></script>
 <script src="js/backup.js?v=dffaccd4e3"></script>
-<script src="js/help.js?v=0400d3f389"></script>
+<script src="js/help.js?v=0c40bf4e15"></script>
 <script src="js/account.js?v=45bd1f98a6"></script>
 <script src="js/pay.js?v=2892c9c41f"></script>
 <script src="js/account-ui.js?v=6b49bbd6ae"></script>
