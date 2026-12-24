@@ -1,6 +1,7 @@
 import { decide, assetCacheControl, pagePath } from '../server/gate.js'
 import { wantsStats, statsTag } from '../server/stats.js'
-import { readCookie, verify, COOKIE } from '../server/session.js'
+import { normRef } from '../server/points-core.js'
+import { readCookie, verify, refCookie, COOKIE } from '../server/session.js'
 import { meBySession } from '../server/auth-core.js'
 import { repo } from '../server/repo-d1.js'
 import { moveDecision } from '../server/move.js'
@@ -65,7 +66,11 @@ export async function onRequest(context) {
     const page = await context.env.ASSETS.fetch(new URL('/welcome', url))
     /* 没登录的首页：顺带告诉页面为什么要重新登录（被别的设备挤掉 / 登录方式升级），只是一句提示 */
     const why = me && !me.ok ? { ok: false, kicked: !!me.kicked, relogin: !!me.relogin } : { ok: false }
-    return swPage(withCache(withMe(page, why, context.env, url, pay), 'private, no-cache'))
+    const out = swPage(withCache(withMe(page, why, context.env, url, pay), 'private, no-cache'))
+    /* 朋友发来的推荐链接 /?r=推荐码：记 30 天，今天不注册，过几天来注册也认得 */
+    const ref = normRef(url.searchParams.get('r') || '')
+    if (ref) out.headers.append('Set-Cookie', refCookie(ref))
+    return out
   }
   /* 登录后的页面：同一网址登录前后内容不同，不许进共享缓存，浏览器每次回源确认。
      请求里去掉 If-None-Match / If-Modified-Since：网页里写着登录态和账号版本，文件没变不代表这些没变

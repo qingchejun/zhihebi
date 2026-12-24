@@ -24,7 +24,7 @@
 
   /* 出错时顺带把对应的输入框标红：按服务器报错里的关键词认是哪一格 */
   function fieldOf(text) {
-    if (/邀请码/.test(text)) return 'invite'
+    if (/邀请码|推荐码/.test(text)) return 'invite'
     if (/验证码/.test(text)) return 'code'
     if (/当前密码/.test(text)) return 'old'
     if (/密码/.test(text)) return 'password'
@@ -130,6 +130,13 @@
     a.href = '/api/auth/google/start?next=' + encodeURIComponent(next)
   }
 
+  /* 朋友的推荐码（6 位；会员邀请码 8 位）：链接 /?r= 带来的，或服务器记在 cookie 里的，注册框替家长填好 */
+  function refCode() {
+    var m = /[?&]r=([^&]+)/.exec(root.location.search) || /(?:^|; )zh_ref=([^;]+)/.exec(doc.cookie)
+    var c = m ? m[1].toUpperCase() : ''
+    return /^[A-HJKMNP-Z2-9]{6}$/.test(c) ? c : ''
+  }
+
   function forms() {
     var who = '<b>' + esc(mem.email) + '</b>'
     return {
@@ -144,7 +151,8 @@
         title: '注册',
         html: tabs('register') + '<form data-view="register" novalidate>' + EMAIL +
           field('密码', '<input class="input" type="password" name="password" required minlength="8" autocomplete="new-password">', '至少 8 位') +
-          field('邀请码（选填）', '<input class="input input-code" type="text" name="invite" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="K7M2-QF9W">', '有邀请码就填上，开通一年会员；没有就空着，先免费用口算、数独、四个思维游戏和奥数前四课和数独') +
+          field('邀请码或推荐码（选填）', '<input class="input input-code" type="text" name="invite" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" value="' + refCode() + '">',
+            refCode() ? '这是朋友的推荐码，注册送 14 天会员' : '8 位邀请码开通一年会员；6 位推荐码送 14 天会员；都没有就空着，注册送 7 天') +
           (tsKey() ? '<div class="ts-box" data-ts></div>' : '') +
           MSG + '<button type="submit" class="btn btn-primary btn-lg auth-submit" data-act="submit">注册，发验证码到邮箱</button>' +
           '<p class="auth-help">注册即表示同意<a href="/terms" target="_blank" rel="noopener">服务条款</a>和<a href="/privacy" target="_blank" rel="noopener">隐私说明</a>。</p></form>' + GOOGLE
@@ -253,12 +261,12 @@
       var trialLike = !!A.state.trial
       return '<div class="account-plan"><p><b>' + (trialLike ? '会员体验' : '会员') + '</b> · ' + (trialLike ? '到 ' + md(until) : '用到 ' + ymd(until)) + '，所有板块都能用。' +
         '到期后回免费版：口算、游戏、识字每日一卷、写字、复习卷、拼音今日卷照常，孩子的记录都留着。</p>' +
-        buy + (buy ? '<p class="account-or">朋友给了邀请码，填上再加一年：</p>' : '') + redeemForm() + '</div>'
+        buy + (buy ? '<p class="account-or">朋友给了码？邀请码再加一年；推荐码加 7 天（注册后 7 天内能填）：</p>' : '') + redeemForm() + '</div>'
     }
     if (A.state.plan === 'free') {
       return '<div class="account-plan"><p><b>免费版</b> · 可以用口算、数独和游戏，识字每日一卷、写字、复习卷、拼音今日卷。' +
         '扫码打分、错题复习、奥数第 4 课以后、识字错字卷、拼音课程和专题要开通会员。</p>' +
-        buy + (buy ? '<p class="account-or">朋友给了邀请码，填码开通一年：</p>' : '') + redeemForm() + '</div>'
+        buy + (buy ? '<p class="account-or">朋友给了码？邀请码开通一年；推荐码加 7 天（注册后 7 天内能填）：</p>' : '') + redeemForm() + '</div>'
     }
     /* 测试环境只有管理员看得到购买（中间层控制 __SUMSUM_PAY.on）：管理员是永久会员，也给一个按钮走测试付款 */
     return '<div class="account-plan"><p><b>会员</b> · 所有内容都能用。</p>' +
@@ -266,8 +274,8 @@
   }
   function redeemForm() {
     return '<form class="redeem-form" data-redeem novalidate>' +
-      '<input class="input input-code" type="text" name="invite" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="如 K7M2-QF9W" aria-label="邀请码">' +
-      '<button type="submit" class="btn btn-primary">开通会员</button>' +
+      '<input class="input input-code" type="text" name="invite" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="邀请码或推荐码" aria-label="邀请码或推荐码">' +
+      '<button type="submit" class="btn btn-primary">确定</button>' +
       '<p class="redeem-msg" data-redeem-msg role="alert" hidden></p></form>'
   }
 
@@ -283,6 +291,7 @@
           '<div><b>' + esc(A.state.email) + '</b><small>已登录 · 练习进度自动同步</small></div></div>' +
         '<p class="account-sub">换一台电脑，登录同一个账号，进度就跟过去了。</p>' +
         planBlock() +
+        '<p class="account-sub"><a href="/invite">邀请 5 位朋友，换一年会员</a></p>' +
         (A.state.admin ? '<div class="account-row"><a class="btn" href="admin.html">管理员面板</a></div>' : '') +
         '<div class="account-row">' +
           '<button type="button" class="btn" data-act="changepw">修改密码</button>' +
@@ -455,8 +464,8 @@
         if (!A.validEmail(email)) return say('邮箱地址看起来不对。', 'bad')
         if (!A.validPassword(pw)) return say('密码至少 8 位。', 'bad')
         var invRaw = view === 'register' ? String(fd.get('invite') || '').replace(/[^0-9a-z]/gi, '') : ''
-        if (invRaw && invRaw.length !== 8) {
-          return say('邀请码是 8 位字母和数字，像 K7M2-QF9W；没有邀请码就把这一栏清空。', 'bad')
+        if (invRaw && invRaw.length !== 8 && invRaw.length !== 6) {
+          return say('邀请码是 8 位，推荐码是 6 位；都没有就把这一栏清空。', 'bad')
         }
         if (view === 'register' && tsKey() && !tsToken) return say('请等「确认是真人」那一格打上勾再点注册。', 'bad')
         var hash = await A.hashPassword(email, pw)
@@ -531,12 +540,12 @@
     }
   }
 
-  /* 邀请码边输边排成 K7M2-QF9W 的样子 */
+  /* 邀请码边输边排成 K7M2-QF9W 的样子；推荐码只有 6 位，不加横线 */
   function onInput(e) {
     var t = e.target
     if (t.name === 'invite') {
       var raw = t.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 8)
-      var v = raw.length > 4 ? raw.slice(0, 4) + '-' + raw.slice(4) : raw
+      var v = raw.length > 6 ? raw.slice(0, 4) + '-' + raw.slice(4) : raw
       if (v !== t.value) t.value = v
     }
     if (t.hasAttribute && t.hasAttribute('aria-invalid') && !t.classList.contains('code-box')) t.removeAttribute('aria-invalid')
@@ -608,12 +617,12 @@
       msg.hidden = false
     }
     var raw = String(input && input.value || '').replace(/[^0-9a-z]/gi, '')
-    if (raw.length !== 8) return show('邀请码是 8 位字母和数字，像 K7M2-QF9W。', true)
+    if (raw.length !== 8 && raw.length !== 6) return show('邀请码是 8 位，推荐码是 6 位，再核对一下。', true)
     if (btn) btn.disabled = true
     A.request('/api/auth/redeem', { invite: input.value }).then(function (r) {
       if (r.status === 200) {
         var end = new Date(Number(r.body.full_until) || 0)
-        show(r.body.base === 'free' ? '加了' + (r.body.days === 365 ? '一年' : ' ' + r.body.days + ' 天') + '会员，用到 ' + end.getFullYear() + ' 年 ' + (end.getMonth() + 1) + ' 月 ' + end.getDate() + ' 日。正在刷新…'
+        show(r.body.referral && !r.body.days ? '推荐码填好了。' : r.body.base === 'free' ? '加了' + (r.body.days === 365 ? '一年' : ' ' + r.body.days + ' 天') + '会员，用到 ' + end.getFullYear() + ' 年 ' + (end.getMonth() + 1) + ' 月 ' + end.getDate() + ' 日。正在刷新…'
           : '已开通永久会员，正在刷新…', false)
         /* 不在这里改登录态：账号弹窗会跟着重画，上面这句话就看不到了；刷新后自然是新的 */
         setTimeout(function () { root.location.reload() }, 2000)

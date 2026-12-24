@@ -75,6 +75,7 @@
     openMenu(false)
     if (item.hasAttribute('data-logout')) logout()
     if (item.hasAttribute('data-profile')) openProfile()
+    if (item.hasAttribute('data-invite')) root.location.href = '/invite'
     if (item.hasAttribute('data-kid-switch')) {
       var st0 = root.SumSum && root.SumSum.store
       if (st0 && st0.setKid) {

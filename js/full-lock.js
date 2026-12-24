@@ -34,7 +34,7 @@
       st = me && me.ok ? { base: me.base, fullUntil: me.full_until, trial: me.trial } : null
     }
     if (!(st && st.base === 'free' && st.fullUntil && st.fullUntil <= Date.now())) return ''
-    return st.trial === false ? '会员已经到期' : '7 天会员体验已经结束'
+    return st.trial === false ? '会员已经到期' : '会员体验已经结束'
   }
 
   function payOn() { return !!(S().pay && S().pay.on()) }
@@ -51,6 +51,7 @@
         : '<button type="button" class="btn btn-sm btn-primary" data-fl-redeem>填邀请码开通</button>' +
           '<button type="button" class="btn btn-sm" data-fl-want>付费开通时通知我</button>') +
       '</div>' +
+      '<p class="full-lock-free">不想付费：<a href="/invite">邀请 5 位朋友</a>，换一年会员。</p>' +
       '<p class="full-lock-msg" data-fl-msg data-pay-msg hidden></p></div>'
   }
 

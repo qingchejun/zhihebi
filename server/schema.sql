@@ -108,3 +108,31 @@ CREATE TABLE IF NOT EXISTS mail_prefs( -- 每周报告邮件（2026-11-29 会员
   weekly_off INTEGER NOT NULL DEFAULT 0, -- 1 = 点了退订
   weekly_sent TEXT                       -- 最近一次处理到哪一周（那周周一的日期）：同一周不重发
 );
+-- 邀请积分（tools/migrate-20261225-points.sql；server/points-core.js）
+CREATE TABLE IF NOT EXISTS refcodes( -- 每个账号的推荐码（6 位；会员邀请码是 8 位，按长度分辨）
+  uid TEXT PRIMARY KEY,
+  code TEXT UNIQUE NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS referrals( -- 谁邀请了谁：一个账号只有一个邀请人
+  invitee TEXT PRIMARY KEY,       -- 被邀请的账号；到账后删号的换成 gone- 开头的随机编号
+  inviter TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  verified_at INTEGER,            -- 验证邮箱（或补填推荐码）的时间，14 天从这里算
+  day1 TEXT, day2 TEXT,           -- 用过的头两天（北京日期，按服务器收到同步的时间）
+  status TEXT NOT NULL,           -- pending 等着用 / credited 已到账 / expired 过了 14 天 / rejected 不算 / cancelled 站长取消
+  reason TEXT NOT NULL DEFAULT '', -- rejected：browser 同一浏览器、email 同一邮箱、again 删号重来；cancelled：admin
+  settled_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_referrals_inviter ON referrals(inviter, created_at);
+CREATE TABLE IF NOT EXISTS points( -- 积分流水：只加行不改行，余额 = 求和
+  id TEXT PRIMARY KEY,            -- 永久会员兑换到的邀请码，invites.id 就是这个编号
+  uid TEXT NOT NULL,
+  delta INTEGER NOT NULL,
+  kind TEXT NOT NULL,             -- invite 朋友用起来了 / invite-cancel 站长取消 / redeem 兑换
+  ref TEXT NOT NULL,              -- 被邀请的账号，或「账号:页面给的兑换编号」
+  days INTEGER NOT NULL DEFAULT 0, -- 兑换到的天数
+  created_at INTEGER NOT NULL,
+  UNIQUE(kind, ref)               -- 同一件事只记一次
+);
+CREATE INDEX IF NOT EXISTS idx_points_uid ON points(uid, created_at);

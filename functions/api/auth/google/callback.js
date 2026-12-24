@@ -1,6 +1,7 @@
 import { callbackUrl, clearStateCookie, exchangeCode, parseStateCookie, readIdToken, STATE_COOKIE } from '../../../../server/google.js'
 import { googleLogin, openSession } from '../../../../server/auth-core.js'
-import { sign, cookieHeader, sessionPayload, readCookie } from '../../../../server/session.js'
+import { sign, cookieHeader, sessionPayload, readCookie, seenCookie } from '../../../../server/session.js'
+import { origin } from '../../../../server/http.js'
 import { repo } from '../../../../server/repo-d1.js'
 
 /* 谷歌跳回来：核对 state → 换 id_token → 登进（或新建）账号 → 回到点登录前的页面。
@@ -8,10 +9,10 @@ import { repo } from '../../../../server/repo-d1.js'
 export async function onRequestGet(context) {
   const env = context.env
   const url = new URL(context.request.url)
-  const back = function (location, extraCookie) {
+  const back = function (location, extraCookies) {
     const h = new Headers({ Location: location, 'Cache-Control': 'no-store' })
     h.append('Set-Cookie', clearStateCookie())
-    if (extraCookie) h.append('Set-Cookie', extraCookie)
+    for (const c of extraCookies || []) h.append('Set-Cookie', c)
     return new Response(null, { status: 302, headers: h })
   }
   const fail = function (why) { return back('/?gerr=' + why + '#login') }
@@ -31,12 +32,12 @@ export async function onRequestGet(context) {
   const db = repo(env.DB)
   let r, sid
   try {
-    r = await googleLogin(db, now, profile)
+    r = await googleLogin(db, now, profile, await origin(context))
     if (r.status !== 200) return fail(r.status === 403 ? 'banned' : 'token')
     sid = await openSession(db, r.session.uid, now) /* 跟密码登录一样占一个设备名额 */
   } catch (e) {
     return fail('token')
   }
   const token = await sign(sessionPayload(r.session.uid, r.session.pwver, now, sid), env.SESSION_SECRET)
-  return back(saved.next, cookieHeader(token, 90 * 86400))
+  return back(saved.next, [cookieHeader(token, 90 * 86400), await seenCookie(context.request, env.SESSION_SECRET, r.session.uid)])
 }

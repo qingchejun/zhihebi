@@ -43,6 +43,107 @@ export function repo(db) {
       ])
       return granted(r, 1)
     },
+    /* ---- 邀请积分（server/points-core.js，tools/migrate-20261225-points.sql） ---- */
+    async refcodeGet(code) {
+      return await db.prepare('SELECT * FROM refcodes WHERE code=?').bind(code).first()
+    },
+    async refcodeOf(uid) {
+      return await db.prepare('SELECT * FROM refcodes WHERE uid=?').bind(uid).first()
+    },
+    async refcodeInsert(uid, code, now) {
+      await db.prepare('INSERT OR IGNORE INTO refcodes(uid, code, created_at) VALUES(?,?,?)').bind(uid, code, now).run()
+    },
+    async refGet(invitee) {
+      return await db.prepare('SELECT * FROM referrals WHERE invitee=?').bind(invitee).first()
+    },
+    /* 注册时记：还没验证邮箱的重新注册，以最后一次填的为准；验证过就不能换 */
+    async refPut(r) {
+      await db.prepare('INSERT INTO referrals(invitee,inviter,created_at,status,reason) VALUES(?,?,?,?,?) ' +
+        'ON CONFLICT(invitee) DO UPDATE SET inviter=excluded.inviter, created_at=excluded.created_at, status=excluded.status, reason=excluded.reason WHERE referrals.verified_at IS NULL')
+        .bind(r.invitee, r.inviter, r.created_at, r.status, r.reason).run()
+    },
+    async refVerified(invitee, now) {
+      await db.prepare('UPDATE referrals SET verified_at=? WHERE invitee=? AND verified_at IS NULL').bind(now, invitee).run()
+    },
+    /* 注册后补填：记推荐 + 加天数一个事务。created_at 这一行是不是这次插的，决定加不加天数 */
+    async refBind(r, days, now) {
+      const out = await db.batch([
+        db.prepare("UPDATE users SET full_until=MAX(?, COALESCE(full_until,0))+? WHERE id=? AND plan='free' AND ?>0 AND NOT EXISTS(SELECT 1 FROM referrals WHERE invitee=?)")
+          .bind(now, days * 86400000, r.invitee, days, r.invitee),
+        db.prepare('INSERT OR IGNORE INTO referrals(invitee,inviter,created_at,verified_at,status,reason) VALUES(?,?,?,?,?,?)')
+          .bind(r.invitee, r.inviter, now, now, r.status, r.reason)
+      ])
+      return changed(out[1])
+    },
+    async refDay1(invitee, day) {
+      await db.prepare("UPDATE referrals SET day1=? WHERE invitee=? AND status='pending' AND day1 IS NULL").bind(day, invitee).run()
+    },
+    /* 第二天用了：改成已到账 + 邀请人加分，一个事务。停用的邀请人不到账；重复调用只加一次 */
+    async refCredit(invitee, inviter, day, delta, now) {
+      const out = await db.batch([
+        db.prepare("INSERT OR IGNORE INTO points(id,uid,delta,kind,ref,created_at) SELECT ?,r.inviter,?,'invite',r.invitee,? FROM referrals r JOIN users u ON u.id=r.inviter AND u.banned=0 " +
+          "WHERE r.invitee=? AND r.inviter=? AND r.status='pending' AND r.day1 IS NOT NULL AND r.day1<>?").bind(crypto.randomUUID(), delta, now, invitee, inviter, day),
+        db.prepare("UPDATE referrals SET day2=?, status='credited', settled_at=? WHERE invitee=? AND status='pending' AND EXISTS(SELECT 1 FROM points WHERE kind='invite' AND ref=?)")
+          .bind(day, now, invitee, invitee)
+      ])
+      return changed(out[0])
+    },
+    /* 验证后过了 14 天还没用满两天的，改成过期。inviter 为 null = 全站（后台看的时候） */
+    async refExpire(inviter, before, now) {
+      await db.prepare("UPDATE referrals SET status='expired', settled_at=?1 WHERE status='pending' AND verified_at IS NOT NULL AND verified_at<?2 AND (?3 IS NULL OR inviter=?3)")
+        .bind(now, before, inviter).run()
+    },
+    async refCancel(invitee, delta, now) {
+      const out = await db.batch([
+        db.prepare("INSERT OR IGNORE INTO points(id,uid,delta,kind,ref,created_at) SELECT ?,inviter,?,'invite-cancel',invitee,? FROM referrals WHERE invitee=? AND status='credited'")
+          .bind(crypto.randomUUID(), -delta, now, invitee),
+        db.prepare("UPDATE referrals SET status='cancelled', reason='admin', settled_at=? WHERE invitee=? AND status IN ('pending','credited')").bind(now, invitee)
+      ])
+      return changed(out[1])
+    },
+    async refsBy(inviter) {
+      const r = await db.prepare('SELECT r.*, u.email FROM referrals r LEFT JOIN users u ON u.id=r.invitee WHERE r.inviter=? ORDER BY r.created_at DESC LIMIT 200').bind(inviter).all()
+      return r.results || []
+    },
+    async refsAll() {
+      const r = await db.prepare('SELECT r.*, f.email AS friend, b.email AS by_email FROM referrals r LEFT JOIN users f ON f.id=r.invitee LEFT JOIN users b ON b.id=r.inviter ORDER BY r.created_at DESC LIMIT 1000').all()
+      return r.results || []
+    },
+    async pointsBalance(uid) {
+      return (await db.prepare('SELECT COALESCE(SUM(delta),0) AS n FROM points WHERE uid=?').bind(uid).first()).n
+    },
+    async pointsByRef(kind, ref) {
+      return await db.prepare('SELECT * FROM points WHERE kind=? AND ref=?').bind(kind, ref).first()
+    },
+    /* 兑换和取消的流水；永久会员换到的邀请码按编号带出来 */
+    async pointsLog(uid) {
+      const r = await db.prepare("SELECT p.*, i.code, i.claimed_by, i.revoked_at FROM points p LEFT JOIN invites i ON i.id=p.id WHERE p.uid=? AND p.kind<>'invite' ORDER BY p.created_at DESC LIMIT 200").bind(uid).all()
+      return r.results || []
+    },
+    async pointsTotals() {
+      const r = await db.prepare('SELECT p.uid, u.email, SUM(p.delta) AS points, SUM(p.days) AS days FROM points p LEFT JOIN users u ON u.id=p.uid GROUP BY p.uid ORDER BY points DESC').all()
+      return r.results || []
+    },
+    /* 换过会员时间的账号（后台分「会员」和「体验」用） */
+    async redeemedUids() {
+      const r = await db.prepare("SELECT DISTINCT uid FROM points WHERE kind='redeem'").all()
+      return (r.results || []).map(x => x.uid)
+    },
+    /* 兑换：够分、没超一年次数、账号正常才插得进负分；加天数 / 生成邀请码只跟着这一行走，都在一个事务里 */
+    async pointsRedeem(o) {
+      const out = await db.batch([
+        db.prepare("INSERT OR IGNORE INTO points(id,uid,delta,kind,ref,days,created_at) SELECT ?1,?2,-?3,'redeem',?4,?5,?6 " +
+          'WHERE (SELECT COALESCE(SUM(delta),0) FROM points WHERE uid=?2)>=?3 ' +
+          "AND (SELECT COUNT(*) FROM points WHERE uid=?2 AND kind='redeem' AND created_at>?7)<?8 " +
+          "AND EXISTS(SELECT 1 FROM users WHERE id=?2 AND banned=0 AND (plan<>'free')=?9)")
+          .bind(o.id, o.uid, o.cost, o.ref, o.days, o.now, o.since, o.max, o.forever ? 1 : 0),
+        o.forever
+          ? db.prepare("INSERT INTO invites(id,code,note,created_at,days) SELECT ?1,?2,'积分换的',?3,?4 WHERE EXISTS(SELECT 1 FROM points WHERE id=?1)").bind(o.id, o.code, o.now, o.days)
+          : db.prepare("UPDATE users SET full_until=MAX(?,COALESCE(full_until,0))+? WHERE id=? AND plan='free' AND EXISTS(SELECT 1 FROM points WHERE id=?)")
+            .bind(o.now, o.days * 86400000, o.uid, o.id)
+      ])
+      return changed(out[0])
+    },
     /* 原子计数：窗口（windowStart 之后）内没到 max 就加一并返回 true；到了返回 false。
        一条语句完成，两个请求同时来也不会多放一个 */
     async counterBump(scope, kind, windowStart, max) {
@@ -66,6 +167,7 @@ export function repo(db) {
         stmts.push(db.prepare('UPDATE invites SET claimed_by=NULL, claimed_at=NULL WHERE claimed_by=? AND activated_at IS NULL' + STILL).bind(id, id))
         stmts.push(db.prepare('DELETE FROM tokens WHERE user_id=?' + STILL).bind(id, id))
         stmts.push(db.prepare('DELETE FROM data WHERE user_id=?' + STILL).bind(id, id))
+        stmts.push(db.prepare('DELETE FROM referrals WHERE invitee=?' + STILL).bind(id, id))
         stmts.push(db.prepare('DELETE FROM users WHERE id=? AND verified=0').bind(id))
       }
       stmts.push(db.prepare('DELETE FROM limits WHERE until < ? AND ts < ?').bind(now, now - 2 * 86400 * 1000))
@@ -221,7 +323,15 @@ export function repo(db) {
       return r.results || []
     },
     async deleteUser(id) {
+      /* 邀请积分：自己的推荐码、积分、邀请记录一起删；作为朋友已经给别人算过分的，记录留着、编号换成随机的 */
+      const gone = 'gone-' + crypto.randomUUID()
       await db.batch([
+        db.prepare('DELETE FROM refcodes WHERE uid=?').bind(id),
+        db.prepare('DELETE FROM points WHERE uid=?').bind(id),
+        db.prepare('DELETE FROM referrals WHERE inviter=?').bind(id),
+        db.prepare("DELETE FROM referrals WHERE invitee=? AND status NOT IN ('credited','cancelled')").bind(id),
+        db.prepare("UPDATE points SET ref=? WHERE ref=? AND kind IN ('invite','invite-cancel')").bind(gone, id),
+        db.prepare('UPDATE referrals SET invitee=? WHERE invitee=?').bind(gone, id),
         db.prepare('DELETE FROM data WHERE user_id=?').bind(id),
         db.prepare('DELETE FROM tokens WHERE user_id=?').bind(id),
         db.prepare('DELETE FROM sessions WHERE uid=?').bind(id),

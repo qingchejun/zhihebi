@@ -226,6 +226,24 @@
     opts = opts || {}
     var opened = {} /* 历史里展开的纸 */
     var listIds = [] /* 列过的纸：打完分留在原位显示「已打分」，不会一点就消失 */
+    var tip = 0 /* 要不要提一句邀请朋友：打过分的张数，0 = 不提 */
+    /* 打过 5 张分以后，提交完提一句；30 天最多一次，点了「不再提示」就再也不出（只记在这台设备） */
+    var TIP_KEY = 'zhihebi:invite-tip'
+    function tipDue() {
+      if (!(S.account && S.account.state && S.account.state.loggedIn)) return 0
+      try {
+        var v = root.localStorage.getItem(TIP_KEY)
+        if (v === 'off' || Number(v) > Date.now() - 30 * 86400000) return 0
+        var n = allRecords().filter(function (r) { return SC().isDone(r) && !r.skipped }).length
+        if (n < 5) return 0
+        root.localStorage.setItem(TIP_KEY, String(Date.now()))
+        return n
+      } catch (e) { return 0 }
+    }
+    function tipHTML() {
+      if (!tip) return ''
+      return '<p class="mp-tip">已经打过 ' + tip + ' 张纸的分了。觉得有用，请朋友一起来：<a href="/invite">邀请 5 位朋友，换一年会员</a>。 <button type="button" class="link-btn" data-tip-off>不再提示</button></p>'
+    }
     var extra = {} /* 还没存的临时记录（屏幕上这张） */
     el.classList.add('mpanel')
 
@@ -395,6 +413,7 @@
         if (top.hideMain) main = null
       }
       if (main && module && main.module !== module) main = null
+      html += tipHTML()
       if (main) html += cardHTML(main, recs, true)
       /* 抽屉里屏幕上这张打完分，页面可能换了卷（识字出下一张）：刚打的那张留在下面「刚打过分的」里 */
       if (main && opts.current && listIds.indexOf(main.id) < 0) listIds.unshift(main.id)
@@ -444,6 +463,12 @@
     }
 
     el.addEventListener('click', function (e) {
+      if (e.target.closest('[data-tip-off]')) {
+        tip = 0
+        try { root.localStorage.setItem(TIP_KEY, 'off') } catch (err) { /* 存不了就下次再关一次 */ }
+        render()
+        return
+      }
       var o = e.target.closest('[data-open]')
       if (o && el.contains(o)) {
         var id = o.getAttribute('data-open')
@@ -457,6 +482,7 @@
         submit: function (rec, wrong) {
           submit(rec, wrong)
           hit = rec
+          tip = tip || tipDue()
         },
         render: render
       })
@@ -466,7 +492,7 @@
     return {
       render: render,
       /* 抽屉重新打开：收起历史、忘掉上次列过的纸 */
-      reset: function () { opened = {}; listIds = [] }
+      reset: function () { opened = {}; listIds = []; tip = 0 }
     }
   }
 

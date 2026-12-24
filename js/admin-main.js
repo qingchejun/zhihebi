@@ -12,6 +12,7 @@
   var orders = null /* 订单列表（2026-11-28） */
   var roadmap = null /* 路线图「我想要」（2026-12-23） */
   var reports = null /* 「有错？」用户报错，合并好的（2026-12-24） */
+  var referrals = null /* 邀请积分（2026-12-24，server/points-core.js） */
   var tab = 'overview'
   var filter = 'all'
   var openUid = ''
@@ -95,10 +96,10 @@
     '</tr>'
   }
 
-  var TABS = [['overview', '概览'], ['users', '用户'], ['videos', '视频'], ['reports', '报错'], ['invites', '邀请码'], ['orders', '订单']]
+  var TABS = [['overview', '概览'], ['users', '用户'], ['videos', '视频'], ['reports', '报错'], ['referrals', '邀请朋友'], ['invites', '邀请码'], ['orders', '订单']]
   function render() {
     var el = doc.getElementById('admin-root')
-    var body = tab === 'users' ? usersHTML() : tab === 'videos' ? videosHTML() : tab === 'reports' ? reportsHTML() : tab === 'invites' ? invitesHTML() : tab === 'orders' ? ordersHTML() : overviewHTML()
+    var body = tab === 'users' ? usersHTML() : tab === 'videos' ? videosHTML() : tab === 'reports' ? reportsHTML() : tab === 'referrals' ? referralsHTML() : tab === 'invites' ? invitesHTML() : tab === 'orders' ? ordersHTML() : overviewHTML()
     el.innerHTML = '<nav class="admin-tabs" role="tablist">' + TABS.map(function (x) {
       return '<button type="button" role="tab" data-tab="' + x[0] + '" aria-selected="' + (tab === x[0]) + '"' + (tab === x[0] ? ' class="on"' : '') + '>' + x[1] + (x[0] === 'reports' && reports && reports.length ? ' ' + reports.length : '') + '</button>'
     }).join('') + '</nav>' + body
@@ -184,7 +185,7 @@
   }
   function userRow(u, isHidden) {
     var s = STATUS[u.status] || ['', 'unused']
-    var src = u.paid ? '付费' : u.invited ? '邀请码' + (u.invite_note ? '<br><small>' + esc(u.invite_note) + '</small>' : '') : '自己注册'
+    var src = u.paid ? '付费' : u.invited ? '邀请码' + (u.invite_note ? '<br><small>' + esc(u.invite_note) + '</small>' : '') : referrals && referrals.refs.some(function (r) { return r.invitee === u.id }) ? '朋友推荐' : '自己注册'
     var plan = u.plan === 'full' ? '<span class="badge badge-activated">会员</span><br><small>永久</small>'
       : u.member ? '<span class="badge badge-activated">会员</span><br><small>到 ' + fmtTime(u.full_until).slice(0, 10) + '</small>'
       : u.trial ? '<span class="badge badge-claimed">体验中</span><br><small>到 ' + fmtTime(u.full_until).slice(0, 10) + '</small>'
@@ -301,6 +302,26 @@
         (r.sheet || r.set ? '<small>' + (r.sheet ? '纸号 ' + esc(r.sheet) + ' ' : '') + esc(r.set) + '</small>' : '') + '</details>' : '') + '</div>'
   }
 
+  /* ---------- 邀请朋友 ---------- */
+  var REF_STATE = { pending: ['等着用', 'claimed'], credited: ['已到账', 'activated'], expired: ['过期没用满', 'unused'], rejected: ['不算', 'revoked'], cancelled: ['已取消', 'revoked'] }
+  var REF_WHY = { browser: '同一浏览器', email: '同一邮箱', again: '以前注册过' }
+  function referralsHTML() {
+    var d = referrals
+    if (!d) return '<p class="admin-note">邀请记录没拉到，刷新试试。</p>'
+    var f = d.funnel
+    return '<div class="admin-tiles">' + tile(f.signed, '朋友注册', '验证了邮箱 ' + f.verified) + tile(f.used, '用过至少 1 天', '用满 2 天到账 ' + f.credited) +
+        tile(f.paid, '后来付费', '') + tile(d.open, '还没换的积分', '已换出去 ' + d.days + ' 天') + '</div>' +
+      '<h2 class="admin-h2">每人积分</h2>' + (d.people.length ? '<table class="admin-table"><thead><tr><th>账号</th><th>邀请了几人</th><th>剩余积分</th><th>换过几天</th></tr></thead><tbody>' +
+        d.people.map(function (p) { return '<tr><td>' + esc(p.email) + '</td><td>' + p.friends + '</td><td>' + p.points + '</td><td>' + (p.days || '—') + '</td></tr>' }).join('') + '</tbody></table>' : '<p class="admin-note">还没有人得分。</p>') +
+      '<h2 class="admin-h2">谁邀请了谁</h2>' + (d.refs.length ? '<table class="admin-table"><thead><tr><th>朋友</th><th>邀请人</th><th>注册</th><th>用了几天</th><th>结果</th><th></th></tr></thead><tbody>' +
+        d.refs.map(function (r) {
+          var s = REF_STATE[r.status] || [r.status, 'unused']
+          return '<tr><td>' + (esc(r.friend) || '已注销') + (r.verified ? '' : ' <small>（没验证）</small>') + (r.paid ? ' <span class="badge badge-activated">付费</span>' : '') + '</td><td>' + esc(r.by) + '</td><td>' + fmtTime(r.created_at) + '</td><td>' + r.days + '</td>' +
+            '<td><span class="badge badge-' + s[1] + '">' + esc(s[0]) + '</span>' + (REF_WHY[r.reason] ? '<br><small>' + REF_WHY[r.reason] + '</small>' : '') + '</td>' +
+            '<td class="admin-ops">' + (r.status === 'credited' || r.status === 'pending' ? '<button type="button" class="admin-btn admin-btn-danger" data-refcancel="' + esc(r.invitee) + '" data-paid="' + (r.status === 'credited' ? 1 : 0) + '">取消</button>' : '') + '</td></tr>'
+        }).join('') + '</tbody></table>' : '<p class="admin-note">还没有人用推荐码注册。</p>')
+  }
+
   /* ---------- 邀请码 ---------- */
   function invitesHTML() {
     return '<form class="admin-form" id="admin-create">' +
@@ -350,11 +371,12 @@
   }
 
   async function load() {
-    var res = await Promise.all([api('/api/admin/users'), api('/api/admin/orders'), api('/api/admin/invites'), api('/api/admin/roadmap'), api('/api/admin/reports')])
+    var res = await Promise.all([api('/api/admin/users'), api('/api/admin/orders'), api('/api/admin/invites'), api('/api/admin/roadmap'), api('/api/admin/reports'), api('/api/admin/referrals')])
     users = res[0].status === 200 ? res[0].body : null
     orders = res[1].status === 200 ? res[1].body.orders || [] : null
     roadmap = res[3].status === 200 ? res[3].body.items || [] : null
     reports = res[4].status === 200 ? res[4].body.groups || [] : null
+    referrals = res[5].status === 200 ? res[5].body : null
     if (res[2].status !== 200) {
       doc.getElementById('admin-root').innerHTML = '<p class="admin-note">' + esc(res[2].body.error || '列表没拉到，刷新试试。') + '</p>'
       return
@@ -462,6 +484,16 @@
       if (!root.confirm(full ? '给这个账号开通永久会员？（要给一年的，生成一张邀请码发给 TA）' : '把这个账号改回免费版？打分、错题本、奥数第 4 课以后会锁上。')) return
       api('/api/admin/users/plan', { id: pl.dataset.uid, plan: pl.dataset.plan }).then(function (r) {
         if (r.status !== 200) root.alert(r.body.error || '操作没成功，稍后再试。')
+        load()
+      })
+      return
+    }
+    var rc = e.target.closest('[data-refcancel]')
+    if (rc) {
+      if (!root.confirm(rc.dataset.paid === '1' ? '取消这笔邀请，扣回 200 分？已经换掉的会员时间不收回。' : '取消这笔邀请？以后朋友用了也不给分。')) return
+      rc.disabled = true
+      api('/api/admin/referrals', { invitee: rc.dataset.refcancel }).then(function (r) {
+        if (r.status !== 200) root.alert(r.body.error || '没取消成功，稍后再试。')
         load()
       })
       return

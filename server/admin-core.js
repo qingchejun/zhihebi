@@ -4,6 +4,7 @@
  * 门槛 = requireSession 之后再查 users.admin（页面挡体验，这里挡安全）。
  */
 import { activityByUser, userStatus, sheetList, videoByUser, videoViews, videoList } from './admin-activity.js'
+import { listReferrals, cancelReferral } from './points-core.js'
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' /* 31 字符：去 I/L/O/0/1 */
 
@@ -132,13 +133,14 @@ export async function listUsers(repo, session, now) {
   const seen = toMap(repo.lastSeenAll ? await repo.lastSeenAll() : [])
   const synced = toMap(repo.lastDataAll ? await repo.lastDataAll() : [])
   const paid = new Set(repo.paidUids ? await repo.paidUids() : [])
+  const redeemed = new Set(repo.redeemedUids ? await repo.redeemedUids() : []) /* 用邀请积分换过一年的 */
   const vrows = repo.videoRows ? await repo.videoRows() : []
   const vids = videoByUser(vrows, now)
   const users = rows.map(function (u) {
     const free = u.plan === 'free'
     const until = Number(u.full_until) || 0
     /* 一年会员（付费、2026-12-24 起的邀请码）和 7 天体验都写 full_until：付过钱、用过码的算会员 */
-    const yearly = free && (!!u.invite_id || paid.has(u.id))
+    const yearly = free && (!!u.invite_id || paid.has(u.id) || redeemed.has(u.id))
     const a = act[u.id] || { sheets7: 0, sheets30: 0, marked7: 0, days7: 0, days30: 0, modules30: [], lastPrint: 0, lastAct: 0 }
     return {
       id: u.id, email: u.email, plan: free ? 'free' : 'full',
@@ -192,6 +194,18 @@ function toMap(list) {
   const m = {}
   for (const x of list) m[x.uid] = Number(x.t) || 0
   return m
+}
+
+/* ---- 邀请积分（server/points-core.js） ---- */
+export async function adminReferrals(repo, session, now) {
+  const gate = await requireAdmin(repo, session)
+  if (gate) return gate
+  return { status: 200, body: Object.assign({ ok: true }, await listReferrals(repo, now)) }
+}
+export async function adminCancelReferral(repo, session, now, body) {
+  const gate = await requireAdmin(repo, session)
+  if (gate) return gate
+  return cancelReferral(repo, now, body)
 }
 
 export async function setUserPlan(repo, session, now, body) {

@@ -170,6 +170,8 @@ var JS = path.join(__dirname, '../js')
 fs.readdirSync(JS).filter(function (f) { return /\.js$/.test(f) }).forEach(function (f) {
   if (ALLOW[f]) return
   var src = fs.readFileSync(path.join(JS, f), 'utf8')
+  /* 打分面板读写练习记录，不能整个放行：只放行「邀请朋友」提示出过没有（按设备记，不分孩子）这一个键 */
+  if (f === 'mark-panel.js') src = src.replace(/localStorage\.(getItem|setItem)\(TIP_KEY\b/g, '')
   var hit = src.match(/localStorage\.(getItem|setItem|removeItem)/)
   if (hit) check('js/' + f + ' 不直接读写 localStorage（要走 SumSum.store，才分得清是哪个孩子）', false, hit[0])
 })

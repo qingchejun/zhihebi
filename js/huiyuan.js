@@ -52,12 +52,12 @@
     if (!st.loggedIn) {
       stateBox.innerHTML = '注册免费账号就送 <b>7 天会员</b>，先用用看。'
     } else if (forever) {
-      stateBox.innerHTML = '你是<b>永久会员</b>（邀请码开通），所有内容一直都能用，不用再买。'
+      stateBox.innerHTML = '你是<b>永久会员</b>，所有内容一直都能用，不用再买。'
     } else if (member && until > Date.now()) {
       var left = Math.ceil((until - Date.now()) / 86400000)
       stateBox.innerHTML = '你现在是<b>会员</b>，用到 ' + fmt(until) + (left <= 8 ? '（还剩 ' + left + ' 天）' : '') + '。'
     } else {
-      stateBox.innerHTML = '你现在是<b>免费版</b>' + (until ? '，' + (st.trial === false ? '会员已经在 ' + fmt(until) + ' 到期' : '7 天会员体验已经结束') + '，孩子的记录都还在' : '') + '。'
+      stateBox.innerHTML = '你现在是<b>免费版</b>' + (until ? '，' + (st.trial === false ? '会员已经在 ' + fmt(until) + ' 到期' : '会员体验已经结束') + '，孩子的记录都还在' : '') + '。'
     }
 
     var canBuy = !forever

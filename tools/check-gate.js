@@ -39,6 +39,7 @@ Promise.all([import('../server/gate.js'), import('../functions/_middleware.js'),
   check('其余要登录的页面没登录照样拦', ['/index.html', '/mark', '/admin', '/aoshu/x', '/pinyinx'].every(function (p) {
     return d(p, '', false).action === 'redirect'
   }))
+  check('邀请朋友：要登录，登录后回来；免费版能开', d('/invite', '', false).location === '/?next=%2Finvite' && d('/invite', '', { ok: true, plan: 'free' }).action === 'pass')
   /* 2026-12-03 英语单词先只给管理员试用：别人（没登录、免费版、会员）一律 404，不暴露有这一页 */
   check('英语单词：管理员放行', ['/yingyu', '/yingyu.html', '/yingyu/'].every(function (p) { return d(p, '', { ok: true, plan: 'full', admin: true }).action === 'pass' }))
   check('英语单词：不是管理员一律 404', ['/yingyu', '/yingyu.html', '/YINGYU', '/Yingyu.HTML', '/yingyu/', '/yingyu/index', '/yingyu/index.html', '/yingyu.htm', '/yingyu;x', '/yingyu/x'].every(function (p) {
@@ -84,7 +85,7 @@ Promise.all([import('../server/gate.js'), import('../functions/_middleware.js'),
 
   /* --- 免费版（2026-11-24 放开注册）：白名单，每个网页 × 各种写法都试 --- */
   var fs = require('fs')
-  var FREE_OK = ['index', 'kousuan', 'aoshu', 'shizi', 'xiezi', 'pinyin', 'cuoti', 'fuxi', 'shudu', 'huochai', 'mima', 'migong', 'zhizhi', 'zuoyou', 'mark', 'help', 'privacy', 'terms', 'huiyuan', 'roadmap', '404']
+  var FREE_OK = ['index', 'kousuan', 'aoshu', 'shizi', 'xiezi', 'pinyin', 'cuoti', 'fuxi', 'shudu', 'huochai', 'mima', 'migong', 'zhizhi', 'zuoyou', 'mark', 'help', 'privacy', 'terms', 'huiyuan', 'roadmap', 'invite', '404']
   var htmls = fs.readdirSync(require('path').join(__dirname, '..')).filter(function (f) { return /\.html$/.test(f) })
   var free = { ok: true, plan: 'free' }, full = { ok: true, plan: 'full' }
   var leaks = []

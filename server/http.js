@@ -2,7 +2,11 @@
 export function json(obj, status, headers) {
   const h = { 'Content-Type': 'application/json; charset=utf-8' }
   if (headers) Object.assign(h, headers)
-  return new Response(JSON.stringify(obj), { status: status || 200, headers: h })
+  const cookies = [].concat(h['Set-Cookie'] || []) /* 可以一次写几个 cookie */
+  delete h['Set-Cookie']
+  const out = new Headers(h)
+  cookies.forEach(c => out.append('Set-Cookie', c))
+  return new Response(JSON.stringify(obj), { status: status || 200, headers: out })
 }
 export async function readBody(request) {
   try {
@@ -16,7 +20,7 @@ export async function readBody(request) {
   }
 }
 
-import { sign, cookieHeader, sessionPayload, clearCookieHeader } from './session.js'
+import { sign, cookieHeader, sessionPayload, clearCookieHeader, readCookie, readSeen, seenCookie, REF_COOKIE } from './session.js'
 import { openSession } from './auth-core.js'
 import { repo } from './repo-d1.js'
 import { sendMail } from './email.js'
@@ -39,7 +43,7 @@ export async function respond(context, r) {
       return json({ ok: false, error: '登录没完成，请稍后用密码重新登录一次。' }, 503)
     }
     const token = await sign(sessionPayload(r.session.uid, r.session.pwver, now, sid), env.SESSION_SECRET)
-    headers['Set-Cookie'] = cookieHeader(token, 90 * 86400)
+    headers['Set-Cookie'] = [cookieHeader(token, 90 * 86400), await seenCookie(context.request, env.SESSION_SECRET, r.session.uid)]
   }
   const body = Object.assign({}, r.body)
   if (r.dev && env.DEV_SHOW_CODE === '1') {
@@ -55,6 +59,15 @@ export async function respond(context, r) {
 /* 访客地址（Cloudflare 填的 CF-Connecting-IP）：限流用。取不到返回空串，由调用方退回按邮箱限流 */
 export function clientIp(request) {
   return (request.headers.get('CF-Connecting-IP') || '').trim()
+}
+
+/* 注册、验证、补填推荐码要的来路：地址、朋友链接带来的推荐码、这个浏览器登录过的账号 */
+export async function origin(context) {
+  return {
+    ip: clientIp(context.request),
+    ref: readCookie(context.request.headers.get('Cookie'), REF_COOKIE) || '',
+    seen: await readSeen(context.request, context.env.SESSION_SECRET)
+  }
 }
 
 /* 人机验证（Cloudflare Turnstile）：没配 TURNSTILE_SECRET 时不验（本地开发、还没在后台建好时）。

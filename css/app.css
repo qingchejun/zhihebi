@@ -2757,3 +2757,37 @@ select.input {
 .rp-msg { font-size: 14px; color: var(--red-deep); }
 .rp-done { align-items: center; padding: 32px 24px 28px; text-align: center; }
 .rp-done h2 { margin: 0; font-size: 20px; font-weight: 600; }
+
+/* ---------- 邀请朋友（invite.html，2026-12-24） ---------- */
+.iv h3 { margin: 28px 0 10px; font-size: 16px; color: var(--ink); }
+.iv-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.iv-n { font-size: 40px; font-weight: 700; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.iv-n small { margin-left: 6px; font-size: 15px; font-weight: 400; color: var(--ink-2); }
+.iv-sq { display: inline-flex; gap: 6px; vertical-align: middle; }
+.iv-sq i { position: relative; box-sizing: border-box; width: 18px; height: 18px; background: #fff; border: 1.5px solid var(--line-strong); border-radius: 3px; }
+.iv-sq i.on { border-color: var(--blue); }
+.iv-sq i.on::after { content: ""; position: absolute; left: 4.5px; top: .5px; width: 5px; height: 10px; border: solid var(--blue); border-width: 0 2px 2px 0; transform: rotate(42deg); }
+.iv-sq.big i { width: 34px; height: 34px; border-radius: 4px; }
+.iv-sq.big i.on::after { left: 10px; top: 3px; width: 9px; height: 18px; border-width: 0 3px 3px 0; }
+.iv-five { text-align: right; }
+.lk-card .iv-five p { margin: 8px 0 0; font-size: 13px; color: var(--ink-soft); }
+.iv-acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.hy-box .iv-acts { margin-top: 18px; }
+.lk-card .iv-hint { margin: 10px 0; font-size: 13px; color: var(--ink-soft); }
+.lk-card .iv-msg { margin: 0 0 12px; padding: 14px 16px; line-height: 1.8; color: var(--ink); background: #fff; border: 1px solid var(--card-edge); border-radius: 8px; overflow-wrap: anywhere; }
+.iv-code { font-weight: 700; letter-spacing: .08em; color: var(--ink); }
+.iv-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.iv-table th, .iv-table td { padding: 11px 10px; text-align: left; color: var(--ink-2); border-bottom: 1px solid var(--card-edge); }
+.iv-table th { font-size: 13px; font-weight: 600; color: var(--ink-soft); background: var(--field); }
+.iv-table td:last-child, .iv-table th:last-child { text-align: right; white-space: nowrap; }
+.iv-table b { color: var(--ink); }
+.iv-ok { font-weight: 600; color: var(--green); }
+.iv-no { color: var(--ink-faint); }
+@media (max-width: 600px) {
+  .iv-five { text-align: left; }
+  .iv-acts .btn { flex: 1 1 100%; }
+  .iv-table th, .iv-table td { padding: 10px 5px; }
+  .iv-table td:last-child { white-space: normal; }
+  .iv-table td:first-child { white-space: nowrap; }
+  .iv-table .iv-sq { gap: 4px; }
+}

@@ -36,7 +36,8 @@ export async function sign(payload, secret) {
   return body + '.' + await hmac(body, secret)
 }
 
-export async function verify(token, secret, now) {
+/* 验签 + 解开；签名不对、内容坏了返回 null。不管里面是什么，由调用方检查 */
+async function open(token, secret) {
   if (typeof token !== 'string') return null
   const i = token.lastIndexOf('.')
   if (i < 1 || i === token.length - 1) return null
@@ -44,12 +45,15 @@ export async function verify(token, secret, now) {
   const sig = token.slice(i + 1)
   if (!/^[0-9a-f]+$/.test(sig)) return null
   if (!sameHex(sig, await hmac(body, secret))) return null
-  let payload
   try {
-    payload = JSON.parse(fromB64url(body))
+    return JSON.parse(fromB64url(body))
   } catch (e) {
     return null
   }
+}
+
+export async function verify(token, secret, now) {
+  const payload = await open(token, secret)
   if (!payload || typeof payload.uid !== 'string' || typeof payload.pwver !== 'number' ||
       typeof payload.exp !== 'number' || payload.exp <= now) return null
   return payload
@@ -75,6 +79,23 @@ export function readCookie(header, name) {
     if (t.startsWith(name + '=')) return t.slice(name.length + 1)
   }
   return null
+}
+
+/* ---- 邀请积分（server/points-core.js）用的两个 cookie ----
+   zh_ref：点朋友链接进来的推荐码，30 天（中间层写；网页要读它来填注册框，所以不是 HttpOnly）。
+   zh_seen：这个浏览器登录过哪些账号，只有账号编号，最多 5 个，一年。签过名，用来认出自己邀请自己 */
+export const REF_COOKIE = 'zh_ref'
+export const SEEN_COOKIE = 'zh_seen'
+export function refCookie(code) {
+  return REF_COOKIE + '=' + code + '; Secure; SameSite=Lax; Path=/; Max-Age=' + 30 * 86400
+}
+export async function readSeen(request, secret) {
+  const p = await open(readCookie(request.headers.get('Cookie'), SEEN_COOKIE), secret)
+  return p && Array.isArray(p.seen) ? p.seen.filter(x => typeof x === 'string').slice(0, 5) : []
+}
+export async function seenCookie(request, secret, uid) {
+  const list = [uid].concat((await readSeen(request, secret)).filter(x => x !== uid)).slice(0, 5)
+  return SEEN_COOKIE + '=' + await sign({ seen: list }, secret) + '; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=' + 365 * 86400
 }
 
 /** data 等接口的门槛：验签 + pwver 比对 + 这台设备没被挤掉。context 是 Pages Functions 的 EventContext。

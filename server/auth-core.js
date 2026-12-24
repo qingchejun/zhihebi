@@ -5,6 +5,8 @@
  *   session = {uid, pwver}（wrapper 签成 cookie）；mail 由 wrapper 发；dev 仅本地回显。
  */
 
+import { inviterOf, startReferral, bindReferral, noteUse, FRIEND_TRIAL_DAYS } from './points-core.js'
+
 const enc = new TextEncoder()
 const CODE_TTL = 10 * 60 * 1000
 const CODE_MAX_FAILS = 5
@@ -31,11 +33,22 @@ export function trialEmail(email) {
   if (domain === 'gmail.com' || domain === 'googlemail.com') return local.replace(/\./g, '') + '@gmail.com'
   return local + '@' + domain
 }
-async function grantTrial(repo, email, now) {
+async function grantTrial(repo, email, now, days) {
   const scope = 'trial:' + (await sha256hex(trialEmail(email)))
   if (await repo.limitGet(scope, 'trial')) return 0
   await repo.limitSet(scope, 'trial', { n: 1, ts: now, until: now + 3650 * DAY })
-  return now + TRIAL_DAYS * DAY
+  return now + (days || TRIAL_DAYS) * DAY
+}
+/* 这个邮箱第几次验证账号（删号重来的不给邀请人算分）。和体验一样只存规整后邮箱的哈希 */
+async function verifiedTimes(repo, email) {
+  const scope = 'trial:' + (await sha256hex(trialEmail(email)))
+  const row = await repo.limitGet(scope, 'verified')
+  /* 加这条记录之前验证过的，看领没领过体验 */
+  return row ? row.n : (await repo.limitGet(scope, 'trial')) ? 1 : 0
+}
+async function markVerified(repo, email, now) {
+  const n = (await verifiedTimes(repo, email)) + 1
+  await repo.limitSet('trial:' + (await sha256hex(trialEmail(email))), 'verified', { n: n, ts: now, until: now + 3650 * DAY })
 }
 const DAY = 86400 * 1000
 const HOUR = 3600 * 1000
@@ -147,7 +160,7 @@ async function issueCode(repo, user, now, kind, opts) {
 /* ---- 注册（2026-11-24 放开：邀请码选填。填对 = 验证邮箱后开通一年会员；不填 = 免费版；填错 = 不注册，免得家长以为开了会员） ---- */
 const INVITE_MAX_FAILS = 5
 const INVITE_LOCK_MS = 15 * 60 * 1000
-const BAD_INVITE = '邀请码不对，检查一下；没有邀请码可以清空这一栏，先免费注册。'
+const BAD_INVITE = '邀请码或推荐码不对，检查一下；没有可以清空这一栏，先免费注册。'
 
 /* 校验邀请码（不占用）：试错按邮箱 / 账号计数，再按地址计数（换邮箱猜码也挡得住）。返回 { inv } 或 { res } */
 async function checkInvite(repo, now, who, code, ip) {
@@ -160,6 +173,9 @@ async function checkInvite(repo, now, who, code, ip) {
       return { res: { status: 429, body: { ok: false, error: '邀请码错得太多，过一小时再试。' } } }
     }
   }
+  /* 6 位是朋友的推荐码（server/points-core.js），8 位是会员邀请码 */
+  const inviter = code.length === 6 ? await inviterOf(repo, code) : null
+  if (inviter) return { inviter: inviter }
   const inv = await repo.inviteGetByCode(code)
   if (!inv || inv.revoked_at || inv.claimed_by) {
     const n = (fails ? fails.n : 0) + 1
@@ -175,6 +191,14 @@ async function purgeStale(repo, now) {
   if (repo.purgeUnverified) await repo.purgeUnverified(now - UNVERIFIED_TTL, now)
 }
 
+/* 记下是谁邀请的。出错不挡注册 */
+async function refer(repo, user, inviter, now, seen) {
+  if (!inviter) return
+  try {
+    await startReferral(repo, user, now, { inviter: inviter, seen: seen, sameEmail: trialEmail(inviter.email) === trialEmail(user.email), again: (await verifiedTimes(repo, user.email)) > 0 })
+  } catch (e) { console.error('referral', e) }
+}
+
 export async function register(repo, now, body, ctx) {
   ctx = ctx || {}
   const email = normEmail(body && body.email)
@@ -184,12 +208,15 @@ export async function register(repo, now, body, ctx) {
   await purgeStale(repo, now)
   const code = normInvite(body && body.invite)
   /* 邀请码先验：不管邮箱注没注册过，错码都是同一个 422（不然能拿错码试出邮箱有没有注册） */
-  let inv = null
+  let inv = null, inviter = null
   if (code) {
     const c = await checkInvite(repo, now, email, code, ctx.ip)
     if (c.res) return c.res
-    inv = c.inv
+    inv = c.inv || null
+    inviter = c.inviter || null
   }
+  /* 从朋友的链接进来的（cookie）：框里没填推荐码时用它，码不对就当没有 */
+  if (!inviter) inviter = await inviterOf(repo, ctx.ref)
   let user = await repo.userByEmail(email)
   if (user && (user.verified || user.banned)) {
     /* 不在页面上说「已经注册过」（放开注册后这句话谁都能拿来查邮箱）：页面照常进验证码页，
@@ -227,6 +254,7 @@ export async function register(repo, now, body, ctx) {
     })
   }
   user = await repo.userByEmail(email)
+  await refer(repo, user, inviter, now, ctx.seen)
   return issueCode(repo, user, now, 'verify', { ip: ctx.ip, bucket: (inv || user.invite_id) ? 'invite' : 'new' })
 }
 
@@ -238,13 +266,18 @@ export async function redeemInvite(repo, session, now, body, ctx) {
   if (!user || user.pwver !== session.pwver || user.banned) return { status: 401, body: { ok: false, error: '先登录。' } }
   if (!user.verified) return { status: 403, body: { ok: false, error: '先验证邮箱。' } }
   /* 看账号本身的版本：体验期、一年会员（planOf 算会员）都能再填，只有永久会员不用 */
-  if (basePlan(user) === PLAN_FULL) return { status: 409, body: { ok: false, error: '你已经是永久会员，这个码可以留给别人。' } }
+  if (basePlan(user) === PLAN_FULL && normInvite(body && body.invite).length !== 6) return { status: 409, body: { ok: false, error: '你已经是永久会员，这个码可以留给别人。' } }
   const code = normInvite(body && body.invite)
   if (!code) return { status: 422, body: { ok: false, error: '请填邀请码。' } }
   const c = await checkInvite(repo, now, 'uid:' + user.id, code, ctx.ip)
   if (c.res) {
     if (c.res.status === 422) c.res.body.error = '邀请码不对，找邀请你的人核对一下。'
     return c.res
+  }
+  if (c.inviter) {
+    const b = await bindReferral(repo, user, c.inviter, now, ctx.seen, { sameEmail: trialEmail(c.inviter.email) === trialEmail(user.email), again: (await verifiedTimes(repo, user.email)) > 1 })
+    if (b.status !== 200) return b
+    return { status: 200, body: Object.assign({ ok: true, referral: true, days: b.days }, planBody(await repo.userById(user.id), now)) }
   }
   if (!(await repo.redeemInvite(c.inv.id, user.id, now))) {
     return { status: 422, body: { ok: false, error: '邀请码不对，找邀请你的人核对一下。' } }
@@ -280,7 +313,7 @@ function planBody(user, now) {
   const base = basePlan(user)
   const until = base === PLAN_FREE ? Number(user.full_until) || 0 : 0
   /* trial：这个到期日是注册送的体验，不是一年会员（注册后很快就到）。页面据此说「体验已结束」还是「会员已到期」 */
-  return { plan: planOf(user, now), base: base, full_until: until, trial: until > 0 && until <= Number(user.created_at) + (TRIAL_DAYS + 3) * DAY }
+  return { plan: planOf(user, now), base: base, full_until: until, trial: until > 0 && until <= Number(user.created_at) + (FRIEND_TRIAL_DAYS + 3) * DAY }
 }
 
 /* ---- 删除账号：要当前密码。练习数据、验证码一起删；用过的邀请码不放回 ---- */
@@ -300,11 +333,18 @@ export async function deleteAccount(repo, session, now, body) {
   return { status: 200, body: { ok: true }, clearSession: true }
 }
 
-/* 邮箱刚验证过：注册时填了邀请码的开通一年，没填的送 7 天体验 */
+/* 邮箱刚验证过：注册时填了邀请码的开通一年，没填的送 7 天体验（朋友邀请来的 14 天）。
+   不管推荐算不算数都给 14 天：页面不提示哪种不算 */
 async function welcome(repo, user, now) {
+  await markVerified(repo, user.email, now) /* 要在发体验之前记：发过体验也算验证过一次 */
+  let ref = null
+  try {
+    ref = repo.refGet ? await repo.refGet(user.id) : null
+    if (ref) await repo.refVerified(user.id, now)
+  } catch (e) { console.error('referral', e) }
   if (user.invite_id) await repo.inviteGrant(user.invite_id, user.id, now)
   else if (basePlan(user) === PLAN_FREE && !Number(user.full_until)) {
-    const until = await grantTrial(repo, user.email, now)
+    const until = await grantTrial(repo, user.email, now, ref ? FRIEND_TRIAL_DAYS : TRIAL_DAYS)
     if (until) await repo.setFullUntil(user.id, until)
   }
   return repo.userById(user.id)
@@ -388,7 +428,8 @@ export async function login(repo, now, body, ctx) {
    2. 账号还没验证过邮箱（可能是别人抢先用这个邮箱注册、知道密码）→ 换掉密码、作废旧登录，再算验证过，
       免得抢注的人拿着自己设的密码登进来；
    3. 没有账号 → 新建免费版账号，密码设成谁也猜不出的随机值（想用密码登录，在登录框点「忘记密码」设一个）。 ---- */
-export async function googleLogin(repo, now, profile) {
+export async function googleLogin(repo, now, profile, ctx) {
+  ctx = ctx || {} /* ref：朋友链接带来的推荐码；seen：这个浏览器登录过的账号 */
   const email = normEmail(profile && profile.email)
   if (!validEmail(email)) return { status: 422, body: { ok: false, error: '谷歌没有给出可用的邮箱。' } }
   let user = await repo.userByEmail(email)
@@ -397,17 +438,19 @@ export async function googleLogin(repo, now, profile) {
     const salt = randomHex(16)
     await repo.updateUser(user.id, { pw_salt: salt, pw_hash: await sha256hex(salt + randomHex(32)), pwver: user.pwver + 1, verified: 1 })
     await repo.sessionsEndAll(user.id, now, 'pw')
+    await refer(repo, user, await inviterOf(repo, ctx.ref), now, ctx.seen)
     user = await welcome(repo, user, now)
   }
   if (!user) {
     const salt = randomHex(16)
-    const fullUntil = await grantTrial(repo, email, now)
     await repo.insertUser({
       id: crypto.randomUUID(), email: email,
       pw_hash: await sha256hex(salt + randomHex(32)), pw_salt: salt,
-      pwver: 1, verified: 1, created_at: now, invite_id: null, plan: PLAN_FREE, full_until: fullUntil
+      pwver: 1, verified: 1, created_at: now, invite_id: null, plan: PLAN_FREE, full_until: 0
     })
     user = await repo.userByEmail(email)
+    await refer(repo, user, await inviterOf(repo, ctx.ref), now, ctx.seen)
+    user = await welcome(repo, user, now)
   }
   return { status: 200, body: Object.assign({ ok: true, admin: !!user.admin }, planBody(user)), session: { uid: user.id, pwver: user.pwver } }
 }
@@ -480,11 +523,13 @@ export async function reset(repo, now, body) {
   const pw_salt = randomHex(16)
   /* 同 changePassword：先存 nextPwver，别依赖 repo 不改写 user */
   const nextPwver = user.pwver + 1
+  const firstTime = !user.verified
   await repo.updateUser(user.id, {
     pw_hash: await sha256hex(pw_salt + pw), pw_salt: pw_salt,
     pwver: nextPwver, verified: 1 /* 重设顺带验证（能收到邮件就证明邮箱是本人的） */
   })
   await repo.sessionsEndAll(user.id, now, 'pw') /* 密码写好之后再清设备名额：旧登录态本来就因 pwver 失效，别让它们还占着 3 台的位置 */
+  if (firstTime) user = await welcome(repo, user, now) /* 没验证过就走「忘记密码」的：这一步等于验证，体验、邀请码照发 */
   return { status: 200, body: Object.assign({ ok: true, admin: !!user.admin }, planBody(user)), session: { uid: user.id, pwver: nextPwver } }
 }
 
@@ -594,6 +639,14 @@ export async function dataPull(repo, userId, now) {
   return { status: 200, body: { ok: true, items: items } }
 }
 
+/* 是不是一张练习纸的记录（口算、奥数、识字、拼音、复习卷 / 错题卷；大宝或二宝三宝的都算） */
+const PAPER_KEY = /^sumsum:(kid\d+:)?sheet:v1:/
+const PAPER_MODULES = ['kousuan', 'aoshu', 'shizi', 'pinyin', 'fuxi', 'cuoti']
+function isPaper(it) {
+  if (!PAPER_KEY.test(it.key)) return false
+  try { return PAPER_MODULES.includes(JSON.parse(it.value).module) } catch (e) { return false }
+}
+
 export async function dataPush(repo, userId, items, now) {
   now = now || Date.now()
   if (!Array.isArray(items) || !items.length) return { status: 422, body: { ok: false, error: '没东西要同步。' } }
@@ -619,10 +672,18 @@ export async function dataPush(repo, userId, items, now) {
     return { status: 413, body: { ok: false, error: '云端的空间存不下这么多进度了，这份没有同步。' } }
   }
   await pushMark(repo, userId, now)
-  let applied = 0, skipped = items.length - valid.length
+  let applied = 0, skipped = items.length - valid.length, used1 = false
   for (const it of valid) {
-    if (await repo.dataUpsert(userId, it.key, it.value, it.updated_at)) applied++
+    if (await repo.dataUpsert(userId, it.key, it.value, it.updated_at)) { applied++; used1 = used1 || isPaper(it) }
     else skipped++
   }
-  return { status: 200, body: { ok: true, applied: applied, skipped: skipped } }
+  const out = { status: 200, body: { ok: true, applied: applied, skipped: skipped } }
+  /* 邀请积分：朋友今天打印 / 打过分，记一天，满两天给邀请人加分。出错不影响同步 */
+  if (used1 && repo.refGet) {
+    try {
+      const mail = await noteUse(repo, userId, now)
+      if (mail) out.mail = mail
+    } catch (e) { console.error('referral', e) }
+  }
+  return out
 }
