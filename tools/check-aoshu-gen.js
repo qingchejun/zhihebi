@@ -6654,6 +6654,35 @@ function checkJitu2() {
   })
 }
 
+/* 二下 13 周期（一）：从题干把一组读出来，真的排出一长串再数 */
+function checkZhouqi() {
+  function group(st) { var o = [], m, re = /(\d+) [盆盏颗面](红|黄|蓝|绿|紫|白)/g, h = st.split('按 ')[1].split('的顺序')[0]; while ((m = re.exec(h))) for (var i = 0; i < +m[1]; i++) o.push(m[2]); return o }
+  function long(g, n) { var o = []; while (o.length < n) o = o.concat(g); return o.slice(0, n) }
+  each('zhouqi', 'di', function (q) {
+    var N = nums(q.stem.split('第 ').pop())[0], g, a
+    if (q.theme === 'duan') a = long(group(q.stem), N)[N - 1] + '色'
+    else if (q.theme === 'zi') a = long(q.stem.match(/「(.+?)」/)[1].split(''), N)[N - 1]
+    else {
+      g = []; var m, re = /<(circle|path|rect)[^>]*?fill="(#000|#fff)"/g; while ((m = re.exec(q.stemHTML))) g.push({ circle: '○●', path: '△▲', rect: '□■' }[m[1]][m[2] === '#000' ? 1 : 0])
+      var p = g.length / 2; for (var i = 0; i < p; i++) if (g[i] !== g[i + p]) bad('周期 图上两组不一样 ' + q.key); a = long(g.slice(0, p), N)[N - 1]
+    }
+    if (a !== q.answer) bad('周期 di ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('zhouqi', 'ji', function (q) {
+    var g = group(q.stem), t = q.theme, tail = q.stem.split('一组一组排下去')[1], a, N
+    function cnt(L, c) { return L.filter(function (x) { return x === c }).length }
+    if (t === 'wei') { var m = tail.match(/第 (\d+) .(红|黄|蓝|绿|紫|白)/), L = long(g, 300), k = 0; for (a = 0; k < +m[1]; a++) if (L[a] === m[2]) k++ }
+    else { N = nums(tail)[0]; var c = tail.split('。')[1].match(/红|黄|蓝|绿|紫|白/g), M = long(g, N); a = cnt(M, c[0]) - (t === 'cha' ? cnt(M, c[1]) : 0) }
+    if (a !== q.answer) bad('周期 ji ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('zhouqi', 'liang', function (q) {
+    var T = (q.stemHTML.match(/y="15"[^>]*>(.)</g) || []).map(function (x) { return x.slice(-2, -1) }), B = q.stemHTML.match(/y="35"[^>]*>(.)</g).map(function (x) { return x.slice(-2, -1) }), N = nums(q.stem.split('。').pop())[0]
+    function pd(L) { for (var k = 1; k < L.length; k++) if (L.every(function (x, i) { return x === L[i % k] })) return L.slice(0, k) }
+    var a = long(pd(T), N)[N - 1] + long(pd(B), N)[N - 1]
+    if (a !== q.answer) bad('周期 liang ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6778,6 +6807,7 @@ run(checkNianling)
 run(checkYingkui)
 run(checkJitu)
 run(checkJitu2)
+run(checkZhouqi)
 checkSupply()
 
 if (problems.length) {
