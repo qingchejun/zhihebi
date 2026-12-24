@@ -7025,6 +7025,43 @@ function checkShuzhenjj() {
   })
 }
 
+/* 二下 24 重叠（二）：四块人数从 0 试起，和题面都对得上的才算 */
+function checkChongdie2() {
+  function clause(q) { /* 把题面拆成「哪一块 = 几」：a 只有第一样，b 只有第二样，m 都有，o 都没有 */
+    var o = [], A = /(带了水壶|报了画画|做对第一题|参加跑步)/, B = /(带了水果|报了跳绳|做对第二题|参加跳远)/, ask = null
+    q.stem.split(/[，。]/).forEach(function (c) {
+      var n = nums(c), f = null
+      if (/至少有一样|至少做对一题/.test(c)) { o.push([function (z) { return z.o }, 0]); return }
+      if (/都没/.test(c)) f = function (z) { return z.o }
+      else if (/^两[样题]都/.test(c)) f = function (z) { return z.m }
+      else if (/^只有一样|^只做对一题/.test(c)) f = function (z) { return z.a + z.b }
+      else if (/^只/.test(c) && A.test(c)) f = function (z) { return z.a }
+      else if (/^只/.test(c) && B.test(c)) f = function (z) { return z.b }
+      else if (A.test(c)) f = function (z) { return z.a + z.m }
+      else if (B.test(c)) f = function (z) { return z.b + z.m }
+      else if (/全班|一共|一个班有/.test(c)) f = function (z) { return z.a + z.b + z.m + z.o }
+      if (!f) return
+      if (/几人/.test(c)) ask = f; else if (n.length) o.push([f, n[0]])
+    })
+    return { o: o, ask: ask }
+  }
+  ;['wu', 'zhi', 'ling'].forEach(function (v) {
+    each('chongdie2', v, function (q, d) {
+      var c = clause(q), S = new Set(), hi = 26
+      if (!c.ask || c.o.length < 3) return bad('重叠二 读不出 ' + q.stem)
+      for (var a = 0; a < hi; a++) for (var b = 0; b < hi; b++) for (var m = 0; m < 13; m++) for (var o = 0; o < 13; o++) { var z = { a: a, b: b, m: m, o: o }, ok = true; for (var i = 0; i < c.o.length; i++) if (c.o[i][0](z) !== c.o[i][1]) { ok = false; break } if (ok) S.add(c.ask(z)) }
+      if (S.size !== 1 || !S.has(q.answer)) bad('重叠二 ' + v + ' ' + q.stem + q.answer + ' 应 ' + Array.from(S))
+    })
+  })
+  each('chongdie2', 'jie', function (q) {
+    var n = nums(q.stem), t = q.theme, h = [], x
+    function len(k, L, c) { var e = L; for (var i = 1; i < k; i++) e += L - c; return e }
+    for (x = 1; x < 90; x++) { if (t === 'mei' && x > n[1] && len(n[0], x, n[1]) === n[2]) h.push(x); if (t === 'chu' && x < n[1] && len(n[0], n[1], x) === n[2]) h.push(x); if (t === 'zong' && n[0] + x - n[1] === n[2]) h.push(x) }
+    var k = t === 'zong' ? 2 : n[0]
+    if (h.length !== 1 || h[0] !== q.answer || (q.stemHTML.match(/class="tiao"/g) || []).length !== k) bad('重叠二 jie ' + q.stem + q.answer + ' 应 ' + h)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7160,6 +7197,7 @@ run(checkZhouchang2)
 run(checkZhouchangjj)
 run(checkTuse)
 run(checkShuzhenjj)
+run(checkChongdie2)
 checkSupply()
 
 if (problems.length) {
