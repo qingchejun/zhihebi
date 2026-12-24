@@ -936,12 +936,14 @@
     { no: '13', stage: 'L2A', theme: '找规律', id: 'jiyang', name: '图形找规律：几样一起变' },
     { no: '14', stage: 'L2A', theme: '找规律', id: 'fanbei', name: '数列找规律：翻倍和兔子数列' },
     { no: '15', stage: 'L2A', theme: '比较与代换', id: 'dengshi', name: '等式加减' },
+    { no: '16', stage: 'L2A', theme: '线与图形', id: 'shutucf', name: '图形计数：用乘法数' },
+    { no: '17', stage: 'L2A', theme: '线与图形', id: 'yibihua', name: '一笔画' },
+    { no: '18', stage: 'L2A', theme: '线与图形', id: 'yibihua2', name: '一笔画：添线和过桥' },
     { no: '01', stage: 'L2', id: 'yushu1', name: '余数的应用（一）' },
     { no: '02', stage: 'L2', id: 'yushu2', name: '余数的应用（二）' },
-    { no: '03', stage: 'L2', id: 'yibihua', name: '一笔作画问题' },
-    { no: '04', stage: 'L2', id: 'tongchou', name: '统筹优化初步' },
-    { no: '05', stage: 'L2', id: 'xianduan1', name: '线段图应用（一）' },
-    { no: '06', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' }
+    { no: '03', stage: 'L2', id: 'tongchou', name: '统筹优化初步' },
+    { no: '04', stage: 'L2', id: 'xianduan1', name: '线段图应用（一）' },
+    { no: '05', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' }
   ]
 
   /*

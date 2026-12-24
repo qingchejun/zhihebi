@@ -3160,6 +3160,106 @@ function checkDengshi() {
   })
 }
 
+/* 二上 16 图形计数：用乘法数。三角形数「挑两条射线、一条横线」，长方形挑两竖两横，方格逐个大小逐个位置试 */
+function checkShutucf() {
+  function n(q, re) { return (q.stemHTML.match(re) || []).length }
+  each('shutucf', 'san', function (q) {
+    var r = n(q, /class="ray"/g), m = n(q, /class="lay"/g), t = 0
+    for (var a = 0; a < r; a++) for (var b = a + 1; b < r; b++) for (var l = 0; l < (q.theme === 'add' ? m + 1 : m); l++) if (q.theme !== 'add' || l === m) t++
+    if (t !== q.answer) bad('乘法数图 san ' + q.key + ' 答案 ' + q.answer + ' 应 ' + t)
+  })
+  each('shutucf', 'chang', function (q) {
+    var x = nums(q.stem), v = q.theme === 'xian' ? x[0] : n(q, /class="v"/g), h = q.theme === 'xian' ? x[1] : n(q, /class="h"/g), t = 0
+    for (var a = 0; a < v; a++) for (var b = a + 1; b < v; b++) for (var c = 0; c < h; c++) for (var d = c + 1; d < h; d++) if (q.theme !== 'fei' || b - a !== d - c) t++
+    if (t !== q.answer) bad('乘法数图 chang ' + q.key + ' 答案 ' + q.answer + ' 应 ' + t)
+  })
+  ;['star', 'die'].forEach(function (vid) {
+    each('shutucf', vid, function (q) {
+      var set = {}, st = null, t = 0
+      ;(q.stemHTML.match(/<rect class="c" x="\d+" y="\d+"/g) || []).forEach(function (x) { var m = nums(x); set[(m[1] - 2) / 18 + ',' + (m[0] - 2) / 18] = 1 })
+      var sm = /class="st" x="(\d+)" y="([\d.]+)"/.exec(q.stemHTML)
+      if (sm) st = [Math.floor(sm[2] / 18) - (sm[2] % 18 < 2 ? 1 : 0), Math.floor(sm[1] / 18)]
+      for (var r = 0; r < 10; r++) for (var c = 0; c < 10; c++) for (var h = 1; h < 8; h++) for (var w = 1; w < 8; w++) {
+        if (q.theme !== 'rect' && h !== w) continue
+        if (st && !(r <= st[0] && st[0] < r + h && c <= st[1] && st[1] < c + w)) continue
+        var ok = true
+        for (var i = 0; i < h && ok; i++) for (var j = 0; j < w && ok; j++) if (!set[(r + i) + ',' + (c + j)]) ok = false
+        if (ok) t++
+      }
+      if (t !== q.answer) bad('乘法数图 ' + vid + ' ' + q.key + ' 答案 ' + q.answer + ' 应 ' + t)
+    })
+  })
+}
+
+/* 一笔画：从 svg 重建图，再用搜索真的走一遍（不用单数点的结论），得出能从哪些点出发走完 */
+function svgGraph(h) {
+  var P = {}, L = [], E = []
+  ;(h.match(/<circle cx="([\d.]+)" cy="([\d.]+)"/g) || []).forEach(function (x) { var m = x.match(/"([\d.]+)"/g).map(function (y) { return y.slice(1, -1) }); P[m.join(',')] = L.length; L.push(m) })
+  ;(h.match(/class="e" d="M[\d.]+ [\d.]+L[\d.]+ [\d.]+"/g) || []).forEach(function (x) { var m = /M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/.exec(x); E.push([P[m[1] + ',' + m[2]], P[m[3] + ',' + m[4]]]) })
+  return { n: L.length, E: E }
+}
+function walkFrom(n, E) {
+  var out = []
+  for (var s = 0; s < n; s++) {
+    var dead = {}
+    if ((function go(v, mask, left) {
+      if (!left) return true
+      var k = v + ':' + mask
+      if (dead[k]) return false
+      for (var i = 0; i < E.length; i++) if (!(mask >> i & 1)) { var t = E[i][0] === v ? E[i][1] : E[i][1] === v ? E[i][0] : -1; if (t >= 0 && go(t, mask | 1 << i, left - 1)) return true }
+      dead[k] = 1; return false
+    })(s, 0, E.length)) out.push(s)
+  }
+  return out
+}
+var AZ12 = 'ABCDEFGHIJKL'
+function checkYibihua() {
+  ;['can', 'start', 'xian'].forEach(function (v) {
+    each('yibihua', v, function (q) {
+      var g = svgGraph(q.stemHTML), from = walkFrom(g.n, g.E), d = new Array(g.n).fill(0); g.E.forEach(function (e) { d[e[0]]++; d[e[1]]++ })
+      var odd = d.filter(function (x) { return x % 2 }).length
+      if (v === 'can' && q.answer !== odd + ' 个；' + (from.length ? '能' : '不能')) bad('一笔画 can ' + q.key + ' ' + q.answer)
+      if (v === 'start' && (from.length !== 2 || q.answer !== from.map(function (i) { return AZ12[i] }).join(' 和 '))) bad('一笔画 start ' + q.key + ' ' + q.answer)
+      if (v === 'xian') {
+        var m = /^(..)从 (.) 出发，(..)从 (.) 出发/.exec(q.stem), a = from.indexOf(AZ12.indexOf(m[2])) >= 0, b = from.indexOf(AZ12.indexOf(m[4])) >= 0
+        if (a === b || q.answer !== (a ? m[1] : m[3])) bad('一笔画 xian ' + q.stem + ' ' + q.answer)
+      }
+    })
+  })
+}
+function checkYibihua2() {
+  each('yibihua2', 'tian', function (q) {
+    var g = svgGraph(q.stemHTML), ok = [], os = q.stem.split('？')[1].split('　').map(function (x) { return x.match(/[A-L]/g).map(function (c) { return AZ12.indexOf(c) }) })
+    if (walkFrom(g.n, g.E).length) bad('添线 本来就能画 ' + q.key)
+    os.forEach(function (p, i) {
+      var E = q.theme === 'qu' ? g.E.filter(function (e) { return !(e[0] === p[0] && e[1] === p[1] || e[0] === p[1] && e[1] === p[0]) }) : g.E.concat([p])
+      if (q.theme === 'qu' && E.length !== g.E.length - 1) bad('添线 没有这条线 ' + q.stem)
+      if (walkFrom(g.n, E).length) ok.push('①②③④'[i])
+    })
+    if (ok.join() !== q.answer) bad('添线 ' + q.stem + ' ' + q.key + ' 答案 ' + q.answer + ' 应 ' + ok)
+  })
+  each('yibihua2', 'shao', function (q) {
+    var g = svgGraph(q.stemHTML), d = new Array(g.n).fill(0); g.E.forEach(function (e) { d[e[0]]++; d[e[1]]++ })
+    var n = d.filter(function (x) { return x % 2 }).length, t = 0
+    while (n > (q.theme === 'back' ? 0 : 2)) { n -= 2; t++ }
+    if (t !== q.answer || !t) bad('至少添几条 ' + q.key + ' ' + q.answer)
+  })
+  function route(q, n, E, nm, any) {
+    var f = walkFrom(n, E), want = !f.length ? '不能' : f.length > 2 ? '能，' + any : '能，' + f.map(nm).join(' 或 ')
+    if (f.length > 2 && f.length !== n) want = '?'
+    if (want !== q.answer) bad('过桥过门 ' + q.key + ' 答案 ' + q.answer + ' 应 ' + want)
+  }
+  each('yibihua2', 'qiao', function (q) {
+    var E = (q.stemHTML.match(/data-b="\d\d"/g) || []).map(function (x) { return [+x[8], +x[9]] })
+    route(q, (q.stemHTML.match(/<ellipse/g) || []).length, E, function (i) { return AZ12[i] }, '哪个岛都行')
+  })
+  each('yibihua2', 'men', function (q) {
+    var m = /men:(\d)x(\d)/.exec(q.key), r = +m[1], c = +m[2], out = r * c, at = function (i, j) { return i < 0 || j < 0 || i >= r || j >= c ? out : i * c + j }
+    var E = (q.stemHTML.match(/data-d="[hv]\d\d"/g) || []).map(function (x) { var a = +x[9], b = +x[10]; return x[8] === 'h' ? [at(a - 1, b), at(a, b)] : [at(b, a - 1), at(b, a)] })
+    route(q, out + 1, E, function (i) { return i === out ? '外面' : AZ12[i] }, '哪里都行')
+  })
+}
+
 function checkSupply() {
   A.topicList.forEach(function (t) {
     DIFFS.forEach(function (d) {
@@ -5921,6 +6021,9 @@ run(checkCuozhong)
 run(checkJiyang)
 run(checkFanbei)
 run(checkDengshi)
+run(checkShutucf)
+run(checkYibihua)
+run(checkYibihua2)
 checkSupply()
 
 if (problems.length) {
