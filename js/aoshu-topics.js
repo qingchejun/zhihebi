@@ -985,7 +985,8 @@
     { no: '07', stage: 'L2B', theme: '解决问题', id: 'hebei', name: '和倍问题' },
     { no: '08', stage: 'L2B', theme: '解决问题', id: 'chabei', name: '差倍问题' },
     { no: '09', stage: 'L2B', theme: '解决问题', id: 'nianling', name: '年龄问题' },
-    { no: '10', stage: 'L2B', theme: '解决问题', id: 'yingkui', name: '画线段图：盈亏和连筐重' }
+    { no: '10', stage: 'L2B', theme: '解决问题', id: 'yingkui', name: '画线段图：盈亏和连筐重' },
+    { no: '11', stage: 'L2B', theme: '解决问题', id: 'jitu', name: '鸡兔同笼：列表和画图' }
   ]
 
   /*

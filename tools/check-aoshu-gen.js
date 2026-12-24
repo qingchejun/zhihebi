@@ -6608,6 +6608,28 @@ function checkYingkui() {
   })
 }
 
+/* 二下 11 鸡兔同笼（一）：两样的只数全部试一遍；图上的头和腿数一遍 */
+function checkJitu() {
+  var LEG = { 鸡: 2, 兔: 4, 自行车: 2, 三轮车: 3, 小汽车: 4, 蛐蛐: 6, 蜘蛛: 8 }
+  function solve(q, N, T, a, b, ask, w) {
+    var h = []
+    for (var i = 0; i <= N; i++) { var t = 0, j; for (j = 0; j < i; j++) t += a[1]; for (j = i; j < N; j++) t += b[1]; if (t === T) h.push({ [a[0]]: i, [b[0]]: N - i }) }
+    if (h.length !== 1 || h[0][ask] !== q.answer || q.answer < 1 || q.answer >= N) bad('鸡兔 ' + w + ' ' + q.stem + q.answer + ' 应 ' + JSON.stringify(h))
+    return h[0]
+  }
+  ;['lie', 'tian'].forEach(function (v) {
+    each('jitu', v, function (q) {
+      var m = q.stem.match(/有(.+?)和(.+?)，一共 (\d+) .*?(\d+) [条个](腿|轮子)/), ask = q.stem.match(/([鸡兔]|自行车|三轮车|小汽车|蛐蛐|蜘蛛)有几[只辆]？/)[1]
+      var z = solve(q, +m[3], +m[4], [m[1], LEG[m[1]]], [m[2], LEG[m[2]]], ask, v)
+      if (v === 'tian' && z) { var c = function (k) { return (q.diagramHTML.match(new RegExp('class="' + k + '"', 'g')) || []).length }; if (c('tou') !== +m[3] || c('tui') + c('tian') !== +m[4]) bad('鸡兔 图上头或腿不对 ' + q.stem) }
+    })
+  })
+  each('jitu', 'bi', function (q) {
+    var m = q.stem.match(/(\d+) [元角]/g), n = nums(q.stem), ask = nums(q.stem.split('。')[1])[0], buy = q.stem.indexOf('买了') >= 0, a = buy ? n[1] : n[0], b = buy ? n[2] : n[1], N = buy ? n[0] : n[2], T = n[3]
+    solve(q, N, T, ['x' + a, a], ['x' + b, b], 'x' + ask, 'bi')
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6730,6 +6752,7 @@ run(checkHebei)
 run(checkChabei)
 run(checkNianling)
 run(checkYingkui)
+run(checkJitu)
 checkSupply()
 
 if (problems.length) {
