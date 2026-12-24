@@ -442,6 +442,12 @@ check(V.of('huajia').src === '/v/aoshu/huajia.mp4' && V.of('huajia').dur === '5:
   V.of('huajia').poster === 'https://video.zhihebi.com/aoshu/huajia.jpg', '化加为乘：找基准数视频：' + JSON.stringify(V.of('huajia')))
 check(V.of('kuohao').src === '/v/aoshu/kuohao.mp4' && V.of('kuohao').dur === '5:42' &&
   V.of('kuohao').poster === 'https://video.zhihebi.com/aoshu/kuohao.jpg', '添括号和去括号视频：' + JSON.stringify(V.of('kuohao')))
+check(V.of('tianfucc').src === '/v/aoshu/tianfucc.mp4' && V.of('tianfucc').dur === '6:32' &&
+  V.of('tianfucc').poster === 'https://video.zhihebi.com/aoshu/tianfucc.jpg', '巧填算符：加减乘除视频：' + JSON.stringify(V.of('tianfucc')))
+check(V.of('tianfujj').src === '/v/aoshu/tianfujj.mp4' && V.of('tianfujj').dur === '7:28' &&
+  V.of('tianfujj').poster === 'https://video.zhihebi.com/aoshu/tianfujj.jpg', '巧填算符（进阶）视频：' + JSON.stringify(V.of('tianfujj')))
+check(V.of('chengchuyy').src === '/v/aoshu/chengchuyy.mp4' && V.of('chengchuyy').dur === '6:46' &&
+  V.of('chengchuyy').poster === 'https://video.zhihebi.com/aoshu/chengchuyy.jpg', '乘除应用题视频：' + JSON.stringify(V.of('chengchuyy')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]

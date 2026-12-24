@@ -10,7 +10,9 @@
  * 线       line2、flowArrow 往下、harrow 横箭头、pill 圆角长圈、under 算式下面画线、slash 划掉
  * 东西     item、many 一排、plateOf 一盘几个、rings 几个一圈、rest 剩下的虚线圈、dots 点阵（一行或一列一个元素）、ghost 虚线空位
  * 算式     expr 一条算式每个数和符号单独一个元素（'_' 是待填框），返回数组带 .xs 各记号的中心、.x0 .x1 两头
- * 整场     map / mapScene 知识地图（2 枝或 3 枝）、chant 口诀、opening 开场、ending 结尾、cover 封面
+ *          circ 带圆圈的填符号算式：'12 ○ 3 ○ 5 = 9'，o.ops / o.ats 逐个揭晓符号，圆圈 id 是 o.id + 0、1…，.cs 圆圈中心，其余同 expr
+ * 题目     para 一行字拆成几段（数字单独一个元素），可以只亮、只划掉其中一段，带 .xs .ws（配 slash()、under()）
+ * 整场     map / mapScene 知识地图（2 枝、3 枝；4 枝时改成四行，左边情况、右边招）、chant 口诀、opening 开场、ending 结尾、cover 封面
  */
 var HELPERS = (function () {
   var RED = '#d9443a', BLUE = '#3f7fc4', GREEN = '#3d9a5c', GREY = '#8a7f72', ORANGE = '#e09a2b', INK = '#2b2420'
@@ -148,11 +150,65 @@ var HELPERS = (function () {
   /* 一条斜线划掉，字还看得清 */
   function slash(x, y, w, h, at, o) { return svg(x - w / 2, y - h / 2, w, h, '<path ' + AP + ' d="M6 ' + (h - 6) + ' L' + (w - 6) + ' 6" fill="none" stroke="' + ((o && o.color) || RED) + '" stroke-width="9" stroke-linecap="round"/>', at, { draw: true, dur: 0.4, out: o && o.out }) }
 
+  /* 带圆圈的算式：○ 是空圆圈，o.ops[k] 第 k 个圆圈填的符号、o.ats[k] 揭晓时刻；圆圈 id = (o.id || 'c') + k，倒计时 pulse 用；其余同 expr */
+  var OPC = { '+': BLUE, '−': RED, '×': ORANGE, '÷': GREEN }
+  function circ(str, cx, y, size, at, o) {
+    o = o || {}
+    var tk = str.match(/\d+|[+−×÷()=○]/g), D = size * 0.92, gap = size * 0.22, k = 0, e = [], xs = [], cs = []
+    var ws = tk.map(function (t) { return t === '○' ? D : wid(t, size) })
+    var W = ws.reduce(function (a, b) { return a + b }, 0) + gap * (tk.length - 1), x = cx - W / 2
+    e.x0 = x; e.x1 = x + W
+    tk.forEach(function (t, i) {
+      var c = x + ws[i] / 2, a = (o.at && o.at[i]) || at
+      xs.push(c)
+      if (t === '○') {
+        e.push(svg(c - D / 2, y - D / 2, D, D, '<circle cx="' + D / 2 + '" cy="' + D / 2 + '" r="' + (D / 2 - 4) + '" fill="#fffdf6" stroke="' + ORANGE + '" stroke-width="5"/>', a, { id: (o.id || 'c') + k, anim: 'pop', out: o.out }))
+        if (o.ats && o.ats[k] !== undefined && o.ats[k] !== null) {
+          var g = svg(c - D / 2, y - D / 2, D, D, '<text x="' + D / 2 + '" y="' + (D / 2 + size * 0.27) + '" font-family="Num" font-weight="700" font-size="' + size * 0.8 + '" text-anchor="middle" fill="' + OPC[o.ops[k]] + '">' + o.ops[k] + '</text>', o.ats[k], { anim: 'pop', out: o.out })
+          g.sfx = o.quiet ? false : 'reveal'; e.push(g)
+        }
+        cs.push(c); k++
+      } else e.push(num(c, y, t, (o.color && o.color[i]) || INK, a, size, { out: o.out, glow: o.glow && o.glow[i], glow2: o.glow2 && o.glow2[i] }))
+      x += ws[i] + gap
+    })
+    e.xs = xs; e.ws = ws; e.cs = cs
+    return e
+  }
+  /* 一行题目：L = [字, [字, 颜色, { at, glow, glow2, dim }], …]，纯数字的段用数字字体；o.left 左对齐 */
+  function para(L, cx, y, size, at, o) {
+    o = o || {}
+    var P = L.map(function (p) { p = typeof p === 'string' ? [p] : p.slice(); p[0] = p[0].trim(); return p })
+    var ws = P.map(function (p) { return /^\d+$/.test(p[0]) ? size * ((0.6 * p[0].length - 0.2 * (p[0].match(/1/g) || []).length) * 1.08 + 0.36) : p[0].split('').reduce(function (a, c) { return a + (c === ' ' ? 0.25 : c.charCodeAt(0) < 128 ? 0.6 : 0.92) }, 0) * size })
+    var W = ws.reduce(function (a, b) { return a + b }, 0), x = o.left !== undefined ? o.left : cx - W / 2, xs = []
+    var e = P.map(function (p, i) {
+      var c = x + ws[i] / 2, q = p[2] || {}; x += ws[i]; xs.push(c)
+      return /^\d+$/.test(p[0]) ? num(c, y - size * 0.04, p[0], p[1] || INK, q.at || at, size * 1.08, { glow: q.glow, glow2: q.glow2, dim: q.dim, out: o.out }) : lbl(c, y, p[0], p[1] || INK, q.at || at, { size: size, glow: q.glow, glow2: q.glow2, dim: q.dim, out: o.out })
+    })
+    e.xs = xs; e.ws = ws
+    return e
+  }
+
   /* ---------- 整场 ---------- */
   /* M = { name 课名, w 课名框宽, sit [情况…], mov ['① …', …], kw [情况出现的锚点], kw2 [招出现的锚点] }，2 枝或 3 枝 */
-  var MC = [BLUE, RED, GREEN]
+  var MC = [BLUE, RED, GREEN], MC4 = [BLUE, RED, GREEN, ORANGE]
   function mapX(M) { return M.sit.length === 2 ? [540, 1380] : [355, 960, 1565] }
+  /* 4 枝：四行，左边情况、右边招 */
+  function rowY(i) { return 350 + i * 108 }
+  function map4(M, at, lit) {
+    var e = [node(960, 230, M.w || 420, M.name, INK, at, { size: 52 })], sits = [], movs = []
+    M.sit.forEach(function (s, i) {
+      var a = lit ? at : M.kw[i], b = lit ? at : M.kw2[i]
+      var sn = node(490, rowY(i), 600, s, MC4[i], a, { size: 44 }); sits.push(sn); e.push(sn)
+      e.push(harrow(800, 900, rowY(i), GREY, b))
+      var mn = node(1290, rowY(i), 760, M.mov[i], MC4[i], b, { size: 46 }); movs.push(mn); e.push(mn)
+    })
+    e.sits = sits; e.movs = movs
+    return e
+  }
+  /* 打勾的位置 */
+  function ckAt(M, i) { return M.sit.length === 4 ? [1730, rowY(i)] : [mapX(M)[i] + (M.sit.length === 2 ? 215 : 0), 710] }
   function map(M, at, lit) {
+    if (M.sit.length === 4) return map4(M, at, lit)
     var X = mapX(M), two = X.length === 2, bw = two ? 720 : 570, fs = two ? 50 : 42, e = [node(960, 230, M.w || 420, M.name, INK, at, { size: 52 })], sits = [], movs = []
     X.forEach(function (x, i) {
       var a = lit ? at : M.kw[i], b = lit ? at : M.kw2[i]
@@ -166,15 +222,15 @@ var HELPERS = (function () {
   }
   /* 学完第 n 招：学会的打勾，没学的变灰；say 里要有「学会」两个字 */
   function mapScene(M, n, sub, say) {
-    var e = map(M, 0, true), X = mapX(M)
+    var e = map(M, 0, true)
     e.movs.forEach(function (m, k) {
       if (k === n - 1) m.glow = [0, '学会', 0.3]
       if (k >= n) { m.dim = 0; e.sits[k].dim = 0 }
     })
-    for (var k = 0; k < n; k++) e.push(check(X[k] + (X.length === 2 ? 215 : 0), 710, k === n - 1 ? [0, '学会', 0.3] : 0, { sfx: k === n - 1 ? undefined : false }))
+    for (var k = 0; k < n; k++) e.push(check(ckAt(M, k)[0], ckAt(M, k)[1], k === n - 1 ? [0, '学会', 0.3] : 0, { sfx: k === n - 1 ? undefined : false }))
     return { tag: M.name + ' | 学到哪了', beats: [H.B(sub, say, { pitch: '+5Hz', pause: 0.4 })], els: e }
   }
-  function mapDone(M) { return map(M, 0, true).concat(mapX(M).map(function (x) { return check(x + (M.sit.length === 2 ? 215 : 0), 710, 0, { sfx: false }) })) }
+  function mapDone(M) { return map(M, 0, true).concat(M.sit.map(function (x, i) { return check(ckAt(M, i)[0], ckAt(M, i)[1], 0, { sfx: false }) })) }
   function opening(theme, title, els, o) {
     o = o || {}
     return { tag: null, beats: [H.B('小朋友，你好！', '小朋友，你好！', H.UP), H.B(o.sub || '今天，我们来学' + title + '！', o.say || '今天，我们来学' + title + '！')],
@@ -202,7 +258,7 @@ var HELPERS = (function () {
   }
 
   var all = { cat: cat, rep: rep, N: N, add: add, lbl: lbl, num: num, fill: fill, svg: svg, AP: AP, node: node, flowArrow: flowArrow, line2: line2, harrow: harrow, cross: cross, stamp: stamp, check: check, brace: brace, slot: slot, think: think, ask: ask,
-    item: item, many: many, dish: dish, spots: spots, plateOf: plateOf, pill: pill, rings: rings, rest: rest, dots: dots, ghost: ghost, expr: expr, under: under, slash: slash, map: map, mapScene: mapScene, mapDone: mapDone, opening: opening, chant: chant, ending: ending, cover: cover }
+    item: item, many: many, dish: dish, spots: spots, plateOf: plateOf, pill: pill, rings: rings, rest: rest, dots: dots, ghost: ghost, expr: expr, circ: circ, para: para, under: under, slash: slash, map: map, mapScene: mapScene, mapDone: mapDone, opening: opening, chant: chant, ending: ending, cover: cover }
   for (var k in all) H[k] = all[k]
   return H
 })()

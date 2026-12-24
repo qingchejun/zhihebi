@@ -8,6 +8,8 @@ async def main(mode, args):
         b = await p.chromium.launch()
         pg = await b.new_page(viewport={'width': 1920, 'height': 1080})
         await pg.goto('file://' + os.path.join(HERE, 'render.html'))
+        # 先等字体装好再 build：元素按宽高居中，字体没到就量，数字会偏左偏低十来个像素（出视频时一场一个新页面，每场都会碰上）
+        await pg.evaluate("Promise.all([...document.fonts].map(f => f.load())).then(() => document.fonts.ready)")
         if mode == 'cover':  # cover out.jpg：渲染 SCENES.cover 的静止画面
             fake = {'beats': [{'start': 0, 'voice': 1, 'say': '', 'words': []}], 'dur': 99}
             await pg.evaluate('(tm) => build("cover", tm)', fake)
