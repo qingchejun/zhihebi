@@ -11,6 +11,7 @@
  *   - js/aoshu-videos.js：LIST（时长 + 注释「NN 课名」）、POSTER（工作文件夹有 cover.jpg 就登记）、FILE（--redo）、CHAPTERS
  *   - 章节：timing.json 的场景时长 + scenes.js 的 tag。tag「第一招 | 和圆比一比」取前半；「第…」开头的带上后半；
  *     「| 学到哪了」这类知识地图过场并进上一章；tag 为空的开场叫「开场」
+ *     「第二招」的第一场常是冲突（「挨着比不灵了」）：同一招后面有哪一场的 tag 就是讲解页的招名，标题用招名（2026-12-24）
  *   - tools/check-today.js：这一课的地址 / 时长 / 封面自检（有就改，没有就加）
  *   - 分镜拷进 tools/video/lessons/<id>/scenes.js
  *   - node tools/stamp-assets.js，再跑 check-today、check-aoshu-parts、check-changelog
@@ -72,13 +73,22 @@ const T = JSON.parse(fs.readFileSync(path.join(W, 'timing.json'), 'utf8'))
 delete require.cache[path.join(W, 'scenes.js')]
 const S = require(path.join(W, 'scenes.js'))
 if (S.length !== T.length) die('scenes.js 和 timing.json 场景数不一样（' + S.length + ' / ' + T.length + '）')
+const topicFile = path.join(ROOT, 'js/aoshu-topic-' + id + '.js')
+if (!globalThis.SumSum.aoshu.topics[id] && fs.existsSync(topicFile)) require(topicFile)
+const topic = globalThis.SumSum.aoshu.topics[id]
+const moveNames = ((topic && topic.lesson && topic.lesson.sections) || []).filter(x => x.kind === 'move').map(x => x.name)
+/* 这一招里 tag 后半正好是招名的那一场；没有就用第一场的 */
+function subOf (head, first) {
+  const subs = S.map(x => (x.tag || '').split(' | ')).filter(p => p[0] === head).map(p => p[1])
+  return subs.find(x => moveNames.includes(x)) || first
+}
 const chapters = []
 let t = 0
 S.forEach((sc, i) => {
   const parts = (sc.tag || '').split(' | ')
   const head = parts[0] || '开场'
   const isMap = /学到哪了/.test(parts[1] || '')
-  const title = head.startsWith('第') && parts[1] ? head + ' · ' + parts[1] : head
+  const title = head.startsWith('第') && parts[1] ? head + ' · ' + subOf(head, parts[1]) : head
   const last = chapters[chapters.length - 1]
   if (!isMap && (!last || last.head !== head)) chapters.push({ t: Math.round(t * 10) / 10, head, title })
   t += T[i].dur
@@ -117,7 +127,11 @@ if (!ONLY_CH) {
   const line = "check(V.of('" + id + "').src === '/v/aoshu/" + file + ".mp4' && V.of('" + id + "').dur === '" + dur + "' &&\n" +
     "  V.of('" + id + "').poster === " + posterUrl + ", '" + o.name + "视频：' + JSON.stringify(V.of('" + id + "')))\n"
   const re = new RegExp("check\\(V\\.of\\('" + id + "'\\)\\.src === [^\\n]*\\n[^\\n]*\\n")
-  if (re.test(ct)) ct = ct.replace(re, line)
+  const old = ct.match(re)
+  /* 老的自检有一条管两课的，整条换掉会把另一课的检查弄丢 */
+  const other = old && (old[0].match(/V\.of\('(\w+)'\)/g) || []).find(x => x !== "V.of('" + id + "')")
+  if (other) die('check-today.js 里这一课的自检和别的课写在一起（' + other + '），先拆成一课一条再登记')
+  if (old) ct = ct.replace(re, line)
   else {
     const anchor = '/* 重做过的视频换文件名（FILE）'
     if (ct.indexOf(anchor) < 0) die('check-today.js 里找不到插入位置：' + anchor)

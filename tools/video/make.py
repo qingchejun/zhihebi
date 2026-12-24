@@ -1,10 +1,13 @@
 # 一期视频从分镜到成片的一键命令（2026-12-04）。在工作文件夹里跑（new.sh 准备好的）：
 #
-#   python3 make.py check     导出 beats.json → 字幕宽度 → 多音字 → 按字数估时长 → 版面自检
+#   python3 make.py check     导出 beats.json → 字幕宽度 → 多音字 → 关键词锚点（lint.py）→ 按字数估时长 → 版面自检
+#   python3 make.py duyin [场景号…]    多音字清单，配音前逐句看
 #   python3 make.py preview   按估算（有配音就按真实）时长，每个场景念完时出一帧，拼成 prev/grid-*.png 逐场看
+#   python3 make.py keys [场景号…]     每句念完时各出一帧（配音后再跑），拼成 prev/keys-*.png：看倒计时那几秒题目条件全不全、选项有没有露答案
 #   python3 make.py tts       配音（tts.py，先过多音字拦截）→ 真实时长 → 版面自检
 #   python3 make.py render [场景号…]   渲染（默认全部），两路并行；只重渲改过的场景就列出场景号
 #   python3 make.py final     音效 → 合成 final.mp4 → 响度 → 每 6 秒抽一帧拼 prev/contact.png → 封面 cover.jpg
+#                             合成前核对每场画面时长、配音有没有叠在一起，对不上就停
 #   python3 make.py all       tts + render + final
 #
 # 云端配音要代理证书：脚本会自动带上 SSL_CERT_FILE=/root/.ccr/ca-bundle.crt（存在的话）。
@@ -12,7 +15,7 @@ import json, os, subprocess, sys, glob
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
-SUB_MAX = 26  # 字幕一行最多约 26 个汉字宽（ASCII 算半个）
+SUB_MAX = 24  # 字幕一行最多 24 个汉字宽（ASCII 算半个），再宽会挨着右下角水印
 
 
 def sh(cmd, **kw):
@@ -34,7 +37,7 @@ def beats():
     long = []
     for si, sc in enumerate(B):
         for bi, b in enumerate(sc):
-            w = sum(0.5 if ord(c) < 128 else 1 for c in b['sub'])
+            w = sum(0.5 if ord(c) < 128 else 1 for c in b['sub'].replace('**', ''))
             if w > SUB_MAX:
                 long.append(f'场景{si} 第{bi}句 字幕 {w:g} 宽：{b["sub"]}')
     print(f'{len(B)} 个场景，{n} 句')
@@ -50,6 +53,7 @@ def timing_file():
 def check():
     beats()
     sh([sys.executable, 'polylint.py'])
+    sh([sys.executable, 'lint.py'])
     sh([sys.executable, 'timing.py', 'est'])
     T = json.load(open('timing_est.json'))
     est = sum(s['dur'] for s in T)
@@ -72,6 +76,41 @@ def preview():
         sh(['montage'] + shots[k:k + 9] + ['-tile', '3x3', '-geometry', '640x360+4+4', f'prev/grid-{k // 9 + 1}.png'])
     sh([sys.executable, 'shoot.py', tf, 'cover', 'cover.jpg'])
     print('预览：prev/grid-*.png（按', tf, '）、封面 cover.jpg')
+
+
+def keys(only):
+    tf = timing_file()
+    T = json.load(open(tf))
+    os.makedirs('prev', exist_ok=True)
+    for f in glob.glob('prev/k[0-9]*.png') + glob.glob('prev/keys-*.png'):
+        os.remove(f)
+    args = []
+    for si, s in enumerate(T):
+        if only and si not in only:
+            continue
+        for bi, b in enumerate(s['beats']):
+            args += [str(si), str(round(b['start'] + b['voice'] + 0.15, 2)), f'prev/k{si:02d}_{bi}.png']
+    sh([sys.executable, 'shoot.py', tf, 'still'] + args)
+    shots = sorted(glob.glob('prev/k[0-9]*.png'))
+    for k in range(0, len(shots), 20):
+        sh(['montage'] + shots[k:k + 20] + ['-tile', '4x', '-geometry', '600x338+3+3', f'prev/keys-{k // 20 + 1}.png'])
+    print('逐句静帧：prev/keys-*.png（按', tf, '，从左到右、从上到下是每场每句）')
+
+
+def verify():
+    """每场画面时长和 timing 差 ≤ 0.15 秒，每句配音不压到下一句"""
+    T = json.load(open('timing.json'))
+    bad = []
+    for i, s in enumerate(T):
+        got = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f'clips/scene{i}.mp4']))
+        if abs(got - s['dur']) > 0.15:
+            bad.append(f'场景{i} 画面 {got:.2f} 秒、timing {s["dur"]:.2f} 秒（重渲这一场）')
+        for k, (a, b) in enumerate(zip(s['beats'], s['beats'][1:])):
+            if a['start'] + a['voice'] > b['start']:
+                bad.append(f'场景{i} 第{k}句和下一句配音叠在一起')
+    if bad:
+        sys.exit('✗ ' + '；'.join(bad))
+    print(f'{len(T)} 场画面和配音都对得上')
 
 
 def tts():
@@ -109,6 +148,7 @@ def render(only):
 def final():
     if not os.path.exists('bgm_full.wav'):
         sys.exit('缺 bgm_full.wav（见 new.sh）')
+    verify()
     sh([sys.executable, 'sfx.py'])
     sh([sys.executable, 'sfx_events.py'])
     sh([sys.executable, 'assemble.py'])
@@ -134,6 +174,11 @@ def main():
         check()
     elif cmd == 'preview':
         preview()
+    elif cmd == 'keys':
+        keys([int(x) for x in sys.argv[2:]])
+    elif cmd == 'duyin':
+        beats()
+        sh([sys.executable, 'lint.py', 'duyin'] + sys.argv[2:])
     elif cmd == 'tts':
         tts()
     elif cmd == 'render':

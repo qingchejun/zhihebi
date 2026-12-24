@@ -11,6 +11,7 @@
 | `lessons/<id>/scenes.js` | （12 meiju 新增元素：`dcard` 数字卡片、`coin` 硬币 `v` 面值、`seg` 连线；文字里可写 `<span class="mk" style="background:色">1</span>` 实心编号）（13 fendui 新增物品 `item` 的 `candy` 糖果）（14 kongping 新增物品 `bottle` 满瓶汽水、`empty` 空瓶）（15 huochai 新增元素 `match` 火柴棒：x1,y1 → x2,y2，火柴头在 (x2,y2)）（16 jiange 新增元素 `log` 木头：x0、w、h、`ring` 右端年轮；`cut` 锯口：红色锯齿线，x、h；`steps` 一段楼梯：(x1,y1)→(x2,y2)、k 级台阶；物品 `flower` 一盆花；分镜里的 `logCut()` 帮手：整根木头 → 锯口 → 锯开分段）（18 xianjing 新增物品 `candle` 点着的蜡烛、`candleOut` 吹灭冒烟、`candleGone` 烧光剩一摊蜡、`orange` 橘子、`plate` 盘子）（B01 bichang 新增通用元素 `svg`：`{t:'svg', x, y, w, h, html}`，html 用 w×h 坐标；`draw:true` 时 class="ap"、pathLength=1 的线按 `dur` 秒一笔画出。分镜里有 `pencil()` 铅笔、`wraps()` 缠绳、`gridSVG()`+`bar()` 方格里的铅笔、`route()` 方格路线（斜线红、横竖线蓝分开高亮）、`node()`+`flowArrow()` 判断小流程、`mapEls()` 知识地图）（B03 zhongbiao 新增元素 `clock` 钟面：`size` 直径、`time:[时,分]`（null 只有钟面）、`turn:[[锚点,时,分,秒?],…]` 指针顺时针转过去（分针转一圈、时针跟着走）、`mAt`/`hAt` 分针 / 时针到锚点才从中心长出来（画钟）、`glowNums:[[锚点,数,秒?],…]` 钟面上的数亮起来；时针红粗短、分针蓝细长，数字用 Num 字体画在指针上面；分镜里的 `digi()` 电子钟、`phone()` 手机、`cross()` 红叉划掉）（B05 duichen 加通用 `fold:[[锚点,'x'|'y',原点x,原点y,秒?],…]`：任意元素绕元素内一条竖线（x）或横线（y）翻折过去，再来一次翻回来，讲对折；分镜 `lessons/duichen/` 有 `foldFig()` 方格图左蓝右橙、`pairEls()` 两个图形成对、`axisEl()` 画对称轴）（B04 zhongbiao2 给 `clock` 加：`sweep:[[锚点,分,秒?],…]` 从 12 起把分针走过的小格涂成黄色扇形（一段一段往前长）、`outer:[[锚点,k],…]` 在数 k 外圈写 5k（5 个 5 个数）、`ticks:[[锚点,从,到,每格秒],…]` 小格刻度一格一格变红；分镜里的 `outerSeq()` 按间隔连写外圈数）（B02 bizhong 新增物品 `pear` 梨、`peach` 桃、`ballR/ballB/ballY/ballG` 四色彩球；天平可用通用 `scale` 缩小，托盘上下位移跟着缩，盘里物品照样跟随；分镜里的 `bal()` + `pan()` 帮手按缩放算托盘位置，`seesaw()` 跷跷板、`springs()` 弹簧挂球）<br> 每课的分镜：每个场景 `{ tag, beats: [{sub, say, pause?, rate?, pitch?, tts?}], els: [...] }`；`SCENES.cover` 是封面 |
 | `tts.py` | 逐句配音（晓晓）+ 逐字时间戳；POLY 表修多音字；每句可单独设 `rate` / `pitch`；云端走代理时 `SSL_CERT_FILE=/root/.ccr/ca-bundle.crt python3 tts.py` |
 | `timing.py` | 由配音生成 `timing.json`；`est` 参数按字数估算，没配音也能先出预览 |
+| `lint.py` | 分镜自查：关键词锚点有没有对到前面的字、换过字的配音和原句并排；`duyin` 列多音字清单 |
 | `check.py` | 版面自检：压字幕区、出画、重叠、空屏（第 1 秒以后连着 0.75 秒以上什么都没有）、关键词没对上 |
 | `shoot.py` | `video <i> out.mp4` 渲染一个场景；`still <i> <秒> out.png` 出预览帧；`cover out.jpg` 出封面 |
 | `sfx.py` / `sfx_events.py` | 合成音效（滴答、叮、啪、揭晓）/ 导出整片音效时间表 |
@@ -22,9 +23,11 @@
 ```sh
 sh tools/video/new.sh <id>            # 工作文件夹 ~/v-<id>：引擎、字体（会核对）、背景音乐、已有分镜
 cd ~/v-<id>                           # 写 scenes.js
-python3 make.py check                 # 字幕宽度 → 多音字拦截（polylint.py）→ 估时长 → 版面自检
+python3 make.py check                 # 字幕宽度（24）→ 多音字拦截（polylint.py）→ 关键词锚点（lint.py）→ 估时长 → 版面自检
+python3 make.py duyin                 # 多音字清单，配音前逐句看（要 pip install pypinyin）
 python3 make.py preview               # 每场念完时一帧 → prev/grid-*.png；封面 cover.jpg
 python3 make.py tts                   # 配音（云端自动带代理证书）→ 真实时长 → 版面自检
+python3 make.py keys [场景号…]        # 每句念完时一帧 → prev/keys-*.png
 python3 make.py render [场景号…]      # 两路并行渲染，渲完核对每场时长
 python3 make.py final                 # 音效 → final.mp4（-16 LUFS）→ prev/contact.png 总览 → 封面
 cd <仓库> && node tools/video/register.js <id> ~/v-<id>   # 登记（重做用 --redo，旧视频补章节用 --chapters-only）
