@@ -6783,6 +6783,45 @@ function checkShuchuan() {
   })
 }
 
+/* 二下 17 真话和假话：从题面把话读出来，每种可能都试一遍 */
+function checkZhenhua() {
+  function parse(st) { var o = [], m, re = /([^。「」：]{1,2})说：「(.+?)。」/g; while ((m = re.exec(st))) o.push([m[1], m[2]]); return o }
+  each('zhenhua', 'shui', function (q) {
+    var P = parse(q.stem), N = P.map(function (x) { return x[0] }), nt = /一句是真话/.test(q.stem) ? 1 : P.length - 1, h = []
+    N.forEach(function (w) {
+      var c = 0; P.forEach(function (x) { var t = x[1], who = t.indexOf('我') >= 0 ? x[0] : N.filter(function (y) { return t.indexOf(y) >= 0 })[0], no = t.indexOf('不是') >= 0; if ((who === w) !== no) c++ })
+      if (c === nt) h.push(w)
+    })
+    if (P.length < 3 || h.length !== 1 || h[0] !== q.answer) bad('真假 shui ' + q.stem + q.answer + ' 应 ' + h)
+  })
+  each('zhenhua', 'he', function (q) {
+    var T = q.stemHTML.match(/>([^<>]+)<\/text>/g).map(function (x) { return x.slice(1, -7) }), B = T.filter(function (_, i) { return i % 2 === 0 }), S = T.filter(function (_, i) { return i % 2 }), nt = /写的是真话/.test(q.stem) ? 1 : B.length - 1, h = []
+    B.forEach(function (w) { var c = 0; S.forEach(function (t, i) { var who = t.indexOf('这里') >= 0 ? B[i] : B.filter(function (b) { return t.indexOf(b) >= 0 })[0]; if ((who === w) !== (t.indexOf('不在') >= 0)) c++ }); if (c === nt) h.push(w) })
+    if (h.length !== 1 || h[0] !== q.answer) bad('真假 he ' + S + q.answer + ' 应 ' + h)
+  })
+  function truth(t) { return { '1 + 1 = 2': 1, '一个星期有 7 天': 1, '三角形有 4 条边': 0, '5 比 8 大': 0, '一年有 12 个月': 1, '兔子有 2 条腿': 0, '10 是偶数': 1, '7 是偶数': 0 }[t] }
+  function isle(st) {
+    var P = parse(st), N = P.map(function (x) { return x[0] }), h = []
+    for (var m = 0; m < 1 << N.length; m++) if (P.every(function (x, i) { var me = m >> i & 1, j = N.indexOf(x[1].charAt(0)), v = truth(x[1]); if (v === undefined) v = (m >> j & 1) === (x[1].indexOf('老实人') >= 0 ? 1 : 0) ? 1 : 0; return me === v })) h.push(m)
+    return { N: N, h: h }
+  }
+  each('zhenhua', 'dao', function (q) {
+    var t = q.theme, n, good, all, ask = /有几个老实人？$/.test(q.stem)
+    if (t === 'lian') { var z = isle(q.stem); if (z.h.length !== 1) return bad('真假 dao 不唯一 ' + q.stem); all = z.N.length; good = z.h[0].toString(2).replace(/0/g, '').length }
+    else {
+      n = nums(q.stem); all = n[0]
+      if (t === 'quan') { good = -1; [0, 1].forEach(function (f) { var c = f, x = f; for (var i = 1; i < all; i++) { x = 1 - x; c += x } if (1 - x === f) good = c }) }
+      if (t === 'dui') good = all / 2
+      if (t === 'er') { good = n[1] / 2 + n[2]; if (n[1] + n[2] + n[6] !== all) bad('真假 人数不对 ' + q.stem) }
+    }
+    var a = ask ? good : all - good; if (a !== q.answer) bad('真假 dao ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('zhenhua', 'ren', function (q) {
+    var z = isle(q.stem), w = q.stem.match(/(.)是老实人还是骗子？$/)[1], a = z.h.length === 1 ? (z.h[0] >> z.N.indexOf(w) & 1 ? '老实人' : '骗子') : 'x'
+    if (a !== q.answer) bad('真假 ren ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6911,6 +6950,7 @@ run(checkZhouqi)
 run(checkZhouqi2)
 run(checkZhouqijj)
 run(checkShuchuan)
+run(checkZhenhua)
 checkSupply()
 
 if (problems.length) {
