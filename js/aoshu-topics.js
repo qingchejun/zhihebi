@@ -981,6 +981,7 @@
     { no: '03', stage: 'L2B', theme: '数与计算', id: 'chengchujj', name: '乘除巧算（进阶）', adv: true },
     { no: '04', stage: 'L2B', theme: '数与计算', id: 'jioushujj', name: '奇数和偶数（进阶）', adv: true },
     { no: '05', stage: 'L2B', theme: '解决问题', id: 'hecha', name: '和差问题' },
+    { no: '06', stage: 'L2B', theme: '解决问题', id: 'beishu', name: '认识倍：几倍多几' },
     { no: '01', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' }
   ]
 

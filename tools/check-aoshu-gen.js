@@ -6480,6 +6480,30 @@ function checkHecha() {
   })
 }
 
+/* 二下 06 认识倍：一份从 1 试起，用连加代替乘 */
+function checkBeishu() {
+  function ti(b, k) { var t = 0; while (k-- > 0) t += b; return t }
+  function first(ok) { var h = []; for (var x = 0; x <= 200; x++) if (ok(x)) h.push(x); return h.length === 1 ? h[0] : 'x' + h }
+  each('beishu', 'cheng', function (q) {
+    var n = nums(q.stem), t = q.theme, b = n[0], a = ti(b, n[1])
+    if (t === 'duo') a += n[2]; if (t === 'shao') a -= n[2]; if (t === 'he') a += b; if (t === 'cha') a -= b; if (t === 'lian') a = ti(a, n[2])
+    if ((t === 'shao') !== /倍少/.test(q.stem) || a !== q.answer) bad('倍 cheng ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('beishu', 'ji', function (q) {
+    var n = nums(q.stem), t = q.theme, A = t === 'yu' ? n[0] - n[1] : t === 'bian' ? (q.stem.indexOf('得到') >= 0 ? n[0] + n[2] : n[0] - n[2]) : n[0]
+    var a = first(function (k) { return ti(n[1], k) === A }); if (a !== q.answer) bad('倍 ji ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('beishu', 'chu', function (q) {
+    var n = nums(q.stem), t = q.theme, m = t === 'zheng' ? 0 : n[2] * (/倍少/.test(q.stem) ? -1 : 1), a = first(function (x) { return ti(x, n[1]) + m === n[0] })
+    if (t === 'lian') a = first(function (x) { return ti(ti(x, n[3]), n[1]) + n[2] === n[0] })
+    if (a !== q.answer || t !== 'lian' && t !== 'zheng' && m < 0 && -m >= a) bad('倍 chu ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('beishu', 'zai', function (q) {
+    var n = nums(q.stem), t = q.theme, a = first(function (x) { return t === 'lai' ? n[0] + x === ti(n[1], n[2]) : t === 'na' ? n[0] - x === ti(n[1], n[2]) : n[1] > x && n[0] === ti(n[1] - x, n[2]) })
+    if (a !== q.answer) bad('倍 zai ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6597,6 +6621,7 @@ run(checkYushu2)
 run(checkChengchujj)
 run(checkJioushujj)
 run(checkHecha)
+run(checkBeishu)
 checkSupply()
 
 if (problems.length) {
