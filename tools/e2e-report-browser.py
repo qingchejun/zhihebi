@@ -147,7 +147,7 @@ with sync_playwright() as p:
     page.click('[data-tab="reports"]')
     page.wait_for_selector('.admin-reports')
     top = page.locator('.admin-reports tbody tr').first
-    check('后台：同一处合成一条，2 个人，排最前；写的话当文字显示', '识字卡片' in top.inner_text() and top.locator('td').nth(2).inner_text() == '2' and '<img src=x' in top.inner_text() and top.locator('img').count() == 0, top.inner_text())
+    check('后台：同一处合成一条，2 个人，排最前；写的话当文字显示', '识字卡片' in top.inner_text() and top.locator('td.admin-count.many b').inner_text() == '2 人' and '条' in top.locator('td.admin-count small').inner_text() and '<img src=x' in top.inner_text() and top.locator('img').count() == 0, top.inner_text())
     shot(page, 'admin')
     with page.expect_response(lambda r: '/img/shizi/audio/' + f in r.url) as got:
         top.locator('[data-hear]').click()

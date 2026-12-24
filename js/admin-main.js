@@ -279,14 +279,15 @@
   function reportsHTML() {
     if (!reports) return '<p class="admin-note">报错没拉到，刷新试试。</p>'
     if (!reports.length) return '<p class="admin-note">没有要处理的报错。</p>'
-    return '<p class="admin-stats">核对后点「已改」或「没问题」收起。收起以后又有人报，会重新出现。</p>' +
-      '<table class="admin-table admin-reports"><thead><tr><th>哪里</th><th>什么问题</th><th>几个人</th><th>说了什么</th><th></th></tr></thead><tbody>' +
+    var many = reports.filter(function (g) { return g.people > 1 }).length
+    return '<p class="admin-stats">待处理 <b>' + reports.length + '</b> 处，其中 <b>' + many + '</b> 处有 2 人以上报过，排在最前，先处理。核对后点「已改」或「没问题」收起。收起以后又有人报，会重新出现。</p>' +
+      '<table class="admin-table admin-reports"><thead><tr><th>哪里</th><th>什么问题</th><th>几人报过</th><th>说了什么</th><th></th></tr></thead><tbody>' +
       reports.map(function (g, i) {
         var file = (g.items.find(function (x) { return x.ref.file }) || { ref: {} }).ref.file
         return '<tr><td><b>' + esc(g.module) + '</b><br>' + esc(g.spot || '—') + '</td>' +
           '<td>' + (KIND[g.kind] || esc(g.kind)) + (g.word ? '<br>' + esc(g.word) : '') +
             (file ? ' <button type="button" class="admin-btn" data-hear="' + esc(file) + '">听一下</button>' : '') + '</td>' +
-          '<td>' + g.people + '</td><td>' + g.items.map(reportItem).join('') + '</td>' +
+          '<td class="admin-count' + (g.people > 1 ? ' many' : '') + '"><b>' + g.people + ' 人</b><small>共 ' + g.items.length + ' 条</small></td><td>' + g.items.map(reportItem).join('') + '</td>' +
           '<td class="admin-ops"><button type="button" class="admin-btn admin-btn-primary" data-report="' + i + '" data-status="fixed">已改</button> ' +
             '<button type="button" class="admin-btn" data-report="' + i + '" data-status="fine">没问题</button></td></tr>'
       }).join('') + '</tbody></table>'

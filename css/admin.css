@@ -69,6 +69,9 @@
 
 /* 报错（2026-12-24） */
 .admin-reports td:nth-child(4) { width: 44%; }
+.admin-count { white-space: nowrap; }
+.admin-count b { display: block; font-weight: 400; }
+.admin-count.many b { font-size: 20px; font-weight: 700; color: #b42318; }
 .admin-report + .admin-report { margin-top: 10px; padding-top: 10px; border-top: 1px solid #eef0f2; }
 .admin-report p { margin: 0 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .admin-report details { margin-top: 4px; font-size: 13px; color: #555; }
