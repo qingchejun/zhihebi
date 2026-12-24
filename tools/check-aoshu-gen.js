@@ -6419,6 +6419,50 @@ function checkChengchujj() {
   })
 }
 
+/* 二下 04 奇数和偶数（进阶）：真的乘出来、每种加减都填一遍、真的翻、真的把数列写出来 */
+function checkJioushujj() {
+  function word(b) { return b ? '奇数' : '偶数' }
+  each('jioushujj', 'ji', function (q) {
+    var t = q.theme, n = nums(q.stem), a, m
+    function prod(e) { return e.split('+').reduce(function (z, p) { return z + nums(p).reduce(function (x, y) { return BigInt(x) * BigInt(y) }, 1n) }, 0n) % 2n === 1n }
+    if (t === 'shu') { m = q.stem.split('？　')[1].split('，　').filter(prod).length; a = q.stem.indexOf('积是奇数') >= 0 ? m : q.stem.split('，　').length - m }
+    if (t === 'shi') a = word(prod(q.stem.split('？　')[1]))
+    if (t === 'dui') { a = 0; for (var i = 1; i <= n[1]; i++) for (var j = i + 1; j <= n[1]; j++) if ((i * j % 2 === 1) === (q.stem.indexOf('积是奇数') >= 0)) a++ }
+    if (t === 'jia') { var T = nums(q.stem.split('？　')[1]), ok = []; T.forEach(function (x, i) { for (var p = 1; p < 60; p++) for (var r = 1; r < 60; r++) if (n[0] * p + n[1] * r === x) { ok[i] = 1 } }); a = ['①', '②', '③'].filter(function (_, i) { return ok[i] }).join('') }
+    if (a !== q.answer) bad('奇偶进阶 ji ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('jioushujj', 'huan', function (q) {
+    var p = q.stem.split('　'), L = nums(p[1]), S = new Set(), i, x, m, c = nums(p.slice(2).join(' ')), a
+    for (m = 0; m < 1 << (L.length - 1); m++) { x = L[0]; for (i = 1; i < L.length; i++) x += m >> (i - 1) & 1 ? L[i] : -L[i]; S.add(x) }
+    a = q.theme === 'xuan' ? c.map(function (y, i) { return S.has(y) ? '①②③'[i] : '' }).join('') : c.filter(function (y) { return S.has(y) }).length
+    var yan = q.solution.filter(function (y) { return /验一验|举个例子/.test(y.tag) })[0].text.replace(/−/g, '-').replace(/[ ✓。]/g, '').split('=')
+    if (a !== q.answer || Function('return ' + yan[0])() !== +yan[1]) bad('奇偶进阶 huan ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  /* 状态写成一串 0/1，广搜 */
+  var memo = {}
+  function can(n, up, k) {
+    var key = [n, up, k].join(); if (key in memo) return memo[key]
+    var s = (1 << up) - 1, seen = {}, qq = [s], ms = [], m
+    for (m = 1; m < 1 << n; m++) { var c = 0; for (var b = m; b; b &= b - 1) c++; if (c === k) ms.push(m) }
+    seen[s] = 1
+    while (qq.length) { var u = qq.pop(); if (!u) return memo[key] = true; for (var i = 0; i < ms.length; i++) { var v = u ^ ms[i]; if (!seen[v]) { seen[v] = 1; qq.push(v) } } }
+    return memo[key] = false
+  }
+  each('jioushujj', 'fan', function (q) {
+    var n = nums(q.stem), a
+    if (q.theme === 'xuan') a = n.slice(1).map(function (k, i) { return can(n[0], n[0], k) ? '①②③'[i] : '' }).join('')
+    else if (q.theme === 'hun') { if (n[1] + n[2] !== n[0]) bad('奇偶进阶 灯数不对 ' + q.stem); a = can(n[0], n[1], n[3]) ? '能' : '不能' } else a = can(n[0], n[0], n[1]) ? '能' : '不能'
+    if (a !== q.answer) bad('奇偶进阶 fan ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('jioushujj', 'lun', function (q) {
+    var L = nums(q.stem.split('……')[0]).map(BigInt), N = nums(q.stem.split('）前')[1])[0], k = q.theme === 'tu' ? 2 : 3, i, sh = L.length, B = L.slice(0, q.theme === 'jia' ? 2 : k)
+    for (i = B.length; i < Math.max(N, sh); i++) B.push(q.theme === 'jia' ? B[i - 1] + B[1] - B[0] : B[i - 1] + B[i - 2] + (k === 3 ? B[i - 3] : 0n))
+    L.forEach(function (x, i) { if (x !== B[i]) bad('奇偶进阶 lun 数列写错 ' + q.stem) })
+    var od = B.slice(0, N).filter(function (x) { return x % 2n === 1n }).length, a = q.stem.indexOf('几个奇数') >= 0 ? od : N - od
+    if (a !== q.answer) bad('奇偶进阶 lun ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6534,6 +6578,7 @@ run(checkTongchou2)
 run(checkYushu1)
 run(checkYushu2)
 run(checkChengchujj)
+run(checkJioushujj)
 checkSupply()
 
 if (problems.length) {
