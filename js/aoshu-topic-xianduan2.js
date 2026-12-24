@@ -157,7 +157,7 @@
 
   var XIANDUAN2 = {
     id: 'xianduan2',
-    no: '02',
+    no: '01',
     stage: 'L2',
     name: '线段图应用（二）',
     lesson: {

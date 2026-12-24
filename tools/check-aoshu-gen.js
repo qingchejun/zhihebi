@@ -2124,11 +2124,6 @@ function checkFloors() {
     var n = nums(q.stem)
     if (n[0] < 2 || n[1] < 2) bad('17 前后只有 1 个人：' + q.stem)
   })
-  ;['big', 'small'].forEach(function (vid) {
-    each('xianduan1', vid, function (q) {
-      if (nums(q.stem)[1] < 2) bad('37 只多 1 个：' + q.stem)
-    })
-  })
 }
 
 /*
@@ -6463,6 +6458,28 @@ function checkJioushujj() {
   })
 }
 
+/* 二下 05 和差问题：每人几个，一个一个试 */
+function checkHecha() {
+  function find(ok) { var h = []; for (var a = 0; a <= 120; a++) for (var b = 0; b <= 120; b++) if (ok(a, b)) h.push([a, b]); return h }
+  function one(q, h, i, w) { if (h.length !== 1 || h[0][i] !== q.answer || q.answer < 1) bad('和差 ' + w + ' ' + q.stem + q.answer + ' 应 ' + JSON.stringify(h.slice(0, 3))) }
+  each('hecha', 'qiu', function (q) {
+    var n = nums(q.stem), t = q.theme
+    if (t === 'geng') return one(q, find(function (a, b) { return a + b === n[0] && a + n[1] - b === n[2] }), 1, t)
+    var m = q.stem.match(/^(..)和(..)一共/), w = q.stem.match(/。(..)有几/)[1]
+    one(q, find(function (a, b) { return a + b === n[0] && a - b === n[1] }), w === m[1] ? 0 : 1, t)
+  })
+  each('hecha', 'cang', function (q) {
+    var n = nums(q.stem), t = q.theme, m = q.stem.match(/^(..)和(..)/), B = q.stem.match(/。(?:原来)?(..)(?:有几|每天[^。]*几)[^。]*？$/)
+    var h = t === 'yi' ? find(function (a, b) { return a + b === n[0] && a - n[1] === b + n[1] }) : t === 'haiduo' ? find(function (a, b) { return a + b === n[0] && a - n[1] - b - n[1] === n[2] }) : t === 'ping' ? find(function (a, b) { return a + b === 2 * n[0] && a - b === n[1] }) : find(function (a, b) { return (a + b) * n[0] === n[1] && a - b === n[2] })
+    one(q, h, B[1] === m[1] ? 0 : 1, t)
+  })
+  each('hecha', 'san', function (q) {
+    var n = nums(q.stem), t = q.theme, h = [], i = q.stem.split('。')[1].match(/^(一组|第一)/) ? 0 : 2
+    for (var c = 1; c < 60; c++) { var a, b; if (t === 'yi') { b = c; a = b + n[1] } if (t === 'er') a = b = c + n[1]; if (t === 'lian') { b = c + n[2]; a = b + n[1] } if (t === 'zhong') { a = c + n[1]; b = c + n[2] } if (a + b + c === n[0]) h.push([a, b, c]) }
+    one(q, h, i, t)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6579,6 +6596,7 @@ run(checkYushu1)
 run(checkYushu2)
 run(checkChengchujj)
 run(checkJioushujj)
+run(checkHecha)
 checkSupply()
 
 if (problems.length) {

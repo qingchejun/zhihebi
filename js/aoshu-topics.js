@@ -289,6 +289,31 @@
   function svgBox(w, h, cls, k, body) {
     return '<svg class="' + cls + '" viewBox="0 0 ' + w + ' ' + h + '" width="' + Math.round(w * k) + '" height="' + Math.round(h * k) + '">' + body + '</svg>'
   }
+  /*
+   * 线段图（和差、倍、年龄这些课用）：rows = [{ l: 左边的名字, s: [[多长, 写什么, 样子], …], r: 右边的字 }, …]，sum = 大括号旁边的字。
+   * 样子：不写 = 白的，'x' = 灰的，'d' = 虚线（要减掉、要添上的）。长短按比例画，cls 用 fig-e1 / e2 / e3。
+   */
+  function barsSVG(rows, sum, cls) {
+    function tw(t) { return String(t || '').replace(/[\x00-\x7f]{2}/g, '一').length * 11 }
+    function txt(x, y, t, a) { return '<text x="' + x + '" y="' + y + '" font-size="11"' + (a ? ' text-anchor="' + a + '"' : '') + '>' + t + '</text>' }
+    var lw = Math.max.apply(null, rows.map(function (r) { return tw(r.l) })) + 5, W = 180, s = '', right = lw
+    var top = Math.max.apply(null, rows.map(function (r) { return r.s.reduce(function (a, g) { return a + g[0] }, 0) }))
+    rows.forEach(function (r, i) {
+      var y = i * 23 + 3, x = lw
+      s += txt(0, y + 12, r.l || '')
+      r.s.forEach(function (g) {
+        var w = Math.round(g[0] * W / top * 10) / 10
+        s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="16" fill="' + (g[2] === 'x' ? '#ddd' : '#fff') + '" stroke="#000" stroke-width="1.2"' + (g[2] === 'd' ? ' stroke-dasharray="3 2"' : '') + '/>'
+        if (g[1] !== '' && g[1] != null) s += txt(x + w / 2, y + 12, g[1], 'middle')
+        x += w
+      })
+      if (r.r) { s += txt(x + 5, y + 12, r.r); x += 5 + tw(r.r) }
+      right = Math.max(right, x)
+    })
+    var H = rows.length * 23
+    if (sum) { var m = H / 2; s += '<path d="M' + (right + 5) + ' 4q5 0 5 5V' + (m - 4) + 'q0 4 4 4q-4 0 -4 4V' + (H - 9) + 'q0 5 -5 5" fill="none" stroke="#000" stroke-width="1.1"/>' + txt(right + 18, m + 4, sum); right += 20 + tw(sum) }
+    return svgBox(Math.round(right) + 3, H, cls || 'fig-e2', 1.25, s)
+  }
   /* 乘法口诀的一句：koujue(8, 7) → 「七八五十六」 */
   var CN = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九']
   function koujue(a, b) {
@@ -955,8 +980,8 @@
     { no: '02', stage: 'L2B', theme: '数与计算', id: 'yushu2', name: '余数的应用：进一和去尾' },
     { no: '03', stage: 'L2B', theme: '数与计算', id: 'chengchujj', name: '乘除巧算（进阶）', adv: true },
     { no: '04', stage: 'L2B', theme: '数与计算', id: 'jioushujj', name: '奇数和偶数（进阶）', adv: true },
-    { no: '01', stage: 'L2', id: 'xianduan1', name: '线段图应用（一）' },
-    { no: '02', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' }
+    { no: '05', stage: 'L2B', theme: '解决问题', id: 'hecha', name: '和差问题' },
+    { no: '01', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' }
   ]
 
   /*
@@ -1087,6 +1112,7 @@
     makeQ: makeQ,
     retry: retry,
     svgBox: svgBox,
+    barsSVG: barsSVG,
     koujue: koujue,
     planReview: planReview,
     planComposite: planComposite,
