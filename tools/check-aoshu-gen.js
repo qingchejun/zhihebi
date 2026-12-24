@@ -2998,6 +2998,89 @@ function checkChengchuyy() {
   })
 }
 
+/* 二上 10 倒推法：从题面读出每一步，把 1～100 都当开头试一遍，只能有一个对 */
+function checkHuanyuan() {
+  function go(x, ops) { for (var i = 0; i < ops.length; i++) { x = evalStem(x + ' ' + ops[i]); if (x < 0 || x % 1) return -1 } return x }
+  function only(f, q) { var hit = []; for (var x = 1; x <= 100; x++) if (f(x)) hit.push(x); if (hit.length !== 1 || hit[0] !== q.answer) bad('倒推 ' + q.key + ' 答案 ' + q.answer + ' 试出 ' + hit) }
+  each('huanyuan', 'chuan', function (q) {
+    var t = (q.stemHTML.match(/<text[^>]*>([^<]*)</g) || []).map(function (x) { return x.replace(/.*>([^<]*)</, '$1') }), ops = t.filter(function (x) { return /^[+−×÷]/.test(x) }), end = +t.filter(function (x) { return /^\d+$/.test(x) })[0]
+    if (!/[×÷]/.test(ops.join())) bad('倒推 没有乘除 ' + q.key)
+    only(function (x) { return go(x, ops) === end }, q)
+  })
+  each('huanyuan', 'story', function (q) {
+    var m = { '加上': '+', '减去': '−', '乘': '×', '除以': '÷' }, ops = (q.stem.match(/(加上|减去|乘|除以) \d+/g) || []).map(function (x) { var y = x.split(' '); return m[y[0]] + ' ' + y[1] }), end = +/正好是 (\d+)/.exec(q.stem)[1]
+    only(function (x) { return go(x, ops) === end }, q)
+  })
+  each('huanyuan', 'ban', function (q) {
+    var ps = (q.stem.match(/一半(少 \d+|多 \d+)?/g) || []).map(function (x) { var n = nums(x)[0] || 0; return /多/.test(x) ? -n : n }), end = +/还剩 (\d+)/.exec(q.stem)[1]
+    only(function (x) { for (var i = 0; i < ps.length; i++) { if (x % 2) return false; x -= x / 2 - ps[i] } return x === end }, q)
+  })
+  each('huanyuan', 'fang', function (q) {
+    var n = nums(q.stem), k = { 两: 2, 三: 3, 四: 4 }[(/拿了(.)次/.exec(q.stem) || [])[1]] || 1
+    only(function (x) { for (var i = 0; i < k; i++) { if (x % 2) return false; x = x / 2 + n[0] } return x === n[1] }, q)
+  })
+}
+
+/* 二上 11 倒推法（进阶）：从题面读谁给谁，用答案和总数正着重走 */
+function checkHuanyuanjj() {
+  each('huanyuanjj', 'bei', function (q) {
+    var n = nums(q.stem.replace(/每过 1 .*?变成 2 .。/, '')), w
+    if (q.theme === 'half') w = n[1] - 1; else if (q.theme === 'quar') w = n[1] - 2
+    else if (q.theme === 'two') { var a = 1, t = 0; while (a < n[2]) { a *= 2; t++ } w = n[1] - t }
+    else if (q.theme === 'cnt') { w = n[1]; for (var i = 0; i < n[0]; i++) w /= 2 } else { w = 0; for (var y = n[0]; y > n[1]; y /= 2) w++ }
+    if (w !== q.answer) bad('倒推进阶 bei ' + q.stem + ' 答案 ' + q.answer + ' 应 ' + w)
+  })
+  ;['yi', 'liang', 'san'].forEach(function (v) {
+    each('huanyuanjj', v, function (q) {
+      var P = q.stem.split('都有一些')[0].split(/、|和/), k = P.length, body = q.stem.split('。')[1].split('；'), same = /每人都有 (\d+)/.exec(q.stem)
+      var end = P.map(function (p) { return same ? +same[1] : +new RegExp('这时.*?' + p + '有 (\\d+)').exec(q.stem)[1] })
+      var mv = body.map(function (b) { var m = /^(?:先是|然后|最后)?(..)给(.*?)(一些|，每人)/.exec(b); return [P.indexOf(m[1]), m[2].split('、').map(function (z) { return P.indexOf(z) })] })
+      var tot = end.reduce(function (a, b) { return a + b }, 0), ask = P.indexOf(/原来(..)有几/.exec(q.stem)[1]), hit = []
+      function tryIt(c) {
+        var s0 = c[ask]; c = c.slice()
+        for (var i = 0; i < mv.length; i++) { var g = mv[i][1].reduce(function (z, t) { return z + c[t] }, 0); if (c[mv[i][0]] <= g) return; c[mv[i][0]] -= g; mv[i][1].forEach(function (t) { c[t] *= 2 }) }
+        if (c.join() === end.join()) hit.push(s0)
+      }
+      for (var a = 1; a < tot; a++) { if (k === 2) tryIt([a, tot - a]); else for (var b = 1; a + b < tot; b++) tryIt([a, b, tot - a - b]) }
+      if (hit.length !== 1 || hit[0] !== q.answer) bad('倒推进阶 ' + v + ' ' + q.stem + ' 答案 ' + q.answer + ' 试出 ' + hit)
+    })
+  })
+}
+
+/* 二上 12 错中求解：没看错的数从 0 逐个试 */
+function checkCuozhong() {
+  var OP = { 加: '+', 减: '−', 乘: '×', 除以: '÷' }
+  function uniq(f, q) { var hit = new Set(); for (var x = 0; x <= 300; x++) { var r = f(x); if (r != null) hit.add(r) } if (hit.size !== 1 || !hit.has(q.answer)) bad('错中求解 ' + q.stem + ' 答案 ' + q.answer + ' 试出 ' + Array.from(hit)) }
+  each('cuozhong', 'wrongnum', function (q) {
+    if (q.theme === 'lian') {
+      var z = nums(q.stem), o = OP[/先(乘|除以)/.exec(q.stem)[1]], p = /再加/.test(q.stem) ? '+' : '−'
+      return uniq(function (x) { return evalStem(x + o + z[3] + p + z[1]) === z[4] ? evalStem(x + o + z[2] + p + z[1]) : null }, q)
+    }
+    var m = /算「(.*?)」，把 (\d+) 看成了 (\d+)，得 (\d+)/.exec(q.stem), rev = /^\d/.test(m[1]), op = OP[/(加|减|乘|除以)/.exec(m[1])[1]]
+    function f(x, b) { return rev ? b - x : evalStem(x + op + b) }
+    uniq(function (x) { return f(x, +m[3]) === +m[4] ? f(x, +m[2]) : null }, q)
+  })
+  each('cuozhong', 'wrongop', function (q) {
+    var n = nums(q.stem), g = q.stem.match(/(加|减|乘|除以)了? \d+/g).map(function (x) { return OP[/(加|减|乘|除以)/.exec(x)[1]] + ' ' + nums(x)[0] })
+    var good = q.theme === 'two' ? g.slice(0, 2) : g, wrong = q.theme === 'two' ? g.slice(2) : [/看成了「(.)」/.exec(q.stem)[1] + ' ' + n[0]], y = n[n.length - 1]
+    function f(x, o) { return o.reduce(function (c, p) { return evalStem(c + ' ' + p) }, x) }
+    uniq(function (x) { return f(x, wrong) === y ? f(x, good) : null }, q)
+  })
+  each('cuozhong', 'swap', function (q) {
+    var n = nums(q.stem), t = q.stem, a, b, w = n[n.length - 1]
+    if (/抄反/.test(t)) { a = n[0]; b = n[1] } else if (/十位.*个位/.test(t)) { a = n[0] * 10 + n[2]; b = n[1] * 10 + n[3] } else { a = n[0]; b = n[1]; if (/十位/.test(t)) { a *= 10; b *= 10 } }
+    var min = /被减数/.test(t), sub = !min && /减数/.test(t), want = sub ? w + b - a : w - (b - a)
+    if (want !== q.answer || want < 1) bad('错中求解 swap ' + t + ' 答案 ' + q.answer + ' 应 ' + want)
+    if (!min && !sub && w <= b) bad('错中求解 swap 和比加数还小 ' + t)
+    if (/抄反|十位.*个位/.test(t)) { var x = sub ? w + b : min ? b - w : w - b; if (x < 1 || (sub ? x < a : min && x > a)) bad('错中求解 swap 另一个数不存在 ' + t) }
+  })
+  each('cuozhong', 'gai', function (q) {
+    var n = nums(q.stem), dA = (/(加数|被减数)增加了/.test(q.stem) ? 1 : -1) * n[0], dT = /不变/.test(q.stem) ? 0 : (/要让[和差]增加/.test(q.stem) ? 1 : -1) * n[1], hit = []
+    for (var z = -60; z <= 60; z++) if (/相加/.test(q.stem) ? 500 + dA + 300 + z === 800 + dT : 500 + dA - (300 + z) === 200 + dT) hit.push((z > 0 ? '增加 ' : '减少 ') + Math.abs(z))
+    if (hit.length !== 1 || hit[0] !== q.answer) bad('错中求解 gai ' + q.stem + ' ' + q.answer)
+  })
+}
+
 function checkSupply() {
   A.topicList.forEach(function (t) {
     DIFFS.forEach(function (d) {
@@ -5753,6 +5836,9 @@ run(checkKuohao)
 run(checkTianfucc)
 run(checkTianfujj)
 run(checkChengchuyy)
+run(checkHuanyuan)
+run(checkHuanyuanjj)
+run(checkCuozhong)
 checkSupply()
 
 if (problems.length) {

@@ -1,247 +1,196 @@
 /**
- * 知识点「33 还原问题初步」（L2）：知道结果，倒着推回最开始的数。
- * 变式：①两步还原（纯算式）②情景还原（故事版）③三步还原（可含 ×2/÷2，默认关）。
- * 全部先取原数正向构造，答案天然正确；解析倒推，验一验正向走一遍。
+ * 知识点「倒推法：乘除和一半少几」（二年级上 10，对照学而思秘籍 3 级第 18 讲例 1、2、4～6；拆题笔记 docs/l2/二上-10-倒推法乘除和一半少几.md）。
+ * 旧课「还原问题初步」翻新，id 不变。一下「倒推法」讲过加减倒推、一半、一半多几，这里讲带 × ÷ 的一串和一半少几、放回几个。
+ * method 两招：从后往前，反着算（chuan 箭头图、story 年龄和猜数）；先退零头，再翻倍（ban 一半少几、fang 拿一半放回几个）。
+ * 独立自检 tools/check-aoshu-gen.js 的 checkHuanyuan（从答案正着走一遍，或逐个数试）。
  */
 (function (root) {
   'use strict'
 
   var U = root.SumSum.aoshu.util
+  var R = U.randInt
+  function mk(v, o) { return U.makeQ('huanyuan', v, o) }
+  var INV = { '+': '−', '−': '+', '×': '÷', '÷': '×' }
+  function calc(a, op, b) { return op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b }
 
-  /* 各难度档的单步变化量上限 */
-  var DCAP = { L1: 9, L2: 15, L3: 20 }
-
-  function dcap(s) {
-    return DCAP[s.difficulty] || DCAP.L1
-  }
-
-  /* 「加上 5」/「减去 3」的文字 */
-  function opText(sign, d) {
-    return (sign > 0 ? '加上 ' : '减去 ') + d
-  }
-
-  /* 倒推一步的解析文案 */
-  function undoText(label, sign, d, from, to) {
-    return (
-      label + '是' + opText(sign, d) + '，倒回去要' + (sign > 0 ? '减' : '加') + '：' +
-      from + (sign > 0 ? ' − ' : ' + ') + d + ' = ' + to + '。'
-    )
-  }
-
-  /* 变式①两步还原：一个数 ±d1 再 ±d2 = r，求原数 */
-  function gen2Step(s) {
-    var cap = U.diff(s).numMax
-    var x = U.randInt(1, cap)
-    var s1 = U.pick([1, -1])
-    var s2 = U.pick([1, -1])
-    var d1 = U.randInt(2, dcap(s))
-    var d2 = U.randInt(2, dcap(s))
-    var m = x + s1 * d1
-    var r = m + s2 * d2
-    if (m < 0 || m > cap || r < 1 || r > cap) return null
-    return {
-      topic: 'huanyuan',
-      variant: '2step',
-      stem: '一个数' + opText(s1, d1) + '，再' + opText(s2, d2) + '，结果是 ' + r + '。这个数是几？',
-      answer: x,
-      unit: '',
-      ansLabel: '答：这个数是',
-      ansSuffix: '。',
-      solution: [
-        { tag: '想一想', text: '不知道开头的数，就从结果倒着走——每一步都反过来：加过的减回去，减过的加回去。' },
-        { tag: '第 1 步', text: undoText('最后一步', s2, d2, r, m) },
-        { tag: '第 2 步', text: undoText('前一步', s1, d1, m, x) },
-        { tag: '验一验', text: '正着走一遍：' + x + (s1 > 0 ? ' + ' : ' − ') + d1 + ' = ' + m + '，' + m + (s2 > 0 ? ' + ' : ' − ') + d2 + ' = ' + r + ' ✓' },
-        { tag: '答', text: '这个数是 ' + x + '。' }
-      ],
-      key: '2step:' + x + ',' + s1 * d1 + ',' + s2 * d2
-    }
-  }
-
-  /* 故事里的动作短语（pos 为 2 时加「又」） */
-  function storySeg(sign, d, u, itemName, B, pos) {
-    var again = pos === 2 ? '又' : ''
-    if (sign > 0) {
-      return U.pick([again + '买了 ', again + '得到 ']) + d + ' ' + u + itemName
-    }
-    return U.pick([again + '给了' + B + ' ', again + '用掉了 ']) + d + ' ' + u + itemName
-  }
-
-  /* 变式②情景还原：同 v1 逻辑套进「原来有一些…」的故事 */
-  function genStory(s) {
-    var cap = U.diff(s).numMax
-    var x = U.randInt(2, cap)
-    var s1 = U.pick([1, -1])
-    var s2 = U.pick([1, -1])
-    var d1 = U.randInt(2, dcap(s))
-    var d2 = U.randInt(2, dcap(s))
-    var m = x + s1 * d1
-    var r = m + s2 * d2
-    if (m < 1 || m > cap || r < 1 || r > cap) return null
-    var who = U.pickTwoNames()
-    var A = who[0]
-    var B = who[1]
-    var it = U.pick(U.ITEMS)
-    var u = it.u
-    return {
-      topic: 'huanyuan',
-      variant: 'story',
-      stem:
-        A + '原来有一些' + it.n + '，' + storySeg(s1, d1, u, it.n, B, 1) + '，' +
-        storySeg(s2, d2, u, it.n, B, 2) + '，现在有 ' + r + ' ' + u + '。' +
-        A + '原来有几' + u + it.n + '？',
-      answer: x,
-      unit: u,
-      ansLabel: '答：' + A + '原来有',
-      ansSuffix: u + it.n + '。',
-      solution: [
-        { tag: '想一想', text: '从「现在有 ' + r + ' ' + u + '」倒着往回想：多了的去掉、少了的补回来。' },
-        { tag: '第 1 步', text: '最后' + (s2 > 0 ? '多了' : '少了') + ' ' + d2 + ' ' + u + '，倒回去' + (s2 > 0 ? '减掉' : '补上') + '：' + r + (s2 > 0 ? ' − ' : ' + ') + d2 + ' = ' + m + '（' + u + '）。' },
-        { tag: '第 2 步', text: '再往前' + (s1 > 0 ? '多了' : '少了') + ' ' + d1 + ' ' + u + '，倒回去' + (s1 > 0 ? '减掉' : '补上') + '：' + m + (s1 > 0 ? ' − ' : ' + ') + d1 + ' = ' + x + '（' + u + '）。' },
-        { tag: '验一验', text: '正着走一遍：' + x + (s1 > 0 ? ' + ' : ' − ') + d1 + ' = ' + m + '，' + m + (s2 > 0 ? ' + ' : ' − ') + d2 + ' = ' + r + ' ✓' },
-        { tag: '答', text: A + '原来有 ' + x + ' ' + u + it.n + '。' }
-      ],
-      key: 'story:' + x + ',' + s1 * d1 + ',' + s2 * d2
-    }
-  }
-
-  /* 变式③三步还原：三步操作，最多一步是 ×2 或 ÷2 */
-  function gen3Step(s) {
-    var cap = U.diff(s).numMax
-    var x = U.randInt(1, Math.max(4, Math.floor(cap / 2)))
-    var useMul = U.rand() < 0.6
-    var mulAt = U.randInt(0, 2)
-    var ops = []
-    var vals = [x]
-    for (var i = 0; i < 3; i++) {
-      var v = vals[i]
-      var op
-      if (useMul && i === mulAt) {
-        if (v >= 2 && v % 2 === 0 && U.rand() < 0.5) op = { t: 'div' }
-        else if (v * 2 <= cap) op = { t: 'mul' }
-        else if (v >= 2 && v % 2 === 0) op = { t: 'div' }
-        else return null
-      } else {
-        op = { t: U.pick(['add', 'sub']), d: U.randInt(2, dcap(s)) }
+  /* 箭头图：vals 每个框里写什么（'' 空着，★ 是要求的），ops 每步写在箭头上；back 画倒回去的箭头 */
+  function flow(vals, ops, back) {
+    var W = 62, s = '', H = back ? 62 : 42
+    vals.forEach(function (v, i) {
+      var x = i * W + 2
+      s += '<rect x="' + x + '" y="16" width="30" height="22" rx="4" fill="#fff" stroke="#000" stroke-width="1.4"/>'
+      if (v !== '') s += '<text x="' + (x + 15) + '" y="32" font-size="13" text-anchor="middle">' + v + '</text>'
+      if (i < ops.length) {
+        s += '<path d="M' + (x + 32) + ' 27h25m-5 -3.5l5 3.5l-5 3.5" fill="none" stroke="#000" stroke-width="1.3"/><text x="' + (x + 45) + '" y="19" font-size="11.5" text-anchor="middle">' + ops[i][0] + ' ' + ops[i][1] + '</text>'
+        if (back) s += '<path d="M' + (x + 59) + ' 44h-27m5 -3.5l-5 3.5l5 3.5" fill="none" stroke="#000" stroke-width="1.1" stroke-dasharray="3 2"/><text x="' + (x + 45) + '" y="58" font-size="11.5" text-anchor="middle">' + INV[ops[i][0]] + ' ' + ops[i][1] + '</text>'
       }
-      var next
-      if (op.t === 'add') next = v + op.d
-      else if (op.t === 'sub') next = v - op.d
-      else if (op.t === 'mul') next = v * 2
-      else next = v / 2
-      if (next < 0 || next > cap || !Number.isInteger(next)) return null
-      ops.push(op)
-      vals.push(next)
-    }
-    if (vals[3] < 1) return null
-
-    function fwdText(op) {
-      if (op.t === 'add') return '加上 ' + op.d
-      if (op.t === 'sub') return '减去 ' + op.d
-      if (op.t === 'mul') return '乘 2'
-      return '除以 2'
-    }
-    function undoStep(op, from, to) {
-      if (op.t === 'add') return '这一步是加 ' + op.d + '，倒回去减：' + from + ' − ' + op.d + ' = ' + to + '。'
-      if (op.t === 'sub') return '这一步是减 ' + op.d + '，倒回去加：' + from + ' + ' + op.d + ' = ' + to + '。'
-      if (op.t === 'mul') return '这一步是乘 2，倒回去除以 2：' + from + ' ÷ 2 = ' + to + '。'
-      return '这一步是除以 2，倒回去乘 2：' + from + ' × 2 = ' + to + '。'
-    }
-    function fwdCalc(op, v) {
-      if (op.t === 'add') return v + ' + ' + op.d
-      if (op.t === 'sub') return v + ' − ' + op.d
-      if (op.t === 'mul') return v + ' × 2'
-      return v + ' ÷ 2'
-    }
-    return {
-      topic: 'huanyuan',
-      variant: '3step',
-      stem:
-        '一个数' + fwdText(ops[0]) + '，再' + fwdText(ops[1]) + '，再' + fwdText(ops[2]) +
-        '，结果是 ' + vals[3] + '。这个数是几？',
-      answer: x,
-      unit: '',
-      ansLabel: '答：这个数是',
-      ansSuffix: '。',
-      solution: [
-        { tag: '想一想', text: '三步就倒着退三次，最后做的最先退（加↔减、乘↔除都要反过来）。' },
-        { tag: '第 1 步', text: undoStep(ops[2], vals[3], vals[2]) },
-        { tag: '第 2 步', text: undoStep(ops[1], vals[2], vals[1]) },
-        { tag: '第 3 步', text: undoStep(ops[0], vals[1], vals[0]) },
-        { tag: '验一验', text: '正着走：' + fwdCalc(ops[0], vals[0]) + ' = ' + vals[1] + '，' + fwdCalc(ops[1], vals[1]) + ' = ' + vals[2] + '，' + fwdCalc(ops[2], vals[2]) + ' = ' + vals[3] + ' ✓' },
-        { tag: '答', text: '这个数是 ' + x + '。' }
-      ],
-      key:
-        '3step:' + x + ',' +
-        ops
-          .map(function (op) {
-            if (op.t === 'add') return '+' + op.d
-            if (op.t === 'sub') return '-' + op.d
-            return op.t
-          })
-          .join(',')
-    }
+    })
+    return U.svgBox((vals.length - 1) * W + 36, H, 'fig-e2', 1.35, s)
   }
 
-  var HUANYUAN = {
+  /* 从 x 出发随机走 n 步：乘除在口诀里，得数 1～100，相邻两步不互相抵消；至少一步乘或除 */
+  function walk(x, n) {
+    var v = [x], ops = [], i, md = 0
+    for (i = 0; i < n; i++) {
+      var c = v[i], can = []
+      if (c <= 9) can.push('×', '×')
+      if (c > 5) can.push('−')
+      if (c < 85) can.push('+')
+      for (var k = 2; k <= 9; k++) if (c % k === 0 && c / k <= 9 && c / k > 1) { can.push('÷', '÷'); break }
+      var op = U.pick(can), b
+      if (i && (op === INV[ops[i - 1][0]] || op === ops[i - 1][0])) return null
+      if (op === '×') b = R(2, 9)
+      else if (op === '÷') { var ds = []; for (k = 2; k <= 9; k++) if (c % k === 0 && c / k <= 9 && c / k > 1) ds.push(k); b = U.pick(ds) }
+      else b = op === '+' ? R(2, Math.min(20, 99 - c)) : R(2, Math.min(20, c - 2))
+      if (op === '×' || op === '÷') md++
+      ops.push([op, b]); v.push(calc(c, op, b))
+    }
+    return md && v[n] <= 100 ? { v: v, ops: ops } : null
+  }
+  function backLines(w) {
+    var out = []
+    for (var i = w.ops.length - 1; i >= 0; i--) out.push(w.v[i + 1] + ' ' + INV[w.ops[i][0]] + ' ' + w.ops[i][1] + ' = ' + w.v[i])
+    return out
+  }
+  function genChuan(s) {
+    var d = s.difficulty, n = d === 'L1' ? R(2, 3) : d === 'L2' ? R(3, 4) : 5, w = walk(R(2, d === 'L1' ? 9 : 40), n)
+    if (!w) return null
+    var blank = w.v.map(function (x, i) { return i === 0 ? '★' : i === n ? x : '' })
+    return mk('chuan', {
+      stem: '★ 是几？', fig: flow(blank, w.ops), ans: w.v[0], label: '★ 是', work: '倒着算',
+      sol: [
+        ['想一想', '最后一个数知道了，从后往前走。走回去时，加变减、减变加、乘变除、除变乘。'],
+        ['倒着算', backLines(w).join('，') + '。'],
+        ['验一验', '从 ' + w.v[0] + ' 正着走：' + w.v.slice(1).join('、') + '，最后是 ' + w.v[n] + ' ✓']
+      ], dia: flow(w.v, w.ops, true), key: w.v[0] + ';' + w.ops.map(function (o) { return o.join('') }).join(';')
+    })
+  }
+  function genStory(s) {
+    var d = s.difficulty, n = d === 'L1' ? 2 : d === 'L2' ? 3 : 4, form = U.pick(['kid', 'old', 'num']), x = form === 'kid' ? R(6, 12) : form === 'old' ? R(58, 80) : R(2, 60), w = walk(x, n), A = U.pick(U.NAMES)
+    if (!w) return null
+    var say = { '+': '加上 ', '−': '减去 ', '×': '乘 ', '÷': '除以 ' }
+    var chain = w.ops.map(function (o, i) { return (i ? '再' : '') + say[o[0]] + o[1] }).join('，') + '，正好是 ' + w.v[n]
+    var stem = form === 'num' ? A + '心里想了一个数，把它' + chain + '。' + A + '想的数是几？' : form === 'kid' ? '老师问' + A + '几岁，' + A + '说：「把我的岁数' + chain + '。」' + A + '几岁？' : '小朋友问爷爷多大年纪，爷爷说：「把我的岁数' + chain + '。」爷爷几岁？'
+    return mk('story', {
+      theme: form, stem: stem, ans: x, unit: form === 'num' ? '' : '岁', label: form === 'num' ? A + '想的数是' : (form === 'kid' ? A : '爷爷') + '今年', suffix: form === 'num' ? '。' : '岁。', work: '倒着算',
+      sol: [
+        ['想一想', '按说的顺序画成一串，从最后的 ' + w.v[n] + ' 往回走，每一步都反着算。'],
+        ['倒着算', backLines(w).join('，') + '。'],
+        ['小心陷阱', '顺序也要倒过来：最后做的「' + w.ops[n - 1].join(' ') + '」最先还原。']
+      ], dia: flow(w.v.map(function (v, i) { return i === 0 ? '★' : v }), w.ops, true), key: form + ':' + x + ';' + w.ops.map(function (o) { return o.join('') }).join(';')
+    })
+  }
+
+  /* ---------- 一半少几 ---------- */
+  /* 每一步拿走「一半少 p」（p 为正）、「一半多 −p」或正好一半：剩下 = 一半 + p。从剩下往回：先减 p，再翻倍 */
+  function backHalf(left, ps) {
+    var x = left, steps = [], v = [left]
+    for (var i = ps.length - 1; i >= 0; i--) {
+      var h = x - ps[i]
+      if (h < 1) return null
+      steps.push([x, ps[i], h, 2 * h]); x = 2 * h; v.unshift(x)
+    }
+    return x <= 100 ? { x: x, steps: steps, v: v } : null
+  }
+  function halfLines(b, names) {
+    var n = b.steps.length
+    return b.steps.map(function (t, i) {
+      var p = t[1], way = p > 0 ? '一半是 ' + t[0] + ' − ' + p + ' = ' + t[2] : p < 0 ? '一半是 ' + t[0] + ' + ' + -p + ' = ' + t[2] : '一半就是 ' + t[2]
+      return [n > 1 ? names[n - 1 - i] + '以前' : '倒着算', way + '，两个一半是 ' + t[2] + ' + ' + t[2] + ' = ' + t[3] + '。']
+    })
+  }
+  function genBan(s) {
+    var d = s.difficulty, k = d === 'L1' ? 1 : d === 'L2' ? 2 : 3, ps = [], i
+    for (i = 0; i < k; i++) ps.push(d === 'L1' ? R(1, 6) : U.pick([R(1, 5), R(1, 5), -R(1, 4), 0]))
+    if (!ps.some(function (p) { return p > 0 })) return null
+    var b = backHalf(R(d === 'L3' ? 3 : 6, 20), ps)
+    if (!b || b.x < 10) return null
+    var W = U.pick([
+      { h: '一筐苹果', u: '个', a: ['上午卖掉', '下午卖掉', '晚上卖掉'], q: '这筐苹果原来有几个？', l: '原来有' },
+      { h: '一本书', u: '页', a: ['第一天看了', '第二天看了', '第三天看了'], q: '这本书一共有几页？', l: '一共有' },
+      { h: '妈妈买来一些饺子皮', u: '张', a: ['先用掉', '接着用掉', '后来又用掉'], q: '原来有几张？', l: '原来有' },
+      { h: '一根彩带', u: '分米', a: ['第一次剪去', '第二次剪去', '第三次剪去'], q: '彩带原来长几分米？', l: '原来长' }
+    ])
+    var txt = ps.map(function (p, j) { return W.a[j] + (j ? '剩下的' : '全部的') + '一半' + (p > 0 ? '少 ' + p + ' ' + W.u : p < 0 ? '多 ' + -p + ' ' + W.u : '') }).join('，')
+    return mk('ban', {
+      stem: W.h + '，' + txt + '，还剩 ' + b.steps[0][0] + ' ' + W.u + '。' + W.q, ans: b.x, unit: W.u, label: W.l, suffix: W.u + '。', work: '倒着算',
+      sol: [['想一想', '从剩下的往回想。拿走的比一半少几，留下的就比一半多几：要先把多的减掉，才是一半。' + (ps.some(function (p) { return p < 0 }) ? '拿走的比一半多几，留下的就比一半少几，要先加上。' : '')]].concat(halfLines(b, W.a), [['验一验', '正着走一遍：' + b.v.join(' → ') + ' ✓']]),
+      key: ps.join(',') + ':' + b.steps[0][0]
+    })
+  }
+  function genFang(s) {
+    var d = s.difficulty, k = d === 'L1' ? R(1, 2) : d === 'L2' ? R(2, 3) : R(3, 4), p = R(1, d === 'L1' ? 2 : 3), ps = []
+    for (var i = 0; i < k; i++) ps.push(p)
+    var b = backHalf(R(p + 1, d === 'L1' ? 15 : 9), ps)
+    if (!b || b.x < 6 || b.v[0] === b.v[1]) return null
+    var it = U.pick([['一盒巧克力', '颗', '巧克力'], ['一袋弹珠', '颗', '弹珠'], ['一盒卡片', '张', '卡片']]), A = U.pick(U.NAMES), cn = ['', '一', '两', '三', '四'][k], nm = ['第一次', '第二次', '第三次', '第四次']
+    return mk('fang', {
+      stem: it[0] + '，' + A + (k > 1 ? '每次' : '') + '拿出' + (k > 1 ? '盒里'.replace('盒', it[0].charAt(1)) + '的' : '') + '一半，再放回 ' + p + ' ' + it[1] + (k > 1 ? '，这样拿了' + cn + '次' : '') + '，' + it[0].charAt(1) + '里还有 ' + b.steps[0][0] + ' ' + it[1] + '。原来有几' + it[1] + '？',
+      ans: b.x, unit: it[1], label: '原来有', suffix: it[1] + it[2] + '。', work: '倒着算',
+      sol: [['想一想', '最后做的是「放回 ' + p + '」，倒回去就先拿走 ' + p + ' ' + it[1] + '，剩下的正好是一半，再翻成两个一半。']].concat(halfLines(b, nm), [['小心陷阱', '先减 ' + p + '、再翻倍。要是先翻倍再减 ' + p + '，就错了。']]),
+      key: p + 'x' + k + ':' + b.steps[0][0]
+    })
+  }
+
+  var TOPIC = {
     id: 'huanyuan',
-    no: '05',
-    stage: 'L2',
-    name: '还原问题初步',
+    no: '10',
+    stage: 'L2A',
+    name: '倒推法：乘除和一半少几',
     lesson: {
-      title: '还原问题 · 方法讲解',
+      v2: true,
+      type: 'method',
+      title: '倒推法 · 方法讲解',
+      goal: '一串加减乘除，会从后往前反着算；碰到「一半少几」「放回几个」，会先退零头、再翻倍。',
+      think: {
+        q: '一壶酒，每到一家店，就加到两壶那么多；每看见一次花，就喝掉 8 两。这样三次，正好喝光。壶里原来有几两酒？',
+        a: '7 两。从 0 倒着走：0 + 8 = 8，一半是 4；4 + 8 = 12，一半是 6；6 + 8 = 14，一半是 7。'
+      },
       sections: [
         {
-          heading: '这是什么问题？',
-          paras: ['只告诉你「变来变去之后的结果」，要找回最开始的数——这就是还原问题，也叫「倒推法」。']
+          kind: 'hook',
+          paras: ['一年级我们学过倒推法：加了的减回去，减了的加回来。', '今天箭头上多了乘和除。一个数先乘 3，再减 4，得 11。这个数是几？乘 3 倒回去该怎么算？'],
+          figHTML: flow(['★', '', 11], [['×', 3], ['−', 4]])
         },
         {
-          heading: '怎么想？',
-          perVariantIdea: true,
-          paras: [
-            '就像走迷宫走到了终点，要回到入口，只要原路返回。',
-            '倒着走时，每一步都要「反着做」：加过 5 的就减 5，减过 3 的就加 3，乘过 2 的就除以 2。最后做的那一步，要最先倒回去。'
+          kind: 'move',
+          name: '从后往前，反着算',
+          tip: '走回去的路，每一步都反着来。',
+          steps: ['把一步一步画成箭头，最后的数写在最右边。', '从最右边往回走，最后一步最先还原。', '加变减，减变加，乘变除，除变乘。'],
+          pitfall: '不光符号要反，顺序也要反。先脱鞋再脱袜子，穿回去就要先穿袜子。',
+          figHTML: flow([5, 15, 11], [['×', 3], ['−', 4]], true),
+          variants: ['chuan', 'story']
+        },
+        {
+          kind: 'move',
+          name: '先退零头，再翻倍',
+          tip: '拿走的比一半少几个，留下的就比一半多几个。',
+          steps: ['看剩下的数比一半多几：一半少 3，剩下的多 3；放回 1，剩下的多 1。', '先把多的减掉，得到正好一半。', '两个一半合起来，就是拿之前的数。'],
+          pitfall: '「一半少 3」倒回去是减 3，不是加 3：少拿的 3 个留在了剩下的里面。',
+          figHTML: U.rowsSVG([['拿走', 'xxxx', '一半少 2'], ['剩下', 'oooooo(oo)', '一半多 2']]),
+          variants: ['ban', 'fang']
+        },
+        {
+          kind: 'pick',
+          rows: [
+            ['一串加减乘除，知道最后得几', '从后往前，反着算', ['chuan', 'story']],
+            ['一半少几个、拿一半又放回几个', '先退零头，再翻倍', ['ban', 'fang']]
           ]
         },
-        {
-          heading: '例题示范',
-          perVariant: true
-        },
-        { heading: '记住口诀', chant: '结果往回走，加减要对调；一步退一步，回到最开头。' }
+        { kind: 'chant', chant: '倒着走，反着算，乘变除来加变减；一半少几先减掉，两个一半就还原。' }
       ]
     },
     variants: [
-      {
-        id: '2step',
-        setting: 'vHy2Step',
-        label: '两步还原（算式版）',
-        idea: '不知道开头的数，就从结果往回倒着走，每一步都反过来做：原来加的就减回去，原来减的就加回来。',
-        gen: gen2Step
-      },
-      {
-        id: 'story',
-        setting: 'vHyStory',
-        label: '情景还原（故事版）',
-        idea: '从「现在有几个」倒着往回想：得到、买来的要减掉，给出去、用掉的要补回来，一步一步退到原来。',
-        gen: genStory
-      },
-      {
-        id: '3step',
-        setting: 'vHy3Step',
-        label: '三步还原（含乘除）',
-        idea: '倒着退三次，最后做的那一步最先退，每一步都反着来：加减对调、乘除对调，一直退回最开始的数。',
-        def: false,
-        gen: gen3Step
-      }
+      { id: 'chuan', setting: 'vHyChuan', label: '箭头题倒着算', idea: '从最后一个数往回走，加变减、减变加、乘变除、除变乘，一步一步走回开头。', gen: U.retry(genChuan) },
+      { id: 'story', setting: 'vHyStory', label: '猜年龄、猜数', idea: '把话里说的一步一步画成箭头，最后说的一步最先还原，反着算回去。', gen: U.retry(genStory) },
+      { id: 'ban', setting: 'vHyBan', label: '一半少几', idea: '拿走的比一半少几，剩下的就比一半多几，先减掉多的得到一半，再把两个一半合起来。', gen: U.retry(genBan) },
+      { id: 'fang', setting: 'vHyFang', label: '拿一半，放回几个', idea: '最后放回的先拿走，剩下的正好是一半，翻成两个一半就是拿之前的个数。', gen: U.retry(genFang) }
     ],
-    generate: function (s) {
-      return U.generateFrom(HUANYUAN.variants, s)
-    },
-    titleFor: function (s) {
-      return '还原问题练习'
-    }
+    generate: function (s) { return U.generateFrom(TOPIC.variants, s) },
+    titleFor: function (s) { return '倒推法练习 · ' + (U.DIFF_LABEL[s.difficulty] || '入门') }
   }
 
-  root.SumSum.aoshu.topics.huanyuan = HUANYUAN
-  root.SumSum.aoshu.topicList.push(HUANYUAN)
+  TOPIC._test = { flow: flow, backHalf: backHalf }
+  root.SumSum.aoshu.topics.huanyuan = TOPIC
+  root.SumSum.aoshu.topicList.push(TOPIC)
 })(typeof window !== 'undefined' ? window : globalThis)
