@@ -6849,6 +6849,45 @@ function checkCipin() {
   })
 }
 
+/* 二下 19 周长：从图上读每条边（像素长短和标的数要成比例），再一条一条加 */
+function checkZhouchang() {
+  function sides(h) { var P = h.match(/class="bian" d="M([^Z]+)Z"/)[1].split('L').map(function (p) { return p.split(' ').map(Number) }); return P.map(function (p, i) { var q = P[(i + 1) % P.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) }) }
+  function texts(h) { return (h.match(/<text[^>]*>([^<]+)</g) || []).map(function (t) { return t.replace(/.*>([^<]+)<$/, '$1') }) }
+  each('zhouchang', 'liang', function (q) {
+    var L = sides(q.stemHTML), T = texts(q.stemHTML), n = L.length, sum = 0, k = null, a
+    if (T.length !== n) bad('周长 边没标全 ' + q.key)
+    T.forEach(function (t, i) { if (t !== '？') { var r = L[i] / +t; if (k === null) k = r; if (Math.abs(r / k - 1) > 0.05) bad('周长 图上长短不对 ' + q.key + i); sum += +t } })
+    a = q.theme === 'que' ? nums(q.stem)[0] - sum : sum
+    if (q.theme === 'que') { var i = T.indexOf('？'); if (Math.abs(L[i] / k / a - 1) > 0.05) bad('周长 缺的边图上不对 ' + q.key) }
+    if (a !== q.answer) bad('周长 liang ' + q.key + q.answer + ' 应 ' + a)
+  })
+  function round(a, b) { return a + b + a + b }
+  each('zhouchang', 'zheng', function (q) {
+    var n = nums(q.stem), t = q.theme, a = t === 'chang' ? round(n[0], n[1]) : t === 'fang' ? round(n[0], n[0]) : t === 'bi' ? Math.abs(round(n[0], n[0]) - round(n[1], n[2])) : t === 'duo' ? round(n[0], n[0] + n[1]) : 0
+    if (t === 'quan') for (var i = 0; i < n[2]; i++) a += round(n[0], n[1])
+    if (a !== q.answer) bad('周长 zheng ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('zhouchang', 'dao', function (q) {
+    var n = nums(q.stem), t = q.theme, h = []
+    for (var a = 1; a < 80; a++) for (var b = 1; b <= a; b++) {
+      if (t === 'fang') { if (a === b && round(a, a) === n[0]) h.push(a) }
+      else if (t === 'gai') { if (a === b && round(a, a) === round(n[0], n[1])) h.push(a) }
+      else if (round(a, b) !== n[0]) continue
+      else if (t === 'kuan' && a === n[1]) h.push(b); else if (t === 'chang' && b === n[1]) h.push(a)
+      else if (t === 'cha' && a - b === n[1]) h.push(/长是几厘米？$/.test(q.stem) ? a : b); else if (t === 'bei' && a === b * n[1]) h.push(a)
+    }
+    if (h.length !== 1 || h[0] !== q.answer) bad('周长 dao ' + q.stem + q.answer + ' 应 ' + h)
+  })
+  each('zhouchang', 'qiang', function (q) {
+    var n = nums(q.stem), t = q.theme, a, x, y
+    if (t === 'fang') a = round(n[0], n[0]) - n[0]
+    if (t === 'chang' || t === 'sheng') a = round(n[0], n[1]) - n[0]
+    if (t === 'duan') a = round(n[0], n[1]) - n[1]
+    if (t === 'dao') { for (x = 1; x < 90; x++) { if (/长是几米？$/.test(q.stem) && x + n[1] + n[1] === n[0]) a = x; if (/宽是几米？$/.test(q.stem) && n[1] + x + x === n[0]) a = x } }
+    if (a !== q.answer) bad('周长 qiang ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6979,6 +7018,7 @@ run(checkZhouqijj)
 run(checkShuchuan)
 run(checkZhenhua)
 run(checkCipin)
+run(checkZhouchang)
 checkSupply()
 
 if (problems.length) {

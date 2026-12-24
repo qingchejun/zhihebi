@@ -993,7 +993,8 @@
     { no: '15', stage: 'L2B', theme: '找规律', id: 'zhouqijj', name: '周期问题（进阶）', adv: true },
     { no: '16', stage: 'L2B', theme: '找规律', id: 'shuchuan', name: '自然数串：有几个数、剩几号' },
     { no: '17', stage: 'L2B', theme: '比较与代换', id: 'zhenhua', name: '真话和假话：找相反的两句' },
-    { no: '18', stage: 'L2B', theme: '比较与代换', id: 'cipin', name: '找次品' }
+    { no: '18', stage: 'L2B', theme: '比较与代换', id: 'cipin', name: '找次品' },
+    { no: '19', stage: 'L2B', theme: '线与图形', id: 'zhouchang', name: '周长：一圈有多长' }
   ]
 
   /*
