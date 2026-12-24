@@ -430,6 +430,12 @@ check(V.of('zhishu').src === '/v/aoshu/zhishu.mp4' && V.of('zhishu').dur === '5:
   V.of('zhishu').poster === 'https://video.zhihebi.com/aoshu/zhishu.jpg', '间隔问题：敲钟和植树视频：' + JSON.stringify(V.of('zhishu')))
 check(V.of('shuzimi').src === '/v/aoshu/shuzimi-4.mp4' && V.of('shuzimi').dur === '5:25' &&
   V.of('shuzimi').poster === 'https://video.zhihebi.com/aoshu/shuzimi-4.jpg', '数字谜问题（基础篇）视频：' + JSON.stringify(V.of('shuzimi')))
+check(V.of('chengfa').src === '/v/aoshu/chengfa.mp4' && V.of('chengfa').dur === '6:13' &&
+  V.of('chengfa').poster === 'https://video.zhihebi.com/aoshu/chengfa.jpg', '乘法的意义视频：' + JSON.stringify(V.of('chengfa')))
+check(V.of('chufa').src === '/v/aoshu/chufa.mp4' && V.of('chufa').dur === '6:20' &&
+  V.of('chufa').poster === 'https://video.zhihebi.com/aoshu/chufa.jpg', '除法的意义视频：' + JSON.stringify(V.of('chufa')))
+check(V.of('size').src === '/v/aoshu/size.mp4' && V.of('size').dur === '6:15' &&
+  V.of('size').poster === 'https://video.zhihebi.com/aoshu/size.jpg', '四则混合运算视频：' + JSON.stringify(V.of('size')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
