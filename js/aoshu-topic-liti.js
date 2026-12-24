@@ -767,7 +767,6 @@
         id: 'panduan',
         setting: 'vLtPanduan',
         label: '判断题',
-        def: false,
         idea: '先分清平面图形和立体图形，再用分类（看粗细）、数面（底面加侧面）、展开图（数形状）逐句判断。',
         gen: genPanduan
       }

@@ -110,10 +110,10 @@
     var d0 = s.difficulty || 'L1'
     var f = pickChain(3) // f[0] 最重，是共同的那样
     var n = d0 === 'L3' ? U.randInt(1, 2) : 1
-    var p = U.randInt(n + 1, 3), r = U.randInt(2, d0 === 'L1' ? 3 : 4)
+    var p = U.randInt(n + 1, d0 === 'L2' ? 4 : 3), r = U.randInt(2, 4)
     var q = p * r
-    var c = d0 === 'L3' ? U.randInt(1, 3) : 1
-    if (c === p) return null
+    var c = U.randInt(1, d0 === 'L3' ? 3 : 2)
+    if (c >= p) return null
     var ans = c * r
     if (q > cap(s) || ans > cap(s)) return null
     var stem = n + ' 个' + f[0] + '和 ' + p + ' 个' + f[1] + '一样重，' + n + ' 个' + f[0] + '也和 ' + q + ' 个' + f[2] + '一样重。' + c + ' 个' + f[1] + '和几个' + f[2] + '一样重？'
@@ -137,7 +137,7 @@
     var f, stem, ans, sol, key, lab
     if (kind === 'add') {
       f = pickChain(3) // 梨 > 香蕉位 > 苹果位
-      var q = U.randInt(2, d0 === 'L1' ? 4 : 5), r = d0 === 'L1' ? 1 : U.randInt(1, 3)
+      var q = U.randInt(2, d0 === 'L1' ? 4 : 5), r = U.randInt(1, 3)
       ans = q + r
       stem = '1 个' + f[0] + '和「1 个' + f[1] + '、' + r + ' 个' + f[2] + '」合起来一样重，1 个' + f[1] + '和 ' + q + ' 个' + f[2] + '一样重。1 个' + f[0] + '和几个' + f[2] + '一样重？'
       sol = [

@@ -47,7 +47,7 @@
   /* ================= ② 墙角堆 ================= */
   function genJiao(s) {
     var d = s.difficulty || 'L1'
-    var n = d === 'L1' ? R(2, 3) : d === 'L2' ? R(3, 4) : R(3, 5)
+    var n = d === 'L1' ? R(2, 4) : d === 'L2' ? R(3, 4) : R(3, 5)
     var sq = d !== 'L1' && U.rand() < 0.5 /* 方塔：每层是 1、4、9、16（几行几列的正方形） */
     var h = []
     if (sq) for (var y0 = 0; y0 < n; y0++) { var r0 = []; for (var x0 = 0; x0 < n; x0++) r0.push(n - Math.max(x0, y0)); h.push(r0) }
@@ -66,15 +66,15 @@
       ]
       return mk('jiao', q, LT().stackSVG(h), lay[kk - 1], sol, 'jiao:' + (sq ? 'sq' : 'tri') + ':' + hkey(h) + ':c' + kk, '块。')
     }
-    if (d === 'L3' && U.rand() < 0.5) {
-      var m = R(1, 2)
+    if ((d === 'L3' && U.rand() < 0.5) || (d === 'L1' && U.rand() < 0.4)) {
+      var m = d === 'L1' ? 1 : R(1, 2)
       var left = lay.slice(m).reduce(function (a, b) { return a + b }, 0)
       q = '在墙角用小正方体堆了一个 ' + n + ' 层的' + (sq ? '方' : '小') + '塔（如图）。拿走最上面的 ' + m + ' 层，还剩多少块？'
       ans = left
       sol = [
         { tag: '想一想', text: lw + '。' },
         { tag: '分层', text: lay.map(function (c, i) { return '第 ' + (i + 1) + ' 层 ' + c + ' 块' }).join('，') + '。' },
-        { tag: '拿走', text: '剩下第 ' + (m + 1) + ' 层到第 ' + n + ' 层：' + lay.slice(m).join(' + ') + ' = ' + left + '。' },
+        { tag: '拿走', text: m + 1 === n ? '只剩第 ' + n + ' 层，就是 ' + left + ' 块。' : '剩下第 ' + (m + 1) + ' 层到第 ' + n + ' 层：' + lay.slice(m).join(' + ') + ' = ' + left + '。' },
         { tag: '答', text: left + ' 块。' }
       ]
       return mk('jiao', q, LT().stackSVG(h), ans, sol, 'jiao:' + (sq ? 'sq' : 'tri') + ':' + hkey(h) + ':' + m, '块。')

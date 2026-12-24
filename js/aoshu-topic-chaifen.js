@@ -63,9 +63,15 @@
   /* ================= ② 不完全相同 / 完全不相同 ================= */
   function genTiao(s) {
     var d = s.difficulty || 'L1'
-    var kind = d === 'L1' ? 'diff' : U.pick(['notsame', 'diff'])
+    /* 入门档 2026-12-24 补题量：原来只有「拆成 3 个完全不相同」4 道 */
+    var kind = d === 'L1' ? U.pick(['diff', 'diff', 'notsame']) : U.pick(['notsame', 'diff'])
     var n = kind === 'diff' ? (d === 'L1' ? R(8, 11) : d === 'L2' ? R(8, 12) : R(9, 14)) : (d === 'L2' ? R(5, 7) : R(6, 8))
     var k = kind === 'diff' ? (d === 'L3' ? U.pick([null, 3, 4]) : 3) : (d === 'L3' ? U.pick([null, 3]) : null)
+    if (d === 'L1') {
+      var c1 = U.pick(kind === 'diff' ? [[8, 3], [9, 3], [10, 3], [11, 3], [12, 3], [8, 2], [10, 2], [12, 2]] : [[4, null], [5, null], [6, 3], [9, 3]])
+      n = c1[0]
+      k = c1[1]
+    }
     var all = parts(n, k)
     var keep = all.filter(function (p) { return kind === 'diff' ? distinct(p) : !allSame(p) })
     var drop = all.filter(function (p) { return keep.indexOf(p) < 0 })

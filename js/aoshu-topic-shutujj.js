@@ -158,8 +158,33 @@
     var plan = dingPlan(cols, rows)
     var ans = dingSquares(cols, rows).length
     if (ans !== plan.total) return null
-    var stem = '钉子板上有 ' + (cols * rows) + ' 个钉子（如下图），相邻两个钉子离得一样远。用绳子套住 4 个钉子围成正方形，一共能围出几个不同的正方形？'
+    var head = '钉子板上有 ' + (cols * rows) + ' 个钉子（如下图），相邻两个钉子离得一样远。用绳子套住 4 个钉子围成正方形，'
+    /* 只问正着的 / 只问斜着的（2026-12-24 补题量） */
+    var part = U.pick(d === 'L1' ? ['all', 'up', 'tilt'] : ['all', 'tilt'])
+    if (part === 'tilt' && plan.tN < 2) return null
+    if (part !== 'all') {
+      var up = part === 'up', n1 = up ? plan.sN : plan.tN, w1 = up ? '正着的' : '斜着的'
+      var line = up
+        ? plan.straight.map(function (o) { return o.k + ' 格的 ' + o.n + ' 个' }).join('，') + (plan.straight.length > 1 ? '，' + plan.straight.map(function (o) { return o.n }).join(' + ') + ' = ' + n1 : '') + '（个）。'
+        : plan.tilt.map(function (t) { return t.k + ' 格的框 ' + t.boxes + ' 个，每个藏 ' + (t.k - 1) + ' 个：' + rep(t.boxes, t.k - 1) }).join('；') + (plan.tilt.length > 1 ? '；' + plan.tilt.map(function (t) { return t.n }).join(' + ') + ' = ' + n1 : '') + '（个）。'
+      var stem1 = head + w1 + '（边' + (up ? '是横的、竖的' : '是斜的') + '）能围出几个？'
+      return {
+        topic: 'shutujj', variant: 'ding', theme: part, stem: stem1,
+        stemHTML: stem1 + '<div>' + dingSVG(cols, rows) + '</div>',
+        diagramHTML: up ? undefined : dingDiagram(cols, rows, plan),
+        answer: n1, unit: '个', ansLabel: '答：' + w1 + '能围', ansSuffix: '个。', workLabel: '列算式',
+        solution: [
+          { tag: '想一想', text: up ? '正着的正方形，每种大小看一行能放几个、能放几行。' : '斜正方形都藏在一个正着的框里：2 格的框藏 1 个，3 格的框藏 2 个，4 格的框藏 3 个。先数框，再数框里藏的。' },
+          { tag: '数一数', text: line },
+          { tag: '小心陷阱', text: up ? '格子比钉子少 1：一排 ' + cols + ' 个钉子，中间只有 ' + (cols - 1) + ' 格。' : '框和框会叠在一起，挪一格就是另一个框，别漏。' },
+          { tag: '答', text: w1 + '能围 ' + n1 + ' 个。' }
+        ],
+        key: 'di:' + cols + 'x' + rows + ':' + part
+      }
+    }
+    var stem = head + '一共能围出几个不同的正方形？'
     return {
+      theme: 'all',
       topic: 'shutujj',
       variant: 'ding',
       stem: stem,
@@ -362,6 +387,30 @@
     })
     return '<div class="sol-diagram">' + figs.join('') + '<div class="dot-note">涂灰的是每种样子的一个，转一转就是数字那么多个。</div></div>'
   }
+  /* 三条边的长短（×10 取整，从短到长）：一样就能重合（转一转或翻一翻） */
+  function sidesOf(p) {
+    return [[0, 1], [1, 2], [0, 2]].map(function (e) { return Math.round(10 * Math.hypot(p[e[0]][0] - p[e[1]][0], p[e[0]][1] - p[e[1]][1])) }).sort(function (a, b) { return a - b })
+  }
+  /* 只数一种样子：涂灰一个，问和它一样大的一共几个（2026-12-24 补题量） */
+  function genXingOne(nm, SC) {
+    var c = U.pick(SC.cls), key = sidesOf(c.rep).join('-')
+    var same = SC.cls.filter(function (x) { return sidesOf(x.rep).join('-') === key })
+    var n = same.reduce(function (a, b) { return a + b.n }, 0)
+    if (n < 2) return null
+    var stem = '下图中涂灰的是一个三角形。形状、大小和它一样的三角形，连它自己一共有几个？'
+    return {
+      topic: 'shutujj', variant: 'xing', theme: 'one', stem: stem,
+      stemHTML: stem + '<div>' + starSVG(SC.F, { fill: c.rep }) + '</div>',
+      answer: n, unit: '个', ansLabel: '答：一共有', ansSuffix: '个。', workLabel: '转一转',
+      solution: [
+        { tag: '想一想', text: '这个图转一转（转 ' + SC.F.n + ' 下）样子不变。盯住涂灰的三角形，转一下就到下一个，转到哪儿数到哪儿。' },
+        { tag: '数一数', text: same.length > 1 ? '涂灰的转一转有 ' + c.n + ' 个；翻个面也能重合的还有 ' + same.filter(function (x) { return x !== c }).map(function (x) { return x.n }).join('、') + ' 个：' + same.map(function (x) { return x.n }).join(' + ') + ' = ' + n + '（个）。' : '转一圈，一共 ' + n + ' 个。' },
+        { tag: '小心陷阱', text: n < SC.F.n ? '转不到 ' + SC.F.n + ' 下就和前面的重合了，别重复数。' : '只数和涂灰的一样大的，更大、更小的不算。' },
+        { tag: '答', text: '一共有 ' + n + ' 个。' }
+      ],
+      key: 'xi:' + nm + ':' + key
+    }
+  }
   function genXing(s) {
     var d = s.difficulty || 'L1'
     var nm = U.pick(XING[d])
@@ -369,6 +418,7 @@
     var ans = SC.total
     var sum = SC.cls.reduce(function (a, b) { return a + b.n }, 0)
     if (sum !== ans) return null
+    if (U.rand() < 0.5) return genXingOne(nm, SC)
     var one = SC.cls.filter(function (c) { return c.n < SC.F.n })
     var stem = '数一数，下图中一共有几个三角形？'
     return {
@@ -394,7 +444,7 @@
   }
 
   /* 数线段：每条直线（合并后的）上有几个点，点数一样的归一类 */
-  var XIAN = { L1: ['sanxin', 'sqdiag', 'liubian', 'tri1', 'tri2', 'trih0'], L2: ['mizi', 'wujiao', 'liujiao', 'sanzhong', 'tri3', 'trih1'], L3: ['wubian', 'liubianx', 'sqling', 'liujiao3', 'trih2', 'trih3'] }
+  var XIAN = { L1: ['sanxin', 'sqdiag', 'liubian', 'tri1', 'tri2', 'tri3', 'trih0', 'trih1'], L2: ['mizi', 'wujiao', 'liujiao', 'sanzhong', 'tri3', 'tri4', 'trih1', 'trih2'], L3: ['wubian', 'liubianx', 'sqling', 'liujiao3', 'mizi', 'trih2', 'trih3', 'trih4'] }
   /* 数线段的图：星形图，加上「从一个角画几条线」的三角形（tri2 = 画 2 条，trih2 = 再横一条） */
   function xianFig(nm) {
     var m = /^(trih?)(\d)$/.exec(nm)
@@ -466,9 +516,9 @@
     return segs
   }
   var JIAO = {
-    L1: [['line', 2], ['line', 3], ['tri', 1], ['trih', 0]],
-    L2: [['line', 4], ['tri', 2], ['tri', 3]],
-    L3: [['trih', 1], ['trih', 2], ['tri', 4]]
+    L1: [['line', 2], ['line', 3], ['tri', 1], ['tri', 2], ['trih', 0]],
+    L2: [['line', 4], ['line', 5], ['tri', 2], ['tri', 3], ['trih', 1]],
+    L3: [['trih', 1], ['trih', 2], ['trih', 3], ['tri', 4], ['tri', 5], ['line', 5]]
   }
   function angleSVG(segs, opt) {
     opt = opt || {}
@@ -509,8 +559,37 @@
       '打枪法 ' + (function () { var a = []; for (var m = g.r - 1; m >= 1; m--) a.push(m); return a.join(' + ') + ' = ' + C2(g.r) })() + (g.s ? '，拉直的 ' + g.s + ' 个不算，' + C2(g.r) + ' − ' + g.s + ' = ' + g.n : '') + ' 个'
     return head + (many ? '有 ' + g.pts.length + ' 个，每个 ' : '：') + how + (many ? '，共 ' + rep(g.n, g.pts.length) : '')
   }
+  /* 只问一个点（2026-12-24 补题量）：三角形顶上的点画成黑点，打枪法数一次 */
+  var TOPS = { L1: [1, 2, 3], L2: [3, 4], L3: [4, 5] }
+  function genJiaoTop(d) {
+    var k = U.pick(TOPS[d]), jit = []
+    for (var i = 0; i <= 5; i++) jit.push((U.rand() - 0.5) * 0.36)
+    var segs = angleFig('tri', k, jit), r = k + 2, n = C2(r)
+    var a = []
+    for (var m = r - 1; m >= 1; m--) a.push(m)
+    var stem = '下图中画了黑点的那个顶点上，一共有几个角？'
+    return {
+      topic: 'shutujj', variant: 'jiao', theme: 'top', stem: stem,
+      stemHTML: stem + '<div>' + angleSVG(segs).replace('</svg>', topDot(segs) + '</svg>') + '</div>',
+      answer: n, unit: '个', ansLabel: '答：一共有', ansSuffix: '个角。', workLabel: '打枪法',
+      solution: [
+        { tag: '想一想', text: '从这个点出去的有 ' + r + ' 条边。每条边和后面的每一条配成一个角，用打枪法。' },
+        { tag: '数一数', text: a.join(' + ') + ' = ' + n + '（个）。' },
+        { tag: '小心陷阱', text: '不只是挨着的两条边：隔着中间的线，两条边也夹成一个大一点的角。' },
+        { tag: '答', text: '一共有 ' + n + ' 个角。' }
+      ],
+      key: 'ji:top' + k
+    }
+  }
+  /* 顶点在图里的位置：和 angleSVG 一样往左、往上各留 8 */
+  function topDot(segs) {
+    var xs = [], ys = []
+    segs.forEach(function (s) { xs.push(s[0][0], s[1][0]); ys.push(s[0][1], s[1][1]) })
+    return '<circle class="top" cx="' + f2(segs[0][0][0] - Math.min.apply(null, xs) + 8) + '" cy="' + f2(segs[0][0][1] - Math.min.apply(null, ys) + 8) + '" r="3.6" fill="#000"/>'
+  }
   function genJiao(s) {
     var d = s.difficulty || 'L1'
+    if (U.rand() < 0.35) return genJiaoTop(d)
     var t = U.pick(JIAO[d])
     var jit = []
     for (var i = 0; i <= 5; i++) jit.push((U.rand() - 0.5) * 0.36)
@@ -646,10 +725,10 @@
     },
     variants: [
       { id: 'fang', setting: 'vStjFang', label: '大方格数正方形', idea: '每种大小的正方形：一行能放几个（宽 − 边长 + 1）、能放几行，几个几个加起来；各种大小再加起来。', gen: retry(genFang) },
-      { id: 'ding', setting: 'vStjDing', label: '钉子板围正方形', idea: '正着的按一行几个乘几行数；斜着的藏在正框里：2 格的框 1 个、3 格的框 2 个、4 格的框 3 个，再加起来。', gen: retry(genDing) },
-      { id: 'xing', setting: 'vStjXing', label: '星形图数三角形', idea: '图转一转样子不变：按样子分类，每种样子数一个，再转一转数出几个；转一转会重合的只数一次。', gen: retry(genXing) },
+      { id: 'ding', setting: 'vStjDing', label: '钉子板围正方形', idea: '正着的按一行几个乘几行数；斜着的藏在正框里：2 格的框 1 个、3 格的框 2 个、4 格的框 3 个，再加起来。', lessonOk: function (q) { return q.theme === 'all' }, gen: retry(genDing) },
+      { id: 'xing', setting: 'vStjXing', label: '星形图数三角形', idea: '图转一转样子不变：按样子分类，每种样子数一个，再转一转数出几个；转一转会重合的只数一次。', lessonOk: function (q) { return q.theme !== 'one' }, gen: retry(genXing) },
       { id: 'xian', setting: 'vStjXian', label: '图里数线段', idea: '一条线一条线看：线上有几个点就打枪法数；点数一样的线数一条，再看有几条，几个几个加起来。', gen: retry(genXian) },
-      { id: 'jiao', setting: 'vStjJiao', label: '数角（好几个点）', idea: '一个点一个点看：几条边就打枪法配对，拉成直线的两条边不算角；底边上的点 2 个、十字交叉 4 个。', gen: retry(genJiao) }
+      { id: 'jiao', setting: 'vStjJiao', label: '数角（好几个点）', idea: '一个点一个点看：几条边就打枪法配对，拉成直线的两条边不算角；底边上的点 2 个、十字交叉 4 个。', lessonOk: function (q) { return q.theme !== 'top' }, gen: retry(genJiao) }
     ],
     generate: function (s) {
       return U.generateFrom(TOPIC.variants, s)

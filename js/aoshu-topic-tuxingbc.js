@@ -360,7 +360,6 @@
         setting: 'vTbOver',
         label: '叠一叠（九宫格）',
         idea: '每行第 1 个和第 2 个的线条叠在一起，正好是第 3 个；「?」在前面就从叠好的里去掉另一个。',
-        def: false,
         gen: genOverlay
       }
     ],

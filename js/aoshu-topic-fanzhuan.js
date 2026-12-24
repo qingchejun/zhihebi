@@ -326,7 +326,6 @@
         setting: 'vFzTwice',
         label: '翻两次',
         idea: '一次一次翻：左右反、上下也反；前后换了两次又换回来，实线还是实线。',
-        def: false,
         gen: function (s) { return build(s, 'twice') }
       }
     ],

@@ -224,6 +224,24 @@ function checkRandomSource() {
 
 /* ---------- main ---------- */
 
+/* 一年级：讲解页（和视频）讲了的招，对应题型不能全是默认不出（2026-12-24）。
+   只有要家长对图批改的画图题例外，写在 DRAW 里 */
+var DRAW = { zhongbiao: ['draw'], zhongbiao2: ['draw'], duichen: ['fill'] }
+function checkMoveOn() {
+  A.OUTLINE.filter(function (o) { return /^L1/.test(o.stage) }).forEach(function (o) {
+    var t = A.topics[o.id]
+    if (!t || !t.lesson || !t.lesson.v2) return
+    t.lesson.sections.forEach(function (m) {
+      if (m.kind !== 'move' || !(m.variants || []).length) return
+      var on = m.variants.filter(function (id) {
+        var v = t.variants.filter(function (x) { return x.id === id })[0]
+        return (v && v.def !== false) || (DRAW[o.id] || []).indexOf(id) >= 0
+      })
+      if (!on.length) problems.push(o.name + '：讲了「' + m.name + '」，对应的题型却默认不出')
+    })
+  })
+}
+
 function main() {
   var t0 = Date.now()
   console.log('已实现知识点：' + A.topicList.length + ' 个')
@@ -232,6 +250,7 @@ function main() {
     ['每种题型都有「思路」且各不相同', checkIdeas],
     ['例题取得到 / 认得对 / 出题后不变（知识点 × 题型 × 3 难度）', checkExamples],
     ['讲解讲的 == 卷子考的（题型子集全扫）', checkSameSet],
+    ['讲了的招默认都练得到', checkMoveOn],
     ['随机源统一走 U.rand()', checkRandomSource]
   ]
   steps.forEach(function (st) {

@@ -336,8 +336,8 @@ check(V.of('kongpingbc').src === '/v/aoshu/kongpingbc.mp4' && V.of('kongpingbc')
   V.of('kongpingbc').poster === 'https://video.zhihebi.com/aoshu/kongpingbc.jpg', '空瓶换水（补充）视频：' + JSON.stringify(V.of('kongpingbc')))
 check(V.of('xianjingbc').src === '/v/aoshu/xianjingbc.mp4' && V.of('xianjingbc').dur === '4:48' &&
   V.of('xianjingbc').poster === 'https://video.zhihebi.com/aoshu/xianjingbc.jpg', '趣味陷阱题（补充）视频：' + JSON.stringify(V.of('xianjingbc')))
-check(V.of('zhishao').src === '/v/aoshu/zhishao-2.mp4' && V.of('zhishao').dur === '5:22' &&
-  V.of('zhishao').poster === 'https://video.zhihebi.com/aoshu/zhishao-2.jpg', '至少和至多视频：' + JSON.stringify(V.of('zhishao')))
+check(V.of('zhishao').src === '/v/aoshu/zhishao-3.mp4' && V.of('zhishao').dur === '5:23' &&
+  V.of('zhishao').poster === 'https://video.zhihebi.com/aoshu/zhishao-3.jpg', '至少和至多视频：' + JSON.stringify(V.of('zhishao')))
 check(V.of('hunhe').src === '/v/aoshu/hunhe.mp4' && V.of('hunhe').dur === '3:59' &&
   V.of('hunhe').poster === 'https://video.zhihebi.com/aoshu/hunhe.jpg', '加减混合运算视频：' + JSON.stringify(V.of('hunhe')))
 check(V.of('qiaosuan').src === '/v/aoshu/qiaosuan.mp4' && V.of('qiaosuan').dur === '4:09' &&
@@ -386,8 +386,8 @@ check(V.of('qiaoyi').src === '/v/aoshu/qiaoyi.mp4' && V.of('qiaoyi').dur === '5:
   V.of('qiaoyi').poster === 'https://video.zhihebi.com/aoshu/qiaoyi.jpg', '巧移物体视频：' + JSON.stringify(V.of('qiaoyi')))
 check(V.of('tuwen').src === '/v/aoshu/tuwen.mp4' && V.of('tuwen').dur === '5:28' &&
   V.of('tuwen').poster === 'https://video.zhihebi.com/aoshu/tuwen.jpg', '图文代换视频：' + JSON.stringify(V.of('tuwen')))
-check(V.of('tuwenjj').src === '/v/aoshu/tuwenjj-2.mp4' && V.of('tuwenjj').dur === '7:48' &&
-  V.of('tuwenjj').poster === 'https://video.zhihebi.com/aoshu/tuwenjj-2.jpg', '图文代换（进阶）视频：' + JSON.stringify(V.of('tuwenjj')))
+check(V.of('tuwenjj').src === '/v/aoshu/tuwenjj-3.mp4' && V.of('tuwenjj').dur === '7:48' &&
+  V.of('tuwenjj').poster === 'https://video.zhihebi.com/aoshu/tuwenjj-3.jpg', '图文代换（进阶）视频：' + JSON.stringify(V.of('tuwenjj')))
 check(V.of('daotui').src === '/v/aoshu/daotui.mp4' && V.of('daotui').dur === '6:09' &&
   V.of('daotui').poster === 'https://video.zhihebi.com/aoshu/daotui.jpg', '倒推法视频：' + JSON.stringify(V.of('daotui')))
 check(V.of('bianhua').src === '/v/aoshu/bianhua.mp4' && V.of('bianhua').dur === '6:27' &&

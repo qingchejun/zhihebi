@@ -1951,13 +1951,21 @@ function checkFloors() {
     if (m >= n[1] || n[1] - m > 3) bad('02 平十减数不是只比个位多一点：' + q.stem)
   })
   ;['move', 'origDiff'].forEach(function (vid) {
-    each('yiduobushao', vid, function (q) {
+    each('yiduobushao', vid, function (q, d) {
       var n = nums(q.stem)
       var m = vid === 'move' ? (n[0] - n[1]) / 2 : n[0]
       if (m < 2) bad('03 移 1 个就一样多：' + q.stem)
       if (vid === 'move' && q.answer !== m) bad('03 移多补少答案错：' + q.stem)
-      if (vid === 'origDiff' && q.answer !== 2 * m) bad('03 求原差答案错：' + q.stem)
+      if (vid !== 'origDiff') return
+      /* 两种问法：原来多几个；告诉少的那人原来几个，问多的那人 */
+      if (n.length > 1) {
+        if (q.answer - m !== n[1] + m || q.answer > { L1: 20, L2: 50, L3: 100 }[d]) bad('03 求原来几个答案错：' + q.stem)
+      } else if (q.answer !== 2 * m) bad('03 求原差答案错：' + q.stem)
     })
+  })
+  each('yiduobushao', 'afterDiff', function (q) {
+    var n = nums(q.stem)
+    if (q.answer !== n[0] - n[1] - n[1] || q.answer < 1) bad('03 还多几个答案错：' + q.stem)
   })
   each('yiduobushao2', 'target', function (q) {
     var n = nums(q.stem)
@@ -3843,14 +3851,20 @@ function checkShutujj() {
     }
     return P
   }
-  function tris(segs) {
+  /* sides：只数三边（×10 取整）是这个的 */
+  function tris(segs, sides) {
     var P = points(segs), n = 0
     for (var i = 0; i < P.length; i++) for (var j = i + 1; j < P.length; j++) {
       if (!joined(segs, P[i], P[j])) continue
       for (var k = j + 1; k < P.length; k++) {
         var ar = (P[j][0] - P[i][0]) * (P[k][1] - P[i][1]) - (P[k][0] - P[i][0]) * (P[j][1] - P[i][1])
         if (Math.abs(ar) < 1e-6) continue
-        if (joined(segs, P[i], P[k]) && joined(segs, P[j], P[k])) n++
+        if (!joined(segs, P[i], P[k]) || !joined(segs, P[j], P[k])) continue
+        if (sides) {
+          var len = [[i, j], [j, k], [i, k]].map(function (e) { return Math.round(10 * Math.hypot(P[e[0]][0] - P[e[1]][0], P[e[0]][1] - P[e[1]][1])) })
+          if (len.sort(function (a, b) { return a - b }).join('-') !== sides) continue
+        }
+        n++
       }
     }
     return n
@@ -3899,12 +3913,16 @@ function checkShutujj() {
             want = n
           } else if (m[0] === 'di') {
             var dr = m[1].split('x').map(Number)
-            want = sqDots(dr[0], dr[1])
+            /* :up 只要正着的（按格子放），:tilt 只要斜着的（全部减正着的） */
+            var up = 0
+            for (var s1 = 1; s1 < 10; s1++) for (var x1 = 0; x1 + s1 < dr[0]; x1++) for (var y1 = 0; y1 + s1 < dr[1]; y1++) up++
+            want = m[2] === 'up' ? up : sqDots(dr[0], dr[1]) - (m[2] === 'tilt' ? up : 0)
           } else if (m[0] === 'xi') {
-            want = tris(X.starFig(m[1]).segs)
+            want = tris(X.starFig(m[1]).segs, m[2])
           } else if (m[0] === 'ji') {
             var mm = m[1].match(/^([a-z]+)(\d)$/)
-            want = angs(X.angleFig(mm[1], +mm[2]))
+            if (mm[1] === 'top') { want = 0; for (var c0 = 1; c0 <= +mm[2] + 1; c0++) want += c0 }
+            else want = angs(X.angleFig(mm[1], +mm[2]))
           } else if (m[0] === 'xd') {
             /* 数线段：两两点之间连得上的有几对 */
             var sg = X.xianFig(m[1]).segs, PP = points(sg)
@@ -3915,7 +3933,7 @@ function checkShutujj() {
         }
         if (q.answer !== want) bad('shutujj ' + k + ' 答案 ' + q.answer + '，重算 ' + want)
         var R = RANGE[d]
-        if (q.answer < R[0] || q.answer > R[1]) bad('shutujj ' + k + ' ' + d + ' 答案 ' + q.answer + ' 超出 ' + R)
+        if (q.answer < (q.theme === 'one' || q.theme === 'tilt' ? 2 : q.theme === 'top' ? 3 : R[0]) || q.answer > R[1]) bad('shutujj ' + k + ' ' + d + ' 答案 ' + q.answer + ' 超出 ' + R)
         /* 图和题对得上 */
         var html = q.stemHTML
         if (m[0] === 'fa') {
@@ -3931,7 +3949,8 @@ function checkShutujj() {
           if ((html.match(/<line /g) || []).length !== X.xianFig(m[1]).segs.length) bad('shutujj ' + k + ' 线条数不对')
         } else if (m[0] === 'ji') {
           var mm2 = m[1].match(/^([a-z]+)(\d)$/)
-          if ((html.match(/<line /g) || []).length !== X.angleFig(mm2[1], +mm2[2]).length) bad('shutujj ' + k + ' 线条数不对')
+          if (mm2[1] === 'top' && (html.match(/class="top"/g) || []).length !== 1) bad('shutujj ' + k + ' 没画黑点')
+          if ((html.match(/<line /g) || []).length !== X.angleFig(mm2[1] === 'top' ? 'tri' : mm2[1], +mm2[2]).length) bad('shutujj ' + k + ' 线条数不对')
         }
         if (q.solution.join && q.solution.map(function (z) { return z.text }).join('').indexOf('undefined') >= 0) bad('shutujj ' + k + ' 解析有 undefined')
       })

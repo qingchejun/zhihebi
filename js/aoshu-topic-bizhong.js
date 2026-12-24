@@ -597,7 +597,6 @@
         setting: 'vBzCancel',
         label: '先拿掉一样的（两边多样东西）',
         idea: '两边都有的东西先拿掉再比剩下的；几个 A 还没有 1 个 B 重，1 个 A 更比 B 轻。',
-        def: false,
         gen: genCancel
       }
     ],

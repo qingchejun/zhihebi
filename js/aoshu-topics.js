@@ -565,9 +565,34 @@
     var A = who[0]
     var B = who[1]
     var u = it.u
+    /* 另一种问法（2026-12-24 补题量）：告诉少的那人原来有几个，问多的那人原来有几个，还是「差两个 n」 */
+    if (rand() < 0.5) {
+      return {
+        topic: 'yiduobushao',
+        variant: 'origDiff',
+        theme: 'has',
+        stem:
+          A + '给了' + B + ' ' + n + ' ' + u + it.n + '以后，两人的' + it.n + '正好一样多。' +
+          B + '原来有 ' + b + ' ' + u + it.n + '，' + A + '原来有几' + u + it.n + '？',
+        answer: a,
+        unit: u,
+        ansLabel: '答：' + A + '原来有',
+        ansSuffix: u + it.n + '。',
+        solution: [
+          { tag: '想一想', text: '给出 ' + n + ' ' + u + '就一样多，' + n + ' 是差的一半，原来' + A + '比' + B + '多两个 ' + n + '。' },
+          { tag: '第 1 步', text: '先算原来差几' + u + '：' + n + ' + ' + n + ' = ' + gap + '（' + u + '）。' },
+          { tag: '第 2 步', text: B + '有 ' + b + ' ' + u + '，' + A + '多 ' + gap + ' ' + u + '：' + b + ' + ' + gap + ' = ' + a + '（' + u + '）。' },
+          { tag: '验一验', text: A + ' ' + a + ' − ' + n + ' = ' + (a - n) + '（' + u + '），' + B + ' ' + b + ' + ' + n + ' = ' + (b + n) + '（' + u + '），一样多 ✓' },
+          { tag: '小心陷阱', text: '不是 ' + b + ' + ' + n + ' = ' + (b + n) + '，那是给完以后的个数。' },
+          { tag: '答', text: A + '原来有 ' + a + ' ' + u + it.n + '。' }
+        ],
+        key: 'origDiff:has,' + n + ',' + b
+      }
+    }
     return {
       topic: 'yiduobushao',
       variant: 'origDiff',
+      theme: 'gap',
       stem:
         A + '给了' + B + ' ' + n + ' ' + u + it.n + '以后，两人的' + it.n + '正好一样多。' +
         '原来' + A + '比' + B + '多几' + u + it.n + '？',
@@ -738,6 +763,7 @@
         setting: 'vOrigDiff',
         label: '移 n 个后一样多，求原差',
         idea: '倒过来想：移走的那 n 个是「差的一半」，所以原来的差是两个 n —— n + n。',
+        lessonOk: function (q) { return q.theme === 'gap' },
         gen: genOrigDiff
       },
       {
@@ -745,7 +771,6 @@
         setting: 'vAfterDiff',
         label: '移了几个后，还多几个',
         idea: '没移平，只是拉近了。移 n 个会让差缩小 2 个 n，剩下的差 = 原来的差 − n − n。',
-        def: false,
         gen: genAfterDiff
       }
     ],
