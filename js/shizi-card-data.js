@@ -3,7 +3,7 @@
  * shiziCardMember：会员的册 → 内容指纹，内容从 /api/shizi/cards 取，这里不放 */
 ;(function (root) {
   root.SumSum = root.SumSum || {}
-  root.SumSum.shiziCardMember = {"rj1b":"d1000fbb35","rj2a":"9537ee5eeb","rj2b":"7ac4fa61de"}
+  root.SumSum.shiziCardMember = {"rj1b":"706698888b","rj2a":"d80b343248","rj2b":"ad3e9c2b34"}
   root.SumSum.shiziCardData = {
     rj1a: {
       "天": {"r":[["tiān","tian1",[["天空","tiān kōng",1],["今天","jīn tiān",1],["春天","chūn tiān",1]]]],"t":"抬头看，蓝蓝的天。"},
