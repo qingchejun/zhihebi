@@ -3496,6 +3496,184 @@ function checkZoufa() {
   })
 }
 
+/* 二上 26 植树四种种法：按题面，把树真的一棵一棵种下去（位置放进集合） */
+function checkZhishu2() {
+  function plant(L, g, kind) { var o = new Set(); for (var x = 0; x <= L; x += g) o.add(kind === 'quan' ? x % L : x); if (kind === 'bu' || kind === 'yi') o.delete(0); if (kind === 'bu') o.delete(L); return o.size }
+  function kindOf(t) { return /圆形|三角形|一圈/.test(t) ? 'quan' : /两头都(种|摆|插|装)/.test(t) ? 'dou' : /家门口|紧挨楼房的一头不摆|只有一头/.test(t) ? 'yi' : /不种|不插|不装|没(种|摆|插|装)|两栋楼/.test(t) ? 'bu' : '' }
+  each('zhishu2', 'ke', function (q) {
+    var n = nums(q.stem), t = q.stem, a
+    if (n[0] % n[1]) bad('植树 除不尽 ' + t)
+    if (q.theme === 'gai') a = plant(n[0], n[1], 'dou') - plant(n[0], n[1], t.indexOf('都不种') >= 0 ? 'bu' : t.indexOf('只种一头') >= 0 ? 'yi' : 'quan')
+    else { if (kindOf(t) !== q.theme) bad('植树 题面看不出种法 ' + t); a = plant(n[0], n[1], q.theme); var c = (q.solution.map(function (x) { return x.text || '' }).join('') + JSON.stringify(q)).match(/class=\\?"tr\\?"/g); if (c && c.length !== a) bad('植树 图上棵数不对 ' + t) }
+    if (a !== q.answer) bad('植树 ke ' + t + q.answer + ' 应 ' + a)
+  })
+  each('zhishu2', 'chang', function (q) {
+    var n = nums(q.stem), k = kindOf(q.stem), ju = q.stem.indexOf('相距几米') >= 0 && q.theme.slice(0, 2) === 'ju', L = ju ? n[1] : q.answer, g = ju ? q.answer : n[1]
+    if ('ju' + k !== q.theme && 'chang' + k !== q.theme) bad('植树 题面看不出种法 ' + q.stem)
+    if (L % g || plant(L, g, k) !== n[0]) bad('植树 chang ' + q.stem + q.answer)
+  })
+  each('zhishu2', 'liang', function (q) {
+    var n = nums(q.stem), k = /两头都(不|没)/.test(q.stem) ? 'bu' : 'dou', T, L, g
+    if (q.theme.slice(0, 2) === 'ke') { L = n[0]; g = n[1]; T = q.answer } else if (q.theme.slice(0, 2) === 'ju') { T = n[0]; L = n[1]; g = q.answer } else { T = n[0]; g = n[1]; L = q.answer }
+    if (L % g || plant(L, g, k) * 2 !== T) bad('植树 liang ' + q.stem + q.answer)
+  })
+}
+
+/* 二上 27 植树（进阶）：角、位置都放进集合数 */
+function checkZhishujj() {
+  function poly(k, n) { var o = new Set(); for (var e = 0; e < k; e++) for (var j = 0; j < n; j++) o.add(j === n - 1 ? (e + 1) % k + ':0' : e + ':' + j); return o.size }
+  each('zhishujj', 'fang', function (q) {
+    var n = nums(q.stem), k = q.stem.indexOf('三角形') >= 0 ? 3 : q.stem.indexOf('正方形') >= 0 ? 4 : 5, a
+    if (q.theme === 'zong') a = poly(k, n[0])
+    if (q.theme === 'dao') { for (a = 2; poly(k, a) < n[0]; a++); if (poly(k, a) !== n[0]) bad('进阶植树 dao ' + q.stem) }
+    if (q.theme === 'ju') { if (n[0] % n[1]) bad('除不尽 ' + q.stem); a = poly(k, n[0] / n[1] + 1) }
+    if (a !== q.answer) bad('进阶植树 fang ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('zhishujj', 'dui', function (q) {
+    var n = nums(q.stem), a = 0, i, x
+    if (q.theme === 'pai') { for (i = n[0] - n[1]; i > 0; i -= n[1]) a += n[2]; if (i !== 0) bad('排不满 ' + q.stem) }
+    if (q.theme === 'ren') { a = n[0]; for (x = 0; x < n[2]; x += n[1]) a += n[0]; if (x !== n[2]) bad('不整 ' + q.stem) }
+    if (q.theme === 'che') for (i = 0; i < n[0]; i++) a += n[1] + (i ? n[2] : 0)
+    if (q.theme === 'qiao') { for (a = 1; a < 50; a++) { x = a; for (i = 1; i < n[0]; i++) x += a - n[1]; if (x === n[2]) break } if (a <= n[1]) bad('叠得比纸条还长 ' + q.stem) }
+    if (a !== q.answer) bad('进阶植树 dui ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('zhishujj', 'ceng', function (q) {
+    var n = nums(q.stem), quan = q.stem.indexOf('圆形') >= 0, a = 0, i, x
+    if (q.theme === 'mi') { for (i = 1; i < n[0]; i++) for (x = n[2]; x < n[1]; x += n[2]) a++; if (n[1] % n[2]) bad('除不尽 ' + q.stem) }
+    else { for (i = 0; i < n[0]; i++) if (quan || i < n[0] - 1) a += n[1]; if (q.theme === 'zong') a += n[0] }
+    if (a !== q.answer) bad('进阶植树 ceng ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('zhishujj', 'peng', function (q) {
+    var n = nums(q.stem), a = 0, x
+    if (q.theme === 'yi') { for (x = 1; x % n[0] || x % n[1]; x++); a = x }
+    if (q.theme === 'ji' || q.theme === 'bu') { for (x = 0; x <= n[0]; x++) if (x % n[1] === 0 && x % n[2] === 0) a++; if (n[0] % n[1] || n[0] % n[2]) bad('末端没有 ' + q.stem) }
+    if (q.theme === 'mu') { var S = new Set(), r = q.stem.indexOf('再从右边') >= 0; for (x = 1; x < n[0]; x++) if (x % n[1] === 0 || (r ? n[0] - x : x) % n[2] === 0) S.add(x); a = S.size + 1 }
+    if (a !== q.answer) bad('进阶植树 peng ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
+/* 二上 28 方阵：真的摆出点阵再数 */
+function checkFangzhen() {
+  function ring(h, w) { var c = 0; for (var i = 0; i < h; i++) for (var j = 0; j < w; j++) if (!i || !j || i === h - 1 || j === w - 1) c++; return c }
+  each('fangzhen', 'hang', function (q) {
+    var n = nums(q.stem), a
+    if (q.theme === 'zhuan') a = q.stem.indexOf('向右转') >= 0 ? n[3] : n[2]
+    else {
+      var h = 0, w = 0, x
+      if (q.theme === 'fang') { for (x = 1; x < n[0]; x++) h++; for (x = 1; x < n[1]; x++) h++; h++; w = h }
+      else if (q.theme === 'you') { h = n[0] + n[1] + 1; w = n[2] + n[3] + 1 } else { h = n[0] - 1 + n[1]; w = n[2] - 1 + n[3] }
+      a = 0; for (x = 0; x < h; x++) a += w
+      if (h > 9 || w > 9) bad('方阵超出口诀 ' + q.stem)
+    }
+    if (a !== q.answer) bad('方阵 hang ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('fangzhen', 'shizi', function (q) {
+    var n = nums(q.stem), a, S = new Set()
+    function cross(f, b, l, r) { for (var i = -f; i <= b; i++) S.add(i + ',0'); for (i = -l; i <= r; i++) S.add('0,' + i); return S.size }
+    if (q.theme === 'deng') a = cross(n[0] - 1, n[0] - 1, n[0] - 1, n[0] - 1)
+    if (q.theme === 'bu') a = cross(n[0] - 1, n[1] - 1, n[2] - 1, n[3] - 1)
+    if (q.theme === 'liang') a = cross(0, n[1] - 1, 0, n[0] - 1)
+    if (q.theme === 'dao') { var k = q.answer - 1; if (cross(k, k, k, k) !== n[0]) bad('方阵 dao ' + q.stem); return }
+    if (a !== q.answer) bad('方阵 shizi ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('fangzhen', 'wai', function (q) {
+    var n = nums(q.stem), a, k
+    if (q.theme === 'quan') a = ring(n[0], n[0])
+    else if (q.theme === 'chang') a = ring(n[1], n[0])
+    else { for (k = 2; ring(k, k) < n[0]; k++); if (ring(k, k) !== n[0]) bad('方阵 wai 不整 ' + q.stem); a = q.theme === 'dao' ? k : q.theme === 'zong' ? k * k : k * k - n[0] }
+    if (a !== q.answer) bad('方阵 wai ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('fangzhen', 'jia', function (q) {
+    var n = nums(q.stem), a, k
+    if (q.theme === 'jia') a = (n[0] + 1) * (n[0] + 1) - n[0] * n[1]
+    if (q.theme === 'jian') a = n[0] * n[1] - (n[0] - 1) * (n[0] - 1)
+    if (q.theme === 'dao') { for (k = 1; (k + 1) * (k + 1) - k * k < n[0]; k++); a = k * k }
+    if (q.theme === 'que') { var hit = []; for (var T = 1; T < 150; T++) for (k = 1; k < 12; k++) if (T - k * k === n[0] && (k + 1) * (k + 1) - T === n[2]) hit.push(T); if (hit.length !== 1) bad('方阵 que 不唯一 ' + q.stem); a = hit[0] }
+    if (a !== q.answer) bad('方阵 jia ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
+/* 二上 29 沏茶和烙饼：小事的先后全排一遍，按分钟走；烙饼从 0 开始一锅一锅搜 */
+function checkTongchou() {
+  function perms(a) { return a.length < 2 ? [a] : a.reduce(function (o, x, i) { return o.concat(perms(a.slice(0, i).concat(a.slice(i + 1))).map(function (p) { return [x].concat(p) })) }, []) }
+  /* 手做的事按顺序做：0 = 开机器前要做的 pre，-1 = 最后的 after，其余小事 */
+  function best(pre, w, aft, sm) {
+    var hand = sm.map(function (t, i) { return i }).concat(['P', 'A']), m = 1e9
+    perms(hand).forEach(function (o) {
+      if (o[o.length - 1] !== 'A' || o.indexOf('P') > o.indexOf('A')) return
+      var t = 0, ready = 1e9
+      o.forEach(function (x) { if (x === 'P') { t += pre; ready = t + w } else if (x === 'A') t = Math.max(t, ready) + aft; else t += sm[x] })
+      m = Math.min(m, t)
+    })
+    return m
+  }
+  each('tongchou', 'tea', function (q) {
+    var k = q.key.split(':'), h = k[1].split(',').map(Number), sm = k[2].split(',').map(Number), a = best(h[1], h[2], h[3], sm), all = h[1] + h[2] + h[3] + sm.reduce(function (x, y) { return x + y }, 0), n = nums(q.stem)
+    if (n.reduce(function (x, y) { return x + y }, 0) !== all) bad('统筹 tea 题面的数和 key 不一样 ' + q.stem)
+    if ((q.theme === 'sheng' ? all - a : a) !== q.answer) bad('统筹 tea ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('tongchou', 'lian', function (q) {
+    var n = nums(q.stem), a
+    if (q.theme === 'liang') { a = best(0, n[0], n[1], [n[2], n[3]]); if (a !== q.answer) bad('统筹 lian ' + q.stem + q.answer + ' 应 ' + a) } else {
+      var T = best(n[0], n[1], n[4], [n[2], n[3]]) + n[5], at = n[6] * 60 + (n[7] || 0), m = String(q.answer).match(/(\d+) 时(?: (\d+) 分)?/)
+      if (+m[1] * 60 + +(m[2] || 0) + T !== at) bad('统筹 wan ' + q.stem + q.answer)
+    }
+  })
+  /* 一锅 k 张，每张剩几面：状态排序后广搜 */
+  var memo = {}
+  function pan(n, k) {
+    var key = n + ',' + k; if (memo[key]) return memo[key]
+    var lay = [new Array(n).fill(2).join('')], c = 0
+    while (!lay.some(function (x) { return !/[12]/.test(x) })) {
+      c++; var nx = {}
+      lay.forEach(function (x) { for (var m = 1; m < 1 << n; m++) { var u = x.split('').map(Number), p = 0, ok = true; for (var i = 0; i < n; i++) if (m >> i & 1) { p++; if (!u[i]) ok = false; u[i]-- } if (ok && p <= k) nx[u.sort().join('')] = 1 } })
+      lay = Object.keys(nx)
+    }
+    return memo[key] = c
+  }
+  each('tongchou', 'pan', function (q) {
+    var n = nums(q.stem), a
+    if (q.theme === 'dao') { var t = n[2] / n[1]; a = 0; while (pan(a + 1, n[0]) <= t) a++ } else if (q.theme === 'guo') a = pan(n[1], n[0]); else a = pan(n[2], n[0]) * n[1]
+    if (a !== q.answer) bad('统筹 pan ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
+/* 二上 30 排队和过河：排队全排列；过河按状态搜最短时间 */
+function checkTongchou2() {
+  function perms(a) { return a.length < 2 ? [a] : a.reduce(function (o, x, i) { return o.concat(perms(a.slice(0, i).concat(a.slice(i + 1))).map(function (p) { return [x].concat(p) })) }, []) }
+  function tot(p) { var t = 0, s = 0; p.forEach(function (x) { t += x; s += t }); return s }
+  each('tongchou2', 'shui', function (q) {
+    var T = q.key.split(':')[2].match(/\d+/g).map(Number), n = nums(q.stem), P = perms(T), a, v = P.map(tot), sm = T.reduce(function (x, y) { return x + y }, 0)
+    if (n[0] !== T.length || T.some(function (x, i) { return n[i + 1] !== x })) bad('排队 题面的数不对 ' + q.stem)
+    if (q.theme === 'he') a = Math.min.apply(null, v)
+    if (q.theme === 'deng') a = Math.min.apply(null, v) - sm
+    if (q.theme === 'cha') a = Math.max.apply(null, v) - Math.min.apply(null, v)
+    if (q.theme === 'liang') a = Math.min.apply(null, P.reduce(function (o, p) { return o.concat([0, 1, 2, 3, 4].map(function (c) { return tot(p.slice(0, c)) + tot(p.slice(c)) })) }, []))
+    if (a !== q.answer) bad('排队 shui ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('tongchou2', 'qiao', function (q) {
+    var T = q.key.split(':')[2].split(',').map(Number), n = T.length, full = (1 << n) - 1, D = {}, todo = [[0, full, 0]], st = nums(q.stem).slice(-n)
+    if (st.join() !== T.join()) bad('过河 题面的数不对 ' + q.stem)
+    while (todo.length) { /* 边界：[时间, 还在这边的人, 船在哪边] */
+      todo.sort(function (x, y) { return y[0] - x[0] })
+      var c = todo.pop(), k = c[1] + ',' + c[2]; if (D[k] !== undefined) continue; D[k] = c[0]
+      var side = c[2] ? full & ~c[1] : c[1]
+      for (var i = 0; i < n; i++) for (var j = i; j < n; j++) if (side >> i & 1 && side >> j & 1) { if (c[2] && q.key.indexOf('niu') === 0 && i !== j) continue; todo.push([c[0] + Math.max(T[i], T[j]), c[1] ^ (1 << i | 1 << j), 1 - c[2]]) }
+    }
+    if (D['0,1'] !== q.answer) bad('过河 qiao ' + q.stem + q.answer + ' 应 ' + D['0,1'])
+  })
+  each('tongchou2', 'chuan', function (q) {
+    var n = nums(q.stem), t = q.theme
+    function trips(p, k) { var c = 0; while (p > 0) { c++; p -= Math.min(p, k); if (p > 0) p++ } return c }
+    var a
+    if (t === 'qu') a = trips(n[0], n[2])
+    if (t === 'fen') a = (2 * trips(n[0], n[2]) - 1) * n[4]
+    if (t === 'dao') { a = 1; while (trips(a + 1, n[1]) <= n[3]) a++ }
+    if (t === 'bu') { a = n[0]; for (var i = 0; i < n[4]; i++) a = a - n[2] + 1 }
+    if (a !== q.answer) bad('过河 chuan ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
 function checkSupply() {
   A.topicList.forEach(function (t) {
     DIFFS.forEach(function (d) {
@@ -6267,6 +6445,11 @@ run(checkZhezhijj)
 run(checkShuwei)
 run(checkZucheng)
 run(checkZoufa)
+run(checkZhishu2)
+run(checkZhishujj)
+run(checkFangzhen)
+run(checkTongchou)
+run(checkTongchou2)
 checkSupply()
 
 if (problems.length) {

@@ -31,7 +31,7 @@ var RULES = [
   ['aoshu.html', /\d+ 课思维知识点/g, lessons + ' 课思维知识点'],
   ['aoshu.html', /一共 \d+ 课/g, '一共 ' + lessons + ' 课'],
   ['aoshu.html', /\d+ 课(配(?:了)? 3～8 分钟)/g, videos + ' 课$1'],
-  ['aoshu.html', /已有 \d+ 课；二年级旧课 \d+ 课/g, '已有 ' + book('L2A') + ' 课；二年级旧课 ' + book('L2') + ' 课']
+  ['aoshu.html', /二年级上 \d+ 课，从「乘法的意义」起步，讲解视频以后陆续补上；二年级旧课 \d+ 课/g, '二年级上 ' + book('L2A') + ' 课，从「乘法的意义」起步，讲解视频以后陆续补上；二年级旧课 ' + book('L2') + ' 课']
 ]
 
 var check = process.argv.indexOf('--check') >= 0

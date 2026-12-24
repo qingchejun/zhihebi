@@ -946,11 +946,15 @@
     { no: '23', stage: 'L2A', theme: '计数与枚举', id: 'shuwei', name: '数位里的枚举' },
     { no: '24', stage: 'L2A', theme: '计数与枚举', id: 'zucheng', name: '能组成几种' },
     { no: '25', stage: 'L2A', theme: '计数与枚举', id: 'zoufa', name: '走法：上楼梯和走格子' },
+    { no: '26', stage: 'L2A', theme: '生活中的数学', id: 'zhishu2', name: '植树问题：四种种法' },
+    { no: '27', stage: 'L2A', theme: '生活中的数学', id: 'zhishujj', name: '植树问题（进阶）', adv: true },
+    { no: '28', stage: 'L2A', theme: '生活中的数学', id: 'fangzhen', name: '方阵问题' },
+    { no: '29', stage: 'L2A', theme: '生活中的数学', id: 'tongchou', name: '合理安排：沏茶和烙饼' },
+    { no: '30', stage: 'L2A', theme: '生活中的数学', id: 'tongchou2', name: '合理安排：排队和过河' },
     { no: '01', stage: 'L2', id: 'yushu1', name: '余数的应用（一）' },
     { no: '02', stage: 'L2', id: 'yushu2', name: '余数的应用（二）' },
-    { no: '03', stage: 'L2', id: 'tongchou', name: '统筹优化初步' },
-    { no: '04', stage: 'L2', id: 'xianduan1', name: '线段图应用（一）' },
-    { no: '05', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' }
+    { no: '03', stage: 'L2', id: 'xianduan1', name: '线段图应用（一）' },
+    { no: '04', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' }
   ]
 
   /*
