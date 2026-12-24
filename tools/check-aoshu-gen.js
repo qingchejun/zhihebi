@@ -6990,6 +6990,41 @@ function checkTuse() {
   })
 }
 
+/* 二下 23 数阵图（进阶）：从图上读数，再试或者解方程 */
+function checkShuzhenjj() {
+  function cells(h, c) { return (h.match(new RegExp('<text class="' + c + '"[^>]*>[^<]*<', 'g')) || []).map(function (t) { return t.replace(/^.*>([^<]*)<$/, '$1') }) }
+  /* 线性方程组：最后一列是右边；返回第 k 个未知数（定不下来就 null） */
+  function solve(M, n, k) { var r = 0, at = []; for (var c = 0; c < n; c++) { var p = -1; for (var i = r; i < M.length; i++) if (Math.abs(M[i][c]) > 1e-9) { p = i; break } if (p < 0) continue; var t = M[p]; M[p] = M[r]; M[r] = t; var q = M[r][c]; M[r] = M[r].map(function (v) { return v / q }); for (i = 0; i < M.length; i++) if (i !== r) { var f = M[i][c]; if (f) M[i] = M[i].map(function (v, j) { return v - f * M[r][j] }) } at[c] = r++ } if (at[k] == null) return null; for (c = 0; c < n; c++) if (c !== k && Math.abs(M[at[k]][c]) > 1e-9) return null; return Math.round(M[at[k]][n] * 1000) / 1000 }
+  each('shuzhenjj', 'ta', function (q) {
+    var L = cells(q.stemHTML, 'ta'), n = L.length, M = [], k = L.indexOf('？'), rows = Math.round((Math.sqrt(8 * n + 1) - 1) / 2), id = function (r, c) { return r * (r + 1) / 2 + c }
+    function row(o, b) { var a = new Array(n + 1).fill(0); Object.keys(o).forEach(function (i) { a[i] = o[i] }); a[n] = b; M.push(a) }
+    L.forEach(function (t, i) { if (t !== '' && t !== '？') { var o = {}; o[i] = 1; row(o, +t) } })
+    for (var r = 0; r < rows - 1; r++) for (var c = 0; c <= r; c++) { var o = {}; o[id(r, c)] = 1; o[id(r + 1, c)] = -1; o[id(r + 1, c + 1)] = -1; row(o, 0) }
+    var a = solve(M, n, k); if (a !== q.answer) bad('数阵进阶 ta ' + L + ' ' + q.answer + ' 应 ' + a)
+  })
+  each('shuzhenjj', 'quan', function (q) {
+    var a
+    if (/^huan/.test(q.theme)) { var E = cells(q.stemHTML, 'he').map(Number), n = E.length, T = (q.stemHTML.match(/<circle[^>]*>(<text[^>]*>[^<]*<\/text>)?/g) || []).map(function (t) { return t.indexOf('？') >= 0 }), k = T.indexOf(true); for (var x = 0; x < 80; x++) { var v = x, i; for (i = 0; i < n; i++) v = E[(k + i) % n] - v; if (v === x) a = x } if (T.length !== n) bad('数阵进阶 圈数不对') }
+    else { var m = nums(q.stem), lo = m[0], cnt = m[2], S = m[4], c = cnt / 2, N = [], seen = new Set(); for (var j = lo; j <= m[1]; j++) N.push(j); (function go(C) { if (C.length === c) { var u = C.slice(); for (var i = 0; i < c; i++) { var y = S - C[i] - C[(i + 1) % c]; if (N.indexOf(y) < 0 || u.indexOf(y) >= 0) return; u.push(y) } seen.add(C.reduce(function (p, z) { return p + z }, 0)); return } N.forEach(function (z) { if (C.indexOf(z) < 0) go(C.concat(z)) }) })([]); a = seen.size === 1 ? seen.values().next().value : 'x' + seen.size }
+    if (a !== q.answer) bad('数阵进阶 quan ' + q.key + q.answer + ' 应 ' + a)
+  })
+  each('shuzhenjj', 'huan', function (q) {
+    var L = cells(q.stemHTML, 'ge'), M = [], k = L.indexOf('？'), S = nums(q.stem)[4], line = [], i, j /* 第 17 个未知数是每条线的和 */
+    function row(ix, neg, b) { var a = new Array(18).fill(0); ix.forEach(function (z) { a[z] = 1 }); if (neg) a[16] = -1; a[17] = b; M.push(a) }
+    if (L.length !== 16) return bad('数阵进阶 幻方格数 ' + q.key)
+    L.forEach(function (t, i) { if (t !== '' && t !== '？') row([i], false, +t) })
+    for (i = 0; i < 4; i++) { line.push([0, 1, 2, 3].map(function (j) { return 4 * i + j }), [0, 1, 2, 3].map(function (j) { return 4 * j + i })) } line.push([0, 5, 10, 15], [3, 6, 9, 12]); line.forEach(function (z) { row(z, true, 0) })
+    var m = q.stem.match(/和都是 (\d+)/); if (m) row([16], false, +m[1])
+    var a = solve(M, 17, k); if (a !== q.answer) bad('数阵进阶 huan ' + L + ' ' + q.answer + ' 应 ' + a)
+  })
+  each('shuzhenjj', 'he', function (q) {
+    var n = nums(q.stem), t = q.theme, T = 0, a, i; for (i = 1; i <= (t === 'jiao' ? n[0] : n[1]); i++) T += i
+    if (t === 'qu') a = T - 2 * n[2]; if (t === 'zu') a = T - n[4] - n[6]; if (t === 'duo') a = n[2] - T; if (t === 'lou') a = T - n[2]; if (t === 'jiao') a = (n[4] - T) / n[3]
+    if (t === 'qu') { var R1 = [], ok = false; for (i = 1; i <= n[1]; i++) if (i !== a) R1.push(i); for (var m = 0; m < 1 << R1.length; m++) if (R1.reduce(function (z, x, j) { return z + (m >> j & 1 ? x : 0) }, 0) === n[2]) ok = true; if (!ok) bad('数阵进阶 分不成两组 ' + q.stem) }
+    if (a !== q.answer || a < 1) bad('数阵进阶 he ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7124,6 +7159,7 @@ run(checkZhouchang)
 run(checkZhouchang2)
 run(checkZhouchangjj)
 run(checkTuse)
+run(checkShuzhenjj)
 checkSupply()
 
 if (problems.length) {
