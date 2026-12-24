@@ -188,6 +188,7 @@ with sync_playwright() as p:
     check('识字调成 0：没打印的卷收回去', pg.evaluate(cnt) != n1)
 
     # 口算：两天前错的 3 道今天要复习；重新生成后换成新题，不再是原题
+    # 点两次：上面那张错题卷就是「重新生成 1 次」出的，只点一次会用回同一个种子，出的是原卷
     keys = pg.evaluate("""() => { const S = SumSum, r = S.sheetsCore.records(S.store).filter(x => x.module === 'kousuan')[0]
       const d = new Date(Date.now() - 2 * 864e5), z = n => String(n).padStart(2, '0'), day = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate())
       const wrong = r.items.slice(0, 3).map(i => i.key), rating = {}
@@ -200,8 +201,9 @@ with sync_playwright() as p:
     cur = "() => document.querySelector('#td-frames iframe[name=\"zhb-embed:kousuan\"]').contentWindow.SumSum.sheets.current().info.items.map(i => i.key)"
     a = pg.evaluate(cur)
     check('口算：到期的 3 道错题在今天的卷上', len(keys) == 3 and all(k in a for k in keys), [keys, a])
-    pg.click('[data-regen="kousuan"]')
-    ready(pg)
+    for _ in range(2):
+        pg.click('[data-regen="kousuan"]')
+        ready(pg)
     b = pg.evaluate(cur)
     # 其余的题是随机抽的，可能碰巧又抽到一道
     check('口算重新生成：错题换成了别的题，还是 20 道', sum(k in b for k in keys) <= 1 and len(b) == 20, [keys, b])
