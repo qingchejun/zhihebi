@@ -2063,6 +2063,7 @@ select.input {
 .guest-note {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 16px;
   max-width: 210mm;
   margin: 0 auto 16px;
@@ -2075,7 +2076,7 @@ select.input {
   color: var(--ink-2);
 }
 .guest-note[hidden] { display: none; }
-.guest-note p { margin: 0; flex: 1; }
+.guest-note p { margin: 0; flex: 1 1 240px; }
 .guest-note b { color: var(--ink); }
 .guest-note .btn { flex: none; }
 
@@ -2154,6 +2155,7 @@ select.input {
   .bi-lessons { grid-template-columns: 1fr; }
   .bi-faq { grid-template-columns: 1fr; }
   .guest-note { flex-direction: column; align-items: stretch; }
+  .guest-note p { flex: none; }
 }
 @media print {
   .guest-note, .board-intro { display: none !important; }
