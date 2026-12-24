@@ -6458,7 +6458,7 @@ function checkJioushujj() {
   })
 }
 
-/* 二下 05 和差问题：每人几个，一个一个试 */
+/* 二下 06 和差问题：每人几个，一个一个试 */
 function checkHecha() {
   function find(ok) { var h = []; for (var a = 0; a <= 120; a++) for (var b = 0; b <= 120; b++) if (ok(a, b)) h.push([a, b]); return h }
   function one(q, h, i, w) { if (h.length !== 1 || h[0][i] !== q.answer || q.answer < 1) bad('和差 ' + w + ' ' + q.stem + q.answer + ' 应 ' + JSON.stringify(h.slice(0, 3))) }
@@ -6480,7 +6480,7 @@ function checkHecha() {
   })
 }
 
-/* 二下 06 认识倍：一份从 1 试起，用连加代替乘 */
+/* 二下 07 认识倍：一份从 1 试起，用连加代替乘 */
 function checkBeishu() {
   function ti(b, k) { var t = 0; while (k-- > 0) t += b; return t }
   function first(ok) { var h = []; for (var x = 0; x <= 200; x++) if (ok(x)) h.push(x); return h.length === 1 ? h[0] : 'x' + h }
@@ -6504,7 +6504,7 @@ function checkBeishu() {
   })
 }
 
-/* 二下 07 和倍问题：小的从 1 试起 */
+/* 二下 08 和倍问题：小的从 1 试起 */
 function checkHebei() {
   function first(ok) { var h = []; for (var x = 0; x <= 120; x++) if (ok(x)) h.push(x); return h.length === 1 ? h[0] : 'x' + h }
   function nm(q) { return q.stem.match(/。([^。，]+?)(?:原来)?有几[^。]*？$/) }
@@ -6527,7 +6527,7 @@ function checkHebei() {
   })
 }
 
-/* 二下 08 差倍问题：两个数从小到大试，按题面真的给一给、剪一剪 */
+/* 二下 09 差倍问题：两个数从小到大试，按题面真的给一给、剪一剪 */
 function checkChabei() {
   function find(ok) { var h = []; for (var a = 1; a <= 130; a++) for (var b = 1; b <= 130; b++) if (ok(a, b)) h.push([a, b]); return h }
   function res(q, h, get, w) { var a = h.length === 1 ? get(h[0][0], h[0][1]) : 'x' + h.length; if (a !== q.answer) bad('差倍 ' + w + ' ' + q.stem + q.answer + ' 应 ' + a) }
@@ -6546,7 +6546,7 @@ function checkChabei() {
   })
 }
 
-/* 二下 09 年龄问题：一年一年地过 */
+/* 二下 10 年龄问题：一年一年地过 */
 function checkNianling() {
   function one(q, h, w) { if (h.length !== 1 || h[0] !== q.answer) bad('年龄 ' + w + ' ' + q.stem + q.answer + ' 应 ' + h.slice(0, 4)) }
   each('nianling', 'cha', function (q) {
@@ -6579,7 +6579,7 @@ function checkNianling() {
   })
 }
 
-/* 二下 10 画线段图：价钱、人数、筐重从 1 试起 */
+/* 二下 11 画线段图：价钱、人数、筐重从 1 试起 */
 function checkYingkui() {
   function one(q, h, w) { if (h.length !== 1 || h[0] !== q.answer) bad('盈亏 ' + w + ' ' + q.stem + q.answer + ' 应 ' + h.slice(0, 4)) }
   each('yingkui', 'ying', function (q) {
@@ -6608,7 +6608,7 @@ function checkYingkui() {
   })
 }
 
-/* 二下 11 鸡兔同笼（一）：两样的只数全部试一遍；图上的头和腿数一遍 */
+/* 二下 12 鸡兔同笼（一）：两样的只数全部试一遍；图上的头和腿数一遍 */
 function checkJitu() {
   var LEG = { 鸡: 2, 兔: 4, 自行车: 2, 三轮车: 3, 小汽车: 4, 蛐蛐: 6, 蜘蛛: 8 }
   function solve(q, N, T, a, b, ask, w) {
@@ -6630,7 +6630,7 @@ function checkJitu() {
   })
 }
 
-/* 二下 12 鸡兔同笼（二）：个数从 0 试到底 */
+/* 二下 13 鸡兔同笼（二）：个数从 0 试到底 */
 function checkJitu2() {
   function one(q, h, w) { if (h.length !== 1 || h[0] !== q.answer || q.answer < 1) bad('鸡兔二 ' + w + ' ' + q.stem + q.answer + ' 应 ' + h) }
   each('jitu2', 'she', function (q) {
@@ -6654,7 +6654,7 @@ function checkJitu2() {
   })
 }
 
-/* 二下 13 周期（一）：从题干把一组读出来，真的排出一长串再数 */
+/* 二下 14 周期（一）：从题干把一组读出来，真的排出一长串再数 */
 function checkZhouqi() {
   function group(st) { var o = [], m, re = /(\d+) [盆盏颗面](红|黄|蓝|绿|紫|白)/g, h = st.split('按 ')[1].split('的顺序')[0]; while ((m = re.exec(h))) for (var i = 0; i < +m[1]; i++) o.push(m[2]); return o }
   function long(g, n) { var o = []; while (o.length < n) o = o.concat(g); return o.slice(0, n) }
@@ -6683,7 +6683,7 @@ function checkZhouqi() {
   })
 }
 
-/* 二下 14 周期（二）：数一个一个写、日子一天一天过、球一次一次传 */
+/* 二下 15 周期（二）：数一个一个写、日子一天一天过、球一次一次传 */
 function checkZhouqi2() {
   var W = '一二三四五六日', DAYS = { 3: 31, 4: 30, 5: 31, 6: 30, 7: 31, 8: 31, 9: 30, 10: 31, 11: 30, 12: 31 }
   each('zhouqi2', 'he', function (q) {
@@ -6717,7 +6717,7 @@ function checkZhouqi2() {
   })
 }
 
-/* 二下 15 周期（进阶）：全部一步一步模拟 */
+/* 二下 16 周期（进阶）：全部一步一步模拟 */
 function checkZhouqijj() {
   each('zhouqijj', 'qu', function (q) {
     var t = q.theme, n = nums(q.stem), a = 0, i
@@ -6755,7 +6755,7 @@ function checkZhouqijj() {
   })
 }
 
-/* 二下 16 自然数串：一个一个数、一个一个报 */
+/* 二下 17 自然数串：一个一个数、一个一个报 */
 function checkShuchuan() {
   each('shuchuan', 'ge', function (q) {
     var n = nums(q.stem.replace('按 1、2、3……', '').replace('从 1 号开始，', '')), t = q.theme, a = 0, i
@@ -6783,7 +6783,7 @@ function checkShuchuan() {
   })
 }
 
-/* 二下 17 真话和假话：从题面把话读出来，每种可能都试一遍 */
+/* 二下 18 真话和假话：从题面把话读出来，每种可能都试一遍 */
 function checkZhenhua() {
   function parse(st) { var o = [], m, re = /([^。「」：]{1,2})说：「(.+?)。」/g; while ((m = re.exec(st))) o.push([m[1], m[2]]); return o }
   each('zhenhua', 'shui', function (q) {
@@ -6822,7 +6822,7 @@ function checkZhenhua() {
   })
 }
 
-/* 二下 18 找次品：每个号当一次次品，看哪几个和天平对得上；次数从小往大推 */
+/* 二下 19 找次品：每个号当一次次品，看哪几个和天平对得上；次数从小往大推 */
 function checkCipin() {
   function list(t) { var m = t.split('～').map(Number); if (m.length === 2) { var o = []; for (var i = m[0]; i <= m[1]; i++) o.push(i); return o } return t.split('、').map(Number) }
   function fit(q, need) {
@@ -6849,7 +6849,7 @@ function checkCipin() {
   })
 }
 
-/* 二下 19 周长：从图上读每条边（像素长短和标的数要成比例），再一条一条加 */
+/* 二下 21 周长：从图上读每条边（像素长短和标的数要成比例），再一条一条加 */
 function checkZhouchang() {
   function sides(h) { var P = h.match(/class="bian" d="M([^Z]+)Z"/)[1].split('L').map(function (p) { return p.split(' ').map(Number) }); return P.map(function (p, i) { var q = P[(i + 1) % P.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) }) }
   function texts(h) { return (h.match(/<text[^>]*>([^<]+)</g) || []).map(function (t) { return t.replace(/.*>([^<]+)<$/, '$1') }) }
@@ -6888,7 +6888,7 @@ function checkZhouchang() {
   })
 }
 
-/* 二下 20 巧求周长：读图上的折线，按标着的数换算出真实长度，一条一条加；拼和剪用格子数边 */
+/* 二下 22 巧求周长：读图上的折线，按标着的数换算出真实长度，一条一条加；拼和剪用格子数边 */
 function checkZhouchang2() {
   function path(h) { return h.match(/class="bian" d="M([^Z]+)Z"/)[1].split('L').map(function (p) { return p.split(' ').map(Number) }) }
   function per(P) { return P.reduce(function (t, p, i) { var q = P[(i + 1) % P.length]; if (Math.abs(p[0] - q[0]) > 0.01 && Math.abs(p[1] - q[1]) > 0.01) bad('巧周长 有斜边'); return t + Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) }, 0) }
@@ -6921,7 +6921,7 @@ function checkZhouchang2() {
   })
 }
 
-/* 二下 21 巧求周长（进阶）：图上量折线、把方块真的摆出来数边、长和宽从 1 试起 */
+/* 二下 23 巧求周长（进阶）：图上量折线、把方块真的摆出来数边、长和宽从 1 试起 */
 function checkZhouchangjj() {
   function path(h) { return h.match(/class="bian" d="M([^Z]+)Z"/)[1].split('L').map(function (p) { return p.split(' ').map(Number) }) }
   function texts(h) { return (h.match(/<text[^>]*>[^<]+</g) || []).map(function (t) { return t.replace(/^.*>([^<]+)<$/, '$1') }) }
@@ -6959,7 +6959,7 @@ function checkZhouchangjj() {
   })
 }
 
-/* 二下 22 涂色的正方体：把小方块一个一个放进空间，逐面看外面有没有挨着别的 */
+/* 二下 24 涂色的正方体：把小方块一个一个放进空间，逐面看外面有没有挨着别的 */
 function checkTuse() {
   var D = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
   function open(S, k) { var p = k.split(',').map(Number); return D.filter(function (d) { return !S.has([p[0] + d[0], p[1] + d[1], p[2] + d[2]].join()) }).length }
@@ -6990,7 +6990,7 @@ function checkTuse() {
   })
 }
 
-/* 二下 23 数阵图（进阶）：从图上读数，再试或者解方程 */
+/* 二下 25 数阵图（进阶）：从图上读数，再试或者解方程 */
 function checkShuzhenjj() {
   function cells(h, c) { return (h.match(new RegExp('<text class="' + c + '"[^>]*>[^<]*<', 'g')) || []).map(function (t) { return t.replace(/^.*>([^<]*)<$/, '$1') }) }
   /* 线性方程组：最后一列是右边；返回第 k 个未知数（定不下来就 null） */
@@ -7025,7 +7025,7 @@ function checkShuzhenjj() {
   })
 }
 
-/* 二下 24 重叠（二）：四块人数从 0 试起，和题面都对得上的才算 */
+/* 二下 26 重叠（二）：四块人数从 0 试起，和题面都对得上的才算 */
 function checkChongdie2() {
   function clause(q) { /* 把题面拆成「哪一块 = 几」：a 只有第一样，b 只有第二样，m 都有，o 都没有 */
     var o = [], A = /(带了水壶|报了画画|做对第一题|参加跑步)/, B = /(带了水果|报了跳绳|做对第二题|参加跳远)/, ask = null
@@ -7062,7 +7062,7 @@ function checkChongdie2() {
   })
 }
 
-/* 二下 25 比赛和握手：真的比一遍、真的两两数一遍、把所有连法都试一遍 */
+/* 二下 27 比赛和握手：真的比一遍、真的两两数一遍、把所有连法都试一遍 */
 function checkBisai() {
   function play(n, stop) { var c = 0; while (n > stop) { var g = Math.min(Math.floor(n / 2), n - stop); c += g; n -= g } return c }
   function pairs(n, both) { var c = 0; for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) if (both ? i !== j : i < j) c++; return c }
@@ -7081,7 +7081,7 @@ function checkBisai() {
   each('bisai', 'lian', function (q) { var n = nums(q.stem), k = n.slice(1).join(''), S = M[k]; if (n[0] !== +q.theme || n.length !== n[0] || !S || S.size !== 1 || !S.has(q.answer)) bad('比赛 lian ' + q.stem + q.answer) })
 }
 
-/* 二下 26 倒水问题：照题面的字一步步倒；最少步数用一层一层扩出去重算 */
+/* 二下 28 倒水问题：照题面的字一步步倒；最少步数用一层一层扩出去重算 */
 function checkDaoshui() {
   function layers(start, next, goal) { var cur = [start], seen = new Set([start.join()]), n = 0; while (cur.length && n < 30) { if (cur.some(goal)) return n; var nx = []; cur.forEach(function (z) { next(z).forEach(function (m) { if (!seen.has(m.join())) { seen.add(m.join()); nx.push(m) } }) }); cur = nx; n++ } return -1 }
   function moves(cap, free) { return function (z) { var o = []; for (var i = 0; i < cap.length; i++) { if (free) { var f = z.slice(); f[i] = cap[i]; o.push(f); var e = z.slice(); e[i] = 0; o.push(e) } for (var j = 0; j < cap.length; j++) if (i !== j) { var w = z.slice(); while (w[i] > 0 && w[j] < cap[j]) { w[i]--; w[j]++ } o.push(w) } } return o } }
@@ -7109,7 +7109,7 @@ function checkDaoshui() {
   })
 }
 
-/* 二下 27 必胜策略：把每个局面谁赢都推一遍，不用除法 */
+/* 二下 29 必胜策略：把每个局面谁赢都推一遍，不用除法 */
 function checkBisheng() {
   /* W[n] = 轮到你、还剩 n 个，能赢的拿法 */
   function table(n, m, lose) { var W = [lose ? [0] : []]; for (var i = 1; i <= n; i++) { W[i] = []; for (var k = 1; k <= m && k <= i; k++) if (!W[i - k].length) W[i].push(k) } return W }
@@ -7124,7 +7124,7 @@ function checkBisheng() {
   })
 }
 
-/* 二下 28 必胜策略（进阶）：从题面读规则，每个局面往下试到底，看能赢的拿法 */
+/* 二下 30 必胜策略（进阶）：从题面读规则，每个局面往下试到底，看能赢的拿法 */
 function checkBishengjj() {
   function set(q) { return nums(q.stem.match(/只能拿 (.*?)，谁/)[1]) }
   function wins(n, S, lose, M) { M = M || {}; if (n === 0) return lose ? [0] : []; if (M[n]) return M[n]; var o = []; S.forEach(function (k) { if (k <= n && !wins(n - k, S, lose, M).length) o.push(k) }); return (M[n] = o) }
@@ -7147,6 +7147,60 @@ function checkBishengjj() {
     var S = set(q), lose = /谁输/.test(q.stem), n = q.theme === 'shu' ? nums(q.stem.split('到还剩')[1])[0] : nums(q.stem)[0], w = wins(n, S, lose), a, i
     if (q.theme === 'huo') a = w.length ? '先拿' : '后拿'; if (q.theme === 'ji') a = w.length === 1 ? w[0] : 'x' + w; if (q.theme === 'shu') { a = 0; for (i = 1; i <= n; i++) if (!wins(i, S, lose).length) a++ }
     if (a !== q.answer) bad('必胜进阶 biao ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
+/* 二下 20 找次品（进阶）：假设每一箱（每几箱）是次品，真的称一遍，看哪种和题面对得上 */
+function checkCipinjj() {
+  function pic(q) { return (q.stemHTML || '').match(/class="qu"[^>]*>(\d+)/g) }
+  function tk(q, n, T) { var p = pic(q); if (p && p.map(function (t) { return +t.match(/(\d+)$/)[1] }).join() !== T.join()) bad('次品进阶 图不对 ' + q.stem); if (T.length !== n) bad('次品进阶 箱数 ' + q.stem) }
+  function weigh(T, badSet, g, e) { var w = 0; T.forEach(function (t, i) { for (var j = 0; j < t; j++) w += badSet.indexOf(i + 1) >= 0 ? g + e : g }); return w }
+  each('cipinjj', 'hao', function (q) {
+    var n = nums(q.stem), N = n[0], e = n[2], t = q.theme, T = [], i, a = []
+    for (i = 1; i <= N; i++) T.push(/^(ling|qu0)/.test(t) ? i - 1 : i)
+    if (/^qu/.test(t)) { a = [T.reduce(function (x, y) { return x + y }, 0)] } else {
+      tk(q, N, T); var sg = /都比合格的轻/.test(q.stem) ? -1 : 1, all = weigh(T, [], 1000, 0), m
+      if (/^dao/.test(t)) { m = +q.stem.match(/如果第 (\d+)/)[1]; a = [Math.abs(weigh(T, [m], 1000, sg * e) - all)] }
+      else { m = q.stem.match(/时(少|多)了 (\d+) 克/); var D = m ? (m[1] === '少' ? -1 : 1) * +m[2] : 0; for (i = 1; i <= N; i++) if (weigh(T, [i], 1000, sg * e) - all === D) a.push(i) }
+    }
+    if (a.length !== 1 || a[0] !== q.answer) bad('次品进阶 hao ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('cipinjj', 'zong', function (q) {
+    var n = nums(q.stem), N = n[0], g = n[1], B = +q.stem.match(/一共重 (\d+)/)[1], es = q.theme === 'liang' ? [n[3], -n[3]] : [n[3] - g], T = [], a = [], i
+    for (i = 1; i <= N; i++) T.push(i); tk(q, N, T)
+    es.forEach(function (e) { for (i = 1; i <= N; i++) if (weigh(T, [i], g, e) === B) a.push(i) })
+    if (a.length !== 1 || a[0] !== q.answer) bad('次品进阶 zong ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('cipinjj', 'bei', function (q) {
+    var N = nums(q.stem)[0], e = +q.stem.match(/都轻 (\d+)/)[1], D = +q.stem.match(/少了 (\d+)/)[1], T = nums(q.stem.match(/分别取 (.*?)，/)[1]), a = [], m, i; tk(q, N, T)
+    for (m = 1; m < 1 << N; m++) { var S = []; for (i = 0; i < N; i++) if (m >> i & 1) S.push(i + 1); if (weigh(T, [], 1000, 0) - weigh(T, S, 1000, -e) === D) a.push(S) }
+    if (a.length !== 1 || (q.theme === 'na' ? a[0].join('、') : a[0].length) !== q.answer) bad('次品进阶 bei ' + q.stem + q.answer + ' 应 ' + JSON.stringify(a))
+  })
+}
+
+/* 二下 05 乘除巧算（二）：算式按分数老老实实算；末尾的 0 用大整数乘出来数 */
+function checkChengchujj2() {
+  function gcd(a, b) { return b ? gcd(b, a % b) : a }
+  function ev(t) { /* 分数计算：只有 × ÷ + 和括号 */
+    var k = t.match(/\d+|[×÷+()]/g), i = 0
+    function atom() { if (k[i] === '(') { i++; var v = add(); i++; return v } return [+k[i++], 1] }
+    function mul() { var a = atom(); while (k[i] === '×' || k[i] === '÷') { var o = k[i++], b = atom(); a = o === '×' ? [a[0] * b[0], a[1] * b[1]] : [a[0] * b[1], a[1] * b[0]]; var g = gcd(a[0], a[1]); a = [a[0] / g, a[1] / g] } return a }
+    function add() { var a = mul(); while (k[i] === '+') { i++; var b = mul(); a = [a[0] * b[1] + b[0] * a[1], a[1] * b[1]] } return a }
+    var r = add(); return r[1] === 1 ? r[0] : 'x' + r
+  }
+  ;['tou', 'te', 'kuo'].forEach(function (v) {
+    each('chengchujj2', v, function (q) {
+      var a, n = nums(q.stem)
+      if (q.theme === 'dao') { a = []; for (var y = n[0] * 10; y < n[0] * 10 + 10; y++) if (y % 10 + n[2] % 10 === 10) a.push(y * n[2]); a = a.length === 1 && Math.floor(n[2] / 10) === n[0] ? a[0] : 'x' }
+      else if (q.theme === 'yao') { a = 1; while (37 * a < n[4]) a++; if (37 * a !== n[4]) a = 'x' }
+      else a = ev(q.stem.replace(/^巧算：/, '').replace(/= ？$/, ''))
+      if (a !== q.answer) bad('巧算二 ' + v + ' ' + q.stem + q.answer + ' 应 ' + a)
+    })
+  })
+  each('chengchujj2', 'ling', function (q) {
+    var n = nums(q.stem.replace(/的得数，.*$/, '').replace(/几个 0/g, '')), p = BigInt(1), i
+    if (q.theme === 'ji') n.forEach(function (x) { p *= BigInt(x) }); else for (i = n[0]; i <= n[n.length - 1]; i++) p *= BigInt(i)
+    var a = String(p).match(/0*$/)[0].length; if (a !== q.answer) bad('巧算二 ling ' + q.stem + q.answer + ' 应 ' + a)
   })
 }
 
@@ -7290,6 +7344,8 @@ run(checkBisai)
 run(checkDaoshui)
 run(checkBisheng)
 run(checkBishengjj)
+run(checkCipinjj)
+run(checkChengchujj2)
 checkSupply()
 
 if (problems.length) {
