@@ -127,7 +127,7 @@
 
   var HUAJIA = {
     id: 'huajia',
-    no: '09',
+    no: '06',
     stage: 'L2',
     name: '化加为乘',
     lesson: {

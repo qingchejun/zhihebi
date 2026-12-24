@@ -253,6 +253,46 @@
     return '<svg viewBox="0 0 ' + (W + 3) + ' ' + h + '" width="' + Math.round((W + 3) * 1.1) + '" height="' + Math.round(h * 1.1) + '">' + s + '</svg>'
   }
 
+  /*
+   * 拼一道题（二年级起的课用，少写重复的字段）。o = {
+   *   stem 题干, fig 题干图（svg，可选）, ans 答案, unit, label 答句前半（不写「答：」）, suffix 答句后半,
+   *   work 演算栏名, sol [[标签, 文字], …]（不写最后的「答」）, last 答句整句（默认 label + ans + suffix）,
+   *   key（自动带题型前缀）, theme, rows 列一列几行, dia 解析图（svg）, fields 自定义答题栏 }
+   */
+  function makeQ(topic, variant, o) {
+    var suf = o.suffix == null ? '。' : o.suffix
+    var q = {
+      topic: topic, variant: variant, stem: o.stem, answer: o.ans, unit: o.unit || '',
+      ansLabel: '答：' + (o.label || ''), ansSuffix: suf,
+      solution: o.sol.concat([['答', o.last || ((o.label || '') + ' ' + o.ans + (/^[。，]/.test(suf) ? '' : ' ') + suf).trim()]]).map(function (x) { return { tag: x[0], text: x[1] } }),
+      key: variant + ':' + o.key
+    }
+    if (o.theme != null) q.theme = o.theme
+    if (o.work) q.workLabel = o.work
+    if (o.rows) q.listRows = o.rows
+    if (o.fields) q.ansFields = o.fields
+    if (o.fig) q.stemHTML = o.stem.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '<div>' + o.fig + '</div>'
+    if (o.dia) q.diagramHTML = '<div class="sol-diagram">' + o.dia + '</div>'
+    return q
+  }
+  /* 出题器里碰到不合适的就 return null 时套一层：自己多试几次，外面单独调 gen 也总能拿到题 */
+  function retry(fn) {
+    return function (s) {
+      for (var i = 0; i < 400; i++) { var q = fn(s); if (q) return q }
+      return null
+    }
+  }
+  /* svg 外壳：k 定实际大小（1 单位 = k 像素），cls 用 fig-e1 / e2 / e3（小 / 中 / 大，css/aoshu.css 管三处的高度上限） */
+  function svgBox(w, h, cls, k, body) {
+    return '<svg class="' + cls + '" viewBox="0 0 ' + w + ' ' + h + '" width="' + Math.round(w * k) + '" height="' + Math.round(h * k) + '">' + body + '</svg>'
+  }
+  /* 乘法口诀的一句：koujue(8, 7) → 「七八五十六」 */
+  var CN = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九']
+  function koujue(a, b) {
+    var x = Math.min(a, b), y = Math.max(a, b), p = x * y
+    return CN[x] + CN[y] + (p < 10 ? '得' + CN[p] : (p < 20 && p !== 10 ? '' : CN[Math.floor(p / 10)]) + '十' + (p % 10 ? CN[p % 10] : ''))
+  }
+
   function generateFrom(variants, s) {
     var vs = selectedVariants(variants, s)
     var seen = new Set()
@@ -878,32 +918,28 @@
     { no: '26', stage: 'L1B', theme: '生活中的数学', id: 'fuqian', name: '付钱的方法：怎样最简便' },
     { no: '27', stage: 'L1B', theme: '生活中的数学', id: 'fuqian2', name: '付钱的方法：有几种付法' },
     { no: '28', stage: 'L1B', theme: '生活中的数学', id: 'zhishu', name: '间隔问题：敲钟和植树' },
+    { no: '01', stage: 'L2A', theme: '数与计算', id: 'chengfa', name: '乘法的意义' },
+    { no: '02', stage: 'L2A', theme: '数与计算', id: 'chufa', name: '除法的意义' },
+    { no: '03', stage: 'L2A', theme: '数与计算', id: 'size', name: '四则混合运算' },
     { no: '01', stage: 'L2', id: 'wenzimi', name: '加减法文字谜' },
     { no: '02', stage: 'L2', id: 'kuohao1', name: '加减法添去括号（一）' },
     { no: '03', stage: 'L2', id: 'kuohao2', name: '加减法添去括号（二）' },
-    { no: '04', stage: 'L2', id: 'chengfa', name: '乘法的意义与性质' },
-    { no: '05', stage: 'L2', id: 'chufa', name: '除法的三层含义' },
-    { no: '06', stage: 'L2', id: 'size', name: '四则混合运算' },
-    { no: '07', stage: 'L2', id: 'yushu1', name: '余数的应用（一）' },
-    { no: '08', stage: 'L2', id: 'yushu2', name: '余数的应用（二）' },
-    { no: '09', stage: 'L2', id: 'huajia', name: '化加为乘' },
-    { no: '10', stage: 'L2', id: 'jiou', name: '奇数与偶数' },
-    { no: '11', stage: 'L2', id: 'yibihua', name: '一笔作画问题' },
-    { no: '12', stage: 'L2', id: 'jishu', name: '图形计数初步' },
-    { no: '13', stage: 'L2', id: 'huanyuan', name: '还原问题初步' },
-    { no: '14', stage: 'L2', id: 'tongchou', name: '统筹优化初步' },
-    { no: '15', stage: 'L2', id: 'shuzhen', name: '数阵图初步' },
-    { no: '16', stage: 'L2', id: 'cuozhong', name: '错中求解问题' },
-    { no: '17', stage: 'L2', id: 'xianduan1', name: '线段图应用（一）' },
-    { no: '18', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' },
-    { no: '19', stage: 'L2', id: 'paixu', name: '排序推理' },
-    { no: '20', stage: 'L2', id: 'liebiao', name: '列表推理' }
+    { no: '04', stage: 'L2', id: 'yushu1', name: '余数的应用（一）' },
+    { no: '05', stage: 'L2', id: 'yushu2', name: '余数的应用（二）' },
+    { no: '06', stage: 'L2', id: 'huajia', name: '化加为乘' },
+    { no: '07', stage: 'L2', id: 'yibihua', name: '一笔作画问题' },
+    { no: '08', stage: 'L2', id: 'huanyuan', name: '还原问题初步' },
+    { no: '09', stage: 'L2', id: 'tongchou', name: '统筹优化初步' },
+    { no: '10', stage: 'L2', id: 'cuozhong', name: '错中求解问题' },
+    { no: '11', stage: 'L2', id: 'xianduan1', name: '线段图应用（一）' },
+    { no: '12', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' }
   ]
 
   /*
-   * 分册（2026-12-08 站长定）：目录按「一年级上 / 一年级下 / 二年级」分册，下拉切换；
+   * 分册（2026-12-08 站长定）：目录按「一年级上 / 一年级下 / 二年级上 / 二年级下」分册，一排按钮切换；
    * 课号每册各自从 01 编起（插课只影响本册）。stage 是册的代号：L1 = 一年级上（学而思 1 级等），
-   * L1B = 一年级下（学而思 2 级，一下有课之前不在下拉里出现），L2 = 二年级。
+   * L1B = 一年级下（学而思 2 级），L2A / L2B = 二年级上 / 下（学而思 3、4 级，2026-12-24 起，课表 docs/l2/README.md），
+   * L2 = 二年级旧课（替它的新课上线就下架一节，清空后去掉这一册）；没有课的册不在目录里出现。
    * 进阶课（大白本）在大纲里写 adv: true，课名带「（进阶）」，插在同主题普通课后面；
    * 「接着学」只沿普通课走，进阶课由家长自己点（主题的普通课学完后会提示一句）。
    * 网页上一册里写「第 12 课」；打印、跨册的地方（复习卷题目出处、首页卡片、错题本）写「一上 12」。
@@ -911,7 +947,9 @@
   var STAGES = [
     { code: 'L1', name: '一年级上', short: '一上' },
     { code: 'L1B', name: '一年级下', short: '一下' },
-    { code: 'L2', name: '二年级', short: '二年级' }
+    { code: 'L2A', name: '二年级上', short: '二上' },
+    { code: 'L2B', name: '二年级下', short: '二下' },
+    { code: 'L2', name: '二年级旧课', short: '二年级', old: true }
   ]
   function stageOf(code) {
     return STAGES.filter(function (x) { return x.code === code })[0] || STAGES[0]
@@ -999,9 +1037,9 @@
   root.SumSum.aoshu.advReady = advReady
   root.SumSum.aoshu.PAUSED = PAUSED
   root.SumSum.aoshu.isPaused = isPaused
-  /* 免费公开的课（2026-11-25 站长定前三课；2026-12-06 插入 02 第几个和摆数后改成前四课 + 数独；同日插入 04 加减法应用，原来免费的移多补少（基础篇）顺延到 05 仍免费，成了前五课 + 数独）：没登录、免费版都能出题打印，有视频的也公开（functions/v 的 FREE_VIDEO_IDS）。
+  /* 免费公开的课（2026-11-25 站长定前三课；2026-12-06 插入 02 第几个和摆数后改成前四课 + 数独；同日插入 04 加减法应用，原来免费的移多补少（基础篇）顺延到 05 仍免费，成了前五课 + 数独；2026-12-24 起二年级上前三课也免费）：没登录、免费版都能出题打印，有视频的也公开（functions/v 的 FREE_VIDEO_IDS）。
      服务器那边各有一份：server/gate.js 放行 /aoshu，functions/v 放行这几课的视频 */
-  root.SumSum.aoshu.FREE = ['daxiao', 'dijige', 'coushi', 'jiajian', 'yiduobushao', 'shudufa']
+  root.SumSum.aoshu.FREE = ['daxiao', 'dijige', 'coushi', 'jiajian', 'yiduobushao', 'shudufa', 'chengfa', 'chufa', 'size']
   root.SumSum.aoshu.DIFFICULTY = DIFFICULTY
   /* 公共工具，供各知识点文件（js/aoshu-topic-*.js）复用 */
   root.SumSum.aoshu.util = {
@@ -1022,6 +1060,10 @@
     moveMin: moveMin,
     generateFrom: generateFrom,
     rowsSVG: rowsSVG,
+    makeQ: makeQ,
+    retry: retry,
+    svgBox: svgBox,
+    koujue: koujue,
     planReview: planReview,
     planComposite: planComposite,
     drawVariant: drawVariant,

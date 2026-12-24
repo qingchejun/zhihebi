@@ -17,6 +17,7 @@ require(path.join(ROOT, 'js/aoshu-videos.js'))
 var O = globalThis.SumSum.aoshu.OUTLINE
 var V = globalThis.SumSum.aoshuVideos
 var lessons = O.length
+function book(c) { return O.filter(function (o) { return o.stage === c }).length }
 var videos = O.filter(function (o) { return V.of(o.id) }).length
 
 /* [文件, 正则, 换成什么]；每条规则在文件里至少要命中一次，命中不到说明文案被改了、规则要跟着改 */
@@ -25,7 +26,12 @@ var RULES = [
   ['welcome.html', /(<span data-video-count>)\d+(<\/span>)/g, '$1' + videos + '$2'],
   ['huiyuan.html', /全部 \d+ 课/g, '全部 ' + lessons + ' 课'],
   ['js/help.js', /全部 \d+ 课/g, '全部 ' + lessons + ' 课'],
-  ['js/today.js', /全部 \d+ 课/g, '全部 ' + lessons + ' 课']
+  ['js/today.js', /全部 \d+ 课/g, '全部 ' + lessons + ' 课'],
+  /* 奥数页自己的文案（2026-12-24）：总课数、有视频的课数、常见问题里二年级几课 */
+  ['aoshu.html', /\d+ 课思维知识点/g, lessons + ' 课思维知识点'],
+  ['aoshu.html', /一共 \d+ 课/g, '一共 ' + lessons + ' 课'],
+  ['aoshu.html', /\d+ 课(配(?:了)? 3～8 分钟)/g, videos + ' 课$1'],
+  ['aoshu.html', /已有 \d+ 课；二年级旧课 \d+ 课/g, '已有 ' + book('L2A') + ' 课；二年级旧课 ' + book('L2') + ' 课']
 ]
 
 var check = process.argv.indexOf('--check') >= 0

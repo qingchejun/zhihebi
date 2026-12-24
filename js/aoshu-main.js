@@ -37,7 +37,7 @@
     settings = S.aoshu.settings.sanitize(Object.assign({}, settings, preset, { topic: FIXED, review: false }))
   }
 
-  /* 前五课和「数独」公开（2026-11-25 站长定前三课，2026-12-06 改）：没登录、免费版只能出公开的几课，后面的课在目录里挂锁，点了说明怎么开通；
+  /* 前五课、「数独」和二年级上前三课公开（2026-11-25 站长定前三课，2026-12-06 改）：没登录、免费版只能出公开的几课，后面的课在目录里挂锁，点了说明怎么开通；
      综合复习卷要混好几课，也只给会员。服务器只认 /aoshu 整页放行，锁哪几课由这里管（视频另由 functions/v 把关） */
   var LOGGED_IN = !!root.__SUMSUM_PLAN
   var FULL = root.__SUMSUM_PLAN === 'full'
@@ -116,7 +116,8 @@
   }
 
   /*
-   * 知识点目录：顶上下拉选册（一年级上 / 一年级下 / 二年级，2026-12-08）+ 搜索框 + 按大纲一行一课的列表。
+   * 知识点目录：顶上一排按钮选册（一上 / 一下 / 二上 / 二下，2026-12-24；二年级旧课单独一个小链接）+ 搜索框 + 按主题折叠的列表，
+   * 默认只展开当前这一课所在的主题（themeOpen 记家长手动开合的，换课就清掉）。手机上目录平时只占一行（当前课名 + 「换课」）。
    * viewStage 是纯浏览状态（看哪一册），与当前选中的知识点无关；搜索框有字时跨册列出课名里带这几个字的课；
    * 未实现的知识点（OUTLINE 里有、topics 里没有）渲染为灰色不可点。
    */
@@ -125,6 +126,7 @@
   /* 点课名 = 去上这一课：复习卷开着也直接退出（勾的混哪几课保留），哪怕点的就是原来那一课 */
   function selectTopic(id) {
     if (FIXED && id !== FIXED) return
+    setNav(false)
     if (id === settings.topic && !settings.review) return
     settings = S.aoshu.settings.sanitize(
       Object.assign({}, settings, { topic: id, title: '', review: false })
@@ -190,6 +192,7 @@
     '<svg class="cam" viewBox="0 0 24 24" aria-label="有讲解视频"><rect x="3" y="6" width="13" height="12" rx="2"/>' +
     '<path d="M16 10l5-3v10l-5-3z"/></svg>'
   var LOCK_SVG = '<svg class="lock" viewBox="0 0 24 24" aria-label="会员"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>'
+  var FOLD_SVG = '<svg class="fold" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'
   var TICK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>'
 
   /* 进阶课课名自带「（进阶）」，不再另加标签（2026-12-08 站长：标签把课名挡住了） */
@@ -213,16 +216,25 @@
     return '<div class="' + cls + '">' + dot + btn + '</div>'
   }
 
-  /* 下拉：只列有课的册，每册后面带「学了几课 / 一共几课」 */
+  /* 选册按钮：只列有课的册；旧课（STAGES 里 old: true）不占按钮，下面放小链接，清空后自己消失 */
   function renderStagePick() {
-    var sel = $('f-stage')
-    sel.innerHTML = S.aoshu.stagesWithLessons().map(function (st) {
-      var rows = S.aoshu.OUTLINE.filter(function (o) { return o.stage === st.code })
-      var n = rows.filter(function (o) { return learned.has(o.id) }).length
-      return '<option value="' + st.code + '">' + st.name + '　' + n + ' / ' + rows.length + '</option>'
-    }).join('')
-    sel.value = viewStage
+    var list = S.aoshu.stagesWithLessons()
+    function btn(st, cls, text) {
+      return '<button type="button" class="' + cls + '" data-stage="' + st.code + '" title="' + st.name + '" aria-pressed="' + (st.code === viewStage) + '">' + text + '</button>'
+    }
+    $('stage-tabs').innerHTML = list.filter(function (st) { return !st.old }).map(function (st) { return btn(st, 'stage-tab' + (st.code === viewStage ? ' active' : ''), st.short) }).join('')
+    $('stage-old').innerHTML = list.filter(function (st) { return st.old }).map(function (st) { return btn(st, 'linkish', st.name) }).join('')
+    var rows = bookRows(viewStage)
+    var n = rows.filter(function (o) { return learned.has(o.id) }).length
+    $('stage-sum').textContent = '这一册 ' + rows.length + ' 课，已学 ' + n + ' 课'
+    $('learned-bar').style.width = (rows.length ? (n / rows.length) * 100 : 0) + '%'
   }
+
+  function bookRows(code) {
+    return S.aoshu.OUTLINE.filter(function (o) { return o.stage === code })
+  }
+
+  var themeOpen = {}
 
   /* 目录文字全来自大纲常量（OUTLINE），没有用户输入，可以直接拼 HTML；搜索词只拿来比对，不进 HTML */
   function renderCatalog() {
@@ -237,32 +249,61 @@
         return head + rowHTML(o, false)
       }).join('') : '<p class="tp-none">没有课名里带这几个字的课</p>'
     } else {
-      var lastTheme = ''
-      wrap.innerHTML = S.aoshu.OUTLINE.filter(function (o) {
-        return o.stage === viewStage
-      }).map(function (o) {
-        /* 按主题分组（2026-12-04 课程重排）：主题变了就先插一行小标题 */
-        var head = o.theme && o.theme !== lastTheme ? '<div class="tp-theme">' + o.theme + '</div>' : ''
-        lastTheme = o.theme || ''
-        return head + rowHTML(o, false)
+      /* 按主题分组（2026-12-04 课程重排）、折叠（2026-12-24）；没写主题的旧课直接列出来 */
+      var groups = []
+      bookRows(viewStage).forEach(function (o) {
+        var g = groups[groups.length - 1]
+        if (!g || g.theme !== (o.theme || '')) groups.push(g = { theme: o.theme || '', rows: [] })
+        g.rows.push(o)
+      })
+      /* 默认展开哪个主题：当前这一课在这一册就是它的主题，不在就是这一册接着学的那一课的 */
+      var at = outlineOf(settings.topic)
+      if (!at || at.stage !== viewStage) at = nextLesson(viewStage)
+      if (!at || at.stage !== viewStage) at = bookRows(viewStage)[0]
+      wrap.innerHTML = groups.map(function (g, i) {
+        var html = g.rows.map(function (o) { return rowHTML(o, false) }).join('')
+        if (!g.theme) return html
+        var key = viewStage + ':' + g.theme
+        var open = themeOpen[key] != null ? themeOpen[key] : at.theme === g.theme
+        var n = g.rows.filter(function (o) { return learned.has(o.id) }).length
+        return '<button type="button" class="tp-fold" data-theme-key="' + key + '" aria-expanded="' + open + '" aria-controls="tp-g' + i + '">' + FOLD_SVG +
+          '<span class="nm">' + g.theme + '</span><span class="n" title="学了 ' + n + ' 课，一共 ' + g.rows.length + ' 课">' + n + ' / ' + g.rows.length + '</span></button>' +
+          '<div class="tp-group" id="tp-g' + i + '"' + (open ? '' : ' hidden') + '>' + html + '</div>'
       }).join('')
     }
-
-    /* 已学进度：只数这一册大纲里有的，老数据里残留的 id 不算 */
-    var rows = S.aoshu.OUTLINE.filter(function (o) { return o.stage === viewStage })
-    var n = rows.filter(function (o) {
-      return learned.has(o.id)
-    }).length
-    $('learned-n').textContent = '' /* 已学几课写在下拉的选项里了，这里不重复 */
-    $('learned-bar').style.width = (rows.length ? (n / rows.length) * 100 : 0) + '%'
+    var cur = outlineOf(settings.topic)
+    $('nav-cur').textContent = settings.review || !cur ? '综合复习卷' : S.aoshu.lessonTag(cur) + ' ' + cur.name
     renderStagePick()
     renderNextHint()
   }
+
+  /* 手机上目录展开 / 收起（电脑上一直摊着，见 css .topic-nav.open） */
+  function setNav(open) {
+    var nav = doc.querySelector('.topic-nav')
+    nav.classList.toggle('open', open)
+    $('btn-nav').setAttribute('aria-expanded', String(open))
+    $('btn-nav').textContent = open ? '收起' : '换课'
+    if (!open) return
+    var cur = doc.querySelector('#topic-list .tp.cur')
+    if (cur) cur.scrollIntoView({ block: 'nearest' })
+  }
+  $('btn-nav').addEventListener('click', function () {
+    setNav(this.getAttribute('aria-expanded') !== 'true')
+  })
 
   /* 点圆点：只标已学；点课名：切换知识点。委托绑一次，目录重绘不用重绑 */
   $('topic-list').addEventListener('click', function (ev) {
     var learn = ev.target.closest('[data-learn]')
     if (learn) return toggleLearned(learn.getAttribute('data-learn'))
+    var fold = ev.target.closest('[data-theme-key]')
+    if (fold) {
+      /* 就地开合，不重画整个目录：键盘焦点还在这个按钮上 */
+      var open = fold.getAttribute('aria-expanded') !== 'true'
+      themeOpen[fold.getAttribute('data-theme-key')] = open
+      fold.setAttribute('aria-expanded', String(open))
+      $(fold.getAttribute('aria-controls')).hidden = !open
+      return
+    }
     var pick = ev.target.closest('[data-pick]')
     if (pick) selectTopic(pick.getAttribute('data-pick'))
   })
@@ -281,12 +322,22 @@
     toggleLearned(settings.topic)
   })
 
-  /* 「接着学」：按大纲顺序指向第一个还没标已学的普通课（进阶课不进主线，2026-12-08），省得自己翻目录 */
+  /* 从这一册起第一个还没标已学的普通课（进阶课不进主线，2026-12-08）；这一册学完了往后一册找，后面都学完才从头找（2026-12-24） */
+  function nextLesson(code) {
+    var books = S.aoshu.stagesWithLessons().map(function (st) { return st.code })
+    var i = Math.max(0, books.indexOf(code))
+    books = books.slice(i).concat(books.slice(0, i))
+    for (var k = 0; k < books.length; k++) {
+      var hit = bookRows(books[k]).filter(function (o) { return S.aoshu.topics[o.id] && !o.adv && !learned.has(o.id) })[0]
+      if (hit) return hit
+    }
+    return null
+  }
+
+  /* 「接着学」：只在当前选的册里找，省得自己翻目录（首页「今天学」照旧按整个大纲找，不走这里） */
   function renderNextHint() {
     var btn = $('btn-next')
-    var next = S.aoshu.OUTLINE.filter(function (o) {
-      return S.aoshu.topics[o.id] && !o.adv && !learned.has(o.id)
-    })[0]
+    var next = nextLesson(viewStage)
     if (!next || (next.id === settings.topic && !settings.review)) {
       btn.hidden = true
     } else {
@@ -457,11 +508,15 @@
     else if (act === 'none') setScope([])
   })
 
-  $('f-stage').addEventListener('change', function () {
-    viewStage = $('f-stage').value
+  doc.querySelector('.topic-nav-head').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-stage]')
+    if (!b) return
+    viewStage = b.getAttribute('data-stage')
     if (query) { query = ''; $('topic-q').value = '' }
     renderCatalog()
     $('topic-list').scrollTop = 0
+    var again = doc.querySelector('.topic-nav-head [data-stage="' + viewStage + '"]')
+    if (again) again.focus({ preventScroll: true }) /* 按钮重画过，键盘焦点接回来 */
   })
   $('topic-q').addEventListener('input', function () {
     query = $('topic-q').value
@@ -984,6 +1039,7 @@
     if (switched) {
       buildVariantList(topic) // 切换知识点时重建变式勾选区
       viewStage = topic.stage // 并把目录切到该知识点所在的册
+      themeOpen = {} // 只展开这一课所在的主题
     }
     renderCatalog()
     /* 从「今天」或「接着学」跳过来时，当前这一课可能在目录下半截，滚到看得见 */

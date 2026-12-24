@@ -224,11 +224,11 @@ function checkRandomSource() {
 
 /* ---------- main ---------- */
 
-/* 一年级：讲解页（和视频）讲了的招，对应题型不能全是默认不出（2026-12-24）。
+/* 二年级旧课以外：讲解页（和视频）讲了的招，对应题型不能全是默认不出（2026-12-24）。
    只有要家长对图批改的画图题例外，写在 DRAW 里 */
 var DRAW = { zhongbiao: ['draw'], zhongbiao2: ['draw'], duichen: ['fill'] }
 function checkMoveOn() {
-  A.OUTLINE.filter(function (o) { return /^L1/.test(o.stage) }).forEach(function (o) {
+  A.OUTLINE.filter(function (o) { return o.stage !== 'L2' }).forEach(function (o) {
     var t = A.topics[o.id]
     if (!t || !t.lesson || !t.lesson.v2) return
     t.lesson.sections.forEach(function (m) {

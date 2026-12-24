@@ -60,7 +60,7 @@ var empty = T.build(fakeStorage({}), NOW)
    首页卡片的进度按下一课所在的册算 */
 ;(function () {
   var O = globalThis.SumSum.aoshu.OUTLINE
-  check(O.filter(function (o) { return o.stage === 'L1' }).length === 62 && O.every(function (o) { return o.stage === 'L1' || o.stage === 'L1B' || o.stage === 'L2' }), '大纲只有一年级上（62 课）、一年级下、二年级')
+  check(O.filter(function (o) { return o.stage === 'L1' }).length === 62 && O.every(function (o) { return globalThis.SumSum.aoshu.STAGES.some(function (st) { return st.code === o.stage }) }), '大纲一年级上 62 课，每课都在 STAGES 列的册里')
   globalThis.SumSum.aoshu.STAGES.forEach(function (st) {
     var B = O.filter(function (o) { return o.stage === st.code })
     check(B.every(function (o, i) { return o.no === (i < 9 ? '0' : '') + (i + 1) }), st.name + '的课号要从 01 连续编到 ' + B.length)

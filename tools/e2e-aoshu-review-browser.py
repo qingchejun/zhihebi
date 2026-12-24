@@ -82,7 +82,7 @@ with sync_playwright() as p:
     page.click('#video-group .video-rate-btn[data-rate="1.5"]')
     st = rate()
     check('倍速：点 1.5× → 视频 1.5 倍、按钮高亮', st['on'] == '1.5×' and st['r'] == 1.5, st)
-    page.click('#topic-list [data-pick="dengliang"]')
+    page.eval_on_selector('#topic-list [data-pick="dengliang"]', 'e => e.click()')
     page.wait_for_function("document.getElementById('lesson-title').textContent.indexOf('等量代换') >= 0", timeout=10000)
     page.wait_for_selector('#video-group video', timeout=10000)
     check('倍速：换一课还是 1.5×', rate()['r'] == 1.5, rate())
@@ -96,7 +96,7 @@ with sync_playwright() as p:
     page.click('#video-group [data-act="big"]')
     check('倍速：放大播放时倍速按钮还在', page.locator('.video-box.is-big .video-rate-btn').count() == 5)
     page.keyboard.press('Escape')
-    page.click('#topic-list [data-pick="xulie"]')
+    page.eval_on_selector('#topic-list [data-pick="xulie"]', 'e => e.click()')
     page.wait_for_function("document.getElementById('lesson-title').textContent.indexOf('数列') >= 0", timeout=10000)
     page.wait_for_selector('#video-group video', timeout=10000)
 
@@ -122,7 +122,7 @@ with sync_playwright() as p:
     # 复习卷开着点左边原来那一课
     page.check('#f-review')
     page.wait_for_function("document.getElementById('lesson-title').textContent === '综合复习卷'")
-    page.click('#topic-list [data-pick="xulie"]')
+    page.eval_on_selector('#topic-list [data-pick="xulie"]', 'e => e.click()')
     page.wait_for_selector('#video-group video', timeout=10000)
     st = state(page)
     check('复习卷开着点原来那一课 → 退出复习卷', st['video'] and not st['review'] and '第 08 课' in st['title'], st)
@@ -130,7 +130,7 @@ with sync_playwright() as p:
     # 复习卷开着点另一课
     page.check('#f-review')
     page.wait_for_function("document.getElementById('lesson-title').textContent === '综合复习卷'")
-    page.click('#topic-list [data-pick="dengliang"]')
+    page.eval_on_selector('#topic-list [data-pick="dengliang"]', 'e => e.click()')
     page.wait_for_function("document.getElementById('lesson-title').textContent.indexOf('等量代换') >= 0", timeout=10000)
     st = state(page)
     check('复习卷开着点另一课 → 进那一课、有视频', st['video'] and not st['review'], st)

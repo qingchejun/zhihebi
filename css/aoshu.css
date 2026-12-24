@@ -924,13 +924,94 @@
   background: #dcefe3;
 }
 
-/* 选册下拉（2026-12-08 分册）：占掉原来「知识点」小标题的位置 */
-.stage-pick {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 32px;
-  font-size: 14px;
+/* 选册：一排按钮（2026-12-24，原来是下拉），下面一行小字写学了几课，二年级旧课是小链接 */
+.book-tabs {
+  display: flex;
+}
+
+
+
+.stage-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.stage-line .linkish {
+  padding: 0;
+  font: inherit;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.stage-line .linkish[aria-pressed="true"] {
+  color: var(--blue-deep);
   font-weight: 600;
+}
+
+/* 主题折叠 */
+.tp-fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tp-fold:hover {
+  background: #f1f3f6;
+}
+
+.tp-fold .nm {
+  flex: 1;
+}
+
+.tp-fold .n {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.tp-fold .fold {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tp-fold[aria-expanded="true"] .fold {
+  transform: rotate(90deg);
+}
+
+.tp-group {
+  padding-bottom: 6px;
+}
+
+.tp-group[hidden] {
+  display: none;
+}
+
+/* 手机上目录平时只有这一行 */
+.nav-bar {
+  display: none;
 }
 
 /* 搜课名 */
@@ -1040,7 +1121,32 @@
   }
 
   .topic-list {
-    max-height: 260px;
+    max-height: 50vh;
+  }
+
+  .nav-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+  }
+
+  .nav-bar .nm {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .topic-nav:not(.open) > :not(.nav-bar) {
+    display: none;
+  }
+
+  .topic-nav-head {
+    padding-top: 4px;
   }
 }
 
@@ -1459,3 +1565,13 @@ svg.fig-ssms { max-height: 17mm; width: auto; }
 @media (max-width: 1200px) {
   .work-head { flex-wrap: wrap; }
 }
+/* 二年级起公用的三档图（U.svgBox）：小 e1、中 e2、大 e3；卷子 / 解析 / 讲解页 */
+.aq-stem svg.fig-e1 { max-height: 20mm; width: auto; max-width: 100%; }
+.sol-stem svg.fig-e1, .sol-diagram svg.fig-e1 { max-height: 12mm; width: auto; max-width: 100%; }
+.lesson-stem svg.fig-e1, .lx-fig svg.fig-e1, .lesson-example svg.fig-e1 { max-height: 17mm; width: auto; max-width: 100%; }
+.aq-stem svg.fig-e2 { max-height: 32mm; width: auto; max-width: 100%; }
+.sol-stem svg.fig-e2, .sol-diagram svg.fig-e2 { max-height: 18mm; width: auto; max-width: 100%; }
+.lesson-stem svg.fig-e2, .lx-fig svg.fig-e2, .lesson-example svg.fig-e2 { max-height: 25mm; width: auto; max-width: 100%; }
+.aq-stem svg.fig-e3 { max-height: 46mm; width: auto; max-width: 100%; }
+.sol-stem svg.fig-e3, .sol-diagram svg.fig-e3 { max-height: 26mm; width: auto; max-width: 100%; }
+.lesson-stem svg.fig-e3, .lx-fig svg.fig-e3, .lesson-example svg.fig-e3 { max-height: 35mm; width: auto; max-width: 100%; }

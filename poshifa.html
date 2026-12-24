@@ -19,7 +19,7 @@
   <meta property="og:url" content="https://zhihebi.com/kousuan/poshifa" />
   <link rel="stylesheet" href="css/app.css?v=09cf82d94c" />
   <link rel="stylesheet" href="css/sheet.css?v=7040ab0612" />
-  <link rel="stylesheet" href="css/aoshu.css?v=5296b61f92" />
+  <link rel="stylesheet" href="css/aoshu.css?v=e77e5a6a69" />
   <link rel="stylesheet" href="css/video.css?v=114a5a8b19" />
   <!-- 奥数页固定 A4 纵向（文字题横向排版无意义），不像口算页那样动态切换 -->
   <style>@page { size: A4 portrait; margin: 15mm; }</style>
@@ -69,9 +69,10 @@
 
 <!-- ======== 知识点目录 ======== -->
 <aside class="topic-nav" aria-label="知识点目录">
+  <div class="nav-bar"><span class="nm" id="nav-cur"></span><button type="button" class="btn btn-sm" id="btn-nav" aria-expanded="false">换课</button></div>
   <div class="topic-nav-head">
-    <select id="f-stage" class="input stage-pick" aria-label="选哪一册"></select>
-    <span class="lbl" id="learned-n" hidden></span>
+    <div class="stage-tabs book-tabs" id="stage-tabs" role="group" aria-label="选哪一册"></div>
+    <div class="stage-line"><span id="stage-sum"></span><span id="stage-old"></span></div>
     <div class="progress" aria-hidden="true"><i id="learned-bar"></i></div>
     <input type="search" id="topic-q" class="input topic-q" placeholder="搜课名，比如「代换」" aria-label="搜课名" autocomplete="off" />
     <button type="button" class="next-topic" id="btn-next" hidden></button>
@@ -215,7 +216,7 @@
 <script src="js/shell.js?v=bbac61f4ae"></script>
 <script src="js/print-copies.js?v=ff10c87cd8"></script>
 <script src="js/render.js?v=3b67514a6f"></script>
-<script src="js/aoshu-topics.js?v=3e6673c64c"></script>
+<script src="js/aoshu-topics.js?v=25c097646b"></script>
 <script src="js/aoshu-videos.js?v=e40251a701"></script>
 <script src="js/aoshu-topic-daxiao.js?v=a374019b94"></script>
 <script src="js/aoshu-topic-coushi.js?v=8f3ce6b584"></script>
@@ -260,31 +261,26 @@
 <script src="js/aoshu-topic-wenzimi.js?v=e1cf37daa7"></script>
 <script src="js/aoshu-topic-kuohao1.js?v=c46e72a392"></script>
 <script src="js/aoshu-topic-kuohao2.js?v=233a33f720"></script>
-<script src="js/aoshu-topic-chengfa.js?v=d31d27f6c8"></script>
-<script src="js/aoshu-topic-chufa.js?v=2bc75da567"></script>
-<script src="js/aoshu-topic-size.js?v=5fddc770c6"></script>
-<script src="js/aoshu-topic-yushu1.js?v=19c4b9cc8d"></script>
-<script src="js/aoshu-topic-yushu2.js?v=e030666054"></script>
-<script src="js/aoshu-topic-huajia.js?v=6e47f5e969"></script>
-<script src="js/aoshu-topic-jiou.js?v=775df7bbff"></script>
-<script src="js/aoshu-topic-yibihua.js?v=b06b2a37a6"></script>
-<script src="js/aoshu-topic-huanyuan.js?v=09e5c2bfe4"></script>
-<script src="js/aoshu-topic-shuzhen.js?v=cef323535c"></script>
-<script src="js/aoshu-topic-cuozhong.js?v=79b16363b3"></script>
-<script src="js/aoshu-topic-tongchou.js?v=83a4b7cb7f"></script>
-<script src="js/aoshu-topic-jishu.js?v=6c922e1305"></script>
-<script src="js/aoshu-topic-xianduan1.js?v=6558ebe611"></script>
-<script src="js/aoshu-topic-xianduan2.js?v=36733fd229"></script>
-<script src="js/aoshu-topic-paixu.js?v=c355e82197"></script>
-<script src="js/aoshu-topic-liebiao.js?v=06fe6a547a"></script>
+<script src="js/aoshu-topic-chengfa.js?v=b04a7ada1e"></script>
+<script src="js/aoshu-topic-chufa.js?v=e2302cbe3c"></script>
+<script src="js/aoshu-topic-size.js?v=58a8729118"></script>
+<script src="js/aoshu-topic-yushu1.js?v=ca991854c2"></script>
+<script src="js/aoshu-topic-yushu2.js?v=943a80c8fd"></script>
+<script src="js/aoshu-topic-huajia.js?v=55a357fc84"></script>
+<script src="js/aoshu-topic-yibihua.js?v=cd4df2b2c2"></script>
+<script src="js/aoshu-topic-huanyuan.js?v=9c2512c3f2"></script>
+<script src="js/aoshu-topic-cuozhong.js?v=bb0d0bc506"></script>
+<script src="js/aoshu-topic-tongchou.js?v=08bcf7a220"></script>
+<script src="js/aoshu-topic-xianduan1.js?v=db896b0dba"></script>
+<script src="js/aoshu-topic-xianduan2.js?v=abd8fe080c"></script>
 <script src="js/aoshu-settings.js?v=728d9f9a4b"></script>
 <script src="js/aoshu-batch.js?v=b48b24f30b"></script>
 <script src="js/aoshu-render.js?v=4614530b7d"></script>
 <script src="js/video-log.js?v=32cc2cc1a6"></script>
 <script src="js/video-player.js?v=76ff3317c3"></script>
-<script src="js/aoshu-main.js?v=3d5d5186d3"></script>
+<script src="js/aoshu-main.js?v=fa3185ca26"></script>
 <script src="js/backup.js?v=dffaccd4e3"></script>
-<script src="js/help.js?v=0c40bf4e15"></script>
+<script src="js/help.js?v=0e431d717c"></script>
 <script src="js/account.js?v=45bd1f98a6"></script>
 <script src="js/pay.js?v=2892c9c41f"></script>
 <script src="js/account-ui.js?v=6b49bbd6ae"></script>

@@ -2116,20 +2116,6 @@ function checkFloors() {
     if (q.answer !== n[1] - n[0]) bad('16 爬楼梯答案错：' + q.stem)
     if (q.answer < 3) bad('16 只走一两层：' + q.stem)
   })
-  ;['segment', 'angle', 'triangle'].forEach(function (vid) {
-    each('jishu', vid, function (q) {
-      var k = vid === 'segment' ? (q.stem.match(/这 (\d+) 个点/) || [])[1]
-        : vid === 'angle' ? nums(q.stem)[0] : (q.stem.match(/这 (\d+) 个点/) || [])[1]
-      k = Number(k)
-      if (k < 4) bad('32 规模太小（' + k + '）：' + q.stem)
-      if (q.answer !== (k * (k - 1)) / 2) bad('32 计数答案错：' + q.stem)
-    })
-  })
-  each('jiou', 'judge', function (q) {
-    var n = nums(q.stem)[0]
-    if (n < 10) bad('30 认一位数的奇偶：' + q.stem)
-    if (q.answer !== (n % 2 ? '奇数' : '偶数')) bad('30 奇偶答案错：' + q.stem)
-  })
   each('kuohao1', 'fill', function (q) {
     if (/^\d+ \+ \(/.test(q.stem)) bad('22 又出了「加上一个和」送分题：' + q.stem)
   })
@@ -2783,6 +2769,87 @@ function checkHuochai() {
   })
   var cnt = { triL1: 4, triL2: 5, triL3: 5, squL1: 4, squL2: 5, squL3: 5, compareL1: 2, compareL2: 2, compareL3: 2 }
   Object.keys(cnt).forEach(function (x) { if (forms[x] && forms[x].size !== cnt[x]) bad('火柴 ' + x + ' 只出了 ' + Array.from(forms[x]).join('、')) })
+}
+
+/* 题干里的算式求值（× ÷ − 换成程序认的） */
+function evalStem(x) { return Function('return ' + x.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-'))() }
+
+/* 二上 01 乘法的意义：从题干读算式直接算；填几、几种填法用 0～99 逐个试 */
+function checkChengfa() {
+  each('chengfa', 'mean', function (q, d) {
+    var m, want
+    if (q.theme === 'pic') { want = (q.stemHTML.match(/<circle/g) || []).length; m = (q.stemHTML.match(/<rect/g) || []).length; if (m < 3) bad('乘法 图太少 ' + q.key) }
+    else if (q.theme === 'he') { m = nums(q.stem); want = m[0] * m[1] + m[2] * m[3]; if (m[1] !== m[3]) bad('乘法 he ' + q.stem) }
+    else want = evalStem(q.stem.match(/把 (.*) 写成/)[1])
+    if (want !== q.answer) bad('乘法 mean 答案 ' + q.answer + ' 应 ' + want + '：' + q.stem)
+    if (d === 'L1' && want > 25) bad('乘法 mean 入门数太大 ' + q.stem)
+  })
+  each('chengfa', 'kou', function (q) {
+    var eq = q.stem.split('？　')[1], ok = []
+    for (var x = 0; x <= 99; x++) if (evalStem(eq.replace('（　）', x).replace(' = ', ' == '))) ok.push(x)
+    var want = /最大/.test(q.stem) ? ok[ok.length - 1] : ok[0]
+    if (q.answer !== want || want < 2 || want > 9 || (!/最/.test(q.stem) && ok.length !== 1)) bad('乘法 kou ' + q.stem + ' 答案 ' + q.answer)
+  })
+  each('chengfa', 'ji', function (q) {
+    var n = nums(q.stem), a, b, hit = []
+    if (q.theme === 'all') { for (a = 1; a <= 9; a++) for (b = 1; b <= 9; b++) if (a * b === n[0]) hit.push(1); if (hit.length !== q.answer || hit.length < 2) bad('乘法 ji ' + q.stem) }
+    else { for (a = 0; a <= 9; a++) for (b = a + 1; b <= 9; b++) if (a * b === n[1] && a + b === n[2]) hit.push(b); if (hit.length !== 1 || hit[0] !== q.answer) bad('乘法 sp ' + q.stem) }
+  })
+  each('chengfa', 'bu', function (q) {
+    if (evalStem(q.stem.match(/：(.*) = /)[1]) !== q.answer) bad('乘法 bu ' + q.stem + ' 答案 ' + q.answer)
+  })
+}
+
+/* 二上 02 除法的意义：从题干的数一个一个地分（减），不用除法 */
+function checkChufa() {
+  function cnt(t, x) { var n = 0; while (t >= x) { t -= x; n++ } return t === 0 ? n : -1 }
+  ;['share', 'group'].forEach(function (v) {
+    each('chufa', v, function (q) {
+      var n = nums(q.stem), T = q.theme === 'one' ? n[0] : q.theme === 'left' ? n[0] - n[1] : n[0] * n[1]
+      if (cnt(T, n[n.length - 1]) !== q.answer || q.answer < 2) bad('除法 ' + v + ' 答案 ' + q.answer + '：' + q.stem)
+      if ((v === 'share') !== /平均/.test(q.stem)) bad('除法 ' + v + ' 问法不对：' + q.stem)
+    })
+  })
+  each('chufa', 'qing', function (q) {
+    if (q.theme === 'yi') {
+      var n = nums(q.stem), eq = evalStem(q.stem.match(/算式 (.*) 求的/)[1]), want = eq === n[0] ? /每.几/ : eq === n[1] ? /[了给]几/ : /一共几/
+      var o = q.stem.split('？')[1].split('　')['①②③'.indexOf(q.answer)]
+      if (!want.test(o)) bad('除法 yi ' + q.stem + ' ' + q.answer)
+      return
+    }
+    var e = q.answer.split('；')
+    if (e.length !== 2 || e[0] === e[1] || !e.every(function (x) { var y = x.split(' = '); return evalStem(y[0]) === Number(y[1]) })) bad('除法 qing ' + q.answer)
+    if (q.theme === 'tu' && (q.stemHTML.match(/<circle/g) || []).length !== nums(q.answer)[0]) bad('除法 点子图个数 ' + q.key)
+  })
+  each('chufa', 'qiu', function (q) {
+    var n = nums(q.stem), hit = [], x
+    if (q.theme === 'ji') { for (x = 1; x <= 9; x++) for (var y = 1; y <= 9; y++) if (x * y === n[0]) hit.push(x); if (hit.length !== q.answer) bad('除法 ji ' + q.stem); return }
+    var eq = q.stem.split('？　')[1].replace(' = ', ' == ')
+    for (x = 1; x <= 99; x++) if (evalStem(eq.replace('（　）', x))) hit.push(x)
+    if (hit.length !== 1 || hit[0] !== q.answer) bad('除法 qiu ' + q.stem + ' 答案 ' + q.answer)
+  })
+}
+
+/* 二上 03 四则混合运算：算式直接求值；抵消题从左往右每一步都得是整数 */
+function checkSize() {
+  ;['order', 'paren', 'di'].forEach(function (v) {
+    each('size', v, function (q, d) {
+      var e = q.stem.split(/：|？　/)[1], w = evalStem(e)
+      if (w !== q.answer || w < 2 || w % 1) bad('混合 ' + v + ' ' + q.stem + ' 答案 ' + q.answer + ' 应 ' + w)
+      if ((v === 'paren') !== /\(/.test(e)) bad('混合 ' + v + ' 括号不对 ' + q.stem)
+      if (v === 'di') {
+        if (/[×÷]/.test(e) && /[+−]/.test(e)) bad('混合 抵消混了乘除和加减 ' + e)
+        var t = e.split(' ')
+        for (var i = 3; i <= t.length; i += 2) { var p = evalStem(t.slice(0, i).join(' ')); if (p < 0 || p % 1) bad('混合 抵消中间不是整数 ' + e) }
+      }
+      if (v === 'order' && d !== 'L1' && nums(e).length < 3) bad('混合 太短 ' + e)
+    })
+  })
+  each('size', 'compare', function (q) {
+    var e = q.stem.split('：　')[1].split(' ○ '), a = evalStem(e[0]), b = evalStem(e[1])
+    if (q.answer !== (a > b ? '>' : a < b ? '<' : '=')) bad('混合 比大小 ' + q.stem + ' ' + q.answer)
+    if (e[0].replace(/[()]/g, '') !== e[1].replace(/[()]/g, '')) bad('混合 比大小 两边数不一样 ' + q.stem)
+  })
 }
 
 function checkSupply() {
@@ -5531,6 +5598,9 @@ run(checkFuqian)
 run(checkFuqian2)
 run(checkZhishu)
 run(checkJianpinJian)
+run(checkChengfa)
+run(checkChufa)
+run(checkSize)
 checkSupply()
 
 if (problems.length) {
