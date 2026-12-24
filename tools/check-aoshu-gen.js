@@ -7109,6 +7109,21 @@ function checkDaoshui() {
   })
 }
 
+/* 二下 27 必胜策略：把每个局面谁赢都推一遍，不用除法 */
+function checkBisheng() {
+  /* W[n] = 轮到你、还剩 n 个，能赢的拿法 */
+  function table(n, m, lose) { var W = [lose ? [0] : []]; for (var i = 1; i <= n; i++) { W[i] = []; for (var k = 1; k <= m && k <= i; k++) if (!W[i - k].length) W[i].push(k) } return W }
+  function one(q, L, a, what) { if (L.length !== 1 || L[0] !== a) bad('必胜 ' + what + ' ' + q.stem + q.answer + ' 能赢的 ' + L) }
+  each('bisheng', 'gen', function (q) { var n = nums(q.stem); if (q.theme === 'zu') { var m = n[2], W = table(n[0], m); if (W[n[0]].length) bad('必胜 让先拿不对 ' + q.stem); one(q, W[n[0] - n[3]], q.answer, 'gen') } else one(q, table(n[2], n[1])[n[2]], q.answer, 'gen') })
+  ;['xian', 'shu'].forEach(function (v) { each('bisheng', v, function (q) { var n = nums(q.stem), lose = /谁输/.test(q.stem), L = table(n[0], n[2], lose)[n[0]]; if (lose !== (v === 'shu')) bad('必胜 输赢写反 ' + q.stem); if (q.theme === 'huo') { if (q.answer !== (L.length ? '先拿' : '后拿')) bad('必胜 先后 ' + q.stem + q.answer) } else one(q, L, q.answer, v); var c = ((q.stemHTML || "").match(/class="gun"/g) || []).length; if (c && c !== n[0]) bad('必胜 图上根数 ' + q.stem) }) })
+  each('bisheng', 'bao', function (q) {
+    var n = nums(q.stem), m = n[2], N = n[3], W = table(N, m)
+    if (q.theme === 'ji') one(q, W[N], q.answer, 'bao')
+    if (q.theme === 'jie') { var now = n[5]; if (n[5] - n[4] < 1 || n[5] - n[4] > m) bad('必胜 报多了 ' + q.stem); one(q, W[N - now].map(function (k) { return now + k }), q.answer, 'bao') }
+    if (q.theme === 'qian') { var K = []; for (var i = 1; i < N; i++) if (!W[N - i].length) K.push(i); var a = K[K.length - (n.length > 5 ? 2 : 1)]; if (a !== q.answer || n.length > 5 && n[5] !== K[K.length - 1]) bad('必胜 qian ' + q.stem + q.answer + ' 应 ' + a) }
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7247,6 +7262,7 @@ run(checkShuzhenjj)
 run(checkChongdie2)
 run(checkBisai)
 run(checkDaoshui)
+run(checkBisheng)
 checkSupply()
 
 if (problems.length) {
