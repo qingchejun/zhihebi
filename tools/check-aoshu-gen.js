@@ -7062,6 +7062,25 @@ function checkChongdie2() {
   })
 }
 
+/* 二下 25 比赛和握手：真的比一遍、真的两两数一遍、把所有连法都试一遍 */
+function checkBisai() {
+  function play(n, stop) { var c = 0; while (n > stop) { var g = Math.min(Math.floor(n / 2), n - stop); c += g; n -= g } return c }
+  function pairs(n, both) { var c = 0; for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) if (both ? i !== j : i < j) c++; return c }
+  each('bisai', 'tao', function (q) {
+    var n = nums(q.stem), t = q.theme, a
+    if (t === 'zheng') a = play(n[0], 1); if (t === 'fan') { a = 1; while (play(a, 1) !== n[0]) a++ } if (t === 'zhong') a = play(n[0], n[1]); if (t === 'san') a = play(n[0], 1) + 1; if (t === 'liang') a = play(n[0], 1) + play(n[1], 1)
+    if (a !== q.answer) bad('比赛 tao ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('bisai', 'dan', function (q) {
+    var n = nums(q.stem), t = q.theme, a
+    if (t === 'wo' || t === 'sai' || t === 'piaod') a = pairs(n[0], false); if (t === 'song' || t === 'piaol') a = pairs(n[0], true); if (t === 'fan') { a = 1; while (pairs(a, false) !== n[0]) a++ } if (t === 'liang') a = n[0] * n[1]; if (t === 'zu') { a = 0; for (var i = 0; i < n[0]; i++) for (var j = i + 1; j < n[0]; j++) if (i % n[1] === j % n[1]) a++ }
+    if (a !== q.answer) bad('比赛 dan ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  var M = {}
+  ;[4, 5, 6].forEach(function (n) { var E = []; for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) E.push([i, j]); for (var m = 0; m < 1 << E.length; m++) { var d = new Array(n).fill(0); E.forEach(function (e, k) { if (m >> k & 1) { d[e[0]]++; d[e[1]]++ } }); var k = d.slice(0, n - 1).join(''); (M[k] = M[k] || new Set()).add(d[n - 1]) } })
+  each('bisai', 'lian', function (q) { var n = nums(q.stem), k = n.slice(1).join(''), S = M[k]; if (n[0] !== +q.theme || n.length !== n[0] || !S || S.size !== 1 || !S.has(q.answer)) bad('比赛 lian ' + q.stem + q.answer) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7198,6 +7217,7 @@ run(checkZhouchangjj)
 run(checkTuse)
 run(checkShuzhenjj)
 run(checkChongdie2)
+run(checkBisai)
 checkSupply()
 
 if (problems.length) {
