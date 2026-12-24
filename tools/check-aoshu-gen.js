@@ -7124,6 +7124,32 @@ function checkBisheng() {
   })
 }
 
+/* 二下 28 必胜策略（进阶）：从题面读规则，每个局面往下试到底，看能赢的拿法 */
+function checkBishengjj() {
+  function set(q) { return nums(q.stem.match(/只能拿 (.*?)，谁/)[1]) }
+  function wins(n, S, lose, M) { M = M || {}; if (n === 0) return lose ? [0] : []; if (M[n]) return M[n]; var o = []; S.forEach(function (k) { if (k <= n && !wins(n - k, S, lose, M).length) o.push(k) }); return (M[n] = o) }
+  var P = {}
+  function heaps(L) { var k = L.slice().sort(function (a, b) { return a - b }).join(); if (P[k]) return P[k]; var o = []; P[k] = o; for (var i = 0; i < L.length; i++) for (var t = 1; t <= L[i]; t++) { var c = L.slice(); c[i] -= t; if (!heaps(c).length) o.push(t) } return o }
+  each('bishengjj', 'te', function (q) {
+    var S = set(q), n = nums(q.stem)[0], w, a
+    if (q.theme === 'huo') a = wins(n, S).length ? '先拿' : '后拿'
+    else { if (q.theme === 'gen') { var o = nums(q.stem.split('他拿了')[1])[0]; if (wins(n, S).length) bad('必胜进阶 不该让先拿 ' + q.stem); w = wins(n - o, S) } else w = wins(n, S); a = Math.min.apply(null, w); if ((w.length > 1) !== /最少/.test(q.stem.split('谁赢。')[1])) bad('必胜进阶 最少 ' + q.stem) }
+    if (a !== q.answer) bad('必胜进阶 te ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('bishengjj', 'dui', function (q) {
+    var n = nums(q.stem), t = q.theme, w, a
+    if (t === 'cha' || t === 'huo') w = heaps([n[0], n[1]]); if (t === 'gen') w = heaps([n[0], n[n.length - 1]]); if (t === 'san') w = heaps(n.slice(0, 3))
+    if (t === 'qi') { var X = new Set(), Y = new Set(); (q.stemHTML.match(/class="ge" x="[\d.]+" y="[\d.]+"/g) || []).forEach(function (m) { var v = nums(m); X.add(v[0]); Y.add(v[1]) }); w = heaps([X.size - 1, Y.size - 1]) }
+    a = t === 'huo' ? (w.length ? '先拿' : '后拿') : w.length === 1 ? w[0] : 'x' + w
+    if (a !== q.answer) bad('必胜进阶 dui ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('bishengjj', 'biao', function (q) {
+    var S = set(q), lose = /谁输/.test(q.stem), n = q.theme === 'shu' ? nums(q.stem.split('到还剩')[1])[0] : nums(q.stem)[0], w = wins(n, S, lose), a, i
+    if (q.theme === 'huo') a = w.length ? '先拿' : '后拿'; if (q.theme === 'ji') a = w.length === 1 ? w[0] : 'x' + w; if (q.theme === 'shu') { a = 0; for (i = 1; i <= n; i++) if (!wins(i, S, lose).length) a++ }
+    if (a !== q.answer) bad('必胜进阶 biao ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7263,6 +7289,7 @@ run(checkChongdie2)
 run(checkBisai)
 run(checkDaoshui)
 run(checkBisheng)
+run(checkBishengjj)
 checkSupply()
 
 if (problems.length) {
