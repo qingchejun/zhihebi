@@ -921,18 +921,18 @@
     { no: '01', stage: 'L2A', theme: '数与计算', id: 'chengfa', name: '乘法的意义' },
     { no: '02', stage: 'L2A', theme: '数与计算', id: 'chufa', name: '除法的意义' },
     { no: '03', stage: 'L2A', theme: '数与计算', id: 'size', name: '四则混合运算' },
+    { no: '04', stage: 'L2A', theme: '数与计算', id: 'chengfajs', name: '乘法计数' },
+    { no: '05', stage: 'L2A', theme: '数与计算', id: 'huajia', name: '化加为乘：找基准数' },
+    { no: '06', stage: 'L2A', theme: '数与计算', id: 'kuohao', name: '添括号和去括号' },
     { no: '01', stage: 'L2', id: 'wenzimi', name: '加减法文字谜' },
-    { no: '02', stage: 'L2', id: 'kuohao1', name: '加减法添去括号（一）' },
-    { no: '03', stage: 'L2', id: 'kuohao2', name: '加减法添去括号（二）' },
-    { no: '04', stage: 'L2', id: 'yushu1', name: '余数的应用（一）' },
-    { no: '05', stage: 'L2', id: 'yushu2', name: '余数的应用（二）' },
-    { no: '06', stage: 'L2', id: 'huajia', name: '化加为乘' },
-    { no: '07', stage: 'L2', id: 'yibihua', name: '一笔作画问题' },
-    { no: '08', stage: 'L2', id: 'huanyuan', name: '还原问题初步' },
-    { no: '09', stage: 'L2', id: 'tongchou', name: '统筹优化初步' },
-    { no: '10', stage: 'L2', id: 'cuozhong', name: '错中求解问题' },
-    { no: '11', stage: 'L2', id: 'xianduan1', name: '线段图应用（一）' },
-    { no: '12', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' }
+    { no: '02', stage: 'L2', id: 'yushu1', name: '余数的应用（一）' },
+    { no: '03', stage: 'L2', id: 'yushu2', name: '余数的应用（二）' },
+    { no: '04', stage: 'L2', id: 'yibihua', name: '一笔作画问题' },
+    { no: '05', stage: 'L2', id: 'huanyuan', name: '还原问题初步' },
+    { no: '06', stage: 'L2', id: 'tongchou', name: '统筹优化初步' },
+    { no: '07', stage: 'L2', id: 'cuozhong', name: '错中求解问题' },
+    { no: '08', stage: 'L2', id: 'xianduan1', name: '线段图应用（一）' },
+    { no: '09', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' }
   ]
 
   /*

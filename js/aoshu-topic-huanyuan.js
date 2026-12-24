@@ -185,7 +185,7 @@
 
   var HUANYUAN = {
     id: 'huanyuan',
-    no: '08',
+    no: '05',
     stage: 'L2',
     name: '还原问题初步',
     lesson: {

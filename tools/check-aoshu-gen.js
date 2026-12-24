@@ -2116,24 +2116,6 @@ function checkFloors() {
     if (q.answer !== n[1] - n[0]) bad('16 爬楼梯答案错：' + q.stem)
     if (q.answer < 3) bad('16 只走一两层：' + q.stem)
   })
-  each('kuohao1', 'fill', function (q) {
-    if (/^\d+ \+ \(/.test(q.stem)) bad('22 又出了「加上一个和」送分题：' + q.stem)
-  })
-  each('kuohao2', 'fill', function (q) {
-    if (/^\d+ \+ \(/.test(q.stem)) bad('23 又出了「加上一个差」送分题：' + q.stem)
-  })
-  ;['kuohao1', 'kuohao2'].forEach(function (id) {
-    each(id, 'fill', function (q) {
-      /* 把 ○ 换成答案，两边都按从左往右（括号先算）求值，必须相等 */
-      var eq = q.stem.split('。')[0].replace('○', q.answer)
-      function ev(x) {
-        return Function('return ' + x.replace(/−/g, '-'))()
-      }
-      var sides = eq.split('=')
-      if (ev(sides[0]) !== ev(sides[1])) bad(id + ' 填符号答案错：' + q.stem)
-      if (ev(sides[0]) < 0) bad(id + ' 出现负数：' + q.stem)
-    })
-  })
   each('paidui', 'behind', function (q) {
     var n = nums(q.stem)
     if (q.answer !== n[0] - n[1] || q.answer < 2) bad('17 后面几人：' + q.stem)
@@ -2850,6 +2832,76 @@ function checkSize() {
     if (q.answer !== (a > b ? '>' : a < b ? '<' : '=')) bad('混合 比大小 ' + q.stem + ' ' + q.answer)
     if (e[0].replace(/[()]/g, '') !== e[1].replace(/[()]/g, '')) bad('混合 比大小 两边数不一样 ' + q.stem)
   })
+}
+
+/* 二上 04 乘法计数：照图一个一个数（点子数圆、小棒数边、一条和 L 逐个位置试） */
+function checkChengfajs() {
+  function circles(h) { return (h.match(/<circle/g) || []).length }
+  function gridOf(h) { var p = h.match(/<path d="M2 \d+h(\d+)"/g); var c = +/h(\d+)/.exec(p[0])[1] / 18; return [p.length - 1, c] }
+  each('chengfajs', 'bu', function (q) {
+    if (circles(q.stemHTML) !== q.answer) bad('乘法计数 bu ' + q.key + ' 图上 ' + circles(q.stemHTML) + ' 答案 ' + q.answer)
+    if (circles(q.diagramHTML) !== evalStem(q.key.split(':')[1].replace(',', '*'))) bad('乘法计数 bu 补满图不对 ' + q.key)
+  })
+  each('chengfajs', 'bang', function (q, d) {
+    var g = d === 'L3' ? nums(q.stem).slice(0, 2).reverse() : gridOf(q.stemHTML), n = 0, i, j
+    for (i = 0; i <= g[0]; i++) for (j = 0; j <= g[1]; j++) { if (j < g[1]) n++; if (i < g[0]) n++ }
+    if (n !== q.answer) bad('乘法计数 bang ' + q.key + ' 应 ' + n + ' 答案 ' + q.answer)
+  })
+  each('chengfajs', 'tiao', function (q) {
+    var g = gridOf(q.stemHTML), n = 0, i, j
+    for (i = 0; i < g[0]; i++) for (j = 0; j < g[1]; j++) {
+      if (q.theme === 'L') { [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (v) { if (i + v[0] >= 0 && i + v[0] < g[0] && j + v[1] >= 0 && j + v[1] < g[1]) n++ }) }
+      else { var k = +q.theme; if (j + k <= g[1]) n++; if (i + k <= g[0]) n++ }
+    }
+    if (n !== q.answer) bad('乘法计数 tiao ' + q.key + ' 应 ' + n + ' 答案 ' + q.answer)
+    if ((q.stemHTML.match(/<rect/g) || []).length !== (q.theme === 'L' ? 3 : +q.theme)) bad('乘法计数 小样子不对 ' + q.key)
+  })
+  each('chengfajs', 'kuai', function (q) {
+    var n, i, t = 0
+    if (q.theme === 'feng') { if (circles(q.stemHTML) !== q.answer || new Set(q.stemHTML.match(/<circle cx="[^"]+" cy="[^"]+"/g)).size !== q.answer) bad('乘法计数 feng ' + q.key) }
+    else if (q.theme === 'fang') { n = nums(q.stem)[0]; for (i = 1; i <= n; i++) t = /比/.test(q.stem) ? 2 * i - 1 : t + 2 * i - 1; if (t !== q.answer) bad('乘法计数 fang ' + q.stem) }
+    else { n = q.theme === 'san' ? nums(q.stem)[0] : q.answer; for (i = 1; i <= n; i++) t += i; if (t !== (q.theme === 'san' ? q.answer : nums(q.stem)[0])) bad('乘法计数 三角 ' + q.stem) }
+  })
+}
+
+/* 二上 05 化加为乘：直接连加 */
+function checkHuajia() {
+  ;['jizhun', 'even', 'lian'].forEach(function (v) {
+    each('huajia', v, function (q) {
+      if (q.theme === 'dao') {
+        var n = nums(q.stem), k = n[0], step = n[1], T = n[2], hit = [], a, i
+        for (a = 1; a <= T; a++) { var t = 0; for (i = 0; i < k; i++) t += a + i * step; if (t === T) hit.push(/最大/.test(q.stem) ? a + (k - 1) * step : a) }
+        if (hit.length !== 1 || hit[0] !== q.answer) bad('化加为乘 dao ' + q.stem + ' ' + q.answer)
+        return
+      }
+      var e = q.stem.match(/：(.*) = /)[1]
+      if (evalStem(e) !== q.answer || nums(e).some(function (x) { return x < 1 })) bad('化加为乘 ' + v + ' ' + q.stem + ' 答案 ' + q.answer)
+      if (v === 'even') { var u = nums(e), m = q.answer / u.length; if (m % 1 || m > 9) bad('化加为乘 匀不平 ' + q.stem) }
+    })
+  })
+}
+
+/* 二上 06 添括号和去括号：直接求值；填符号两种都试，只能一种对；小马虎把两个 □ 都试一遍 */
+function checkKuohao() {
+  ;['chai', 'bao', 'cha'].forEach(function (v) {
+    each('kuohao', v, function (q, d) {
+      var e = q.stem.match(/：(.*) = /)[1], x = evalStem(e), top = d === 'L1' ? 100 : d === 'L2' ? 230 : 1100
+      if (x !== q.answer || x < 2 || nums(e)[0] > top) bad('括号 ' + v + ' ' + q.stem + ' 答案 ' + q.answer)
+      var t = e.replace(/[()]/g, '')
+      if (evalStem(t.split(' ').slice(0, 3).join(' ')) < 0) bad('括号 中间不够减 ' + e)
+    })
+  })
+  each('kuohao', 'fill', function (q) {
+    var e = q.stem.split('？　')[1].split(' = '), ok = ['+', '−'].filter(function (c) { return evalStem(e[0].replace('○', c)) === evalStem(e[1].replace('○', c)) })
+    if (ok.length !== 1 || ok[0] !== q.answer || evalStem(e[0]) < 0) bad('括号 fill ' + q.stem + ' ' + q.answer)
+  })
+  each('kuohao', 'mist', function (q) {
+    var m = q.stem.match(/把 (.*) 算成了 (.*)，得 (\d+)。/), got = {}
+    if (!/□/.test(m[1])) { if (evalStem(m[2]) !== +m[3] || evalStem(m[1]) !== q.answer) bad('括号 mist ' + q.stem); return }
+    for (var b = 50; b < 60; b++) for (var a = 50; a < 700; a++) if (evalFast(m[2], a, b) === +m[3]) got[evalFast(m[1], a, b)] = 1
+    if (Object.keys(got).join() !== String(q.answer)) bad('括号 mist ' + q.stem + ' 答案 ' + q.answer + ' 试出 ' + Object.keys(got))
+  })
+  function evalFast(e, a, b) { var c = +/(\d+)\)?$/.exec(e)[1], p = /\(/.test(e), mi = /− \d+\)?$/.test(e); return p ? a - (mi ? b - c : b + c) : a - b + (mi ? -c : c) }
 }
 
 function checkSupply() {
@@ -5601,6 +5653,9 @@ run(checkJianpinJian)
 run(checkChengfa)
 run(checkChufa)
 run(checkSize)
+run(checkChengfajs)
+run(checkHuajia)
+run(checkKuohao)
 checkSupply()
 
 if (problems.length) {

@@ -192,7 +192,7 @@
 
   var TONGCHOU = {
     id: 'tongchou',
-    no: '09',
+    no: '06',
     stage: 'L2',
     name: '统筹优化初步',
     lesson: {
