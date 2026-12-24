@@ -88,13 +88,25 @@ function memRepo() {
       u.plan = plan
       if (inviteId) u.invite_id = inviteId
     },
+    async setInvite(id, inviteId) { users.find(function (x) { return x.id === id }).invite_id = inviteId },
+    async setFullUntil(id, t) { users.find(function (x) { return x.id === id }).full_until = t },
+    async inviteGrant(inviteId, uid, now) {
+      var v = invites.find(function (x) { return x.id === inviteId })
+      var u = users.find(function (x) { return x.id === uid })
+      if (!v || !u || v.claimed_by !== uid || v.activated_at) return false
+      v.activated_at = now
+      if (u.plan !== 'free') return false
+      u.invite_id = inviteId
+      if (v.days === 0) u.plan = 'full'
+      else u.full_until = Math.max(now, u.full_until || 0) + (v.days || 365) * 86400000
+      return true
+    },
     async redeemInvite(inviteId, uid, now) {
       var v = invites.find(function (x) { return x.id === inviteId })
-      if (!v || v.claimed_by || v.revoked_at) return false
-      v.claimed_by = uid; v.claimed_at = now; v.activated_at = now
-      var u = users.find(function (x) { return x.id === uid })
-      u.plan = 'full'; u.invite_id = inviteId
-      return true
+      var me = users.find(function (x) { return x.id === uid })
+      if (!v || v.claimed_by || v.revoked_at || !me || me.plan !== 'free') return false
+      v.claimed_by = uid; v.claimed_at = now
+      return this.inviteGrant(inviteId, uid, now)
     },
     async purgeUnverified(before, now) {
       var gone = users.filter(function (u) { return !u.verified && !u.admin && u.created_at < before })
@@ -119,10 +131,6 @@ function memRepo() {
       if (!v || v.claimed_by || v.revoked_at) return false
       v.claimed_by = uid; v.claimed_at = now
       return true
-    },
-    async inviteActivate(id, now) {
-      var v = invites.find(function (x) { return x.id === id })
-      if (v && !v.activated_at) v.activated_at = now
     },
     async inviteRevoke(id, now) {
       var v = invites.find(function (x) { return x.id === id })

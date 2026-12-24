@@ -1,5 +1,14 @@
 /** repo 的 D1 实现：auth-core 只认这个接口，SQL 全部收在这里。 */
 export function repo(db) {
+  const changed = r => !!(r && r.meta && r.meta.changes > 0)
+  const granted = (r, i) => changed(r[i]) || changed(r[i + 1])
+  const MINE = ' AND EXISTS(SELECT 1 FROM invites WHERE id=? AND claimed_by=? AND activated_at IS NULL AND days'
+  const grantStmts = (inviteId, uid, now) => [
+    db.prepare("UPDATE users SET full_until = MAX(?, COALESCE(full_until, 0)) + (SELECT days FROM invites WHERE id=?) * 86400000, invite_id=? WHERE id=? AND plan='free'" + MINE + '>0)')
+      .bind(now, inviteId, inviteId, uid, inviteId, uid),
+    db.prepare("UPDATE users SET plan='full', invite_id=? WHERE id=? AND plan='free'" + MINE + '=0)').bind(inviteId, uid, inviteId, uid),
+    db.prepare('UPDATE invites SET activated_at=? WHERE id=? AND claimed_by=? AND activated_at IS NULL').bind(now, inviteId, uid)
+  ]
   return {
     async userByEmail(email) {
       return (await db.prepare('SELECT * FROM users WHERE email=?').bind(email).first()) || null
@@ -11,22 +20,28 @@ export function repo(db) {
       await db.prepare('INSERT INTO users(id,email,pw_hash,pw_salt,pwver,verified,admin,invite_id,created_at,plan,full_until) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
         .bind(u.id, u.email, u.pw_hash, u.pw_salt, u.pwver, u.verified || 0, u.admin || 0, u.invite_id || null, u.created_at, u.plan || 'free', u.full_until || 0).run()
     },
-    /* 改账号版本（注册时带的邀请码补认、管理员手动开通）；inviteId 不给就不动 invite_id */
-    async setPlan(id, plan, inviteId) {
-      if (inviteId) await db.prepare('UPDATE users SET plan=?, invite_id=? WHERE id=?').bind(plan, inviteId, id).run()
-      else await db.prepare('UPDATE users SET plan=? WHERE id=?').bind(plan, id).run()
+    /* 改账号版本（管理员手动开通 / 改回免费版） */
+    async setPlan(id, plan) {
+      await db.prepare('UPDATE users SET plan=? WHERE id=?').bind(plan, id).run()
     },
-    /* 补填邀请码：占码 + 升级 + 记开通时间放进同一批（D1 batch 是一个事务）。
-       第二句带「这张码确实归我」的条件：码被别人抢先占了，账号就不升级 */
+    /* 注册时填了码：记下是哪张，验证邮箱后才开通（inviteGrant） */
+    async setInvite(id, inviteId) {
+      await db.prepare('UPDATE users SET invite_id=? WHERE id=?').bind(inviteId, id).run()
+    },
+    /* 邀请码开通（2026-12-24 起按 invites.days 加天数，0 = 永久）：码要先归这个账号、还没开通过。
+       没到期就接着加，过期了从现在算。加天数和记开通时间在一个事务里（D1 batch），重复调用只加一次 */
+    async inviteGrant(inviteId, uid, now) {
+      const r = await db.batch(grantStmts(inviteId, uid, now))
+      return granted(r, 0)
+    },
+    /* 补填邀请码：占码 + 开通在同一个事务里。码被别人抢先占了、或账号是永久会员，都不动 */
     async redeemInvite(inviteId, uid, now) {
-      /* 同一个人同时交两个码：第一句也要求账号还是免费版，不白占第二张码 */
       const r = await db.batch([
-        db.prepare("UPDATE invites SET claimed_by=?, claimed_at=?, activated_at=? WHERE id=? AND claimed_by IS NULL AND revoked_at IS NULL AND EXISTS(SELECT 1 FROM users WHERE id=? AND plan='free')")
-          .bind(uid, now, now, inviteId, uid),
-        db.prepare("UPDATE users SET plan='full', invite_id=? WHERE id=? AND plan='free' AND EXISTS(SELECT 1 FROM invites WHERE id=? AND claimed_by=?)")
-          .bind(inviteId, uid, inviteId, uid)
+        db.prepare("UPDATE invites SET claimed_by=?, claimed_at=? WHERE id=? AND claimed_by IS NULL AND revoked_at IS NULL AND EXISTS(SELECT 1 FROM users WHERE id=? AND plan='free')")
+          .bind(uid, now, inviteId, uid),
+        ...grantStmts(inviteId, uid, now)
       ])
-      return !!(r[1] && r[1].meta && r[1].meta.changes > 0)
+      return granted(r, 1)
     },
     /* 原子计数：窗口（windowStart 之后）内没到 max 就加一并返回 true；到了返回 false。
        一条语句完成，两个请求同时来也不会多放一个 */
@@ -278,9 +293,6 @@ export function repo(db) {
         'UPDATE invites SET claimed_by=?, claimed_at=? WHERE id=? AND claimed_by IS NULL AND revoked_at IS NULL'
       ).bind(uid, now, id).run()
       return !!(r.meta && r.meta.changes > 0)
-    },
-    async inviteActivate(id, now) {
-      await db.prepare('UPDATE invites SET activated_at=? WHERE id=? AND activated_at IS NULL').bind(now, id).run()
     },
     async inviteRevoke(id, now) {
       await db.prepare('UPDATE invites SET revoked_at=? WHERE id=? AND revoked_at IS NULL').bind(now, id).run()

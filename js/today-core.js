@@ -363,7 +363,8 @@
   }
 
   /* 7 天会员体验（2026-11-27）：me = 中间层写进网页的登录信息（__SUMSUM_ME）。
-     体验期最后 2 天提醒还剩几天；结束后 7 天内说一句「已结束」，之后不再提；会员账号、没登录的不提 */
+     体验期最后 2 天提醒还剩几天；结束后 7 天内说一句「已结束」，之后不再提；永久会员、没登录的不提。
+     member：到期的是一年会员（付费、邀请码），不是注册送的体验 */
   var DAY_MS = 86400000
   function trialNote(me, now) {
     if (!me || !me.ok || me.base !== 'free') return null
@@ -371,9 +372,11 @@
     if (!until) return null
     if (until > now) {
       var days = Math.ceil((until - now) / DAY_MS)
-      return days <= 2 ? { left: days } : null
+      if (days > 2) return null
+      return me.trial === false ? { left: days, member: true } : { left: days }
     }
-    return now - until < 7 * DAY_MS ? { ended: true } : null
+    if (now - until >= 7 * DAY_MS) return null
+    return me.trial === false ? { ended: true, member: true } : { ended: true }
   }
 
   /* 奥数「这一课再练一张」：给这一课的种子账本换个新种子（保留 sig），进奥数页就是新一批题 */

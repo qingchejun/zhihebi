@@ -48,14 +48,25 @@ function memRepo() {
       u.plan = plan
       if (inviteId) u.invite_id = inviteId
     },
+    async setInvite(id, inviteId) { users.find(function (x) { return x.id === id }).invite_id = inviteId },
+    async setFullUntil(id, t) { users.find(function (x) { return x.id === id }).full_until = t },
+    async inviteGrant(inviteId, uid, now) {
+      var v = invites.find(function (x) { return x.id === inviteId })
+      var u = users.find(function (x) { return x.id === uid })
+      if (!v || !u || v.claimed_by !== uid || v.activated_at) return false
+      v.activated_at = now
+      if (u.plan !== 'free') return false
+      u.invite_id = inviteId
+      if (v.days === 0) u.plan = 'full'
+      else u.full_until = Math.max(now, u.full_until || 0) + (v.days || 365) * 86400000
+      return true
+    },
     async redeemInvite(inviteId, uid, now) {
       var v = invites.find(function (x) { return x.id === inviteId })
       var me = users.find(function (x) { return x.id === uid })
       if (!v || v.claimed_by || v.revoked_at || !me || me.plan !== 'free') return false
-      v.claimed_by = uid; v.claimed_at = now; v.activated_at = now
-      var u = users.find(function (x) { return x.id === uid })
-      u.plan = 'full'; u.invite_id = inviteId
-      return true
+      v.claimed_by = uid; v.claimed_at = now
+      return this.inviteGrant(inviteId, uid, now)
     },
     async purgeUnverified(before, now) {
       var gone = users.filter(function (u) { return !u.verified && !u.admin && u.created_at < before })
@@ -79,10 +90,6 @@ function memRepo() {
       if (!v || v.claimed_by || v.revoked_at) return false
       v.claimed_by = uid; v.claimed_at = now
       return true
-    },
-    async inviteActivate(id, now) {
-      var v = invites.find(function (x) { return x.id === id })
-      if (v && !v.activated_at) v.activated_at = now
     },
     async inviteRevoke(id, now) {
       var v = invites.find(function (x) { return x.id === id })
@@ -146,6 +153,7 @@ Promise.all([import('../server/auth-core.js'), import('../server/admin-core.js')
   /* --- 验证即激活 --- */
   await A.verify(db, now + 63 * 1000, { email: 'a@b.co', code: good.dev.code })
   check('验证即激活', db._invites[0].activated_at === now + 63 * 1000)
+  check('带码注册：从验证那刻起一年，不是永久、不另送 7 天', db.users[0].plan === 'free' && db.users[0].full_until === now + 63 * 1000 + 365 * 86400000, db.users[0])
 
   /* --- 老账号（invite_id 为 null）verify 不炸 --- */
   var db2 = memRepo()
@@ -195,24 +203,37 @@ Promise.all([import('../server/auth-core.js'), import('../server/admin-core.js')
   check('补填：空码 422', (await A.redeemInvite(P, sess, t0 + 3, { invite: '' })).status === 422)
   check('补填：错码 422 不升级', (await A.redeemInvite(P, sess, t0 + 4, { invite: 'NOPE0000' })).status === 422 && pu.plan === 'free')
   var rd = await A.redeemInvite(P, sess, t0 + 5, { invite: 'payday-01' })
-  check('补填：好码 → 会员', rd.status === 200 && rd.body.plan === 'full' && pu.plan === 'full', rd)
+  check('补填：好码 → 会员', rd.status === 200 && rd.body.plan === 'full' && pu.plan === 'free' && rd.body.days === 365 && rd.body.full_until === pu.full_until && pu.full_until === t0 + 2 + 372 * 86400000, rd)
   var iv = P._invites.find(function (v) { return v.code === 'PAYDAY01' })
   check('补填：码被占用并标为已开通', iv.claimed_by === pu.id && iv.activated_at === t0 + 5 && pu.invite_id === iv.id)
-  check('补填：已是会员再填 → 直接 200，不再占码', (await A.redeemInvite(P, sess, t0 + 6, { invite: 'PAYDAY02' })).status === 200 &&
-    !P._invites.find(function (v) { return v.code === 'PAYDAY02' }).claimed_by)
-  check('me 带出 plan=full', (await A.meBySession(P, sess)).body.plan === 'full')
-  /* 7 天体验期里也能补填邀请码转成永久会员（2026-11-27：planOf 体验期算会员，补填要看账号本身的版本） */
+  check('补填：用过的码自己再填 → 422，不多加', (await A.redeemInvite(P, sess, t0 + 6, { invite: 'PAYDAY01' })).status === 422 && pu.full_until === t0 + 2 + 372 * 86400000)
+  check('me 带出 plan=full、不算体验', (await A.meBySession(P, sess, t0 + 9)).body.plan === 'full' && (await A.meBySession(P, sess, t0 + 9)).body.trial === false)
+  P.users.push({ id: 'perm', email: 'perm@m.co', pwver: 1, verified: 1, plan: 'full', created_at: t0 })
+  var pm = await A.redeemInvite(P, { uid: 'perm', pwver: 1 }, t0 + 6, { invite: 'PAYDAY02' })
+  check('补填：永久会员 → 409，码不作废、可以给别人', pm.status === 409 && /留给别人/.test(pm.body.error) && !P._invites.find(function (v) { return v.code === 'PAYDAY02' }).claimed_by, pm)
+  /* 7 天体验期里补填邀请码：在体验到期日上加一年（2026-12-24 起，之前是转永久） */
   var Q = memRepo()
   seedInvite(Q, 'TRIAL001')
   var tq = Date.now()
   var rq = await A.register(Q, tq, { email: 'q@m.co', password: pw('q@m.co') }, { ip: '1.2.3.9' })
+  check('没验证邮箱之前不发体验', !Q.users[0].full_until && !(await A.meBySession(Q, null)).body.ok)
   await A.verify(Q, tq + 1, { email: 'q@m.co', code: rq.dev.code })
   var qu = Q.users.find(function (u) { return u.email === 'q@m.co' })
-  check('免费注册送 7 天体验', qu.plan === 'free' && qu.full_until === tq + 7 * 86400 * 1000, qu)
+  check('免费注册送 7 天体验', qu.plan === 'free' && qu.full_until === tq + 1 + 7 * 86400 * 1000, qu)
   var qs = { uid: qu.id, pwver: qu.pwver, sid: await A.openSession(Q, qu.id, tq + 2) }
-  check('体验期 me：plan=full、base=free', (await A.meBySession(Q, qs)).body.base === 'free')
+  check('体验期 me：plan=full、base=free', (await A.meBySession(Q, qs)).body.base === 'free' && (await A.meBySession(Q, qs)).body.trial === true)
   var rq2 = await A.redeemInvite(Q, qs, tq + 3, { invite: 'TRIAL001' })
-  check('体验期补填邀请码 → 永久会员', rq2.status === 200 && qu.plan === 'full', rq2)
+  check('体验期补填邀请码 → 7 天加一年', rq2.status === 200 && qu.plan === 'free' && qu.full_until === tq + 1 + 372 * 86400 * 1000, rq2)
+  /* 没收到验证码、48 小时后账号被清掉，再来注册照样有体验；验证过再删号重来的没有 */
+  var L = memRepo()
+  await A.register(L, t0, { email: 'lost@m.co', password: pw('lost@m.co') })
+  var l2 = await A.register(L, t0 + 72 * 3600 * 1000, { email: 'lost@m.co', password: pw('lost@m.co') })
+  await A.verify(L, t0 + 72 * 3600 * 1000 + 1, { email: 'lost@m.co', code: l2.dev.code })
+  check('没验证被清掉的邮箱重新注册 → 仍有 7 天体验', L.users.length === 1 && L.users[0].full_until === t0 + 72 * 3600 * 1000 + 1 + 7 * 86400000, L.users)
+  L.users.splice(0, 1)
+  var l3 = await A.register(L, t0 + 80 * 3600 * 1000, { email: 'lost@m.co', password: pw('lost@m.co') })
+  await A.verify(L, t0 + 80 * 3600 * 1000 + 1, { email: 'lost@m.co', code: l3.dev.code })
+  check('验证过、删号重来 → 不再送体验', L.users[0].verified && !L.users[0].full_until, L.users)
 
   check('老账号（没有 plan 字段）算会员', A.planOf({ email: 'x' }) === 'full' && A.planOf({ plan: 'free' }) === 'free')
 
@@ -220,7 +241,9 @@ Promise.all([import('../server/auth-core.js'), import('../server/admin-core.js')
   await A.register(P, t0 + 100, { email: 'v@m.co', password: pw('v@m.co') }, { ip: '9.9.9.9' })
   var rv2 = await A.register(P, t0 + 200 * 1000, { email: 'v@m.co', password: pw('v@m.co'), invite: 'PAYDAY02' }, { ip: '8.8.8.8' })
   var vu = P.users.find(function (u) { return u.email === 'v@m.co' })
-  check('抢注的邮箱：主人带码注册 → 会员、占码', rv2.status === 200 && vu.plan === 'full' && vu.invite_id === 'inv-PAYDAY02', rv2)
+  check('抢注的邮箱：主人带码注册 → 占码，验证前还不是会员', rv2.status === 200 && vu.plan === 'free' && !vu.full_until && vu.invite_id === 'inv-PAYDAY02', rv2)
+  await A.verify(P, t0 + 201 * 1000, { email: 'v@m.co', code: rv2.dev.code })
+  check('抢注的邮箱：主人验证后 → 一年会员', vu.full_until === t0 + 201 * 1000 + 365 * 86400000, vu)
   check('补填用过的码：别人再填 → 422', (await A.redeemInvite(P, { uid: vu.id, pwver: vu.pwver }, t0 + 1e6, { invite: 'PAYDAY01' })).status !== 200)
 
   /* 48 小时没验证 → 下次有人注册时清掉，占着的码放回 */
@@ -295,6 +318,17 @@ Promise.all([import('../server/auth-core.js'), import('../server/admin-core.js')
   U.sheetRowsOf = async function (uid) { return U._sheetRows.filter(function (r) { return r.user_id === uid }) }
   var lu2 = (await AD.listUsers(U, adm, now)).body.users.find(function (u) { return u.id === 'f1' })
   check('账号列表带活跃度：近 7 天 1 张、1 天、在用、付过钱、最近动静取晚的', lu2.sheets7 === 1 && lu2.days7 === 1 && lu2.status === 'active' && lu2.paid && lu2.last_active === now - 100, lu2)
+  /* 2026-12-24 邀请码改一年：一年会员也算会员，不算「体验中」 */
+  U.users.push({ id: 'y1', email: 'y1@x.co', verified: 1, plan: 'free', pwver: 1, created_at: now, invite_id: 'inv-x', full_until: now + 300 * 86400000 })
+  U.users.push({ id: 'y2', email: 'y2@x.co', verified: 1, plan: 'free', pwver: 1, created_at: now, invite_id: 'inv-y', full_until: now - 86400000 })
+  U.users.push({ id: 'y3', email: 'y3@x.co', verified: 1, plan: 'free', pwver: 1, created_at: now, full_until: now + 86400000 })
+  var ly = (await AD.listUsers(U, adm, now)).body
+  var yy = function (id) { return ly.users.find(function (u) { return u.id === id }) }
+  check('一年会员：member，不算体验', yy('y1').member && !yy('y1').trial && !yy('y1').ended, yy('y1'))
+  check('一年会员到期：lapsed，不算体验结束', yy('y2').lapsed && !yy('y2').member && !yy('y2').ended, yy('y2'))
+  check('注册体验照旧算体验中', yy('y3').trial && !yy('y3').member, yy('y3'))
+  check('统计：会员 = 永久 + 没到期的', ly.stats.full === 2 && ly.stats.trial === 1, ly.stats)
+  U.users.splice(3, 3)
   check('账号列表不带密码字段', !('pw_hash' in lu2) && !('pw_salt' in lu2))
   check('点开看纸：非管理员 403、没登录 401', (await AD.userSheets(U, { uid: 'f1', pwver: 1 }, now, 'f1')).status === 403 && (await AD.userSheets(U, null, now, 'f1')).status === 401)
   var us = await AD.userSheets(U, adm, now, 'f1')

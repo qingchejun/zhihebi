@@ -144,7 +144,7 @@
         title: '注册',
         html: tabs('register') + '<form data-view="register" novalidate>' + EMAIL +
           field('密码', '<input class="input" type="password" name="password" required minlength="8" autocomplete="new-password">', '至少 8 位') +
-          field('邀请码（选填）', '<input class="input input-code" type="text" name="invite" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="K7M2-QF9W">', '有邀请码就填上，开通会员；没有就空着，先免费用口算、数独、四个思维游戏和奥数前四课和数独') +
+          field('邀请码（选填）', '<input class="input input-code" type="text" name="invite" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="K7M2-QF9W">', '有邀请码就填上，开通一年会员；没有就空着，先免费用口算、数独、四个思维游戏和奥数前四课和数独') +
           (tsKey() ? '<div class="ts-box" data-ts></div>' : '') +
           MSG + '<button type="submit" class="btn btn-primary btn-lg auth-submit" data-act="submit">注册，发验证码到邮箱</button>' +
           '<p class="auth-help">注册即表示同意<a href="/terms" target="_blank" rel="noopener">服务条款</a>和<a href="/privacy" target="_blank" rel="noopener">隐私说明</a>。</p></form>' + GOOGLE
@@ -250,16 +250,15 @@
         '<p class="redeem-msg" data-pay-msg role="alert" hidden></p></div>'
       : ''
     if (A.state.base === 'free' && A.state.plan === 'full' && until) {
-      var trialLike = until - Date.now() <= 8 * 86400 * 1000
-      /* 剩不到 8 天的多半是注册送的体验（年卡买完至少一年），照原来的说法 */
+      var trialLike = !!A.state.trial
       return '<div class="account-plan"><p><b>' + (trialLike ? '会员体验' : '会员') + '</b> · ' + (trialLike ? '到 ' + md(until) : '用到 ' + ymd(until)) + '，所有板块都能用。' +
         '到期后回免费版：口算、游戏、识字每日一卷、写字、复习卷、拼音今日卷照常，孩子的记录都留着。</p>' +
-        buy + (buy ? '<p class="account-or">朋友给了邀请码，也可以填码开通（不再到期）：</p>' : '') + redeemForm() + '</div>'
+        buy + (buy ? '<p class="account-or">朋友给了邀请码，填上再加一年：</p>' : '') + redeemForm() + '</div>'
     }
     if (A.state.plan === 'free') {
       return '<div class="account-plan"><p><b>免费版</b> · 可以用口算、数独和游戏，识字每日一卷、写字、复习卷、拼音今日卷。' +
         '扫码打分、错题复习、奥数第 4 课以后、识字错字卷、拼音课程和专题要开通会员。</p>' +
-        buy + (buy ? '<p class="account-or">朋友给了邀请码，填码开通：</p>' : '') + redeemForm() + '</div>'
+        buy + (buy ? '<p class="account-or">朋友给了邀请码，填码开通一年：</p>' : '') + redeemForm() + '</div>'
     }
     /* 测试环境只有管理员看得到购买（中间层控制 __SUMSUM_PAY.on）：管理员是永久会员，也给一个按钮走测试付款 */
     return '<div class="account-plan"><p><b>会员</b> · 所有内容都能用。</p>' +
@@ -375,7 +374,7 @@
     try {
       var r = await A.request('/api/auth/verify', { email: mem.email, code: codeValue() })
       if (r.status === 200) {
-        loggedIn(mem.email, r.body.admin)
+        loggedIn(mem.email, r.body.admin, r.body.plan, r.body.base, r.body.full_until, r.body.trial)
       } else {
         say(r.body.error || '验证码不对，再看一眼邮件。', 'bad')
         clearCode()
@@ -388,8 +387,8 @@
     }
   }
 
-  function loggedIn(email, admin, plan, base, fullUntil) {
-    A.setLogin(email, admin, plan, base, fullUntil)
+  function loggedIn(email, admin, plan, base, fullUntil, trial) {
+    A.setLogin(email, admin, plan, base, fullUntil, trial)
     startSync()
     view = 'account'
     if (!inline) render()
@@ -475,7 +474,7 @@
             view = 'code'
             render()
           } else if (rl.status === 200) {
-            loggedIn(email, rl.body.admin, rl.body.plan, rl.body.base, rl.body.full_until)
+            loggedIn(email, rl.body.admin, rl.body.plan, rl.body.base, rl.body.full_until, rl.body.trial)
           } else say(rl.body.error || '登录没成功。', 'bad')
         }
       } else if (view === 'code') {
@@ -494,13 +493,13 @@
         if (code.length !== 6) return say('验证码是 6 位数字。', 'bad')
         if (!A.validPassword(pw)) return say('新密码至少 8 位。', 'bad')
         var rc = await A.request('/api/auth/reset', { email: mem.email, code: code, password: await A.hashPassword(mem.email, pw) })
-        if (rc.status === 200) loggedIn(mem.email, rc.body.admin, rc.body.plan, rc.body.base, rc.body.full_until)
+        if (rc.status === 200) loggedIn(mem.email, rc.body.admin, rc.body.plan, rc.body.base, rc.body.full_until, rc.body.trial)
         else say(rc.body.error || '没改成，稍后再试。', 'bad')
       } else if (view === 'reset') {
         if (!A.validEmail(email)) return say('邮箱地址看起来不对。', 'bad')
         if (!A.validPassword(pw)) return say('密码至少 8 位。', 'bad')
         var rr = await A.request('/api/auth/reset', { token: resetToken, password: await A.hashPassword(email, pw) })
-        if (rr.status === 200) loggedIn(email, rr.body.admin, rr.body.plan, rr.body.base, rr.body.full_until)
+        if (rr.status === 200) loggedIn(email, rr.body.admin, rr.body.plan, rr.body.base, rr.body.full_until, rr.body.trial)
         else say(rr.body.error || '重设没成功。', 'bad')
       } else if (view === 'delete') {
         var dpw = fd.get('password') || ''
@@ -613,9 +612,11 @@
     if (btn) btn.disabled = true
     A.request('/api/auth/redeem', { invite: input.value }).then(function (r) {
       if (r.status === 200) {
-        show('已开通会员，正在刷新…', false)
-        A.setLogin(A.state.email, A.state.admin, 'full')
-        setTimeout(function () { root.location.reload() }, 600)
+        var end = new Date(Number(r.body.full_until) || 0)
+        show(r.body.base === 'free' ? '加了' + (r.body.days === 365 ? '一年' : ' ' + r.body.days + ' 天') + '会员，用到 ' + end.getFullYear() + ' 年 ' + (end.getMonth() + 1) + ' 月 ' + end.getDate() + ' 日。正在刷新…'
+          : '已开通永久会员，正在刷新…', false)
+        /* 不在这里改登录态：账号弹窗会跟着重画，上面这句话就看不到了；刷新后自然是新的 */
+        setTimeout(function () { root.location.reload() }, 2000)
       } else {
         show(r.body.error || '没开通成功，稍后再试。', true)
         if (btn) btn.disabled = false

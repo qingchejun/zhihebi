@@ -565,6 +565,7 @@ Object.keys(V.list).forEach(function (id) {
   check('体验：还剩 2 天提醒', JSON.stringify(TN({ ok: true, base: 'free', full_until: T0 + 2 * D1 }, T0)) === '{"left":2}')
   check('体验：还剩半天算 1 天', TN({ ok: true, base: 'free', full_until: T0 + D1 / 2 }, T0).left === 1)
   check('体验：刚结束说已结束', TN({ ok: true, base: 'free', full_until: T0 - D1 }, T0).ended === true)
+  check('一年会员快到期、到期：说会员，不说体验', TN({ ok: true, base: 'free', trial: false, full_until: T0 + D1 }, T0).member === true && TN({ ok: true, base: 'free', trial: false, full_until: T0 - D1 }, T0).member === true)
   check('体验：结束一周后不再提', TN({ ok: true, base: 'free', full_until: T0 - 8 * D1 }, T0) === null)
   check('体验：没有到期日（老免费账号迁移前）不提', TN({ ok: true, base: 'free', full_until: 0 }, T0) === null)
 

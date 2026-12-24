@@ -80,7 +80,7 @@
     return '<tr>' +
       '<td><button type="button" class="admin-code" data-copy="' + esc(v.code) + '" title="点击复制">' + esc(displayCode(v.code)) + '</button></td>' +
       '<td><span class="admin-note-txt" data-editnote="' + esc(v.id) + '" title="点击修改备注">' + (v.note ? esc(v.note) : '—') + '</span></td>' +
-      '<td><span class="badge badge-' + esc(v.state) + '">' + (STATE_LABEL[v.state] || v.state) + '</span></td>' +
+      '<td><span class="badge badge-' + esc(v.state) + '">' + (STATE_LABEL[v.state] || v.state) + '</span><br><small>' + (v.days === 0 ? '永久' : v.days === 365 ? '一年' : v.days + ' 天') + '</small></td>' +
       '<td>' + fmtTime(v.created_at) + '</td>' +
       '<td>' + (v.claimed_email ? esc(v.claimed_email) + (v.claimed_banned ? ' <span class="badge badge-revoked">已停用</span>' : '') + '<br><small>' + fmtTime(v.claimed_at) + '</small>' : '—') + '</td>' +
       '<td>' + (v.activated_at ? fmtTime(v.activated_at) : '—') + '</td>' +
@@ -114,7 +114,7 @@
     if (!users) return '<p class="admin-note">账号列表没拉到，刷新试试。</p>'
     var fs = families()
     var now = users.now || Date.now()
-    var full = fs.filter(function (u) { return u.plan === 'full' }).length
+    var full = fs.filter(function (u) { return u.plan === 'full' || u.member }).length
     var trial = fs.filter(function (u) { return u.trial }).length
     var seen7 = fs.filter(function (u) { return u.last_active >= now - 7 * DAY }).length
     var print7 = fs.filter(function (u) { return u.sheets7 > 0 }).length
@@ -185,14 +185,15 @@
   function userRow(u, isHidden) {
     var s = STATUS[u.status] || ['', 'unused']
     var src = u.paid ? '付费' : u.invited ? '邀请码' + (u.invite_note ? '<br><small>' + esc(u.invite_note) + '</small>' : '') : '自己注册'
-    var plan = u.plan === 'full' ? '<span class="badge badge-activated">会员</span>' + (u.full_until && !u.invited ? '<br><small>到 ' + fmtTime(u.full_until).slice(0, 10) + '</small>' : '')
+    var plan = u.plan === 'full' ? '<span class="badge badge-activated">会员</span><br><small>永久</small>'
+      : u.member ? '<span class="badge badge-activated">会员</span><br><small>到 ' + fmtTime(u.full_until).slice(0, 10) + '</small>'
       : u.trial ? '<span class="badge badge-claimed">体验中</span><br><small>到 ' + fmtTime(u.full_until).slice(0, 10) + '</small>'
-      : '<span class="badge badge-unused">免费版</span>' + (u.ended ? '<br><small>体验已结束</small>' : '')
+      : '<span class="badge badge-unused">免费版</span>' + (u.ended ? '<br><small>体验已结束</small>' : u.lapsed ? '<br><small>会员已到期</small>' : '')
     var w = u.sheets7 ? '<b>' + u.days7 + '</b> 天 · ' + u.sheets7 + ' 张' + (u.marked7d ? ' · 打分 ' + u.marked7d : '') : '<small>没打印</small>'
     var mods = (u.modules30 || []).map(function (m) { return esc(MOD[m] || m) }).join('、') || '—'
     var ops = (u.admin || !u.verified ? '' : u.plan === 'full'
-        ? '<button type="button" class="admin-btn" data-plan="free" data-uid="' + esc(u.id) + '">改回免费版</button> '
-        : '<button type="button" class="admin-btn admin-btn-primary" data-plan="full" data-uid="' + esc(u.id) + '">开通会员</button> ') +
+          || u.member ? '<button type="button" class="admin-btn" data-plan="free" data-uid="' + esc(u.id) + '">改回免费版</button> '
+        : '<button type="button" class="admin-btn admin-btn-primary" data-plan="full" data-uid="' + esc(u.id) + '">开通永久会员</button> ') +
       (u.admin ? '' : '<button type="button" class="admin-btn" data-hide="' + esc(u.id) + '" data-on="' + (isHidden ? 0 : 1) + '">' + (isHidden ? '算进统计' : '标成测试号') + '</button>')
     var open = openUid === u.id
     return '<tr' + (open ? ' class="is-open"' : '') + '><td><button type="button" class="admin-link" data-open="' + esc(u.id) + '">' + esc(u.email) + '</button>' +
@@ -458,7 +459,7 @@
     var pl = e.target.closest('[data-plan]')
     if (pl) {
       var full = pl.dataset.plan === 'full'
-      if (!root.confirm(full ? '给这个账号开通会员？' : '把这个账号改回免费版？打分、错题本、奥数第 4 课以后会锁上。')) return
+      if (!root.confirm(full ? '给这个账号开通永久会员？（要给一年的，生成一张邀请码发给 TA）' : '把这个账号改回免费版？打分、错题本、奥数第 4 课以后会锁上。')) return
       api('/api/admin/users/plan', { id: pl.dataset.uid, plan: pl.dataset.plan }).then(function (r) {
         if (r.status !== 200) root.alert(r.body.error || '操作没成功，稍后再试。')
         load()

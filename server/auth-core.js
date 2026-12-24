@@ -15,7 +15,8 @@ const MAIL_HOUR_MAX = 3
 export const PLAN_FREE = 'free'
 export const PLAN_FULL = 'full'
 /* 2026-11-27 站长定：新注册的免费账号送 7 天会员体验（users.full_until），到期回免费版，数据不动。
-   以后年卡也写 full_until（买的那天 + 一年）；邀请码账号 plan=full，永久会员，不看 full_until */
+   年卡、邀请码（2026-12-24 起一年）也写 full_until；plan=full 是永久会员（老邀请码、管理员开的），不看 full_until。
+   体验在验证完邮箱时才发、才记「领过」：没收到验证码、账号被清掉的家长重新注册，照样有体验 */
 export const TRIAL_DAYS = 7
 
 /* 一个邮箱只送一次体验（审查 11-27）：删号重注册、Gmail 加点 / 加 +后缀的别名都算同一个邮箱。
@@ -143,7 +144,7 @@ async function issueCode(repo, user, now, kind, opts) {
   }
 }
 
-/* ---- 注册（2026-11-24 放开：邀请码选填。填对 = 会员；不填 = 免费版；填错 = 不注册，免得家长以为开了会员） ---- */
+/* ---- 注册（2026-11-24 放开：邀请码选填。填对 = 验证邮箱后开通一年会员；不填 = 免费版；填错 = 不注册，免得家长以为开了会员） ---- */
 const INVITE_MAX_FAILS = 5
 const INVITE_LOCK_MS = 15 * 60 * 1000
 const BAD_INVITE = '邀请码不对，检查一下；没有邀请码可以清空这一栏，先免费注册。'
@@ -210,34 +211,34 @@ export async function register(repo, now, body, ctx) {
     await repo.updateUser(user.id, { pw_hash: await sha256hex(user.pw_salt + pw) })
     if (inv && !user.invite_id) {
       if (!(await repo.inviteClaim(inv.id, user.id, now))) return { status: 422, body: { ok: false, error: BAD_INVITE } }
-      await repo.setPlan(user.id, PLAN_FULL, inv.id)
+      await repo.setInvite(user.id, inv.id)
     }
   } else {
     const id = crypto.randomUUID()
     /* 占码在插用户之前：宁可"码占住没用户"（站长作废即可），不可"两个用户抢一张码" */
     if (inv && !(await repo.inviteClaim(inv.id, id, now))) return { status: 422, body: { ok: false, error: BAD_INVITE } }
     const pw_salt = randomHex(16)
-    const fullUntil = inv ? 0 : await grantTrial(repo, email, now)
+    /* 会员天数（邀请码一年 / 7 天体验）都等验证完邮箱再发，见 welcome() */
     await repo.insertUser({
       id: id, email: email,
       pw_hash: await sha256hex(pw_salt + pw), pw_salt: pw_salt,
       pwver: 1, verified: 0, created_at: now, invite_id: inv ? inv.id : null,
-      plan: inv ? PLAN_FULL : PLAN_FREE, full_until: fullUntil
+      plan: PLAN_FREE, full_until: 0
     })
   }
   user = await repo.userByEmail(email)
   return issueCode(repo, user, now, 'verify', { ip: ctx.ip, bucket: (inv || user.invite_id) ? 'invite' : 'new' })
 }
 
-/* ---- 注册后补填邀请码：免费版 → 会员。要登录、要验证过邮箱；占码和升级一起写，不会码用掉了账号没升级 ---- */
+/* ---- 注册后补填邀请码：加一年会员，没到期就接着加（2026-12-24 起）。要登录、要验证过邮箱；占码和加天数一起写 ---- */
 export async function redeemInvite(repo, session, now, body, ctx) {
   ctx = ctx || {}
   if (!session) return { status: 401, body: { ok: false, error: '先登录。' } }
   const user = await repo.userById(session.uid)
   if (!user || user.pwver !== session.pwver || user.banned) return { status: 401, body: { ok: false, error: '先登录。' } }
   if (!user.verified) return { status: 403, body: { ok: false, error: '先验证邮箱。' } }
-  /* 看账号本身的版本：体验期里（planOf 算会员）也要能补填邀请码，转成永久会员 */
-  if (basePlan(user) === PLAN_FULL) return { status: 200, body: { ok: true, plan: PLAN_FULL } }
+  /* 看账号本身的版本：体验期、一年会员（planOf 算会员）都能再填，只有永久会员不用 */
+  if (basePlan(user) === PLAN_FULL) return { status: 409, body: { ok: false, error: '你已经是永久会员，这个码可以留给别人。' } }
   const code = normInvite(body && body.invite)
   if (!code) return { status: 422, body: { ok: false, error: '请填邀请码。' } }
   const c = await checkInvite(repo, now, 'uid:' + user.id, code, ctx.ip)
@@ -248,7 +249,7 @@ export async function redeemInvite(repo, session, now, body, ctx) {
   if (!(await repo.redeemInvite(c.inv.id, user.id, now))) {
     return { status: 422, body: { ok: false, error: '邀请码不对，找邀请你的人核对一下。' } }
   }
-  return { status: 200, body: { ok: true, plan: PLAN_FULL } }
+  return { status: 200, body: Object.assign({ ok: true, days: c.inv.days == null ? 365 : c.inv.days }, planBody(await repo.userById(user.id), now)) }
 }
 
 /* ---- 「开通时通知我」：付费开通上线前，先记下想买会员的账号（2026-11-25 站长定，付费 2027-01 上线后发邮件通知）。
@@ -277,7 +278,9 @@ export function planOf(user, now) {
 function planBody(user, now) {
   now = now || Date.now()
   const base = basePlan(user)
-  return { plan: planOf(user, now), base: base, full_until: base === PLAN_FREE ? Number(user.full_until) || 0 : 0 }
+  const until = base === PLAN_FREE ? Number(user.full_until) || 0 : 0
+  /* trial：这个到期日是注册送的体验，不是一年会员（注册后很快就到）。页面据此说「体验已结束」还是「会员已到期」 */
+  return { plan: planOf(user, now), base: base, full_until: until, trial: until > 0 && until <= Number(user.created_at) + (TRIAL_DAYS + 3) * DAY }
 }
 
 /* ---- 删除账号：要当前密码。练习数据、验证码一起删；用过的邀请码不放回 ---- */
@@ -295,6 +298,16 @@ export async function deleteAccount(repo, session, now, body) {
   if (user.admin) return { status: 403, body: { ok: false, error: '管理员账号不能在这里删除。' } }
   await repo.deleteUser(user.id)
   return { status: 200, body: { ok: true }, clearSession: true }
+}
+
+/* 邮箱刚验证过：注册时填了邀请码的开通一年，没填的送 7 天体验 */
+async function welcome(repo, user, now) {
+  if (user.invite_id) await repo.inviteGrant(user.invite_id, user.id, now)
+  else if (basePlan(user) === PLAN_FREE && !Number(user.full_until)) {
+    const until = await grantTrial(repo, user.email, now)
+    if (until) await repo.setFullUntil(user.id, until)
+  }
+  return repo.userById(user.id)
 }
 
 /* ---- 验证码校验 ---- */
@@ -322,8 +335,8 @@ export async function verify(repo, now, body) {
       if (row.expires_at <= now) return { status: 422, body: { ok: false, error: '验证码过期了，请重新发送。' } }
       await repo.tokenUse(row.token_hash)
       await repo.setVerified(user.id)
-      if (user.invite_id) await repo.inviteActivate(user.invite_id, now) /* 老账号 invite_id 为 null，不动 */
-      return { status: 200, body: Object.assign({ ok: true, admin: !!user.admin }, planBody(user)), session: { uid: user.id, pwver: user.pwver } }
+      const fresh = await welcome(repo, user, now)
+      return { status: 200, body: Object.assign({ ok: true, admin: !!user.admin }, planBody(fresh, now)), session: { uid: user.id, pwver: user.pwver } }
     }
   }
   await repo.limitSet(email, 'codefail', { n: (fails ? fails.n : 0) + 1, ts: now, until: 0 })
@@ -384,8 +397,7 @@ export async function googleLogin(repo, now, profile) {
     const salt = randomHex(16)
     await repo.updateUser(user.id, { pw_salt: salt, pw_hash: await sha256hex(salt + randomHex(32)), pwver: user.pwver + 1, verified: 1 })
     await repo.sessionsEndAll(user.id, now, 'pw')
-    if (user.invite_id) await repo.inviteActivate(user.invite_id, now)
-    user = await repo.userById(user.id)
+    user = await welcome(repo, user, now)
   }
   if (!user) {
     const salt = randomHex(16)

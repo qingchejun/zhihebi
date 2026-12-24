@@ -91,7 +91,7 @@ function meScript(me, env, pay) {
   const safe = me && me.ok
     ? { ok: true, email: String(me.email || ''), verified: !!me.verified, admin: !!me.admin, plan: me.plan === 'free' ? 'free' : 'full',
         /* 7 天体验（2026-11-27）：账号本身的版本 + 会员到期日，页面据此写「体验还剩几天 / 已结束」 */
-        base: me.base === 'free' ? 'free' : 'full', full_until: Number(me.full_until) || 0 }
+        base: me.base === 'free' ? 'free' : 'full', full_until: Number(me.full_until) || 0, trial: !!me.trial }
     : { ok: false }
   if (me && !me.ok && me.kicked) safe.kicked = true
   if (me && !me.ok && me.relogin) safe.relogin = true

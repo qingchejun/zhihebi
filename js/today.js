@@ -512,10 +512,10 @@
     var n = S.today.markNotes(S.store, todayKey())
     var rows = []
     if (trial && trial.left) {
-      rows.push('<p><span>会员体验还剩 <b>' + trial.left + '</b> 天。到期后识字每日一卷、写字、复习卷、拼音今日卷、口算和游戏照常免费；' +
+      rows.push('<p><span>' + (trial.member ? '会员' : '会员体验') + '还剩 <b>' + trial.left + '</b> 天。到期后识字每日一卷、写字、复习卷、拼音今日卷、口算和游戏照常免费；' +
         '奥数第 4 课以后、识字错字卷、拼音课程和专题要开通会员。孩子的记录都会留着。</span></p>')
     } else if (trial && trial.ended) {
-      rows.push('<p><span>7 天会员体验已结束。识字每日一卷、写字、复习卷、拼音今日卷、口算和游戏照常免费，孩子的记录都在；' +
+      rows.push('<p><span>' + (trial.member ? '会员已经到期' : '7 天会员体验已结束') + '。识字每日一卷、写字、复习卷、拼音今日卷、口算和游戏照常免费，孩子的记录都在；' +
         '有邀请码可以在账号里填，开通后马上接着用。</span></p>')
     }
     /* 孩子档案（js/profile.js）：「学到哪」三周没改，问一声还在不在这儿 */

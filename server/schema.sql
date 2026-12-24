@@ -10,8 +10,8 @@ CREATE TABLE IF NOT EXISTS users(
   banned INTEGER NOT NULL DEFAULT 0,
   invite_id TEXT,
   created_at INTEGER NOT NULL,
-  plan TEXT NOT NULL DEFAULT 'free', /* free = 免费版；full = 完整版（邀请码，永久）。见 tools/migrate-20261124-plan.sql */
-  full_until INTEGER NOT NULL DEFAULT 0 /* 免费账号的完整版到期时间（毫秒）：注册送 7 天体验，以后年卡也写这里。见 tools/migrate-20261127-full-until.sql */
+  plan TEXT NOT NULL DEFAULT 'free', /* free = 免费版；full = 永久会员（2026-12-24 前的邀请码、管理员手动开通）。见 tools/migrate-20261124-plan.sql */
+  full_until INTEGER NOT NULL DEFAULT 0 /* 免费账号的完整版到期时间（毫秒）：7 天体验、年卡、邀请码（2026-12-24 起一年）都写这里。见 tools/migrate-20261127-full-until.sql */
 );
 CREATE TABLE IF NOT EXISTS data(
   user_id TEXT NOT NULL,
@@ -44,7 +44,8 @@ CREATE TABLE IF NOT EXISTS invites(
   revoked_at INTEGER,
   claimed_by TEXT,
   claimed_at INTEGER,
-  activated_at INTEGER
+  activated_at INTEGER,
+  days INTEGER NOT NULL DEFAULT 365 -- 开通几天，0 = 永久（tools/migrate-20261224-invite-days.sql）
 );
 CREATE INDEX IF NOT EXISTS idx_invites_claimed ON invites(claimed_by);
 CREATE INDEX IF NOT EXISTS idx_users_unverified ON users(verified, created_at); -- 清理 48 小时没验证的账号用

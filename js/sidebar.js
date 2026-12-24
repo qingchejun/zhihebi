@@ -185,7 +185,9 @@
       if (member && base === 'full') text = '永久'
       else if (member && until > Date.now()) {
         var d = new Date(until)
-        text = '到 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日'
+        /* 跨年的带上年份：一年会员只写「到 12 月 24 日」会以为今天就到期 */
+        text = d.getFullYear() === new Date().getFullYear() ? '到 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日'
+          : '到 ' + d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate()
       }
       /* 2026-11-29 站长定：没开通显示「开通会员」，开通了显示「会员」+ 到期日 */
       var name = vip.querySelector('span')

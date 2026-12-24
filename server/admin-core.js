@@ -27,7 +27,8 @@ function fmt(v) {
     created_at: v.created_at, revoked_at: v.revoked_at || null,
     claimed_at: v.claimed_at || null, claimed_email: v.claimed_email || null,
     claimed_banned: !!v.claimed_banned,
-    activated_at: v.activated_at || null
+    activated_at: v.activated_at || null,
+    days: v.days == null ? 365 : v.days /* 0 = 永久 */
   }
 }
 
@@ -136,11 +137,14 @@ export async function listUsers(repo, session, now) {
   const users = rows.map(function (u) {
     const free = u.plan === 'free'
     const until = Number(u.full_until) || 0
+    /* 一年会员（付费、2026-12-24 起的邀请码）和 7 天体验都写 full_until：付过钱、用过码的算会员 */
+    const yearly = free && (!!u.invite_id || paid.has(u.id))
     const a = act[u.id] || { sheets7: 0, sheets30: 0, marked7: 0, days7: 0, days30: 0, modules30: [], lastPrint: 0, lastAct: 0 }
     return {
       id: u.id, email: u.email, plan: free ? 'free' : 'full',
-      /* 免费账号的 7 天体验（2026-11-27）：trial = 还在体验期，ended = 体验已结束 */
-      full_until: until, trial: free && until > now, ended: free && until > 0 && until <= now,
+      /* trial = 7 天体验中，ended = 体验已结束；member = 一年会员没到期，lapsed = 一年会员已到期 */
+      full_until: until, trial: free && !yearly && until > now, ended: free && !yearly && until > 0 && until <= now,
+      member: yearly && until > now, lapsed: yearly && until > 0 && until <= now,
       marked7d: a.marked7,
       verified: !!u.verified, banned: !!u.banned, admin: !!u.admin,
       invited: !!u.invite_id, invite_note: u.invite_id ? String(u.invite_note || '') : '', paid: paid.has(u.id),
@@ -156,8 +160,8 @@ export async function listUsers(repo, session, now) {
   const ok = users.filter(function (u) { return u.verified })
   const stats = {
     total: ok.length,
-    free: ok.filter(function (u) { return u.plan === 'free' }).length,
-    full: ok.filter(function (u) { return u.plan === 'full' }).length,
+    free: ok.filter(function (u) { return u.plan === 'free' && !u.member }).length,
+    full: ok.filter(function (u) { return u.plan === 'full' || u.member }).length,
     new1d: ok.filter(function (u) { return u.created_at >= now - DAY_MS }).length,
     new7d: ok.filter(function (u) { return u.created_at >= now - 7 * DAY_MS }).length,
     unverified: users.length - ok.length,

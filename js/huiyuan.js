@@ -57,7 +57,7 @@
       var left = Math.ceil((until - Date.now()) / 86400000)
       stateBox.innerHTML = '你现在是<b>会员</b>，用到 ' + fmt(until) + (left <= 8 ? '（还剩 ' + left + ' 天）' : '') + '。'
     } else {
-      stateBox.innerHTML = '你现在是<b>免费版</b>' + (until ? '，7 天会员体验已经结束，孩子的记录都还在' : '') + '。'
+      stateBox.innerHTML = '你现在是<b>免费版</b>' + (until ? '，' + (st.trial === false ? '会员已经在 ' + fmt(until) + ' 到期' : '7 天会员体验已经结束') + '，孩子的记录都还在' : '') + '。'
     }
 
     var canBuy = !forever

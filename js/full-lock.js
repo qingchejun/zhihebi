@@ -25,15 +25,16 @@
     return plan === 'full'
   }
 
-  /* 体验结束了没有：免费账号、有过到期日、已经过了 */
+  /* 体验或一年会员到期了没有：到期了返回该说的话，没到期返回空 */
   function trialEnded() {
     var st = S().account && S().account.state
     /* 板块脚本可能比 account.js 先跑：那时还没有 state，先看中间层写进网页的登录信息 */
     if (!st || !st.loggedIn) {
       var me = root.__SUMSUM_ME
-      st = me && me.ok ? { base: me.base, fullUntil: me.full_until } : null
+      st = me && me.ok ? { base: me.base, fullUntil: me.full_until, trial: me.trial } : null
     }
-    return !!(st && st.base === 'free' && st.fullUntil && st.fullUntil <= Date.now())
+    if (!(st && st.base === 'free' && st.fullUntil && st.fullUntil <= Date.now())) return ''
+    return st.trial === false ? '会员已经到期' : '7 天会员体验已经结束'
   }
 
   function payOn() { return !!(S().pay && S().pay.on()) }
@@ -41,7 +42,7 @@
   function html(title, desc) {
     return '<div class="empty full-lock" data-pay-scope>' + LOCK_SVG +
       '<b>' + esc(title) + '</b>' +
-      '<p>' + esc(desc) + (trialEnded() ? '7 天会员体验已经结束，孩子练过的记录都还在，开通后马上接着用。' : '') + '</p>' +
+      '<p>' + esc(desc) + (trialEnded() ? trialEnded() + '，孩子练过的记录都还在，开通后马上接着用。' : '') + '</p>' +
       '<p class="full-lock-free">免费版也能用：口算、一年级上册识字卡片、识字今日卷、写字、拼音今日卷，每天按设置或课本顺序出题。</p>' +
       '<div class="full-lock-acts">' + (payOn()
         /* 2026-11-28 付费开通上线后：直接买（js/pay.js），邀请码退到第二个 */
