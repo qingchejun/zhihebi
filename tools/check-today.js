@@ -436,6 +436,12 @@ check(V.of('chufa').src === '/v/aoshu/chufa.mp4' && V.of('chufa').dur === '6:20'
   V.of('chufa').poster === 'https://video.zhihebi.com/aoshu/chufa.jpg', '除法的意义视频：' + JSON.stringify(V.of('chufa')))
 check(V.of('size').src === '/v/aoshu/size.mp4' && V.of('size').dur === '6:15' &&
   V.of('size').poster === 'https://video.zhihebi.com/aoshu/size.jpg', '四则混合运算视频：' + JSON.stringify(V.of('size')))
+check(V.of('chengfajs').src === '/v/aoshu/chengfajs.mp4' && V.of('chengfajs').dur === '6:07' &&
+  V.of('chengfajs').poster === 'https://video.zhihebi.com/aoshu/chengfajs.jpg', '乘法计数视频：' + JSON.stringify(V.of('chengfajs')))
+check(V.of('huajia').src === '/v/aoshu/huajia.mp4' && V.of('huajia').dur === '5:37' &&
+  V.of('huajia').poster === 'https://video.zhihebi.com/aoshu/huajia.jpg', '化加为乘：找基准数视频：' + JSON.stringify(V.of('huajia')))
+check(V.of('kuohao').src === '/v/aoshu/kuohao.mp4' && V.of('kuohao').dur === '5:42' &&
+  V.of('kuohao').poster === 'https://video.zhihebi.com/aoshu/kuohao.jpg', '添括号和去括号视频：' + JSON.stringify(V.of('kuohao')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
