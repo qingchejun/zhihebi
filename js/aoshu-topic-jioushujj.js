@@ -34,7 +34,7 @@
       return mk('ji', { theme: f, stem: '不用算出得数，下面算式的结果是奇数还是偶数？　' + L.join(' × ') + (sum ? ' + ' + add : ''), ans: jo(P + (sum ? add : 0)), label: '是', suffix: '。', work: '想一想', fields: ['奇数还是偶数'], sol: [['看乘法', P ? '相乘的数全是奇数，积是奇数。' : '里面有偶数 ' + L.filter(function (x) { return x % 2 === 0 })[0] + '，积是偶数。']].concat(sum ? [['再加', jo(P) + '加' + (add % 2 ? '奇' : '偶') + '数 ' + add + '，结果是' + jo(P + add) + '。']] : [['小窍门', P ? '一个偶数都没有，积才是奇数。' : '只要有一个偶数，不管别的数是几，积都是偶数。']]), last: '结果是' + jo(P + (sum ? add : 0)) + '。', key: f + ':' + L.join('*') + '+' + (sum ? add : 0) })
     }
     if (f === 'dui') { /* 1～n 任意两个相乘 */
-      var N = R(4, d === 'L2' ? 6 : 8), o = Math.ceil(N / 2), all = N * (N - 1) / 2, jj = o * (o - 1) / 2, qi = U.rand() < 0.5, st = []
+      var N = d === 'L2' ? R(4, 6) : R(6, 9), o = Math.ceil(N / 2), all = N * (N - 1) / 2, jj = o * (o - 1) / 2, qi = U.rand() < 0.5, st = []
       for (i = 1; i < o; i++) st.push(o - i)
       return mk('ji', { theme: f, stem: '从 1 到 ' + N + ' 这 ' + N + ' 个数里，每次选两个不同的数相乘（前后交换算一种）。积是' + (qi ? '奇' : '偶') + '数的有几种选法？', ans: qi ? jj : all - jj, unit: '种', label: '有', suffix: '种。', work: '写一写', rows: 1,
         sol: [['想一想', '两个都是奇数，积才是奇数。'], ['第 1 步', '奇数有 ' + o + ' 个，两个两个选：' + (st.length > 1 ? st.join(' + ') + ' = ' : '') + jj + '（种），积是奇数。']].concat(qi ? [] : [['第 2 步', '一共有 ' + Array.from({ length: N - 1 }, function (_, z) { return N - 1 - z }).join(' + ') + ' = ' + all + '（种）选法，' + all + ' − ' + jj + ' = ' + (all - jj) + '（种）。']]), key: f + ':' + N + qi })
