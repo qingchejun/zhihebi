@@ -12,54 +12,87 @@ require('../js/shizi-settings.js')
 require('../js/shizi-card-data.js')
 var C = require('../js/shizi-card-core.js')
 var S = globalThis.SumSum
-var cards = S.shiziCardData.rj1a
 var lessons = S.shizi.lessonsOf('rj1a')
+var SIZE = { rj1a: 280, rj1b: 413, rj2a: 477, rj2b: 463 }
+var BOOKS = Object.keys(SIZE)
+/* 会员的几册在服务器端的文件里：export default "JSON 字符串" */
+var all = { rj1a: S.shiziCardData.rj1a }
+BOOKS.slice(1).forEach(function (b) {
+  var src = fs.readFileSync(path.join(ROOT, 'server/shizi-cards', b + '.js'), 'utf8')
+  all[b] = JSON.parse(JSON.parse(src.slice(src.indexOf('export default ') + 15)))
+})
 var n = 0
 function test(name, fn) {
   try { fn(); n++ } catch (e) { console.error('✗ ' + name + '\n  ' + e.message); process.exitCode = 1 }
 }
 
 /* ---------- 内容 ---------- */
-test('280 个字齐全，顺序和课本识字表一样', function () {
-  assert.deepStrictEqual(Object.keys(cards), S.shizi.learnedChars('rj1a', 0))
-  assert.strictEqual(Object.keys(cards).length, 280)
-})
-test('读音和课本识字表逐课一致（多音字按出现的课各读一个）', function () {
-  /* 课本书后识字表的注音，2026-12-23 对着页图录入；一行一课 */
-  var table = fs.readFileSync(path.join(__dirname, 'shizi-cards/rj1a-pinyin.txt'), 'utf8').trim().split('\n').map(function (l) { return l.split(' ') })
-  var book = {}
-  assert.strictEqual(table.length, lessons.length)
-  lessons.forEach(function (l, i) {
-    assert.strictEqual(table[i].length, l.chars.length, l.t)
-    l.chars.forEach(function (ch, k) { (book[ch] = book[ch] || []).push(table[i][k]) })
-  })
-  Object.keys(cards).forEach(function (ch) {
-    assert.deepStrictEqual(cards[ch].r.map(function (r) { return r[0] }).sort(), book[ch].slice().sort(), ch)
+/* 课本书后识字表的注音，对着页图录入；一行一课。字 → 本册的读音 */
+var readings = {}
+BOOKS.forEach(function (b) {
+  var out = readings[b] = {}
+  var table = fs.readFileSync(path.join(__dirname, 'shizi-cards/' + b + '-pinyin.txt'), 'utf8').trim().split('\n').map(function (l) { return l.split(' ') })
+  var ls = S.shizi.lessonsOf(b)
+  assert.strictEqual(table.length, ls.length, b)
+  ls.forEach(function (l, i) {
+    assert.strictEqual(table[i].length, l.chars.length, b + ' ' + l.t)
+    l.chars.forEach(function (ch, k) {
+      out[ch] = out[ch] || []
+      if (out[ch].indexOf(table[i][k]) < 0) out[ch].push(table[i][k])
+    })
   })
 })
-test('词里有这个字、拼音个数对得上、句子不空', function () {
-  Object.keys(cards).forEach(function (ch) {
-    assert.ok(cards[ch].t && Array.from(cards[ch].t).length <= 20, ch)
-    cards[ch].r.forEach(function (r) {
-      assert.ok(r[2].length >= 1 && r[2].length <= 3, ch)
-      r[2].forEach(function (w) {
-        assert.ok(w[0].indexOf(ch) >= 0, ch + ' ' + w[0])
-        assert.strictEqual(w[1].split(' ').length, Array.from(w[0]).length, w[0])
+BOOKS.forEach(function (b, at) {
+  var cards = all[b]
+  test(b + ' ' + SIZE[b] + ' 个字齐全，顺序和课本识字表一样', function () {
+    assert.deepStrictEqual(Object.keys(cards), Object.keys(readings[b]))
+    assert.strictEqual(Object.keys(cards).length, SIZE[b])
+  })
+  test(b + ' 读音：本册课本教的都有，另带的只能是以前册学过的', function () {
+    Object.keys(cards).forEach(function (ch) {
+      var got = cards[ch].r.map(function (r) { return r[0] })
+      assert.strictEqual(new Set(got).size, got.length, ch)
+      assert.ok(got.length <= 2, ch)
+      readings[b][ch].forEach(function (y) { assert.ok(got.indexOf(y) >= 0, ch + ' 缺 ' + y) })
+      got.forEach(function (y) {
+        assert.ok(readings[b][ch].indexOf(y) >= 0 || BOOKS.slice(0, at).some(function (o) { return (readings[o][ch] || []).indexOf(y) >= 0 }), ch + ' 多 ' + y)
+      })
+    })
+  })
+  test(b + ' 词里有这个字、拼音个数对得上、句子不空', function () {
+    Object.keys(cards).forEach(function (ch) {
+      assert.ok(cards[ch].t && Array.from(cards[ch].t).length <= 20, ch)
+      cards[ch].r.forEach(function (r) {
+        assert.ok(r[2].length >= 1 && r[2].length <= 3, ch)
+        r[2].forEach(function (w) {
+          assert.ok(w[0].indexOf(ch) >= 0, ch + ' ' + w[0])
+          assert.strictEqual(w[1].split(' ').length, Array.from(w[0].replace('，', '')).length, w[0])
+        })
       })
     })
   })
 })
 test('标了有录音的文件都在、没有多余的', function () {
   var need = {}
-  Object.keys(cards).forEach(function (ch) {
-    cards[ch].r.forEach(function (r) {
-      if (r[1]) need[r[1] + '.mp3'] = 1
-      r[2].forEach(function (w) { if (w[2]) need[C.wordFile(w[0]) + '.mp3'] = 1 })
+  BOOKS.forEach(function (b) {
+    Object.keys(all[b]).forEach(function (ch) {
+      all[b][ch].r.forEach(function (r) {
+        if (r[1]) need[r[1] + '.mp3'] = 1
+        r[2].forEach(function (w) { if (w[2]) need[C.wordFile(w[0]) + '.mp3'] = 1 })
+      })
     })
   })
   var have = fs.readdirSync(path.join(ROOT, 'img/shizi/audio')).filter(function (f) { return /\.mp3$/.test(f) })
   assert.deepStrictEqual(have.sort(), Object.keys(need).sort())
   have.forEach(function (f) { assert.ok(fs.statSync(path.join(ROOT, 'img/shizi/audio', f)).size > 1000, f) })
+})
+test('会员的册不在公开文件里，只给指纹', function () {
+  assert.deepStrictEqual(Object.keys(S.shiziCardData), ['rj1a'])
+  assert.deepStrictEqual(Object.keys(S.shiziCardMember), BOOKS.slice(1))
+  var pub = fs.readFileSync(path.join(ROOT, 'js/shizi-card-data.js'), 'utf8')
+  BOOKS.slice(1).forEach(function (b) {
+    Object.keys(all[b]).forEach(function (ch) { if (!all.rj1a[ch]) assert.ok(pub.indexOf(JSON.stringify(ch) + ': {') < 0, ch) })
+  })
 })
 test('数据文件是最新生成的', function () {
   require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'build-shizi-cards.js'), '--check'])
@@ -70,8 +103,8 @@ test('录音名：词用字码，只有英文字母数字', function () {
 
 /* ---------- 翻面读什么 ---------- */
 test('有单字录音读单字；没有就读第一个有录音的词；都没有就不出声', function () {
-  assert.strictEqual(C.voiceOf(cards['天']), 'tian1')
-  assert.strictEqual(C.voiceOf(cards['么']), C.wordFile('什么'))
+  assert.strictEqual(C.voiceOf(all.rj1a['天']), 'tian1')
+  assert.strictEqual(C.voiceOf(all.rj1a['么']), C.wordFile('什么'))
   assert.strictEqual(C.voiceOf({ r: [['x', '', [['一二', 'a b', 0]]]] }), '')
 })
 
@@ -107,10 +140,29 @@ test('空组：直接是学完、不报错', function () {
 })
 
 /* ---------- 错字组 ---------- */
-test('错字里只取有卡片的，另外数出没卡片的', function () {
-  assert.deepStrictEqual(C.wrongGroup([], cards), { chars: [], missing: 0 })
-  assert.deepStrictEqual(C.wrongGroup(['龘', '日'], cards), { chars: ['日'], missing: 1 })
-  assert.deepStrictEqual(C.wrongGroup(['龘'], cards), { chars: [], missing: 1 })
+function yes() { return true }
+function free(b) { return b === 'rj1a' }
+test('一个字用哪册的卡片：孩子正在学的 → 最早学的；免费版只用一上', function () {
+  assert.strictEqual(C.bookFor(['rj1a', 'rj1b', 'rj2a'], 'rj2a', yes), 'rj2a')
+  assert.strictEqual(C.bookFor(['rj1a', 'rj1b'], 'rj2a', yes), 'rj1a')
+  assert.strictEqual(C.bookFor(['rj1a', 'rj1b'], 'rj1b', free), 'rj1a')
+  assert.strictEqual(C.bookFor(['rj1b'], 'rj1b', free), 'locked')
+  assert.strictEqual(C.bookFor([], 'rj1b', yes), '')
+})
+test('错字里只取有卡片的，会员册的、没卡片的另外数', function () {
+  var of = function (ch) { return { 日: 'rj1a', 霜: 'locked' }[ch] || '' }
+  assert.deepStrictEqual(C.wrongGroup([], of), { chars: [], locked: 0, missing: 0 })
+  assert.deepStrictEqual(C.wrongGroup(['龘', '日', '霜'], of), { chars: ['日'], locked: 1, missing: 1 })
+})
+test('打开哪一册：跟档案；免费版一上；自己另选的留着，该学的册变了就跟着换', function () {
+  assert.strictEqual(C.homeBook('rj2a', yes, 'rj1a'), 'rj2a')
+  assert.strictEqual(C.homeBook('rj2a', free, 'rj1a'), 'rj1a')
+  assert.strictEqual(C.homeBook('', yes, 'rj1a'), 'rj1a')
+  assert.strictEqual(C.openBook(null, 'rj2a', yes), 'rj2a')
+  assert.strictEqual(C.openBook({ book: 'rj1b', i: 3, home: 'rj2a' }, 'rj2a', yes), 'rj1b')
+  assert.strictEqual(C.openBook({ book: 'rj1b', i: 3, home: 'rj1b' }, 'rj2a', yes), 'rj2a')
+  assert.strictEqual(C.openBook({ book: 'rj1a', i: 3 }, 'rj2a', yes), 'rj2a') /* 2026-12-24 以前的记录没有 home */
+  assert.strictEqual(C.openBook({ book: 'rj1b', i: 3, home: 'rj1a' }, 'rj1a', free), 'rj1a') /* 会员到期 */
 })
 
 /* ---------- 从哪课开始 ---------- */
@@ -177,4 +229,41 @@ test('手机用的卷面楷体包含每张纸会用到的字（缺了重跑 tool
   })
 })
 
-console.log((process.exitCode ? '✗ ' : '✓ ') + '识字卡片 ' + n + ' 项通过')
+/* ---------- 会员接口 ---------- */
+Promise.all([import('../functions/api/shizi/cards.js'), import('../server/session.js')]).then(async function (m) {
+  var row = null
+  var env = { SESSION_SECRET: 'x', DB: { prepare: function () { return { bind: function () { return { first: function () { return Promise.resolve(row) } } } } } } }
+  var token = await m[1].sign(m[1].sessionPayload('u1', 1, Date.now(), 's1'), 'x')
+  function get(book, cookie) {
+    return m[0].onRequestGet({ env: env, request: new Request('https://zhihebi.com/api/shizi/cards?book=' + book, { headers: cookie ? { Cookie: m[1].COOKIE + '=' + token } : {} }) })
+  }
+  var user = function (more) { return Object.assign({ pwver: 1, banned: 0, plan: 'free', full_until: 0, ended_at: null }, more) }
+  var got = {}
+  got.guest = await get('rj1b')
+  row = user()
+  got.free = await get('rj1b', true)
+  row = user({ full_until: Date.now() - 1000 })
+  got.ended = await get('rj1b', true)
+  row = user({ full_until: Date.now() + 86400000 })
+  got.trial = await get('rj1b', true)
+  row = user({ plan: 'full' })
+  got.full = await get('rj2b', true)
+  got.none = await get('rj1a', true)
+  got.proto = await get('constructor', true)
+  var bodies = {}
+  for (var k in got) bodies[k] = await got[k].json()
+  test('会员接口：没登录、免费、到期的都拿不到，也不许缓存', function () {
+    assert.deepStrictEqual(['guest', 'free', 'ended', 'none', 'proto'].map(function (k) { return got[k].status }), [401, 403, 403, 404, 404])
+    ;['guest', 'free', 'ended'].forEach(function (k) {
+      assert.strictEqual(got[k].headers.get('Cache-Control'), 'no-store')
+      assert.deepStrictEqual(Object.keys(bodies[k]), ['ok', 'error'])
+    })
+  })
+  test('会员接口：体验期和会员拿得到整册，只许浏览器自己存', function () {
+    assert.deepStrictEqual(bodies.trial, all.rj1b)
+    assert.deepStrictEqual(bodies.full, all.rj2b)
+    assert.ok(/^private/.test(got.full.headers.get('Cache-Control')))
+  })
+}).catch(function (e) { console.error(e); process.exitCode = 1 }).then(function () {
+  console.log((process.exitCode ? '✗ ' : '✓ ') + '识字卡片 ' + n + ' 项通过')
+})

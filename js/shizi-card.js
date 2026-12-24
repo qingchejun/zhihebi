@@ -1,5 +1,6 @@
 /**
- * 识字页「识字」页签：用卡片学字（2026-12-23）。规则在 js/shizi-card-core.js，内容在 js/shizi-card-data.js。
+ * 识字页「识字」页签：用卡片学字（2026-12-23）。规则在 js/shizi-card-core.js。
+ * 内容：一上免费，在 js/shizi-card-data.js；其余几册是会员的，选到才从 /api/shizi/cards 取，服务器验会员（2026-12-24）。
  *
  * 只记两样：学过哪些课（一课一条）、上次学到哪课。不写错字集、不写今日卷、不改「学校学到」——
  * 学卡片和考字是两回事，tools/e2e-shizi-card-browser.py 盯着那三份数据一个字节不变。
@@ -11,9 +12,12 @@
   var doc = root.document
   var S = root.SumSum
   var C = S.shiziCardCore
-  var BOOK = 'rj1a' /* 做好卡片的只有一上；加了别的册再做成可选 */
-  var cards = S.shiziCardData[BOOK]
-  var lessons = S.shizi.lessonsOf(BOOK)
+  var FREE = 'rj1a'
+  var MEMBER = S.shiziCardMember /* 会员的册 → 内容指纹 */
+  var BOOKS = Object.keys(S.shiziRjData.BOOKS).filter(function (b) { return b === FREE || MEMBER[b] })
+  var loaded = S.shiziCardData /* 册 → 字 → 卡片；会员的册取到了也放这里 */
+  var BOOK = '' /* 正在学的册，第一次 show 时定 */
+  var lessons = []
   var AUDIO = 'img/shizi/audio/'
   var SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>'
 
@@ -23,10 +27,51 @@
   var shown = false
   var group = null /* 'wrong' 或第几课 */
   var chars = []
-  var round = null
+  var round = null /* 空 = 卡片还没拿到，看 state */
+  var state = '' /* loading 正在取 / fail 没取到 / lock 会员的册 */
 
-  function wrong() {
-    return C.wrongGroup(S.shiziMark.all(), cards)
+  /* ---------- 哪一册 ---------- */
+
+  function canUse(b) { return b === FREE || (!!MEMBER[b] && S.fullLock.isFull()) }
+  function short(b) { return S.shiziRjData.BOOKS[b].short }
+  /* 孩子该学哪册：档案 → 复习里选的课本 */
+  function kidBook() {
+    var kid = S.profile && S.profile.get(S.store)
+    var b = kid ? S.profile.yuwenBook(kid) : app.settings().book
+    return S.shiziRjData.BOOKS[b] ? b : ''
+  }
+  function home() { return C.homeBook(kidBook(), canUse, FREE) }
+  function use(b) {
+    BOOK = b
+    lessons = S.shizi.lessonsOf(b)
+  }
+
+  var where = {} /* 字 → 出现过的册 */
+  BOOKS.forEach(function (b) {
+    S.shizi.lessonsOf(b).forEach(function (l) {
+      l.chars.forEach(function (ch) {
+        where[ch] = where[ch] || []
+        if (where[ch].indexOf(b) < 0) where[ch].push(b)
+      })
+    })
+  })
+  function bookOf(ch) { return C.bookFor(where[ch] || [], kidBook(), canUse) }
+  function wrong() { return C.wrongGroup(S.shiziMark.all(), bookOf) }
+  function cardOf(ch) { return loaded[group === 'wrong' ? bookOf(ch) : BOOK][ch] }
+
+  function fetchBook(b) {
+    var ctl = new root.AbortController()
+    var timer = setTimeout(function () { ctl.abort() }, 30000)
+    return root.fetch('/api/shizi/cards?book=' + b + '&v=' + MEMBER[b], { signal: ctl.signal }).then(function (r) {
+      if (!r.ok) throw Object.assign(new Error(r.status), { locked: r.status === 403 })
+      return r.json()
+    }).then(function (x) {
+      clearTimeout(timer)
+      loaded[b] = x
+    }, function (e) {
+      clearTimeout(timer)
+      throw e
+    })
   }
 
   /* ---------- 进度 ---------- */
@@ -43,11 +88,15 @@
     return v && v.book === BOOK ? v.i : 0
   }
   function saveAt(i) {
-    if (lastAt() !== i) save(C.AT_KEY, { book: BOOK, i: i })
+    var v = S.store.get(C.AT_KEY)
+    var h = home()
+    if (lastAt() !== i || v.home !== h) save(C.AT_KEY, { book: BOOK, i: i, home: h })
   }
   function resumeLesson() {
     var s = app.settings()
-    return C.startLesson(lessons, lastAt(), s.book === BOOK ? s.lesson : 0)
+    var done = 0 /* 换过册再换回来：「上次学到」记的是另一册，从学过的最后一课往后接 */
+    lessons.forEach(function (l) { if (doneAt(l.i)) done = l.i })
+    return C.startLesson(lessons, lastAt() || (done && (C.nextLesson(lessons, done) || done)), s.book === BOOK ? s.lesson : 0)
   }
 
   /* ---------- 声音 ----------
@@ -117,29 +166,52 @@
 
   /* ---------- 学 ---------- */
 
-  function begin(g) {
+  /* g：'wrong'、第几课；0 = 选了会员的册但没开通。keepPick：手机上选课的弹层先别收 */
+  var ticket = 0
+  function begin(g, keepPick) {
+    var id = ++ticket
     group = g
-    chars = g === 'wrong' ? wrong().chars : lessons[g - 1].chars
-    round = C.start(chars)
-    closePick()
+    round = null
+    chars = g === 'wrong' ? wrong().chars : g ? lessons[g - 1].chars : []
+    if (!keepPick) closePick()
+    var miss = (g === 'wrong' ? chars.map(bookOf) : [BOOK]).filter(function (b, i, all) { return !loaded[b] && all.indexOf(b) === i })
+    if (!g || miss.some(function (b) { return !canUse(b) })) state = 'lock'
+    else if (miss.length) state = 'loading'
+    else {
+      state = ''
+      round = C.start(chars)
+    }
     draw()
+    if (state !== 'loading') return
+    Promise.all(miss.map(fetchBook)).then(function () {
+      if (id === ticket) begin(g, true)
+    }, function (e) {
+      if (id !== ticket) return
+      state = e.locked ? 'lock' : 'fail'
+      draw()
+    })
+  }
+
+  function pickBook(b) {
+    use(b)
+    begin(canUse(b) ? resumeLesson() : 0, canUse(b))
   }
 
   function act(name) {
+    if (name === 'again') return begin(group)
     var ch = C.current(round)
     if (name === 'flip') {
       if (!ch || round.back) return
       C.flip(round)
       if (group !== 'wrong') saveAt(group)
       draw()
-      play(C.voiceOf(cards[ch]))
+      play(C.voiceOf(cardOf(ch)))
     } else if (name === 'yes' || name === 'no') {
       if (!round.back) return
       C.answer(round, name === 'yes')
       if (!C.left(round) && group !== 'wrong') finish(group)
       draw()
-    } else if (name === 'again') begin(group)
-    else if (name === 'next') begin(group === 'wrong' ? resumeLesson() : C.nextLesson(lessons, group))
+    } else if (name === 'next') begin(group === 'wrong' ? resumeLesson() : C.nextLesson(lessons, group))
   }
 
   /* 学完一课：记上学过，下次打开从下一课接着学 */
@@ -153,7 +225,7 @@
   /* ---------- 画 ---------- */
 
   function title() {
-    return group === 'wrong' ? '没认出的 ' + chars.length + ' 个字' : '统编一上 · ' + S.shizi.lessonLabel(lessons[group - 1])
+    return group === 'wrong' ? '没认出的 ' + chars.length + ' 个字' : short(BOOK) + (group ? ' · ' + S.shizi.lessonLabel(lessons[group - 1]) : '')
   }
   function top(count) {
     return '<div class="lc-bar"><button type="button" class="lc-where" data-pick aria-haspopup="true"><span>' + title() + '</span>' +
@@ -167,7 +239,7 @@
       : '<div class="lc-word">' + py + '<b>' + text + '</b></div>'
   }
   function backHTML(ch) {
-    var c = cards[ch]
+    var c = cardOf(ch)
     return c.r.map(function (r) {
       var say = '<span class="lc-py">' + r[0] + '</span>'
       return '<div class="lc-read"><div class="lc-head"><b>' + ch + '</b>' +
@@ -178,9 +250,23 @@
       '<p class="lc-line">' + c.t + '</p>'
   }
 
+  /* 卡片还没拿到：正在取 / 没取到 / 要开通会员 */
+  function waitHTML() {
+    if (state === 'lock') {
+      return top('') + S.fullLock.html((BOOK === FREE ? '这几个字' : short(BOOK)) + '的识字卡片是会员功能', '一年级上册的 280 个字免费学；会员还能学一年级下册、二年级上下册的字。')
+    }
+    return top('') + '<div class="lc-card lc-done" tabindex="-1" role="status"><p>' + (state === 'fail' ? '卡片没取到，看看网络，再试一次' : '正在取卡片…') + '</p></div>' +
+      (state === 'fail' ? '<div class="lc-acts"><button type="button" class="p" data-act="again">再试一次</button></div>' : '')
+  }
+
   function draw() {
     if (!shown) return
     stop()
+    if (!round) {
+      box.innerHTML = waitHTML()
+      if (state === 'lock') S.fullLock.bind(box)
+      return drawPanel()
+    }
     var ch = C.current(round)
     /* 正按着键盘或读屏软件用：重画以后焦点还留在卡片上 */
     var had = box.contains(doc.activeElement)
@@ -196,7 +282,7 @@
     } else {
       var count = '认识 ' + (round.total - C.left(round)) + ' / ' + round.total
       if (round.back) {
-        html = top(count) + '<div class="lc-card' + (cards[ch].r.length > 1 ? ' lc-two' : '') + '" tabindex="-1">' + backHTML(ch) + '<p class="lc-bad" role="status" hidden>读音没加载出来，点喇叭再试</p></div>' +
+        html = top(count) + '<div class="lc-card' + (cardOf(ch).r.length > 1 ? ' lc-two' : '') + '" tabindex="-1">' + backHTML(ch) + '<p class="lc-bad" role="status" hidden>读音没加载出来，点喇叭再试</p></div>' +
           '<div class="lc-acts"><button type="button" data-act="no">还不认识</button><button type="button" class="p" data-act="yes">认识</button></div>' +
           '<p class="lc-keys">键盘：← 还不认识　→ 认识　空格再听一遍</p>'
       } else {
@@ -208,10 +294,10 @@
     box.innerHTML = html
     if (had) box.querySelector('.lc-card').focus({ preventScroll: true })
     paintSounds()
-    if (panelFor !== group || !ch) drawPanel()
+    if (panelFor !== BOOK + group || !ch) drawPanel()
     if (!ch) return
-    load(C.voiceOf(cards[ch]))
-    if (round.queue[1]) load(C.voiceOf(cards[round.queue[1]]))
+    load(C.voiceOf(cardOf(ch)))
+    if (round.queue[1]) load(C.voiceOf(cardOf(round.queue[1])))
     if (round.back) sayButtons().forEach(function (b) { load(b.dataset.say) })
   }
 
@@ -220,40 +306,39 @@
       (done ? '<svg class="lc-tick" viewBox="0 0 24 24" role="img" aria-label="学过"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + note + '</small></button>'
   }
 
-  /* 孩子用的不是一上：写明为什么先给一上 */
+  /* 给的不是孩子那一册：写明原因 */
   function whyThisBook() {
-    var s = app.settings()
-    var kid = S.profile && S.profile.get(S.store)
-    var kidBook = kid ? S.profile.yuwenBook(kid) : ''
-    if (s.book === S.shizi.HONGEN) return '某恩识字的卡片正在做，先学一年级上册。'
-    var book = kidBook || s.book
-    var info = S.shiziRjData.BOOKS[book]
-    return book === BOOK || !info ? '' : info.short + '的卡片正在做，先学一年级上册。'
+    var b = kidBook()
+    if (BOOK !== FREE && !canUse(BOOK)) return '这一册是会员功能，免费版可以学一年级上册。'
+    if (b && BOOK === FREE && !canUse(b)) return short(b) + '的卡片是会员功能，先学一年级上册。'
+    return app.settings().book === S.shizi.HONGEN ? '某恩识字的卡片正在做，先按课本学。' : ''
   }
 
   /* 重画时家长自己展开的单元、键盘停在哪一行都留着；换了课才收起别的单元 */
   var panelFor = null
   function drawPanel() {
-    var same = panelFor === group
+    var same = panelFor === BOOK + group
+    var onBook = panel.contains(doc.activeElement) && doc.activeElement.matches('select')
     var open = Array.prototype.map.call(panel.querySelectorAll('.lc-unit'), function (d) { return d.open })
     var at0 = panel.contains(doc.activeElement) && doc.activeElement.dataset.group
-    panelFor = group
+    panelFor = BOOK + group
     var w = wrong()
     var html = '<div class="lc-sheet-head"><span>学哪些字</span><button type="button" data-pick-close>完成</button></div>'
-    if (w.chars.length || w.missing) {
+    if (w.chars.length || w.locked || w.missing) {
       html += '<section class="group"><div class="group-title">先补这些</div>' +
         (w.chars.length ? rowHTML('wrong', '没认出的字', w.chars.length + ' 个') : '') +
+        (w.locked ? '<p class="hint">另有 ' + w.locked + ' 个字的卡片是会员功能。</p>' : '') +
         (w.missing ? '<p class="hint">另有 ' + w.missing + ' 个字的卡片正在做。</p>' : '') + '</section>'
     }
     var why = whyThisBook()
     html += '<section class="group"><div class="group-title">学新字</div><label class="field"><span>来源</span><select class="input">' +
-      Object.keys(S.shiziRjData.BOOKS).map(function (b) {
-        return '<option' + (b === BOOK ? ' selected>' : ' disabled>') + S.shiziRjData.BOOKS[b].name + (b === BOOK ? '' : '（正在做）') + '</option>'
+      BOOKS.map(function (b) {
+        return '<option value="' + b + '"' + (b === BOOK ? ' selected>' : '>') + S.shiziRjData.BOOKS[b].name + (canUse(b) ? '' : '（会员）') + '</option>'
       }).join('') + '<option disabled>某恩识字（正在做）</option></select></label>' +
       (why ? '<p class="hint">' + why + '</p>' : '')
-    var at = typeof group === 'number' ? group : resumeLesson()
+    var at = group > 0 ? group : resumeLesson()
     var unit = 0
-    lessons.forEach(function (l) {
+    if (canUse(BOOK)) lessons.forEach(function (l) {
       if (l.unit !== unit) {
         var mates = lessons.filter(function (x) { return x.unit === l.unit })
         html += (unit ? '</details>' : '') + '<details class="lc-unit"' + (lessons[at - 1].unit === l.unit ? ' open' : '') + '><summary>' + l.unitName +
@@ -262,7 +347,8 @@
       }
       html += rowHTML(l.i, S.shizi.lessonLabel(l), l.chars.length + ' 字', doneAt(l.i))
     })
-    panel.innerHTML = html + '</details></section>'
+    panel.innerHTML = html + (unit ? '</details>' : '') + '</section>'
+    if (onBook) panel.querySelector('select').focus({ preventScroll: true })
     if (same) Array.prototype.forEach.call(panel.querySelectorAll('.lc-unit'), function (d, i) { d.open = open[i] })
     var row = at0 && panel.querySelector('[data-group="' + at0 + '"]')
     if (row) row.focus({ preventScroll: true })
@@ -291,6 +377,9 @@
     if ('pickClose' in b.dataset) closePick()
     else if (b.dataset.group) begin(b.dataset.group === 'wrong' ? 'wrong' : Number(b.dataset.group))
   })
+  panel.addEventListener('change', function (e) {
+    if (e.target.matches('select')) pickBook(e.target.value)
+  })
   doc.getElementById('learn-shade').addEventListener('click', closePick)
 
   doc.addEventListener('keydown', function (e) {
@@ -299,6 +388,7 @@
       if (e.key === 'Escape') closePick()
       return
     }
+    if (!round) return
     /* 焦点在卡片外面的控件上，或在某个喇叭上按空格：照那个控件自己的来 */
     var t = e.target
     if (t.closest('input, select, textarea, summary, a') || (t.closest('button') && !box.contains(t))) return
@@ -310,7 +400,7 @@
     else if (e.key === 'ArrowLeft') name = 'no'
     if (!name || !C.current(round)) return
     e.preventDefault()
-    if (name === 'say') play(C.voiceOf(cards[C.current(round)]))
+    if (name === 'say') play(C.voiceOf(cardOf(C.current(round))))
     else act(name)
   })
 
@@ -323,8 +413,9 @@
     /* g = 'wrong'：从复习页点「去学没认出的字」来；不写就接着学 */
     show: function (g) {
       shown = true
+      if (!BOOK) use(C.openBook(S.store.get(C.AT_KEY), home(), canUse))
       if (g === 'wrong' && wrong().chars.length) begin('wrong')
-      else if (round) draw()
+      else if (round || state) draw()
       else begin(wrong().chars.length ? 'wrong' : resumeLesson())
     },
     hide: function () {

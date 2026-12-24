@@ -7,7 +7,7 @@
 (function (root) {
   'use strict'
 
-  var AT_KEY = 'sumsum:shizi:card:at:v1' /* 上次学到的课 { book, i } */
+  var AT_KEY = 'sumsum:shizi:card:at:v1' /* 上次学到的课 { book, i, home }，home 见 openBook */
 
   /* 学过的课一课一条：两台设备同时学，按键合并也不会互相盖掉 */
   function doneKey(book, i) { return 'sumsum:shizi:card:v1:' + book + ':' + i }
@@ -37,10 +37,31 @@
     r.back = false
   }
 
-  /* 错字集里有卡片的字，和还没做卡片的个数 */
-  function wrongGroup(chars, cards) {
-    var has = chars.filter(function (ch) { return Object.prototype.hasOwnProperty.call(cards, ch) })
-    return { chars: has, missing: chars.length - has.length }
+  /* 一个字用哪一册的卡片：books 是它出现过的册（从低到高）。先用孩子正在学的那册，再用最早学的；
+   * 只有会员册才有、又不是会员 → 'locked'；哪册都没有 → '' */
+  function bookFor(books, prefer, canUse) {
+    var ok = books.filter(canUse)
+    if (!ok.length) return books.length ? 'locked' : ''
+    return ok.indexOf(prefer) >= 0 ? prefer : ok[0]
+  }
+
+  /* 错字分三堆：能学的字、会员册才有的个数、还没做卡片的个数 */
+  function wrongGroup(chars, bookOf) {
+    var out = { chars: [], locked: 0, missing: 0 }
+    chars.forEach(function (ch) {
+      var b = bookOf(ch)
+      if (!b) out.missing++
+      else if (b === 'locked') out.locked++
+      else out.chars.push(ch)
+    })
+    return out
+  }
+
+  /* 打开时学哪一册：跟孩子档案走；免费版只有一上。
+   * 自己另选过册（at.home 记着当时该学哪册）就接着那册；换了学期或开通了会员，该学的册变了，就跟着换 */
+  function homeBook(want, canUse, free) { return want && canUse(want) ? want : free }
+  function openBook(at, home, canUse) {
+    return at && at.home === home && at.book && canUse(at.book) ? at.book : home
   }
 
   function valid(lessons, i) {
@@ -69,7 +90,7 @@
   root.SumSum.shiziCardCore = {
     AT_KEY: AT_KEY, doneKey: doneKey, wordFile: wordFile, voiceOf: voiceOf,
     start: start, current: current, left: left, flip: flip, answer: answer,
-    wrongGroup: wrongGroup, startLesson: startLesson, nextLesson: nextLesson, pickView: pickView
+    bookFor: bookFor, wrongGroup: wrongGroup, homeBook: homeBook, openBook: openBook, startLesson: startLesson, nextLesson: nextLesson, pickView: pickView
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = root.SumSum.shiziCardCore
 })(typeof window !== 'undefined' ? window : globalThis)

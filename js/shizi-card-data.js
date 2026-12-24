@@ -1,7 +1,9 @@
 /* 识字卡片内容。由 tools/build-shizi-cards.js 从 tools/shizi-cards/ 生成，别手改。
- * 字 → { r: [[读音, 录音名（空 = 没有）, [[词, 读音, 有没有录音]]]], s: 拆字, t: 一句话 } */
+ * 字 → { r: [[读音, 录音名（空 = 没有）, [[词, 读音, 有没有录音]]]], s: 拆字, t: 一句话 }
+ * shiziCardMember：会员的册 → 内容指纹，内容从 /api/shizi/cards 取，这里不放 */
 ;(function (root) {
   root.SumSum = root.SumSum || {}
+  root.SumSum.shiziCardMember = {"rj1b":"d1000fbb35","rj2a":"9537ee5eeb","rj2b":"7ac4fa61de"}
   root.SumSum.shiziCardData = {
     rj1a: {
       "天": {"r":[["tiān","tian1",[["天空","tiān kōng",1],["今天","jīn tiān",1],["春天","chūn tiān",1]]]],"t":"抬头看，蓝蓝的天。"},

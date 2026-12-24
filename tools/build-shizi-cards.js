@@ -1,10 +1,12 @@
 /* 识字卡片的数据和录音（2026-12-23）。
  *
- *   node tools/build-shizi-cards.js                     由 tools/shizi-cards/*.json 生成 js/shizi-card-data.js
+ *   node tools/build-shizi-cards.js                     由 tools/shizi-cards/*.json 生成 js/shizi-card-data.js（一上，免费）
+ *                                                       和 server/shizi-cards/<册>.js（其余几册，会员）
  *   node tools/build-shizi-cards.js --check             只核对生成结果和仓库里的一样不一样
  *   node tools/build-shizi-cards.js --audio <audio-cmn 仓库目录>   连录音一起做，已有的跳过，要重做就先删掉那个文件（要 ffmpeg）
  *
- * 内容是站长逐字看过的，要改就改 JSON 再跑一遍，别手改 js/shizi-card-data.js。
+ * 会员的几册不能进 js/：那里的文件谁都能打开。由 functions/api/shizi/cards.js 验过会员才给（2026-12-24）。
+ * 要改内容就改 JSON 再跑一遍，别手改生成的文件。
  * 录音来自 github.com/hugolpz/audio-cmn 的 64k/syllabs（单字，Chen Wang）和 64k/hsk（词，Yue Tan），CC BY-SA 4.0，
  * 署名写在使用说明页最下面。统一到平均 -18dB：iPhone 上网页调不了音量，只能先把文件弄得一样响。
  */
@@ -17,6 +19,8 @@ var cp = require('child_process')
 var ROOT = path.join(__dirname, '..')
 var SRC = path.join(__dirname, 'shizi-cards')
 var OUT = path.join(ROOT, 'js/shizi-card-data.js')
+var MEMBER = path.join(ROOT, 'server/shizi-cards')
+var FREE = ['rj1a'] /* 谁都能看的册；新加的册默认是会员的 */
 var AUDIO = path.join(ROOT, 'img/shizi/audio')
 var wordFile = require('../js/shizi-card-core.js').wordFile
 
@@ -28,7 +32,10 @@ var SINGLE = {
   'le5': '', /* 了：单字录音读的是 liǎo，不能用 */
   'de5': '的', /* 「地 de」同音，共用 */
   'zhe5': '着',
-  'me5': '' /* 么：完全没有录音 */
+  'me5': '', /* 么：完全没有录音 */
+  /* 一下起的语气词：单字录音等站长听过再填（2026-12-24） */
+  'ya5': '', 'ne5': '', 'ma5': '', 'la5': '', 'na5': '', 'wa5': '',
+  'li5': '' /* 哩：完全没有录音 */
 }
 
 var TONE = { '\u0304': 1, '\u0301': 2, '\u030c': 3, '\u0300': 4 }
@@ -71,14 +78,25 @@ function build() {
     })
     books[f.replace('.json', '')] = cards
   })
-  return '/* 识字卡片内容。由 tools/build-shizi-cards.js 从 tools/shizi-cards/ 生成，别手改。\n' +
-    ' * 字 → { r: [[读音, 录音名（空 = 没有）, [[词, 读音, 有没有录音]]]], s: 拆字, t: 一句话 } */\n' +
-    ';(function (root) {\n  root.SumSum = root.SumSum || {}\n  root.SumSum.shiziCardData = {\n' +
-    Object.keys(books).map(function (b) {
+  var files = {}
+  var ver = {}
+  Object.keys(books).forEach(function (b) {
+    if (FREE.indexOf(b) >= 0) return
+    var json = JSON.stringify(books[b])
+    ver[b] = require('crypto').createHash('sha256').update(json).digest('hex').slice(0, 10)
+    files[path.join(MEMBER, b + '.js')] = '/* 识字卡片内容（会员）。由 tools/build-shizi-cards.js 从 tools/shizi-cards/ 生成，别手改 */\n' +
+      'export default ' + JSON.stringify(json) + '\n'
+  })
+  files[OUT] = '/* 识字卡片内容。由 tools/build-shizi-cards.js 从 tools/shizi-cards/ 生成，别手改。\n' +
+    ' * 字 → { r: [[读音, 录音名（空 = 没有）, [[词, 读音, 有没有录音]]]], s: 拆字, t: 一句话 }\n' +
+    ' * shiziCardMember：会员的册 → 内容指纹，内容从 /api/shizi/cards 取，这里不放 */\n' +
+    ';(function (root) {\n  root.SumSum = root.SumSum || {}\n  root.SumSum.shiziCardMember = ' + JSON.stringify(ver) + '\n  root.SumSum.shiziCardData = {\n' +
+    FREE.map(function (b) {
       return '    ' + b + ': {\n' + Object.keys(books[b]).map(function (ch) {
         return '      ' + JSON.stringify(ch) + ': ' + JSON.stringify(books[b][ch])
       }).join(',\n') + '\n    }'
     }).join(',\n') + "\n  }\n})(typeof window !== 'undefined' ? window : globalThis)\n"
+  return files
 }
 
 function ff(args) {
@@ -103,14 +121,16 @@ function audio(from) {
   })
 }
 
-var text = build()
+var files = build()
 if (process.argv.indexOf('--check') >= 0) {
-  if (fs.readFileSync(OUT, 'utf8') !== text) {
-    console.error('js/shizi-card-data.js 和 tools/shizi-cards/ 对不上，跑一下 node tools/build-shizi-cards.js')
+  Object.keys(files).forEach(function (f) {
+    if (fs.existsSync(f) && fs.readFileSync(f, 'utf8') === files[f]) return
+    console.error(path.relative(ROOT, f) + ' 和 tools/shizi-cards/ 对不上，跑一下 node tools/build-shizi-cards.js')
     process.exit(1)
-  }
+  })
 } else {
-  fs.writeFileSync(OUT, text)
+  fs.mkdirSync(MEMBER, { recursive: true })
+  Object.keys(files).forEach(function (f) { fs.writeFileSync(f, files[f]) })
   var at = process.argv.indexOf('--audio')
   if (at >= 0) audio(process.argv[at + 1])
   console.log('✓ 卡片数据已生成，要用到的录音 ' + Object.keys(need).length + ' 个')

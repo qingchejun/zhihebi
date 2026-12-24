@@ -1,7 +1,7 @@
 # 识字页改版（2026-12-23）浏览器验收：识字 / 复习两个页签、学卡片、旧网址、免费版。
 #   先起本机预览（npx wrangler pages dev . --port 8999 --binding SESSION_SECRET=dev-secret --binding DEV_SHOW_CODE=1），再
 #   /opt/homebrew/opt/python@3.10/bin/python3.10 tools/e2e-shizi-card-browser.py
-# 三段互不相干，默认同时跑；只跑一段：后面写 desktop / mobile / sweep。截图在 /tmp/shizi-*.png
+# 三段互不相干，默认同时跑；只跑一段：后面写 desktop / mobile / paper / sweep-rj1a（四册各一个）。截图在 /tmp/shizi-*.png
 import json, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 
@@ -47,25 +47,27 @@ def reg(page, email):
 
 
 def seed(page):
-    # 有档案（一上）、有错字：日 月 有卡片，龙（某恩）没有；另有一个已经过关的
+    # 有档案（一上）、有错字：日 月 有卡片，萝（某恩）没有；另有一个已经过关的
     page.evaluate("""() => {
       const St = SumSum.store
       St.set('sumsum:profile:v1', { v: 1, cur: 0, kids: [{ grade: 1, term: 'a', math: 'rj' }] })
       const e = { add: '2026-12-01', n: 1, k: 0, due: '2026-12-02', first: '2026-12-01' }
-      St.set('sumsum:shizi:wrong:v3', { 日: e, 月: Object.assign({}, e, { n: 2, k: 1 }), 龙: e, 山: Object.assign({}, e, { out: '2026-12-05' }) })
+      St.set('sumsum:shizi:wrong:v3', { 日: e, 月: Object.assign({}, e, { n: 2, k: 1 }), 萝: e, 山: Object.assign({}, e, { out: '2026-12-05' }) })
     }""")
 
 
-# 走遍 280 张卡，量背面有没有超出卡片、按钮在不在屏幕里（不发录音请求）
+# 走遍一册的卡，量背面有没有超出卡片、按钮在不在屏幕里（不发录音请求）
+BOOKS = {'rj1a': 280, 'rj1b': 413, 'rj2a': 477, 'rj2b': 463}
 SWEEP = """() => {
   window.fetch = () => new Promise(() => {}); HTMLMediaElement.prototype.play = () => Promise.resolve()
-  const q = s => document.querySelector(s), bad = []
+  const q = s => document.querySelector(s), bad = [], seen = new Set()
+  const N = document.querySelectorAll('#learn-panel [data-group]:not([data-group=wrong])').length
   let n = 0
-  for (let i = 1; i <= 38; i++) {
+  for (let i = 1; i <= N; i++) {
     q('#learn-panel [data-group="' + i + '"]').click()
-    for (let g = 0; g < 30 && q('#learn [data-act="flip"]'); g++) {
+    for (let g = 0; g < 60 && q('#learn [data-act="flip"]'); g++) {
       const ch = q('.lc-front').textContent
-      q('#learn .lc-acts [data-act="flip"]').click(); n++
+      q('#learn .lc-acts [data-act="flip"]').click(); seen.add(ch); n = seen.size
       const c = q('.lc-card'), a = q('.lc-acts').getBoundingClientRect()
       if (c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1) bad.push(ch + ' ' + c.scrollHeight + '/' + c.clientHeight + ' ' + c.scrollWidth + '/' + c.clientWidth)
       if (a.bottom > innerHeight || a.right > innerWidth) bad.push(ch + ' 按钮出屏')
@@ -75,6 +77,20 @@ SWEEP = """() => {
   }
   return { n, bad, scroll: document.scrollingElement.scrollHeight > innerHeight + 1 || document.scrollingElement.scrollWidth > innerWidth }
 }"""
+
+# 停在第一张两个读音的卡上，截图看最挤的样子
+TWO = """() => {
+  const q = s => document.querySelector(s)
+  for (const b of [...document.querySelectorAll('#learn-panel [data-group]:not([data-group=wrong])')].map(x => x.dataset.group)) {
+    q('#learn-panel [data-group="' + b + '"]').click()
+    while (q('#learn [data-act="flip"]')) {
+      q('#learn .lc-acts [data-act="flip"]').click()
+      if (q('.lc-two')) return
+      q('#learn [data-act="yes"]').click()
+    }
+  }
+}"""
+
 
 def desktop(br, ctx, pg, errs, email):
     # ---------- 电脑：默认复习 ----------
@@ -188,7 +204,22 @@ def desktop(br, ctx, pg, errs, email):
     pg.click('#mode-tabs [data-mode="daily"]')
     check('免费版：从上锁的错字卷切回今日卷，能打印', pg.is_visible('#preview .sheet') and pg.is_enabled('#btn-print'))
     go(pg, '/shizi?tab=learn')
-    check('免费版：识字卡能学', pg.is_visible('.lc-front'))
+    check('免费版：识字卡能学', pg.is_visible('.lc-front') and pg.input_value('#learn-panel select') == 'rj1a')
+    check('免费版：接口不给会员的册', pg.evaluate("fetch('/api/shizi/cards?book=rj1b').then(r => r.status)") == 403)
+    pg.select_option('#learn-panel select', 'rj2a')
+    check('免费版：选会员的册显示锁，没有课可点', pg.is_visible('#learn .full-lock') and '统编二上' in pg.inner_text('#learn .full-lock') and pg.locator('#learn-panel .lc-unit').count() == 0)
+    pg.screenshot(path='/tmp/shizi-lock-1360.png')
+    pg.set_viewport_size({'width': 390, 'height': 760})
+    pg.wait_for_timeout(300)
+    pg.screenshot(path='/tmp/shizi-lock-390.png')
+    check('免费版：手机上锁的说明一屏放下', pg.evaluate('document.scrollingElement.scrollHeight <= innerHeight + 1'), pg.evaluate('[document.scrollingElement.scrollHeight, innerHeight]'))
+    check('免费版：手机上锁的说明不横向滚动', pg.evaluate('document.scrollingElement.scrollWidth <= innerWidth'))
+    pg.set_viewport_size({'width': 1360, 'height': 800})
+    pg.select_option('#learn-panel select', 'rj1a')
+    check('免费版：换回一上接着学', pg.is_visible('.lc-front'))
+    pg.evaluate("SumSum.store.set('sumsum:profile:v1', { v: 1, cur: 0, kids: [{ grade: 2, term: 'a', math: 'rj' }] })")
+    go(pg, '/shizi?tab=learn')
+    check('免费版：档案是二上先给一上，写明原因', '统编二上的卡片是会员功能，先学一年级上册' in pg.inner_text('#learn-panel') and pg.is_visible('.lc-front'), pg.inner_text('#learn-panel')[:200])
     go(pg, '/shizi')
     check('免费版：今日卷能出', pg.is_visible('#preview .sheet'))
 
@@ -244,10 +275,56 @@ def mobile(br, ctx, pg, errs, email):
     go(m, '/shizi?embed=1')
     check('今天页藏着出题的进复习', view(m) == 'review')
 
-    # ---------- 孩子不是一上 ----------
+    # ---------- 孩子不是一上：会员直接用自己那一册 ----------
     m.evaluate("SumSum.store.set('sumsum:profile:v1', { v: 1, cur: 0, kids: [{ grade: 2, term: 'a', math: 'rj' }] })")
     go(m, '/shizi')
-    check('档案是二上：先给一上，写明原因', '统编二上的卡片正在做，先学一年级上册' in m.text_content('#learn-panel'), m.text_content('#learn-panel')[:200])
+    m.wait_for_selector('.lc-front')
+    check('档案是二上：直接学二上', '统编二上' in m.inner_text('.lc-where'), m.inner_text('.lc-where'))
+    m.tap('.lc-where')
+    m.select_option('#learn-panel select', 'rj1b')
+    m.wait_for_selector('.lc-front', state='attached')
+    check('换一册：弹层先不收，接着选课', m.is_visible('#learn-panel') and '统编一下' in m.text_content('.lc-where'))
+    m.tap('#learn-panel [data-group="2"]')
+    m.tap('.lc-acts [data-act="flip"]')
+    check('一下的卡片翻得开', m.is_visible('.lc-line') and not m.is_visible('#learn-panel'))
+    m.screenshot(path='/tmp/shizi-m-rj1b.png')
+    go(m, '/shizi')
+    m.wait_for_selector('.lc-front')
+    check('再打开接着自己选的那册、那课', '统编一下' in m.inner_text('.lc-where') and m.locator('#learn-panel [data-group="2"][aria-pressed="true"]').count() == 1, m.inner_text('.lc-where'))
+    m.evaluate("SumSum.store.set('sumsum:shizi:card:v1:rj2a:3', '2026-12-01')")
+    m.tap('.lc-where')
+    m.select_option('#learn-panel select', 'rj2a')
+    m.wait_for_selector('#learn-panel [data-group="4"][aria-pressed="true"]')
+    check('换回学过的册：从学过的下一课接着', '统编二上' in m.text_content('.lc-where'))
+    m.evaluate("SumSum.store.set('sumsum:profile:v1', { v: 1, cur: 0, kids: [{ grade: 2, term: 'b', math: 'rj' }] })")
+    go(m, '/shizi')
+    m.wait_for_selector('.lc-front')
+    check('孩子升到二下：跟着换', '统编二下' in m.inner_text('.lc-where'), m.inner_text('.lc-where'))
+
+    # 错字跨册：霜（一下）和日（一上）一起学
+    m.evaluate("""() => { const e = { add: '2026-12-01', n: 1, k: 0, due: '2026-12-02', first: '2026-12-01' }
+      SumSum.store.set('sumsum:shizi:wrong:v3', { 日: e, 霜: e }) }""")
+    go(m, '/shizi')
+    m.wait_for_selector('.lc-front')
+    got = []
+    for _ in range(2):
+        got.append(m.inner_text('.lc-front'))
+        m.tap('.lc-acts [data-act="flip"]')
+        assert m.is_visible('.lc-line')
+        m.tap('[data-act="yes"]')
+    check('没认出的字跨册也能学', sorted(got) == sorted(['日', '霜']), got)
+
+    # 取不到：说一声，能再试
+    m.evaluate("SumSum.store.set('sumsum:shizi:wrong:v3', {})")
+    m.route('**/api/shizi/cards**', lambda r: r.abort())
+    go(m, '/shizi')
+    m.wait_for_selector('#learn [data-act="again"]')
+    check('卡片没取到：写明原因、有再试按钮', '没取到' in m.inner_text('#learn'))
+    m.screenshot(path='/tmp/shizi-m-fail.png')
+    m.unroute('**/api/shizi/cards**')
+    m.tap('#learn [data-act="again"]')
+    m.wait_for_selector('.lc-front')
+    check('再试一次就好了', '统编二下' in m.inner_text('.lc-where'))
 
 
 # 卷面上的字用的是不是自带楷体，而且字体真的下好了
@@ -310,31 +387,29 @@ def paper(br, ctx, pg, errs, email):
 
 
 def sweep(br, ctx, pg, errs, email):
-    # ---------- 280 张卡逐张量 ----------
+    # ---------- 四册 1633 张卡逐张量；每册一个进程 ----------
+    book = sys.argv[1][-4:]
     # phone=True：按触屏手机打开，要直接用网站自带的 Card Kai（不管系统有没有楷体）
     sizes = [(360, 600), (375, 667), (390, 760), (768, 1024), (1000, 640), (1360, 760), (1965, 1000)]
     for w, h, phone in [(w, h, False) for w, h in sizes] + [(w, h, True) for w, h in sizes[:4]]:
         c = br.new_context(viewport={'width': w, 'height': h}, has_touch=phone, is_mobile=phone, storage_state=ctx.storage_state())
         s = c.new_page()
         go(s, '/shizi?tab=learn')
+        s.evaluate("b => { const x = document.querySelector('#learn-panel select'); x.value = b; x.dispatchEvent(new Event('change', { bubbles: true })) }", book)
+        s.wait_for_selector('.lc-front', state='attached')
         if phone:
             s.wait_for_function("[...document.fonts].some(f => f.family.includes('Card Kai') && f.status === 'loaded')")
             check('%d×%d：手机用上了自带楷体' % (w, h), s.evaluate("getComputedStyle(document.querySelector('.lc-front')).fontFamily").startswith('"Card Kai"'))
         else:
             check('%d×%d：有系统楷体就不下载' % (w, h), s.evaluate("[...document.fonts].every(f => !f.family.includes('Card Kai') || f.status === 'unloaded')"))
         r = s.evaluate(SWEEP)
-        check('%d×%d%s：%d 张卡都不用滚' % (w, h, '（手机字体）' if phone else '', r['n']), r['n'] >= 280 and not r['bad'] and not r['scroll'], r)
-        s.evaluate("document.querySelector('#learn-panel [data-group=\"36\"]').click()")
-        for _ in range(4):
-            s.evaluate("document.querySelector('.lc-acts [data-act=flip]').click()")
-            if '着' in s.inner_text('.lc-head >> nth=0'):
-                break
-            s.evaluate("document.querySelector('[data-act=yes]').click()")
-        s.screenshot(path='/tmp/shizi-%d%s-back.png' % (w, '-phone' if phone else ''))
+        check('%d×%d%s：%d 张卡都不用滚' % (w, h, '（手机字体）' if phone else '', r['n']), r['n'] == BOOKS[book] and not r['bad'] and not r['scroll'], r)
+        s.evaluate(TWO)
+        s.screenshot(path='/tmp/shizi-%s-%d%s-back.png' % (book, w, '-phone' if phone else ''))
         c.close()
 
 
-PARTS = {'desktop': desktop, 'mobile': mobile, 'paper': paper, 'sweep': sweep}
+PARTS = {'desktop': desktop, 'mobile': mobile, 'paper': paper, **{'sweep-' + b: sweep for b in BOOKS}}
 if len(sys.argv) < 2:
     d1("DELETE FROM limits WHERE scope LIKE 'ip%' OR scope = 'all'")
     jobs = [subprocess.Popen([sys.executable, __file__, k], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for k in PARTS]
