@@ -250,26 +250,17 @@ def mobile(br, ctx, pg, errs, email):
     check('档案是二上：先给一上，写明原因', '统编二上的卡片正在做，先学一年级上册' in m.text_content('#learn-panel'), m.text_content('#learn-panel')[:200])
 
 
-def no_system_kai(route):
-    r = route.fetch()
-    css = r.text().replace('"Kaiti SC", "STKaiti", "KaiTi", "楷体", "Card Kai"', '"Card Kai"')
-    assert '--kai: "Card Kai"' in css
-    route.fulfill(response=r, body=css)
-
-
 def sweep(br, ctx, pg, errs, email):
     # ---------- 280 张卡逐张量 ----------
-    # phone=True：手机没有系统楷体，把字体名拿掉，逼它用网站自带的 Card Kai
+    # phone=True：按触屏手机打开，要直接用网站自带的 Card Kai（不管系统有没有楷体）
     sizes = [(360, 600), (375, 667), (390, 760), (768, 1024), (1000, 640), (1360, 760), (1965, 1000)]
     for w, h, phone in [(w, h, False) for w, h in sizes] + [(w, h, True) for w, h in sizes[:4]]:
-        c = br.new_context(viewport={'width': w, 'height': h}, storage_state=ctx.storage_state())
+        c = br.new_context(viewport={'width': w, 'height': h}, has_touch=phone, is_mobile=phone, storage_state=ctx.storage_state())
         s = c.new_page()
-        if phone:
-            s.route('**/css/shizi-card.css*', no_system_kai)
         go(s, '/shizi?tab=learn')
         if phone:
-            s.evaluate("document.fonts.load('40px \"Card Kai\"', '天')")
-            check('%d×%d：手机用上了自带楷体' % (w, h), s.evaluate("[...document.fonts].some(f => f.family.includes('Card Kai') && f.status === 'loaded')"))
+            s.wait_for_function("[...document.fonts].some(f => f.family.includes('Card Kai') && f.status === 'loaded')")
+            check('%d×%d：手机用上了自带楷体' % (w, h), s.evaluate("getComputedStyle(document.querySelector('.lc-front')).fontFamily").startswith('"Card Kai"'))
         else:
             check('%d×%d：有系统楷体就不下载' % (w, h), s.evaluate("[...document.fonts].every(f => !f.family.includes('Card Kai') || f.status === 'unloaded')"))
         r = s.evaluate(SWEEP)
