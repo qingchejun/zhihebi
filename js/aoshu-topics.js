@@ -996,7 +996,8 @@
     { no: '18', stage: 'L2B', theme: '比较与代换', id: 'cipin', name: '找次品' },
     { no: '19', stage: 'L2B', theme: '线与图形', id: 'zhouchang', name: '周长：一圈有多长' },
     { no: '20', stage: 'L2B', theme: '线与图形', id: 'zhouchang2', name: '巧求周长' },
-    { no: '21', stage: 'L2B', theme: '线与图形', id: 'zhouchangjj', name: '巧求周长（进阶）', adv: true }
+    { no: '21', stage: 'L2B', theme: '线与图形', id: 'zhouchangjj', name: '巧求周长（进阶）', adv: true },
+    { no: '22', stage: 'L2B', theme: '对称与空间', id: 'tuse', name: '涂色的正方体' }
   ]
 
   /*

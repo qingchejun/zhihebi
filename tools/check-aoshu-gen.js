@@ -6959,6 +6959,37 @@ function checkZhouchangjj() {
   })
 }
 
+/* 二下 22 涂色的正方体：把小方块一个一个放进空间，逐面看外面有没有挨着别的 */
+function checkTuse() {
+  var D = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
+  function open(S, k) { var p = k.split(',').map(Number); return D.filter(function (d) { return !S.has([p[0] + d[0], p[1] + d[1], p[2] + d[2]].join()) }).length }
+  function box(l, w, h) { var S = new Set(); for (var x = 0; x < l; x++) for (var y = 0; y < w; y++) for (var z = 0; z < h; z++) S.add([x, y, z].join()); return S }
+  function drawn(q) { return (q.stemHTML.match(/class="fk"/g) || []).length }
+  each('tuse', 'qie', function (q) {
+    var a
+    if (q.theme === 'dao') { var t = nums(q.stem)[0]; for (var e = 2; e < 10; e++) { var B = box(e, e, e), c = 0; B.forEach(function (k) { if (open(B, k) === 2) c++ }); if (c === t) a = e } }
+    else { var n = nums(q.stem), S = box(n[0], n[1], n[2]), f = +q.theme; a = 0; S.forEach(function (k) { if (open(S, k) === f) a++ }); if (drawn(q) !== S.size) bad('涂色 图上块数不对 ' + q.key); if (q.stem.indexOf(['一面都没涂', '一面涂红', '两面涂红', '三面涂红'][f]) < 0) bad('涂色 问法不对 ' + q.stem) }
+    if (a !== q.answer) bad('涂色 qie ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('tuse', 'zhan', function (q) {
+    var S = new Set(), o = 0, H = q.key.replace(/^zhan:/, '').replace(/(true|false)$/, '').split('/')
+    H.forEach(function (r, y) { r.split('').forEach(function (h, x) { for (var z = 0; z < +h; z++) S.add([x, y, z].join()) }) })
+    S.forEach(function (k) { o += open(S, k) })
+    /* 连成一块，并且每一摞的顶都没被前面、右边挡住 */
+    var seen = {}, st = [S.values().next().value]; while (st.length) { var k = st.pop(); if (seen[k]) continue; seen[k] = 1; var p = k.split(',').map(Number); D.forEach(function (d) { var m = [p[0] + d[0], p[1] + d[1], p[2] + d[2]].join(); if (S.has(m)) st.push(m) }) }
+    if (Object.keys(seen).length !== S.size) bad('涂色 没连在一起 ' + q.key)
+    H.forEach(function (r, y) { r.split('').forEach(function (h, x) { if (x && +h > +r[x - 1] || y && +h > +H[y - 1][x]) bad('涂色 挡住了 ' + q.key) }) })
+    var a = /tu$/.test(q.theme) ? o : 6 * S.size - o
+    if (nums(q.stem)[0] !== S.size || drawn(q) !== S.size || a !== q.answer) bad('涂色 zhan ' + q.key + q.answer + ' 应 ' + a)
+  })
+  each('tuse', 'kong', function (q) {
+    var n = nums(q.stem), t = q.theme, S = box(n[0], n[1], n[2]), a = 0
+    S.forEach(function (k) { var p = k.split(',').map(Number), ex = p[0] === 0 || p[0] === n[0] - 1 || p[1] === 0 || p[1] === n[1] - 1, ez = p[2] === 0 || p[2] === n[2] - 1; if (t === 'huan' ? ex : t === 'xiang' ? ex || ez : !(ex || ez)) a++ })
+    if (t === 'huan' && drawn(q) !== a) bad('涂色 方框图不对 ' + q.key)
+    if (a !== q.answer) bad('涂色 kong ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7092,6 +7123,7 @@ run(checkCipin)
 run(checkZhouchang)
 run(checkZhouchang2)
 run(checkZhouchangjj)
+run(checkTuse)
 checkSupply()
 
 if (problems.length) {
