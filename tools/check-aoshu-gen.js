@@ -3360,6 +3360,142 @@ function checkJianpinzf() {
   })
 }
 
+/* 二上 22 折纸和剪纸（进阶）。展开：用坐标算每个小三角的重心，沿折痕翻过去，比集合；字母：从折好的样子倒着打开，看能不能变回那个字母 */
+function checkZhezhijj() {
+  function ctr(t) { var k = +t[2]; return [+t[1] + 0.5 + [0, 0.3, 0, -0.3][k], +t[0] + 0.5 + [-0.3, 0, 0.3, 0][k]] }
+  function S(a) { return Array.from(new Set(a.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1) }))).sort().join(' ') }
+  each('zhezhijj', 'zhan', function (q) {
+    var k = q.key.split(':'), f = +k[1], cut = k[2].split('.').map(ctr), all = []
+    cut.forEach(function (p) { all.push(p, [6 - p[0], p[1]]); if (f === 2) all.push([p[0], 6 - p[1]], [6 - p[0], 6 - p[1]]) })
+    var os = k[3].split('/').map(function (o) { return S(o.split('.').map(ctr)) }), a = S(all)
+    if ((q.stem.indexOf('再从下往上') >= 0) !== (f === 2) || new Set(os).size !== 4 || '①②③④'[os.indexOf(a)] !== q.answer) bad('折纸 zhan ' + q.key + ' ' + q.answer)
+    var n = (q.stemHTML.match(/class="cut"/g) || []).length, e = cut.length + k[3].split('/').reduce(function (x, o) { return x + o.split('.').length }, 0)
+    if (n !== e) bad('折纸 zhan 图上剪掉的数不对 ' + q.key)
+  })
+  each('zhezhijj', 'ceng', function (q) {
+    var n = nums(q.stem), t = q.theme, a, L = 1, c = 0
+    if (t === 'ceng') { a = 1; for (c = 0; c < n[0]; c++) a += a }
+    if (t === 'chang') { a = n[0]; for (c = 0; c < n[1]; c++) a /= 2 }
+    if (t === 'yuan') { a = n[1]; for (c = 0; c < n[0]; c++) a += a }
+    if (t === 'hen') { a = 0; for (c = 0; c < n[0]; c++) { a += L; L *= 2 } }
+    if (t === 'daohen') { a = 0; for (c = 0; c < n[0]; a++) { c += L; L *= 2 } if (c !== n[0]) bad('折痕数不对 ' + q.stem) }
+    if (t === 'dao') { a = 0; for (; L < n[0]; a++) L *= 2; if (L !== n[0]) bad('层数不对 ' + q.stem) }
+    if (t === 'hou') { a = n[0]; for (c = 0; c < n[1]; c++) a += a }
+    if (a !== q.answer) bad('折纸 ceng ' + q.stem + ' ' + q.answer + ' 应 ' + a)
+  })
+  each('zhezhijj', 'jian', function (q) {
+    var k = q.key.split(':')[2].split(',').map(Number), pts = [0, 1000], n = nums(q.stem)
+    for (var i = 1; i <= k[1]; i++) pts.push(1000 * i / (k[1] + 1) + 1) /* 折好的绳子上剪的位置，打开一次翻倍 */
+    var cut = pts.slice(2), len = 1000
+    for (i = 0; i < k[0]; i++) { cut = cut.concat(cut.map(function (x) { return 2 * len - x })); len *= 2 }
+    var seg = new Set(cut).size + 1
+    if (n[0] !== k[0] || (q.theme === 'zheng' ? q.answer !== seg || n[1] !== k[1] : q.answer !== k[1] || n[1] !== seg)) bad('折纸 jian ' + q.stem + ' ' + q.answer)
+  })
+  var W = { C: 'f888f', E: 'f8f8f', F: 'f8e88', H: '99f99', L: '8888f', O: 'f999f', P: 'f9f88', U: '9999f', J: '1119f', Z: 'f1f8f', A: 'f9f99' }
+  function let_(ch) { return ch === 'T' ? [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [2, 2], [3, 2], [4, 2]] : ch === 'I' ? [[0, 0], [0, 1], [0, 2], [1, 1], [2, 1], [3, 1], [4, 0], [4, 1], [4, 2]] : W[ch].split('').reduce(function (o, h, r) { for (var c = 0; c < 4; c++) if (parseInt(h, 16) >> (3 - c) & 1) o.push([r, c]); return o }, []) }
+  function canon(cs) { var best = null; for (var k = 0; k < 8; k++) { var t = cs.map(function (c) { var r = c[0], q = c[1]; if (k & 4) q = -q; for (var i = 0; i < (k & 3); i++) { var z = r; r = q; q = -z } return [r, q, c[2] || 1] }), a = Math.min.apply(null, t.map(function (x) { return x[0] })), b = Math.min.apply(null, t.map(function (x) { return x[1] })), s = t.map(function (x) { return [x[0] - a, x[1] - b, x[2]].join() }).sort().join(' '); if (best === null || s < best) best = s } return best }
+  var memo = {}
+  function can(ch, tgt) {
+    if (!memo[ch]) {
+      memo[ch] = new Set(); var cs = let_(ch)
+      for (var ax = 0; ax < 2; ax++) for (var at = 1; at < 5; at++) for (var dir = 0; dir < 2; dir++) {
+        var m = {}, mv = 0
+        cs.forEach(function (c) { var p = c.slice(); if ((p[ax] < at) === !dir) { p[ax] = 2 * at - 1 - p[ax]; mv++ } m[p.join()] = (m[p.join()] || 0) + 1 })
+        if (mv && mv < cs.length) memo[ch].add(canon(Object.keys(m).map(function (k) { return k.split(',').map(Number).concat(m[k]) })))
+      }
+    }
+    return memo[ch].has(tgt)
+  }
+  each('zhezhijj', 'zimu', function (q) {
+    var k = q.key.split(':'), cs = k[2].split(' ').map(function (x) { return x.split(',').map(Number) }), t = canon(cs), ok = k[3].split('').map(function (ch) { return can(ch, t) })
+    if (ok.length !== 4 || ok.filter(Boolean).length !== 1 || '①②③④'[ok.indexOf(true)] !== q.answer) bad('折纸 zimu ' + q.key + ' ' + q.answer + ' ' + ok)
+    if ((q.stemHTML.match(/class="c2"/g) || []).length !== cs.filter(function (c) { return c[2] > 1 }).length) bad('折纸 zimu 深色格数不对')
+  })
+}
+
+/* 二上 23 数位里的枚举：按题面文字，把范围里的数当字符串一个个看 */
+function checkShuwei() {
+  function cnt(a, b, f) { var o = []; for (var x = a; x <= b; x++) if (f(String(x).split('').map(Number), x)) o.push(x); return o }
+  function rev(x) { return Number(String(x).split('').reverse().join('')) }
+  each('shuwei', 'guan', function (q) {
+    var n = nums(q.stem), t = q.theme, xs
+    if (t === 'da') xs = cnt(10, 99, function (g) { return g[0] === g[1] + n[0] })
+    if (t === 'xiao') xs = cnt(10, 99, function (g) { return g[1] === g[0] + n[0] })
+    if (t === 'he') xs = cnt(10, 99, function (g) { return g[0] + g[1] === n[0] })
+    if (t === 'cha') xs = cnt(10, 99, function (g) { return Math.abs(g[0] - g[1]) === n[0] })
+    if (t === 'nei') { var up = q.stem.indexOf('十位上的数字比个位大') >= 0; xs = cnt(n[0], n[1], function (g) { return up ? g[0] > g[1] : g[1] > g[0] }) }
+    if (t === 'san' || t === 'san1') {
+      var m = q.stem.match(/十位比百位(大|小) (\d)，个位比十位(大|小) (\d)/), a = m[1] === '大' ? +m[2] : -m[2], b = m[3] === '大' ? +m[4] : -m[4]
+      xs = cnt(100, 999, function (g) { return g[1] - g[0] === a && g[2] - g[1] === b })
+      if (t === 'san1') { if (xs.length !== 1 || xs[0] !== q.answer) bad('数位 san1 ' + q.stem + q.answer); return }
+    }
+    if (!xs || xs.length !== q.answer) bad('数位 guan ' + q.stem + q.answer)
+  })
+  each('shuwei', 'xie', function (q) {
+    var n = nums(q.stem), s = ''
+    for (var x = n[0]; x <= n[1]; x++) s += x
+    var a = q.theme === 'gong' ? s.length : s.split(String(n[2])).length - 1
+    if (a !== q.answer) bad('数位 xie ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('shuwei', 'dao', function (q) {
+    var n = nums(q.stem), t = q.theme, a
+    if (t === 'dui') a = cnt(10, 99, function (g, x) { return g[1] > g[0] && x + rev(x) === n[2] }).length
+    if (t === 'zhao') { var z = cnt(10, 99, function (g, x) { return g[1] && g[0] === n[1] && x + rev(x) === n[0] }); if (z.length !== 1) bad('数位 zhao 不唯一 ' + q.stem); a = z[0] }
+    if (t === 'cha') { var y = cnt(10, 99, function (g, x) { return g[0] + g[1] === n[0] && rev(x) - x === n[1] && g[1] > 0 }); if (y.length !== 1) bad('数位 cha 不唯一 ' + q.stem); a = y[0] }
+    if (t === 'hui') a = cnt(n[1], n[2], function (g, x) { return x === rev(x) }).length
+    if (t === 'huihe') a = cnt(100, 999, function (g, x) { return x === rev(x) && g[0] + g[1] + g[2] === n[1] }).length
+    if (a !== q.answer) bad('数位 dao ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
+/* 二上 24 能组成几种：把每张、每个都当成单独的一个，全部拿法跑一遍放进集合 */
+function checkZucheng() {
+  function sums(list) { var s = new Set([0]); list.forEach(function (w) { Array.from(s).forEach(function (x) { s.add(x + w) }) }); s.delete(0); return s }
+  function many(a, x) { return Array(a).fill(x) }
+  each('zucheng', 'you', function (q) {
+    var n = nums(q.stem), a
+    if (q.theme === 'tiao') a = sums(many(n[0], 1).concat(many(n[1], 100))).size
+    else a = sums(many(n[0], n[1]).concat(many(n[2], n[3]))).size
+    if (a !== q.answer) bad('组成 you ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('zucheng', 'cheng', function (q) {
+    var n = nums(q.stem.split('克的砝码')[0]), S = sums(n), mx = n.reduce(function (a, b) { return a + b }, 0), a = S.size
+    if (new Set(n).size !== n.length) bad('砝码重复 ' + q.stem)
+    if (q.theme === 'bu') { var no = []; for (var i = 1; i <= mx; i++) if (!S.has(i)) no.push(i); if (nums(q.stem.split('从 1 克到')[1])[0] !== mx) bad('砝码总和不对 ' + q.stem); a = q.stem.indexOf('是几克') >= 0 ? (no.length === 1 ? no[0] : -1) : no.length }
+    if (a !== q.answer) bad('组成 cheng ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('zucheng', 'pei', function (q) {
+    var h = q.stem.split('；'), A = nums(h[0]).slice(1), B = nums(h[1].split('。')[0]).slice(1), s = new Set()
+    A.forEach(function (x) { B.forEach(function (y) { s.add(x + y) }) })
+    if (nums(h[0])[0] !== A.length || nums(h[1])[0] !== B.length || s.size !== q.answer) bad('组成 pei ' + q.stem + q.answer)
+  })
+  each('zucheng', 'pin', function (q) {
+    var n = nums(q.stem), a = 0, b, c = 0
+    if (q.theme === 'zhao') { for (b = 1; b <= n[0]; b++) for (var x = b; x <= n[0]; x++) if (b * x === n[0] && (q.stem.indexOf('相加') >= 0 ? b + x : x - b) === n[1]) { a = x; c++ } if (c !== 1) bad('组成 pin 不唯一 ' + q.stem) }
+    if (q.theme === 'ge') for (b = 1; b <= n[0]; b++) for (x = 1; x <= b; x++) if (b * x === n[0]) a++
+    if (q.theme === 'dui') for (b = 2; b <= n[0]; b++) for (x = 2; x <= n[0]; x++) if (b * x === n[0]) a++
+    if (a !== q.answer) bad('组成 pin ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
+/* 二上 25 走法：真的一条一条走完 */
+function checkZoufa() {
+  each('zoufa', 'lou', function (q) {
+    var k = q.key.split(':'), n = +k[2], st = k[3].split('').map(Number), no = +k[4], c = 0
+    ;(function go(x) { if (x === n) { c++; return } st.forEach(function (a) { if (x + a <= n && x + a !== no) go(x + a) }) })(0)
+    var m = nums(q.stem)
+    if (c !== q.answer || m.indexOf(n) < 0 || no && m.indexOf(no) < 0 || st.some(function (a) { return m.indexOf(a) < 0 })) bad('走法 lou ' + q.stem + q.answer + ' 应 ' + c)
+  })
+  each('zoufa', 'ge', function (q) {
+    /* 从图上读线段，再走 */
+    var E = {}, m, re = /class="e" d="M(\d+) (\d+)([hv])(\d+)"/g, mx = 0, my = 0, st = q.stemHTML.match(/class="stop" d="M(\d+) (\d+)/), via = q.stemHTML.match(/class="via" cx="(\d+)" cy="(\d+)"/), c = 0
+    while ((m = re.exec(q.stemHTML))) { var x = +m[1], y = +m[2], g = +m[4], to = m[3] === 'h' ? [x + g, y] : [x, y + g]; (E[x + ',' + y] = E[x + ',' + y] || []).push(to); mx = Math.max(mx, to[0]); my = Math.max(my, to[1]) }
+    var no = st && (+st[1] + 5) + ',' + (+st[2] + 5), v = via && via[1] + ',' + via[2]
+    ;(function go(p, ok) { var k = p.join(); if (k === no) return; if (k === v) ok = true; if (k === mx + ',' + my) { if (ok) c++; return } (E[k] || []).forEach(function (t) { go(t, ok) }) })([14, 14], !v)
+    if (c !== q.answer || !!st !== (q.stem.indexOf('修路') >= 0) || !!via !== (q.stem.indexOf('经过 C') >= 0)) bad('走法 ge ' + q.key + ' ' + q.answer + ' 应 ' + c)
+  })
+}
+
 function checkSupply() {
   A.topicList.forEach(function (t) {
     DIFFS.forEach(function (d) {
@@ -6127,6 +6263,10 @@ run(checkYibihua2)
 run(checkYibihuajj)
 run(checkHuochaigy)
 run(checkJianpinzf)
+run(checkZhezhijj)
+run(checkShuwei)
+run(checkZucheng)
+run(checkZoufa)
 checkSupply()
 
 if (problems.length) {
