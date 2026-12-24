@@ -316,9 +316,9 @@
       '<h2 class="admin-h2">谁邀请了谁</h2>' + (d.refs.length ? '<table class="admin-table"><thead><tr><th>朋友</th><th>邀请人</th><th>注册</th><th>用了几天</th><th>结果</th><th></th></tr></thead><tbody>' +
         d.refs.map(function (r) {
           var s = REF_STATE[r.status] || [r.status, 'unused']
-          return '<tr><td>' + (esc(r.friend) || '已注销') + (r.verified ? '' : ' <small>（没验证）</small>') + (r.paid ? ' <span class="badge badge-activated">付费</span>' : '') + '</td><td>' + esc(r.by) + '</td><td>' + fmtTime(r.created_at) + '</td><td>' + r.days + '</td>' +
+          return '<tr><td>' + (esc(r.friend) || '已注销') + (r.verified ? '' : ' <small>（没验证）</small>') + (r.paid ? ' <span class="badge badge-activated">付费</span>' : '') + (r.bonus ? ' <small>已奖励 ' + r.bonus + ' 分</small>' : '') + '</td><td>' + esc(r.by) + '</td><td>' + fmtTime(r.created_at) + '</td><td>' + r.days + '</td>' +
             '<td><span class="badge badge-' + s[1] + '">' + esc(s[0]) + '</span>' + (REF_WHY[r.reason] ? '<br><small>' + REF_WHY[r.reason] + '</small>' : '') + '</td>' +
-            '<td class="admin-ops">' + (r.status === 'credited' || r.status === 'pending' ? '<button type="button" class="admin-btn admin-btn-danger" data-refcancel="' + esc(r.invitee) + '" data-paid="' + (r.status === 'credited' ? 1 : 0) + '">取消</button>' : '') + '</td></tr>'
+            '<td class="admin-ops">' + (r.status === 'credited' || r.status === 'pending' ? '<button type="button" class="admin-btn admin-btn-danger" data-refcancel="' + esc(r.invitee) + '" data-back="' + (r.status === 'credited' ? 200 + r.bonus : 0) + '">取消</button>' : '') + '</td></tr>'
         }).join('') + '</tbody></table>' : '<p class="admin-note">还没有人用推荐码注册。</p>')
   }
 
@@ -490,7 +490,7 @@
     }
     var rc = e.target.closest('[data-refcancel]')
     if (rc) {
-      if (!root.confirm(rc.dataset.paid === '1' ? '取消这笔邀请，扣回 200 分？已经换掉的会员时间不收回。' : '取消这笔邀请？以后朋友用了也不给分。')) return
+      if (!root.confirm(rc.dataset.back !== '0' ? '取消这笔邀请，扣回 ' + rc.dataset.back + ' 分？已经换掉的会员时间不收回。' : '取消这笔邀请？以后朋友用了也不给分。')) return
       rc.disabled = true
       api('/api/admin/referrals', { invitee: rc.dataset.refcancel }).then(function (r) {
         if (r.status !== 200) root.alert(r.body.error || '没取消成功，稍后再试。')

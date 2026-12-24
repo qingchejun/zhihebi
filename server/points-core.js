@@ -3,9 +3,11 @@
  * 纯逻辑 + 传入 repo；SQL 在 server/repo-d1.js；测试 tools/check-points.js（真 SQLite）。
  *
  *   朋友带推荐码注册 → referrals 记一行 pending → 验证邮箱 → 14 天内有 2 天打印或打过分 → 邀请人 +200。
+ *   朋友后来付费、满 7 天没退款 → 再 +300，一位朋友只算一次。
  *   1000 分换 365 天会员（永久会员换到的是一张一年的邀请码）。只算直接邀请，积分不过期。
  */
 export const PER_FRIEND = 200
+export const PAID_BONUS = 300 /* 朋友付费满 7 天没退款，再得（server/daily.js 每天算） */
 export const NEED_DAYS = 2
 export const USE_WITHIN_DAYS = 14
 export const FRIEND_TRIAL_DAYS = 14
@@ -125,13 +127,14 @@ export async function summary(repo, session, now) {
     days: (r.day1 ? 1 : 0) + (r.day2 ? 1 : 0),
     /* 为什么没算不写出来，免得教人绕 */
     state: r.status === 'credited' ? 'credited' : r.status !== 'pending' ? 'no' : r.verified_at ? 'pending' : 'unverified',
+    bonus: r.bonus ? PAID_BONUS : 0,
     until: r.status === 'pending' && r.verified_at ? r.verified_at + USE_WITHIN_DAYS * DAY : 0
   }))
   const log = (await repo.pointsLog(u.id)).map(p => ({ at: p.created_at, kind: p.kind, delta: p.delta, days: p.days, code: p.code || '', used: !!p.claimed_by, revoked: !!p.revoked_at }))
   const recent = log.filter(x => x.kind === 'redeem' && x.at > now - 365 * DAY).sort((a, b) => a.at - b.at)
   return {
     status: 200, body: {
-      ok: true, code: code, link: LINK + code, points: await repo.pointsBalance(u.id), cost: COST, per: PER_FRIEND,
+      ok: true, code: code, link: LINK + code, points: await repo.pointsBalance(u.id), cost: COST, per: PER_FRIEND, paid_bonus: PAID_BONUS,
       forever: u.plan !== 'free', full_until: u.plan === 'free' ? Number(u.full_until) || 0 : 0,
       /* 一年里换满 2 次了：最早哪天能再换 */
       next_at: recent.length >= MAX_PER_YEAR ? recent[recent.length - MAX_PER_YEAR].at + 365 * DAY : 0,
@@ -169,7 +172,7 @@ export async function listReferrals(repo, now) {
   const paid = new Set(await repo.paidUids())
   const refs = rows.map(r => ({
     invitee: r.invitee, friend: r.friend || '', inviter: r.inviter, by: r.by_email || '', created_at: r.created_at,
-    verified: !!r.verified_at, days: (r.day1 ? 1 : 0) + (r.day2 ? 1 : 0), status: r.status, reason: r.reason, paid: paid.has(r.invitee)
+    verified: !!r.verified_at, days: (r.day1 ? 1 : 0) + (r.day2 ? 1 : 0), status: r.status, reason: r.reason, paid: paid.has(r.invitee), bonus: r.bonus ? PAID_BONUS : 0
   }))
   const totals = await repo.pointsTotals()
   return {

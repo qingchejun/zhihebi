@@ -56,6 +56,16 @@ export async function respond(context, r) {
   return json(body, r.status, headers)
 }
 
+/* 定时器（workers/weekly-cron）来的请求：Authorization: Bearer <CRON_SECRET> */
+export function isCron(request, env) {
+  const a = request.headers.get('authorization') || ''
+  const b = 'Bearer ' + env.CRON_SECRET
+  if (!env.CRON_SECRET || a.length !== b.length) return false
+  let d = 0
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return d === 0
+}
+
 /* 访客地址（Cloudflare 填的 CF-Connecting-IP）：限流用。取不到返回空串，由调用方退回按邮箱限流 */
 export function clientIp(request) {
   return (request.headers.get('CF-Connecting-IP') || '').trim()

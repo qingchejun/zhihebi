@@ -42,7 +42,7 @@
   }
   function friendRow(f) {
     var ok = f.state === 'credited'
-    var end = ok ? '<span class="iv-ok">+' + data.per + ' 到账</span>'
+    var end = ok ? '<span class="iv-ok">+' + data.per + ' 到账</span>' + (f.bonus ? '<br><span class="iv-ok">+' + f.bonus + ' 付费奖励</span>' : '')
       : f.state === 'no' ? '<span class="iv-no">没达到条件</span>'
       : f.state === 'unverified' ? '还没验证邮箱'
       : '还差 ' + (2 - f.days) + ' 天，' + md(f.until) + '前'
@@ -59,7 +59,7 @@
     box.innerHTML =
       '<div class="hy-box"><div class="iv-top"><div class="iv-n">' + data.points + '<small>分可以用</small></div>' +
         '<div class="iv-five">' + squares(Math.max(0, Math.min(5, Math.floor(data.points / data.per))), 5, true) +
-        '<p>请来一位朋友打一个勾，满 5 个换一年' + (left ? '，还差 ' + left + ' 分' : '') + '</p></div></div>' +
+        '<p>每 ' + data.per + ' 分打一个勾，满 5 个换一年' + (left ? '，还差 ' + left + ' 分' : '') + '</p></div></div>' +
         '<div class="iv-acts"><button type="button" class="btn' + (can ? ' btn-primary' : '') + '" data-iv-redeem' + (can ? '' : ' disabled') + '>' +
           data.cost + (data.forever ? ' 分换一张一年的邀请码' : ' 分换一年会员') + '</button></div>' +
         '<p class="iv-hint" data-iv-note role="status">' + esc(note || stateText(!left)) + '</p></div>' +
@@ -74,7 +74,7 @@
       '<h3>邀请记录</h3>' + (data.friends.length ? table(data.friends.map(friendRow), ['朋友', '用过几天', '积分'])
         : '<p class="iv-hint">还没有朋友注册。发出去以后，朋友走到哪一步会写在这里。</p>') +
       (data.log.length ? '<h3>兑换记录</h3>' + table(data.log.map(function (x) {
-        return '<tr><td>' + ymd(x.at) + '</td><td>' + (x.kind !== 'redeem' ? '取消一笔邀请' : x.code ? '换一张一年的邀请码' : '换一年会员') + '</td><td><b>' + x.delta + '</b></td></tr>'
+        return '<tr><td>' + ymd(x.at) + '</td><td>' + (x.kind === 'paid-cancel' ? '收回付费奖励' : x.kind !== 'redeem' ? '取消一笔邀请' : x.code ? '换一张一年的邀请码' : '换一年会员') + '</td><td><b>' + x.delta + '</b></td></tr>'
       })) : '')
   }
 

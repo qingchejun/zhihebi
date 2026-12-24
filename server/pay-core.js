@@ -66,7 +66,7 @@ async function currentUser(repo, session) {
   return user
 }
 
-function fmtDate(t) {
+export function fmtDate(t) {
   const d = new Date(t + 8 * 3600 * 1000) /* 北京时间 */
   return d.getUTCFullYear() + ' 年 ' + (d.getUTCMonth() + 1) + ' 月 ' + d.getUTCDate() + ' 日'
 }

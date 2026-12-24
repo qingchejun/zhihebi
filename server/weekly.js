@@ -5,7 +5,7 @@
  * 新过关了什么、还要练什么、这周的纸会怎么变。数字全从云同步存的纸记录和错字集现算，
  * 口算 / 奥数的过关状态和错题本用同一套算法（js/sheets-core.js reviewBook），两边对得上。
  *
- * 定时：Pages 不能定时，由一个小 Worker（workers/weekly-cron）周一 00:00 UTC 调 /api/mail/weekly，
+ * 定时：Pages 不能定时，由一个小 Worker（workers/weekly-cron，每天跑）周一 00:00 UTC 调 /api/mail/weekly，
  * 一次处理一批（limit），返回还剩几个，Worker 接着调。每个账号每周只处理一次（mail_prefs.weekly_sent 记周一日期），
  * 中途断了重调也不会重发。
  */
@@ -214,14 +214,15 @@ export function buildFamilyReport(rows, range) {
 
 function unsubSecret(env) { return (env.SESSION_SECRET || '') + ':weekly-mail' }
 
-export async function unsubToken(env, uid, now) {
-  return sign({ uid: uid, pwver: 0, k: 'weekly', exp: now + 400 * DAY }, unsubSecret(env))
+/* kind：weekly 每周报告 / expire 会员到期提醒（server/daily.js），各退各的 */
+export async function unsubToken(env, uid, now, kind) {
+  return sign({ uid: uid, pwver: 0, k: kind || 'weekly', exp: now + 400 * DAY }, unsubSecret(env))
 }
 
-export async function readUnsubToken(env, token, now) {
+export async function readUnsubToken(env, token, now, kind) {
   if (!env.SESSION_SECRET) return null
   const p = await verify(token, unsubSecret(env), now)
-  return p && p.k === 'weekly' ? p.uid : null
+  return p && p.k === (kind || 'weekly') ? p.uid : null
 }
 
 /* ---------- 跑一批 ---------- */

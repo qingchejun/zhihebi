@@ -106,7 +106,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_payment ON orders(waffo_payment_id)
 CREATE TABLE IF NOT EXISTS mail_prefs( -- 每周报告邮件（2026-11-29 会员方案第 4 期，server/weekly.js；tools/migrate-20261129-mail-prefs.sql）
   uid TEXT PRIMARY KEY,
   weekly_off INTEGER NOT NULL DEFAULT 0, -- 1 = 点了退订
-  weekly_sent TEXT                       -- 最近一次处理到哪一周（那周周一的日期）：同一周不重发
+  weekly_sent TEXT,                      -- 最近一次处理到哪一周（那周周一的日期）：同一周不重发
+  expire_off INTEGER NOT NULL DEFAULT 0, -- 1 = 退订了会员到期提醒（server/daily.js；tools/migrate-20261225-expire-mail.sql）
+  expire_sent INTEGER NOT NULL DEFAULT 0 -- 提醒过的是哪个到期日（full_until）：同一个只发一次
 );
 -- 邀请积分（tools/migrate-20261225-points.sql；server/points-core.js）
 CREATE TABLE IF NOT EXISTS refcodes( -- 每个账号的推荐码（6 位；会员邀请码是 8 位，按长度分辨）
@@ -129,7 +131,7 @@ CREATE TABLE IF NOT EXISTS points( -- 积分流水：只加行不改行，余额
   id TEXT PRIMARY KEY,            -- 永久会员兑换到的邀请码，invites.id 就是这个编号
   uid TEXT NOT NULL,
   delta INTEGER NOT NULL,
-  kind TEXT NOT NULL,             -- invite 朋友用起来了 / invite-cancel 站长取消 / redeem 兑换
+  kind TEXT NOT NULL,             -- invite 朋友用起来了 / invite-cancel 站长取消 / paid 朋友付费 / paid-cancel 退款或取消，收回 / redeem 兑换
   ref TEXT NOT NULL,              -- 被邀请的账号，或「账号:页面给的兑换编号」
   days INTEGER NOT NULL DEFAULT 0, -- 兑换到的天数
   created_at INTEGER NOT NULL,

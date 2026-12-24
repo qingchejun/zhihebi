@@ -1,4 +1,7 @@
 /** repo 的 D1 实现：auth-core 只认这个接口，SQL 全部收在这里。 */
+/* 这位朋友的付费奖励给过、没收回（邀请记录里用） */
+const BONUS = "EXISTS(SELECT 1 FROM points p WHERE p.kind='paid' AND p.ref=r.invitee) AND NOT EXISTS(SELECT 1 FROM points p WHERE p.kind='paid-cancel' AND p.ref=r.invitee) AS bonus"
+
 export function repo(db) {
   const changed = r => !!(r && r.meta && r.meta.changes > 0)
   const granted = (r, i) => changed(r[i]) || changed(r[i + 1])
@@ -97,16 +100,48 @@ export function repo(db) {
       const out = await db.batch([
         db.prepare("INSERT OR IGNORE INTO points(id,uid,delta,kind,ref,created_at) SELECT ?,inviter,?,'invite-cancel',invitee,? FROM referrals WHERE invitee=? AND status='credited'")
           .bind(crypto.randomUUID(), -delta, now, invitee),
+        db.prepare("INSERT OR IGNORE INTO points(id,uid,delta,kind,ref,created_at) SELECT ?,uid,-delta,'paid-cancel',ref,? FROM points WHERE kind='paid' AND ref=?")
+          .bind(crypto.randomUUID(), now, invitee),
         db.prepare("UPDATE referrals SET status='cancelled', reason='admin', settled_at=? WHERE invitee=? AND status IN ('pending','credited')").bind(now, invitee)
       ])
-      return changed(out[1])
+      return changed(out[2])
+    },
+    /* 朋友付费满 7 天（before 之前付的）没退款：邀请人加分。推荐要已到账；先付费后到账的，到账后第二天补上。返回加了几笔 */
+    async paidReward(delta, before, now) {
+      const r = await db.prepare("INSERT OR IGNORE INTO points(id,uid,delta,kind,ref,created_at) SELECT lower(hex(randomblob(16))),r.inviter,?,'paid',r.invitee,? " +
+        "FROM referrals r JOIN users u ON u.id=r.inviter AND u.banned=0 WHERE r.status='credited' AND EXISTS(SELECT 1 FROM orders o WHERE o.uid=r.invitee AND o.status='paid' AND o.paid_at<=?)")
+        .bind(delta, now, before).run()
+      return r.meta.changes
+    },
+    /* 给过分以后朋友退款了（也没有别的付费订单）：收回。删了号的朋友编号已换掉，查不到订单，不会误收 */
+    async paidTakeBack(now) {
+      const r = await db.prepare("INSERT OR IGNORE INTO points(id,uid,delta,kind,ref,created_at) SELECT lower(hex(randomblob(16))),p.uid,-p.delta,'paid-cancel',p.ref,? FROM points p " +
+        "WHERE p.kind='paid' AND EXISTS(SELECT 1 FROM orders o WHERE o.uid=p.ref AND o.status='refunded') AND NOT EXISTS(SELECT 1 FROM orders o WHERE o.uid=p.ref AND o.status='paid')")
+        .bind(now).run()
+      return r.meta.changes
+    },
+    /* 会员到期提醒（server/daily.js）：快到期的一年会员（付费、邀请码、积分换的），体验不算；这个到期日发过的、退订的不算 */
+    async expiringMembers(now, before, after, limit) {
+      const r = await db.prepare("SELECT u.id, u.email, u.full_until FROM users u LEFT JOIN mail_prefs m ON m.uid=u.id " +
+        "WHERE u.plan='free' AND u.verified=1 AND u.banned=0 AND u.full_until>? AND u.full_until<=? AND u.id>? " +
+        "AND COALESCE(m.expire_off,0)=0 AND COALESCE(m.expire_sent,0)<>u.full_until " +
+        "AND (EXISTS(SELECT 1 FROM orders o WHERE o.uid=u.id AND o.status='paid') OR EXISTS(SELECT 1 FROM invites i WHERE i.claimed_by=u.id AND i.activated_at IS NOT NULL) " +
+        "OR EXISTS(SELECT 1 FROM points p WHERE p.uid=u.id AND p.kind='redeem')) ORDER BY u.id LIMIT ?")
+        .bind(now, before, after, limit).all()
+      return r.results || []
+    },
+    async expireMark(uid, until) {
+      await db.prepare('INSERT INTO mail_prefs(uid, expire_sent) VALUES(?, ?) ON CONFLICT(uid) DO UPDATE SET expire_sent=excluded.expire_sent').bind(uid, until).run()
+    },
+    async expireOff(uid, off) {
+      await db.prepare('INSERT INTO mail_prefs(uid, expire_off) VALUES(?, ?) ON CONFLICT(uid) DO UPDATE SET expire_off=excluded.expire_off').bind(uid, off ? 1 : 0).run()
     },
     async refsBy(inviter) {
-      const r = await db.prepare('SELECT r.*, u.email FROM referrals r LEFT JOIN users u ON u.id=r.invitee WHERE r.inviter=? ORDER BY r.created_at DESC LIMIT 200').bind(inviter).all()
+      const r = await db.prepare("SELECT r.*, u.email, " + BONUS + " FROM referrals r LEFT JOIN users u ON u.id=r.invitee WHERE r.inviter=? ORDER BY r.created_at DESC LIMIT 200").bind(inviter).all()
       return r.results || []
     },
     async refsAll() {
-      const r = await db.prepare('SELECT r.*, f.email AS friend, b.email AS by_email FROM referrals r LEFT JOIN users f ON f.id=r.invitee LEFT JOIN users b ON b.id=r.inviter ORDER BY r.created_at DESC LIMIT 1000').all()
+      const r = await db.prepare("SELECT r.*, f.email AS friend, b.email AS by_email, " + BONUS + " FROM referrals r LEFT JOIN users f ON f.id=r.invitee LEFT JOIN users b ON b.id=r.inviter ORDER BY r.created_at DESC LIMIT 1000").all()
       return r.results || []
     },
     async pointsBalance(uid) {
@@ -117,7 +152,7 @@ export function repo(db) {
     },
     /* 兑换和取消的流水；永久会员换到的邀请码按编号带出来 */
     async pointsLog(uid) {
-      const r = await db.prepare("SELECT p.*, i.code, i.claimed_by, i.revoked_at FROM points p LEFT JOIN invites i ON i.id=p.id WHERE p.uid=? AND p.kind<>'invite' ORDER BY p.created_at DESC LIMIT 200").bind(uid).all()
+      const r = await db.prepare("SELECT p.*, i.code, i.claimed_by, i.revoked_at FROM points p LEFT JOIN invites i ON i.id=p.id WHERE p.uid=? AND p.kind NOT IN ('invite','paid') ORDER BY p.created_at DESC LIMIT 200").bind(uid).all()
       return r.results || []
     },
     async pointsTotals() {
@@ -330,7 +365,7 @@ export function repo(db) {
         db.prepare('DELETE FROM points WHERE uid=?').bind(id),
         db.prepare('DELETE FROM referrals WHERE inviter=?').bind(id),
         db.prepare("DELETE FROM referrals WHERE invitee=? AND status NOT IN ('credited','cancelled')").bind(id),
-        db.prepare("UPDATE points SET ref=? WHERE ref=? AND kind IN ('invite','invite-cancel')").bind(gone, id),
+        db.prepare("UPDATE points SET ref=? WHERE ref=? AND kind IN ('invite','invite-cancel','paid','paid-cancel')").bind(gone, id),
         db.prepare('UPDATE referrals SET invitee=? WHERE invitee=?').bind(gone, id),
         db.prepare('DELETE FROM data WHERE user_id=?').bind(id),
         db.prepare('DELETE FROM tokens WHERE user_id=?').bind(id),
@@ -338,6 +373,7 @@ export function repo(db) {
         db.prepare('DELETE FROM wants WHERE uid=?').bind(id),
         db.prepare('DELETE FROM roadmap_votes WHERE uid=?').bind(id),
         db.prepare('DELETE FROM reports WHERE uid=?').bind(id),
+        db.prepare('DELETE FROM mail_prefs WHERE uid=?').bind(id),
         db.prepare('DELETE FROM users WHERE id=?').bind(id)
       ])
     },
