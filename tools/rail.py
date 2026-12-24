@@ -96,7 +96,7 @@ FOLD = ('<button type="button" class="rail-fold" data-rail-fold aria-label="收�
         + SVG_OPEN + '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15M15.5 10l-2 2 2 2"/></svg></button>')
 
 BRAND = ('  <div class="rail-top"><a class="rail-brand" href="/" aria-label="纸和笔 · 今天">'
-         '<img src="icons/mark.svg" width="28" height="28" alt=""><span>纸和笔<small>不报班，少看屏</small></span></a>' + FOLD + '</div>\n')
+         '<img src="icons/mark.svg" width="28" height="28" alt=""><span>纸和笔<small>少报班，少看屏</small></span></a>' + FOLD + '</div>\n')
 
 # 每页 <head> 里统一的标签页 / 桌面图标（替换旧的 emoji 图标）
 HEAD_ICONS = ('<link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />\n'
@@ -235,7 +235,7 @@ def sitefoot():
             '    </section>\n' + ''.join(cols) +
             '    <nav class="sf-col" aria-label="关于"><div class="sf-h">关于</div><a href="/">纸和笔首页</a><a href="/help">使用说明</a><a href="/help#print">打印与存 PDF</a><a href="/huiyuan">会员</a><a href="/roadmap">路线图</a><a href="/privacy">隐私说明</a><a href="/terms">服务条款</a><a href="mailto:hi@zhihebi.com">意见反馈</a></nav>\n'
             '  </div>\n'
-            '  <div class="sf-bot"><span>© 2026 纸和笔 · zhihebi.com</span><span>不报班，少看屏。今天错，明天练。</span></div>\n'
+            '  <div class="sf-bot"><span>© 2026 纸和笔 · zhihebi.com</span><span>少报班，少看屏。今天错，明天练。</span></div>\n'
             '</footer>')
 
 
