@@ -983,14 +983,14 @@
     { no: '05', stage: 'L2B', theme: '解决问题', id: 'hecha', name: '和差问题' },
     { no: '06', stage: 'L2B', theme: '解决问题', id: 'beishu', name: '认识倍：几倍多几' },
     { no: '07', stage: 'L2B', theme: '解决问题', id: 'hebei', name: '和倍问题' },
-    { no: '01', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' }
+    { no: '08', stage: 'L2B', theme: '解决问题', id: 'chabei', name: '差倍问题' }
   ]
 
   /*
    * 分册（2026-12-08 站长定）：目录按「一年级上 / 一年级下 / 二年级上 / 二年级下」分册，一排按钮切换；
    * 课号每册各自从 01 编起（插课只影响本册）。stage 是册的代号：L1 = 一年级上（学而思 1 级等），
    * L1B = 一年级下（学而思 2 级），L2A / L2B = 二年级上 / 下（学而思 3、4 级，2026-12-24 起，课表 docs/l2/README.md），
-   * L2 = 二年级旧课（替它的新课上线就下架一节，清空后去掉这一册）；没有课的册不在目录里出现。
+   * 二年级旧课 2026-12 全部换成新课，原来的 L2 册已去掉；没有课的册不在目录里出现。
    * 进阶课（大白本）在大纲里写 adv: true，课名带「（进阶）」，插在同主题普通课后面；
    * 「接着学」只沿普通课走，进阶课由家长自己点（主题的普通课学完后会提示一句）。
    * 网页上一册里写「第 12 课」；打印、跨册的地方（复习卷题目出处、首页卡片、错题本）写「一上 12」。
@@ -999,8 +999,7 @@
     { code: 'L1', name: '一年级上', short: '一上' },
     { code: 'L1B', name: '一年级下', short: '一下' },
     { code: 'L2A', name: '二年级上', short: '二上' },
-    { code: 'L2B', name: '二年级下', short: '二下' },
-    { code: 'L2', name: '二年级旧课', short: '二年级', old: true }
+    { code: 'L2B', name: '二年级下', short: '二下' }
   ]
   function stageOf(code) {
     return STAGES.filter(function (x) { return x.code === code })[0] || STAGES[0]

@@ -6527,6 +6527,25 @@ function checkHebei() {
   })
 }
 
+/* 二下 08 差倍问题：两个数从小到大试，按题面真的给一给、剪一剪 */
+function checkChabei() {
+  function find(ok) { var h = []; for (var a = 1; a <= 130; a++) for (var b = 1; b <= 130; b++) if (ok(a, b)) h.push([a, b]); return h }
+  function res(q, h, get, w) { var a = h.length === 1 ? get(h[0][0], h[0][1]) : 'x' + h.length; if (a !== q.answer) bad('差倍 ' + w + ' ' + q.stem + q.answer + ' 应 ' + a) }
+  each('chabei', 'cha', function (q) {
+    var n = nums(q.stem), t = q.theme, m = t === 'duo' ? n[1] : t === 'shao' ? -n[1] : 0, df = n[n.length - 1]
+    res(q, find(function (a, b) { return a === b * n[0] + m && a - b === df }), function (a, b) { return t === 'he' ? a + b : t === 'da' ? a : b }, 'cha')
+  })
+  each('chabei', 'yi', function (q) {
+    var n = nums(q.stem), t = q.theme, x = t === 'duo' ? n.shift() : 0
+    res(q, find(function (a, b) { return a - b === x && b > n[0] && a + n[0] === (b - n[0]) * n[1] }), function (a, b) { return t === 'xian' ? a + n[0] : b }, 'yi')
+  })
+  each('chabei', 'bian', function (q) {
+    var n = nums(q.stem), t = q.theme, h = [], x
+    for (x = 1; x < 130; x++) if (t === 'jian' ? x > n[0] && x === (x - n[0]) * n[1] : t === 'jie' ? x > n[0] && x + n[1] === (x - n[0]) * n[2] : t === 'tong' ? x < n[1] && n[0] - x === (n[1] - x) * n[2] : n[0] + x === (n[1] + x) * n[2]) h.push(x)
+    if (h.length !== 1 || h[0] !== q.answer) bad('差倍 bian ' + q.stem + q.answer + ' 应 ' + h)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6646,6 +6665,7 @@ run(checkJioushujj)
 run(checkHecha)
 run(checkBeishu)
 run(checkHebei)
+run(checkChabei)
 checkSupply()
 
 if (problems.length) {
