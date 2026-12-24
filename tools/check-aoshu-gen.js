@@ -3081,6 +3081,85 @@ function checkCuozhong() {
   })
 }
 
+/* 二上 13 几样一起变：从 key 读出每个图的各样，另推下一个；选项只能有一个对；再数图上的点 */
+function checkJiyang() {
+  function parse(q) { var k = q.key.split(':')[1].split('/'), p = k[k.length - 2].split('.'), o = k[k.length - 1].split('.'); return { at: k.length > 2 ? +k[0] : -1, fs: p, os: o, pick: o['①②③④'.indexOf(q.answer)] } }
+  function same(z, tag) { if (new Set(z.os).size !== 4) bad('几样一起变 ' + tag + ' 选项重复') }
+  each('jiyang', 'bian', function (q) {
+    var z = parse(q), M = [8, 0, 3, 2], want = [0, 1, 2, 3].map(function (i) {
+      var v = z.fs.map(function (f) { return +f[i] }), st = v.slice(1).map(function (x, j) { return M[i] ? (x - v[j] + M[i]) % M[i] : x - v[j] })
+      if (new Set(st).size !== 1) bad('几样一起变 bian 规律不匀 ' + q.key)
+      return M[i] ? (v[v.length - 1] + st[0]) % M[i] : v[v.length - 1] + st[0]
+    }).join('')
+    same(z, q.key); if (z.pick !== want) bad('几样一起变 bian ' + q.key + ' 答案 ' + q.answer + ' 应 ' + want)
+    var dots = (q.stemHTML.match(/class="d"/g) || []).length, exp = z.fs.concat(z.os).reduce(function (a, f) { return a + +f[1] }, 0)
+    if (dots !== exp) bad('几样一起变 bian 图上点数不对 ' + q.key)
+  })
+  each('jiyang', 'sige', function (q) {
+    var z = parse(q), rot = function (f, cw) { return cw ? f[3] + f[0] + f[1] + f[2] : f[1] + f[2] + f[3] + f[0] }, hit = [true, false].filter(function (cw) { return z.fs.slice(1).every(function (f, i) { return rot(z.fs[i], cw) === f.slice(0, 4) }) })
+    if (!hit.length) return bad('几样一起变 sige 不是整体转 ' + q.key)
+    var a = z.fs.map(function (f) { return +f[4] }), ad = (a[1] - a[0] + 4) % 4, L = z.fs[z.fs.length - 1], w = hit.map(function (cw) { return rot(L, cw) + (a[a.length - 1] + ad) % 4 })
+    if ((a[2] - a[1] + 4) % 4 !== ad || new Set(w).size !== 1 || w[0] !== z.pick) bad('几样一起变 sige ' + q.key + ' ' + q.answer)
+    same(z, q.key)
+  })
+  each('jiyang', 'jiu', function (q) {
+    var z = parse(q), r = Math.floor(z.at / 3), c = z.at % 3, want = ''
+    for (var k = 0; k < 4; k++) {
+      var g = z.fs.map(function (f) { return +f[k] })
+      if (new Set(g).size === 1) { want += g[0]; continue }
+      for (var i = 0; i < 3; i++) if (new Set([g[i * 3], g[i * 3 + 1], g[i * 3 + 2]]).size !== 3 || new Set([g[i], g[i + 3], g[i + 6]]).size !== 3) bad('几样一起变 jiu 行列不全 ' + q.key)
+      want += 3 - [0, 1, 2].filter(function (x) { return x !== c }).reduce(function (a, x) { return a + g[r * 3 + x] }, 0)
+    }
+    if (z.fs[z.at] !== want || z.pick !== want) bad('几样一起变 jiu ' + q.key + ' ' + q.answer)
+    same(z, q.key)
+  })
+  each('jiyang', 'nuo', function (q) {
+    var t = (q.stemHTML.match(/text-anchor="middle">(.)</g) || []).map(function (x) { return x.slice(-2, -1) }), n = t.length / 3, R1 = t.slice(0, n), R2 = t.slice(n, 2 * n), R3 = t.slice(2 * n), P = R2.map(function (x) { return R1.indexOf(x) })
+    var go = function (r) { return P.map(function (i) { return r[i] }) }, cur = R1
+    if (go(R2).join() !== R3.join() || new Set(R1).size !== n) bad('几样一起变 nuo 第 3 行不对 ' + q.key)
+    for (var i = 1; i < +q.key.split(':')[3]; i++) cur = go(cur)
+    if (cur.join(' ') !== q.answer) bad('几样一起变 nuo ' + q.key + ' ' + q.answer)
+  })
+}
+
+/* 二上 14 翻倍和兔子数列：把答案填回去，用另一套规律判断 */
+function checkFanbei() {
+  function full(q) { return q.stem.split('？　')[1].replace('（　）', q.answer).split('、').map(Number) }
+  each('fanbei', 'bei', function (q) {
+    var t = full(q), ok = false
+    for (var k = 2; k <= 4; k++) for (var c = -3; c <= 3; c++) if (t.slice(1).every(function (x, i) { return x === t[i] * k + c })) ok = c || 'x'
+    if (!ok) { var r = t.slice().reverse(); for (k = 2; k <= 4; k++) if (r.slice(1).every(function (x, i) { return x === r[i] * k })) ok = 'c' }
+    if (!ok) bad('翻倍 bei ' + q.stem + ' ' + q.answer)
+  })
+  each('fanbei', 'tu', function (q) {
+    if (q.theme === 'gu') { var a = 1, b = 1; for (var i = 3; i <= nums(q.stem.split('……')[1])[0]; i++) { var z = a + b; a = b; b = z } if (b !== q.answer) bad('兔子 ' + q.stem); return }
+    var t = full(q), m = q.theme === 'san' ? 3 : 2
+    for (i = m; i < t.length; i++) { var s = 0; for (var j = 1; j <= m; j++) s += t[i - j]; if ((q.theme === 'ge' ? s % 10 : s) !== t[i]) return bad('兔子 ' + q.stem + ' ' + q.answer) }
+  })
+  each('fanbei', 'fang', function (q) {
+    if (q.theme === 'biao') { var n = nums(q.stem.split('……')[1]), v = 0; for (var r = 1; r <= n[0]; r++) for (var c = 1; c <= r; c++) { v++; if (r === n[0] && c === n[1] && v !== q.answer) bad('三角形数表 ' + q.stem + ' ' + q.answer) } return }
+    var t = full(q), ok = [-1, 0, 1, 2].some(function (p) { var s = t.map(function (x) { return Math.sqrt(x - p) }); return s.every(function (x) { return x % 1 === 0 }) && s.slice(1).every(function (x, i) { return x - s[i] === s[1] - s[0] }) })
+    if (!ok) bad('平方数 ' + q.stem + ' ' + q.answer)
+  })
+}
+
+/* 二上 15 等式加减：每样值几逐个试 */
+function checkDengshi() {
+  ;['bi', 'hu'].forEach(function (v) {
+    each('dengshi', v, function (q) {
+      var n = nums(q.stem), hit = new Set(), tail = q.stem.split('。')[1], w = q.stem.match(/^(?:买 )?\d+ .([^和]+)和 \d+ .([^，]+)，/)
+      for (var a = 1; a < 100; a++) for (var b = 1; b < 100; b++) if (n[0] * a + n[1] * b === n[2] && n[3] * a + n[4] * b === n[5]) hit.add(/和/.test(tail) ? a + b : tail.indexOf(w[1]) >= 0 ? a : b)
+      if (hit.size !== 1 || !hit.has(q.answer)) bad('等式 ' + v + ' ' + q.stem + ' 答案 ' + q.answer + ' 试出 ' + Array.from(hit))
+    })
+  })
+  each('dengshi', 'liang', function (q) {
+    var k = q.key.replace('liang:', ''), e = k.match(/\d\d=\d+/g).map(function (x) { return [+x[0], +x[1], +x.slice(3)] }), hit = new Set(), n = nums(q.stem)
+    if (e.map(function (x) { return x[2] }).join() !== n.slice(0, 3).join()) bad('等式 liang 数不对 ' + q.stem)
+    for (var a = 1; a < 80; a++) for (var b = 1; b < 80; b++) { var f = e.filter(function (x) { return x[0] === 0 && x[1] === 1 })[0]; if (a + b !== f[2]) continue; for (var c = 1; c < 80; c++) { var x = [a, b, c]; if (e.every(function (z) { return x[z[0]] + x[z[1]] === z[2] })) hit.add(/S$/.test(k) ? a + b + c : x[+k.slice(-1)]) } }
+    if (hit.size !== 1 || !hit.has(q.answer)) bad('等式 liang ' + q.stem + ' 答案 ' + q.answer)
+  })
+}
+
 function checkSupply() {
   A.topicList.forEach(function (t) {
     DIFFS.forEach(function (d) {
@@ -5839,6 +5918,9 @@ run(checkChengchuyy)
 run(checkHuanyuan)
 run(checkHuanyuanjj)
 run(checkCuozhong)
+run(checkJiyang)
+run(checkFanbei)
+run(checkDengshi)
 checkSupply()
 
 if (problems.length) {

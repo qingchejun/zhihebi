@@ -933,13 +933,15 @@
     { no: '10', stage: 'L2A', theme: '解决问题', id: 'huanyuan', name: '倒推法：乘除和一半少几' },
     { no: '11', stage: 'L2A', theme: '解决问题', id: 'huanyuanjj', name: '倒推法（进阶）', adv: true },
     { no: '12', stage: 'L2A', theme: '解决问题', id: 'cuozhong', name: '错中求解' },
-    { no: '01', stage: 'L2', id: 'wenzimi', name: '加减法文字谜' },
-    { no: '02', stage: 'L2', id: 'yushu1', name: '余数的应用（一）' },
-    { no: '03', stage: 'L2', id: 'yushu2', name: '余数的应用（二）' },
-    { no: '04', stage: 'L2', id: 'yibihua', name: '一笔作画问题' },
-    { no: '05', stage: 'L2', id: 'tongchou', name: '统筹优化初步' },
-    { no: '06', stage: 'L2', id: 'xianduan1', name: '线段图应用（一）' },
-    { no: '07', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' }
+    { no: '13', stage: 'L2A', theme: '找规律', id: 'jiyang', name: '图形找规律：几样一起变' },
+    { no: '14', stage: 'L2A', theme: '找规律', id: 'fanbei', name: '数列找规律：翻倍和兔子数列' },
+    { no: '15', stage: 'L2A', theme: '比较与代换', id: 'dengshi', name: '等式加减' },
+    { no: '01', stage: 'L2', id: 'yushu1', name: '余数的应用（一）' },
+    { no: '02', stage: 'L2', id: 'yushu2', name: '余数的应用（二）' },
+    { no: '03', stage: 'L2', id: 'yibihua', name: '一笔作画问题' },
+    { no: '04', stage: 'L2', id: 'tongchou', name: '统筹优化初步' },
+    { no: '05', stage: 'L2', id: 'xianduan1', name: '线段图应用（一）' },
+    { no: '06', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' }
   ]
 
   /*
