@@ -3260,6 +3260,106 @@ function checkYibihua2() {
   })
 }
 
+/* 二上 19 一笔画（进阶）：最短回家路 = 每条边走 1 或 2 次、点点都双数，全部试；最长爬法直接搜索 */
+function checkYibihuajj() {
+  each('yibihuajj', 'bi', function (q) {
+    var g = svgGraph(q.stemHTML), d = new Array(g.n).fill(0); g.E.forEach(function (e) { d[e[0]]++; d[e[1]]++ })
+    if (d.filter(function (x) { return x % 2 }).length !== 2 * q.answer || q.answer < 2) bad('至少几笔 ' + q.key + ' ' + q.answer)
+  })
+  var memo = {}
+  each('yibihuajj', 'you', function (q) {
+    if (memo[q.key]) return; memo[q.key] = 1
+    var g = svgGraph(q.stemHTML), m = /横的每小段 (\d+) 千米，竖的每小段 (\d+)/.exec(q.stem) || [0, /都是 (\d+)/.exec(q.stem)[1], /都是 (\d+)/.exec(q.stem)[1]], P = (q.stemHTML.match(/<circle cx="([\d.]+)" cy="([\d.]+)"/g) || []).map(function (x) { return x.match(/[\d.]+/g) })
+    var L = g.E.map(function (e) { return P[e[0]][1] === P[e[1]][1] ? +m[1] : +m[2] }), best = 1e9, par0 = 0
+    g.E.forEach(function (e) { par0 ^= 1 << e[0]; par0 ^= 1 << e[1] })
+    for (var k = 0; k < 1 << g.E.length; k++) { var p = par0, z = 0; for (var i = 0; i < g.E.length; i++) if (k >> i & 1) { p ^= 1 << g.E[i][0]; p ^= 1 << g.E[i][1]; z += L[i]; if (z >= best) break } if (!p && z < best) best = z }
+    var tot = L.reduce(function (a, b) { return a + b }, 0) + best
+    if (tot !== q.answer) bad('走遍街道 ' + q.stem + ' ' + q.key + ' 答案 ' + q.answer + ' 应 ' + tot)
+  })
+  each('yibihuajj', 'leng', function (q) {
+    if (memo[q.key]) return; memo[q.key] = 1
+    var k = q.key.split(':'), v = k[2].split(',').map(Number), E = [], i, j
+    if (k[1] === 'chang' || k[1] === 'zheng') { for (i = 0; i < 8; i++) for (j = 0; j < 3; j++) if (!(i >> j & 1)) E.push([i, i | 1 << j, v[j]]) }
+    else if (k[1] === 'zhu') { for (i = 0; i < 3; i++) E.push([i, (i + 1) % 3, v[0]], [i + 3, (i + 1) % 3 + 3, v[0]], [i, i + 3, v[2]]) }
+    else for (i = 0; i < 4; i++) E.push([i, (i + 1) % 4, v[0]], [i, 4, v[2]])
+    var seen = {}
+    function go(p, mask) { var z = p + ':' + mask; if (seen[z] != null) return seen[z]; var b = 0; E.forEach(function (e, x) { if (mask >> x & 1) return; var t = e[0] === p ? e[1] : e[1] === p ? e[0] : -1; if (t >= 0) b = Math.max(b, e[2] + go(t, mask | 1 << x)) }); return seen[z] = b }
+    var best = 0; for (i = 0; i < 8; i++) best = Math.max(best, go(i, 0))
+    if (best !== q.answer) bad('沿棱爬 ' + q.stem + ' 答案 ' + q.answer + ' 应 ' + best)
+  })
+}
+
+/* 二上 20 火柴棒：共用一条边。小棒从图上读，正方形用「四条边都在」重数 */
+function hcSquares(ks) {
+  var S = new Set(ks), n = 0
+  for (var r = 0; r < 5; r++) for (var c = 0; c < 5; c++) for (var k = 1; k < 5; k++) { var ok = true; for (var i = 0; i < k; i++) if (!S.has('h' + r + (c + i)) || !S.has('h' + (r + k) + (c + i)) || !S.has('v' + (r + i) + c) || !S.has('v' + (r + i) + (c + k))) ok = false; if (ok) n++ }
+  return n
+}
+function checkHuochaigy() {
+  function keys(h) { return (h.match(/class="s" data-k="[hv]\d\d"/g) || []).map(function (x) { return x.slice(-4, -1) }) }
+  each('huochaigy', 'pai', function (q) {
+    var n = nums(q.stem)[0], e = /三角形/.test(q.stem) ? 3 : 4, used = e, k = 1
+    if (q.theme === 'back') { while (used < n) { used += e - 1; k++ } if (used !== n || k !== q.answer) bad('摆一排 ' + q.stem) } else { while (k < n) { used += e - 1; k++ } if (used !== q.answer) bad('摆一排 ' + q.stem) }
+  })
+  each('huochaigy', 'sheng', function (q) {
+    if (q.theme === 'text') { var n = nums(q.stem.replace('每边 1 根', '')); if (4 * n[1] - n[0] !== q.answer || q.answer < 1) bad('共用 ' + q.stem); return }
+    var ks = keys(q.stemHTML), cs = q.key.split(':')[2].split('.'), sh = 0
+    cs.forEach(function (c) { if (cs.indexOf(c[0] + (+c[1] + 1)) >= 0) sh++; if (cs.indexOf(+c[0] + 1 + c[1]) >= 0) sh++ })
+    if (new Set(ks).size !== ks.length || (q.theme === 'gen' ? ks.length : sh) !== q.answer || ks.length !== 4 * cs.length - sh) bad('共用 ' + q.key + ' ' + q.answer)
+  })
+  each('huochaigy', 'na', function (q) {
+    var ks = keys(q.stemHTML), t = (q.stemHTML.match(/text-anchor="middle">(\d+)</g) || []).map(function (x) { return +x.match(/\d+/)[0] }), at = {}, want = nums(q.stem)[2]
+    ks.forEach(function (k, i) { at[t[i]] = k })
+    var ok = q.stem.split('？')[1].split('　').map(function (o) { var rm = nums(o).map(function (x) { return at[x] }), left = ks.filter(function (k) { return rm.indexOf(k) < 0 }); if (left.length + rm.length !== ks.length) bad('拿掉 编号不对 ' + q.stem)
+      var n = hcSquares(left); return n === want && left.every(function (k) { return hcSquares(left.filter(function (x) { return x !== k })) < n }) })
+    if (ok.filter(Boolean).length !== 1 || '①②③④'[ok.indexOf(true)] !== q.answer) bad('拿掉 ' + q.stem + ' ' + q.key + ' 答案 ' + q.answer + ' 对的 ' + ok)
+  })
+  each('huochaigy', 'yi', function (q) {
+    var parts = q.stemHTML.split('<text'), A = keys(parts[0]), os = parts.slice(2).map(keys), n = nums(q.stem)
+    if (hcSquares(A) !== n[0] || os.length !== 4) return bad('移动 原图不对 ' + q.key)
+    var ok = os.map(function (o) { return o.length === A.length && hcSquares(o) === n[2] && A.filter(function (k) { return o.indexOf(k) < 0 }).length === n[1] })
+    if (ok.filter(Boolean).length !== 1 || '①②③④'[ok.indexOf(true)] !== q.answer) bad('移动 ' + q.stem + ' ' + q.key + ' 答案 ' + q.answer + ' 对的 ' + ok)
+  })
+}
+
+/* 二上 21 剪拼成正方形。拼法：把两块的 8 种摆法都放进 n × n 的位图里（一个整数），看能不能正好盖满 */
+function checkJianpinzf() {
+  function poses(cs, n) { /* 每种摆法在 n × n 里的位图 */
+    var set = new Set()
+    for (var k = 0; k < 8; k++) {
+      var t = cs.map(function (c) { var r = c[0], q = c[1]; if (k & 4) q = -q; for (var i = 0; i < (k & 3); i++) { var z = r; r = q; q = -z } return [r, q] })
+      var a = Math.min.apply(null, t.map(function (x) { return x[0] })), b = Math.min.apply(null, t.map(function (x) { return x[1] }))
+      for (var dr = 0; dr < n; dr++) for (var dc = 0; dc < n; dc++) {
+        var g = 0, ok = t.every(function (x) { var r = x[0] - a + dr, q = x[1] - b + dc; if (r >= n || q >= n) return false; g += Math.pow(2, r * n + q); return true })
+        if (ok) set.add(g)
+      }
+    }
+    return set
+  }
+  each('jianpinzf', 'jian', function (q) {
+    var k = q.key.split(':'), n = +k[1], X = k[2].split(' ').map(function (x) { return x.split(',').map(Number) }), ok = k[3].split('/').map(function (p) {
+      var A = X.filter(function (c, i) { return p[i] === '0' }), B = X.filter(function (c, i) { return p[i] === '1' }), pb = poses(B, n)
+      return Array.from(poses(A, n)).some(function (g) { return pb.has(Math.pow(2, n * n) - 1 - g) })
+    })
+    if (X.length !== n * n || ok.length !== 4 || ok.filter(Boolean).length !== 1 || '①②③④'[ok.indexOf(true)] !== q.answer) bad('剪拼 jian ' + q.key + ' 答案 ' + q.answer + ' 对的 ' + ok)
+    var grey = (q.stemHTML.match(/#cfcfcf/g) || []).length, exp = k[3].replace(/[^1]/g, '').length
+    if (grey !== exp) bad('剪拼 jian 图和 key 对不上 ' + q.key)
+  })
+  each('jianpinzf', 'shu', function (q) {
+    var n = nums(q.stem), a = q.theme === 'tu' ? (q.stemHTML.match(/class="c"/g) || []).length : n[0] * n[1]
+    if (q.answer * q.answer !== a) bad('剪拼 shu ' + q.stem + ' ' + q.answer)
+  })
+  each('jianpinzf', 'zi', function (q) {
+    var k = q.key.split(':'), rc = k[1].split('x').map(Number), t = k[2].split(''), want = q.stem.match(/「(.*)」/)[1].split('').sort().join(''), ok = k[3].split('/').map(function (g) {
+      var by = {}; g.split('').forEach(function (x, i) { (by[x] = by[x] || []).push(i) })
+      var shapes = new Set(Object.keys(by).map(function (x) { var cs = by[x].map(function (i) { return [Math.floor(i / rc[1]), i % rc[1]] }), all = Array.from(poses(cs, 7)); return Math.max.apply(null, all) }))
+      if (shapes.size !== 1) bad('剪拼 zi 各块形状不一样 ' + q.key)
+      return Object.keys(by).every(function (x) { return by[x].map(function (i) { return t[i] }).sort().join('') === want })
+    })
+    if (ok.filter(Boolean).length !== 1 || '①②③④'[ok.indexOf(true)] !== q.answer) bad('剪拼 zi ' + q.key + ' ' + q.answer)
+  })
+}
+
 function checkSupply() {
   A.topicList.forEach(function (t) {
     DIFFS.forEach(function (d) {
@@ -6024,6 +6124,9 @@ run(checkDengshi)
 run(checkShutucf)
 run(checkYibihua)
 run(checkYibihua2)
+run(checkYibihuajj)
+run(checkHuochaigy)
+run(checkJianpinzf)
 checkSupply()
 
 if (problems.length) {
