@@ -989,7 +989,8 @@
     { no: '11', stage: 'L2B', theme: '解决问题', id: 'jitu', name: '鸡兔同笼：列表和画图' },
     { no: '12', stage: 'L2B', theme: '解决问题', id: 'jitu2', name: '鸡兔同笼：假设法' },
     { no: '13', stage: 'L2B', theme: '找规律', id: 'zhouqi', name: '周期问题：第几个是什么' },
-    { no: '14', stage: 'L2B', theme: '找规律', id: 'zhouqi2', name: '周期问题：求和与日历' }
+    { no: '14', stage: 'L2B', theme: '找规律', id: 'zhouqi2', name: '周期问题：求和与日历' },
+    { no: '15', stage: 'L2B', theme: '找规律', id: 'zhouqijj', name: '周期问题（进阶）', adv: true }
   ]
 
   /*

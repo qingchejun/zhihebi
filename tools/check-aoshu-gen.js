@@ -6717,6 +6717,44 @@ function checkZhouqi2() {
   })
 }
 
+/* 二下 15 周期（进阶）：全部一步一步模拟 */
+function checkZhouqijj() {
+  each('zhouqijj', 'qu', function (q) {
+    var t = q.theme, n = nums(q.stem), a = 0, i
+    if (t === 'ye') { for (i = n[1] + 1; i <= n[0]; i++) if ((i - n[1] - 1) % (n[3] + n[4]) >= n[3]) a++; if (n[2] !== n[1] + 1) bad('周期进阶 页码不对 ' + q.stem) }
+    else {
+      var L = nums(q.stem.split('……')[0]), N = nums(q.stem.split('……')[1]), k = q.key.split(':')[2].split('|')[0].split(',').length, p = (L.length - k) / 2, full = L.slice()
+      while (full.length < 120) full.push(full[full.length - p])
+      for (i = k; i < k + p; i++) if (L[i] !== L[i + p]) bad('周期进阶 qu 两组不一样 ' + q.stem)
+      a = t === 'shu' ? full[N[0] - 1] : full.slice(0, N[0]).filter(function (x) { return x === N[1] }).length
+    }
+    if (a !== q.answer) bad('周期进阶 qu ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('zhouqijj', 'lai', function (q) {
+    var t = q.theme, n = nums(q.stem), F = ['大拇指', '食指', '中指', '无名指', '小指'], m = t === 'zhi' ? 5 : n[0], N = t === 'zhi' ? n[n.length - 1] : t === 'ci' ? n[n.length - 2] : n[n.length - 1], x = 1, dir = 1, cnt = 0, ask = n[n.length - 1]
+    for (var i = 1; i <= N; i++) { if (i > 1) { if (x === m) dir = -1; if (x === 1) dir = 1; x += dir } if (x === ask) cnt++ }
+    var a = t === 'ci' ? cnt : t === 'zhi' ? F[x - 1] : x
+    if (a !== q.answer) bad('周期进阶 lai ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('zhouqijj', 'yi', function (q) {
+    var t = q.theme, n = nums(q.stem), d, a = 0
+    if (t === 'zi') { var A = q.stem.match(/一行 ([A-G]+)/)[1].length, B = q.stem.match(/一行 (\d+)/)[1].length; for (d = 2; (d - 1) % A || (d - 1) % B; d++); a = d }
+    else if (t === 'cishu') { for (d = 1; d <= n[2]; d++) if (d % n[0] === 0 && d % n[1] === 0) a++ }
+    else { for (d = 1; d % n[0] || d % n[1]; d++); a = d; if (t === 'xing') { var W = '一二三四五六日'; a = '星期' + W[(W.indexOf(q.stem.match(/今天是星期(.)/)[1]) + d) % 7] } }
+    if (a !== q.answer) bad('周期进阶 yi ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('zhouqijj', 'lie', function (q) {
+    var t = q.theme, n = nums(q.stem), L, i, a
+    if (t === 'cheng') { L = [n[1]]; for (i = 1; i < 120; i++) L.push(+String(L[i - 1] * n[2]).slice(-1)); if (L[1] !== n[4] || L[2] !== n[5]) bad('周期进阶 写错 ' + q.stem); a = L[n[6] - 1] }
+    if (t === 'yu') { L = [n[0], n[1]]; for (i = 2; i < 120; i++) { var z = L[i - 1] + L[i - 2]; if (z >= n[2]) z -= n[2]; L.push(z) } if (L[4] !== n[8]) bad('周期进阶 写错 ' + q.stem); a = L[n[9] - 1] }
+    if (t === 'huan') {
+      var S = {}, tx = q.stemHTML.match(/font-size="14"[^>]*>(.)</g).map(function (x) { return x.slice(-2, -1) }); tx.forEach(function (x, i) { S[x] = [Math.floor(i / 2), i % 2] })
+      var up = q.stem.indexOf('第一次上下') >= 0, N = n[n.length - 1], w = q.stem.match(/次，(.)坐在/)[1]; for (i = 0; i < N; i++) { if ((i % 2 === 0) === up) S[w][0] = 1 - S[w][0]; else S[w][1] = 1 - S[w][1] } a = S[w][0] * 2 + S[w][1] + 1
+    }
+    if (a !== q.answer) bad('周期进阶 lie ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6843,6 +6881,7 @@ run(checkJitu)
 run(checkJitu2)
 run(checkZhouqi)
 run(checkZhouqi2)
+run(checkZhouqijj)
 checkSupply()
 
 if (problems.length) {
