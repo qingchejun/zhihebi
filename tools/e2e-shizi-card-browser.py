@@ -1,7 +1,7 @@
 # 识字页改版（2026-12-23）浏览器验收：识字 / 复习两个页签、学卡片、旧网址、免费版。
 #   先起本机预览（npx wrangler pages dev . --port 8999 --binding SESSION_SECRET=dev-secret --binding DEV_SHOW_CODE=1），再
 #   /opt/homebrew/opt/python@3.10/bin/python3.10 tools/e2e-shizi-card-browser.py
-# 三段互不相干，默认同时跑；只跑一段：后面写 desktop / mobile / paper / sweep-rj1a（四册各一个）。截图在 /tmp/shizi-*.png
+# 三段互不相干，默认同时跑；只跑一段：后面写 desktop / mobile / paper / sweep-rj1a（四册和 hongen 各一个）。截图在 /tmp/shizi-*.png
 import json, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 
@@ -47,7 +47,7 @@ def reg(page, email):
 
 
 def seed(page):
-    # 有档案（一上）、有错字：日 月 有卡片，萝（某恩）没有；另有一个已经过关的
+    # 有档案（一上）、有错字：日 月 在课本里，萝 只有某恩识字有；另有一个已经过关的
     page.evaluate("""() => {
       const St = SumSum.store
       St.set('sumsum:profile:v1', { v: 1, cur: 0, kids: [{ grade: 1, term: 'a', math: 'rj' }] })
@@ -57,7 +57,7 @@ def seed(page):
 
 
 # 走遍一册的卡，量背面有没有超出卡片、按钮在不在屏幕里（不发录音请求）
-BOOKS = {'rj1a': 280, 'rj1b': 413, 'rj2a': 477, 'rj2b': 463}
+BOOKS = {'rj1a': 280, 'rj1b': 413, 'rj2a': 477, 'rj2b': 463, 'hongen': 1620}
 SWEEP = """() => {
   window.fetch = () => new Promise(() => {}); HTMLMediaElement.prototype.play = () => Promise.resolve()
   const q = s => document.querySelector(s), bad = [], seen = new Set()
@@ -127,8 +127,7 @@ def desktop(br, ctx, pg, errs, email):
     go(pg, '/shizi')
     before = data(pg)
     pg.click('#btn-learn-wrong')
-    check('「去学没认出的字」→ 错字组排最前', view(pg) == 'learn' and '没认出的 2 个字' in pg.inner_text('.lc-where') and pg.locator('#learn-panel .row-btn').first.get_attribute('data-group') == 'wrong')
-    check('没卡片的错字写明正在做', '另有 1 个字的卡片正在做' in pg.inner_text('#learn-panel'))
+    check('「去学没认出的字」→ 错字组排最前', view(pg) == 'learn' and '没认出的 3 个字' in pg.inner_text('.lc-where') and pg.locator('#learn-panel .row-btn').first.get_attribute('data-group') == 'wrong')
     check('网址写着识字页签，刷新还在这里', 'tab=learn' in pg.url)
     check('识字时顶栏没有打印、打分', not pg.is_visible('#btn-print') and not pg.is_visible('#btn-mark'))
     pg.screenshot(path='/tmp/shizi-learn-1360.png')
@@ -144,13 +143,13 @@ def desktop(br, ctx, pg, errs, email):
     pg.keyboard.press(' ')
     check('翻面后空格再听一遍', pg.locator('.lc-say.on').count() == 1 and pg.is_visible('.lc-line'))
     pg.keyboard.press('ArrowLeft')
-    check('← 还不认识：换下一个', pg.inner_text('.lc-front') != first and '认识 0 / 2' in pg.inner_text('.lc-count'))
-    for k in [' ', 'ArrowRight']:
+    check('← 还不认识：换下一个', pg.inner_text('.lc-front') != first and '认识 0 / 3' in pg.inner_text('.lc-count'))
+    for k in [' ', 'ArrowRight'] * 2:
         pg.keyboard.press(k)
     check('不认识的排到最后又出来', pg.inner_text('.lc-front') == first)
     for k in [' ', 'ArrowRight']:
         pg.keyboard.press(k)
-    check('错字组收尾：学新课', '没认出的 2 个字学完了' in pg.inner_text('.lc-done') and '学新课' in pg.inner_text('.lc-acts'))
+    check('错字组收尾：学新课', '没认出的 3 个字学完了' in pg.inner_text('.lc-done') and '学新课' in pg.inner_text('.lc-acts'))
     pg.click('[data-act="next"]')
     check('没学过的从第一课开始（学校学到 = 整册）', '识字 1' in pg.inner_text('.lc-where'), pg.inner_text('.lc-where'))
     check('只展开正在学的单元', pg.locator('.lc-unit[open]').count() == 1)
@@ -205,7 +204,7 @@ def desktop(br, ctx, pg, errs, email):
     check('免费版：从上锁的错字卷切回今日卷，能打印', pg.is_visible('#preview .sheet') and pg.is_enabled('#btn-print'))
     go(pg, '/shizi?tab=learn')
     check('免费版：识字卡能学', pg.is_visible('.lc-front') and pg.input_value('#learn-panel select') == 'rj1a')
-    check('免费版：接口不给会员的册', pg.evaluate("fetch('/api/shizi/cards?book=rj1b').then(r => r.status)") == 403)
+    check('免费版：接口不给会员的册', pg.evaluate("Promise.all(['rj1b', 'hongen'].map(b => fetch('/api/shizi/cards?book=' + b).then(r => r.status)))") == [403, 403])
     pg.select_option('#learn-panel select', 'rj2a')
     check('免费版：选会员的册显示锁，没有课可点', pg.is_visible('#learn .full-lock') and '统编二上' in pg.inner_text('#learn .full-lock') and pg.locator('#learn-panel .lc-unit').count() == 0)
     pg.screenshot(path='/tmp/shizi-lock-1360.png')
@@ -314,6 +313,24 @@ def mobile(br, ctx, pg, errs, email):
         m.tap('[data-act="yes"]')
     check('没认出的字跨册也能学', sorted(got) == sorted(['日', '霜']), got)
 
+    # 某恩识字：复习里选了它就学它；一行 15 个字一课
+    m.evaluate("SumSum.store.set('sumsum:shizi:wrong:v3', {})")
+    keep = m.evaluate("localStorage.getItem('sumsum:shizi:v1')")
+    m.evaluate("SumSum.store.set('sumsum:shizi:v1', Object.assign(SumSum.store.get('sumsum:shizi:v1') || {}, { book: 'hongen', lesson: 7 }))")
+    go(m, '/shizi')
+    m.wait_for_selector('.lc-front')
+    check('复习选了某恩识字：卡片也从某恩第 1 课开始', '某恩识字 · 第 1 课' in m.inner_text('.lc-where') and m.inner_text('.lc-front') == '一', m.inner_text('.lc-where'))
+    check('某恩识字 108 课', m.locator('#learn-panel [data-group]:not([data-group=wrong])').count() == 108)
+    m.screenshot(path='/tmp/shizi-m-hongen.png')
+    m.tap('.lc-where')
+    m.screenshot(path='/tmp/shizi-m-hongen-pick.png')
+    m.tap('#learn-panel [data-group="2"]')
+    while m.locator('.lc-acts [data-act="flip"]').count():
+        m.tap('.lc-acts [data-act="flip"]')
+        m.tap('[data-act="yes"]')
+    check('某恩识字学完一课记得住', m.evaluate("!!SumSum.store.get('sumsum:shizi:card:v1:hongen:2')") and '这一课 15 个字学完了' in m.inner_text('.lc-done'))
+    m.evaluate("v => SumSum.store.set('sumsum:shizi:v1', JSON.parse(v))", keep)
+
     # 取不到：说一声，能再试
     m.evaluate("SumSum.store.set('sumsum:shizi:wrong:v3', {})")
     m.route('**/api/shizi/cards**', lambda r: r.abort())
@@ -387,8 +404,8 @@ def paper(br, ctx, pg, errs, email):
 
 
 def sweep(br, ctx, pg, errs, email):
-    # ---------- 四册 1633 张卡逐张量；每册一个进程 ----------
-    book = sys.argv[1][-4:]
+    # ---------- 四册 1633 张、某恩识字 1620 张卡逐张量；每册一个进程 ----------
+    book = sys.argv[1][len('sweep-'):]
     # phone=True：按触屏手机打开，要直接用网站自带的 Card Kai（不管系统有没有楷体）
     sizes = [(360, 600), (375, 667), (390, 760), (768, 1024), (1000, 640), (1360, 760), (1965, 1000)]
     for w, h, phone in [(w, h, False) for w, h in sizes] + [(w, h, True) for w, h in sizes[:4]]:

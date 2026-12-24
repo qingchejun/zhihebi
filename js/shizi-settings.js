@@ -228,6 +228,9 @@
       LOCAL_ONLY.concat(RETIRED).forEach(function (k) {
         if (base[k] != null) keep[k] = base[k]
       })
+      /* 留下的 perWeek 会让 sanitize 以为这是没有「字表」一项的老设置、换成某恩：
+         本机存过字表就不是老设置，网址没写字表 = 默认那册（2026-12-24 修） */
+      if (base.book != null) keep.book = DEFAULTS.book
       base = keep
     } else {
       /* 看哪张卷子不该被记住：打开页面永远回到「每日一卷」这个主场景。

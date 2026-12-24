@@ -68,7 +68,7 @@ def face(family, name, chars, latin=False):
 
 
 card, cards = [], []  # cards: (file, characters it adds)
-for book in ['rj1a', 'rj1b', 'rj2a', 'rj2b']:
+for book in ['rj1a', 'rj1b', 'rj2a', 'rj2b', 'hongen']:
     text = open(os.path.join(CARDS, book + '.json'), encoding='utf8').read()
     part = sorted(set(re.findall('[\u3400-\u9fff' + PUNCT + ']', text)) - set(card))
     name = 'card-kai.woff2' if book == 'rj1a' else 'card-kai-%s.woff2' % book

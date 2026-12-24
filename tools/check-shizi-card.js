@@ -17,7 +17,9 @@ var SIZE = { rj1a: 280, rj1b: 413, rj2a: 477, rj2b: 463 }
 var BOOKS = Object.keys(SIZE)
 /* 会员的几册在服务器端的文件里：export default "JSON 字符串" */
 var all = { rj1a: S.shiziCardData.rj1a }
-BOOKS.slice(1).forEach(function (b) {
+var HONGEN = 'hongen'
+var MEMBER = BOOKS.slice(1).concat(HONGEN)
+MEMBER.forEach(function (b) {
   var src = fs.readFileSync(path.join(ROOT, 'server/shizi-cards', b + '.js'), 'utf8')
   all[b] = JSON.parse(JSON.parse(src.slice(src.indexOf('export default ') + 15)))
 })
@@ -38,7 +40,8 @@ BOOKS.forEach(function (b) {
     assert.strictEqual(table[i].length, l.chars.length, b + ' ' + l.t)
     l.chars.forEach(function (ch, k) {
       out[ch] = out[ch] || []
-      if (out[ch].indexOf(table[i][k]) < 0) out[ch].push(table[i][k])
+      var y = ch === '谁' ? 'shéi' : table[i][k] /* 课本注 shuí，两音都对；站长 2026-12-24 定卡片用口语常说的 shéi */
+      if (out[ch].indexOf(y) < 0) out[ch].push(y)
     })
   })
 })
@@ -59,6 +62,27 @@ BOOKS.forEach(function (b, at) {
       })
     })
   })
+})
+/* 某恩识字：课本里有的字直接用课本的卡片（最早那册），只有剩下的是另写的 */
+test('某恩识字 1620 个字齐全，顺序和原字表一样，课本有的字用课本的卡片', function () {
+  assert.deepStrictEqual(Object.keys(all.hongen), S.shiziData.LIST)
+  var own = 0
+  Object.keys(all.hongen).forEach(function (ch) {
+    var b = BOOKS.filter(function (x) { return all[x][ch] })[0]
+    if (b) assert.deepStrictEqual(all.hongen[ch], all[b][ch], ch)
+    else own++
+  })
+  assert.strictEqual(own, 213)
+})
+test('某恩识字分课：一行 15 个字一课，连起来就是整张字表', function () {
+  var ls = C.screenLessons(S.shiziData.SCREENS)
+  assert.strictEqual(ls.length, 108)
+  assert.deepStrictEqual([].concat.apply([], ls.map(function (l) { return l.chars })), S.shiziData.LIST)
+  assert.deepStrictEqual([ls[0].i, ls[0].unit, ls[0].unitName, S.shizi.lessonLabel(ls[0])], [1, 1, '第 1–180 字', '第 1 课 一二三'])
+  assert.deepStrictEqual([ls[107].i, ls[107].unit, ls[107].unitName], [108, 9, '第 1441–1620 字'])
+})
+BOOKS.concat(HONGEN).forEach(function (b) {
+  var cards = all[b]
   test(b + ' 词里有这个字、拼音个数对得上、句子不空', function () {
     Object.keys(cards).forEach(function (ch) {
       assert.ok(cards[ch].t && Array.from(cards[ch].t).length <= 20, ch)
@@ -72,13 +96,14 @@ BOOKS.forEach(function (b, at) {
     })
   })
 })
-test('标了有录音的文件都在、没有多余的', function () {
+test('每个字、每个词都有录音，文件都在、没有多余的', function () {
   var need = {}
-  BOOKS.forEach(function (b) {
+  BOOKS.concat(HONGEN).forEach(function (b) {
     Object.keys(all[b]).forEach(function (ch) {
       all[b][ch].r.forEach(function (r) {
-        if (r[1]) need[r[1] + '.mp3'] = 1
-        r[2].forEach(function (w) { if (w[2]) need[C.wordFile(w[0]) + '.mp3'] = 1 })
+        assert.ok(r[1] && r[2].every(function (w) { return w[2] }), ch)
+        need[r[1] + '.mp3'] = 1
+        r[2].forEach(function (w) { need[C.wordFile(w[0]) + '.mp3'] = 1 })
       })
     })
   })
@@ -88,9 +113,9 @@ test('标了有录音的文件都在、没有多余的', function () {
 })
 test('会员的册不在公开文件里，只给指纹', function () {
   assert.deepStrictEqual(Object.keys(S.shiziCardData), ['rj1a'])
-  assert.deepStrictEqual(Object.keys(S.shiziCardMember), BOOKS.slice(1))
+  assert.deepStrictEqual(Object.keys(S.shiziCardMember), MEMBER)
   var pub = fs.readFileSync(path.join(ROOT, 'js/shizi-card-data.js'), 'utf8')
-  BOOKS.slice(1).forEach(function (b) {
+  MEMBER.forEach(function (b) {
     Object.keys(all[b]).forEach(function (ch) { if (!all.rj1a[ch]) assert.ok(pub.indexOf(JSON.stringify(ch) + ': {') < 0, ch) })
   })
 })
@@ -104,7 +129,8 @@ test('录音名：词用字码，只有英文字母数字', function () {
 /* ---------- 翻面读什么 ---------- */
 test('有单字录音读单字；没有就读第一个有录音的词；都没有就不出声', function () {
   assert.strictEqual(C.voiceOf(all.rj1a['天']), 'tian1')
-  assert.strictEqual(C.voiceOf(all.rj1a['么']), C.wordFile('什么'))
+  assert.strictEqual(C.voiceOf(all.rj1a['么']), 'me5')
+  assert.strictEqual(C.voiceOf({ r: [['x', '', [['一二', 'a b', 0], ['三四', 'a b', 1]]]] }), C.wordFile('三四'))
   assert.strictEqual(C.voiceOf({ r: [['x', '', [['一二', 'a b', 0]]]] }), '')
 })
 
@@ -182,6 +208,21 @@ test('进度键一课一条，会进账号同步', function () {
   assert.strictEqual(C.AT_KEY, 'sumsum:shizi:card:at:v1')
 })
 
+/* ---------- 设置：字表别被悄悄换掉 ---------- */
+test('改过字体再刷新（网址带参数），字表还是默认那册；真的老设置才算某恩', function () {
+  function load(saved, search) {
+    globalThis.location = { search: search }
+    S.store = { getString: function () { return JSON.stringify(saved) } }
+    try { return S.shiziSettings.load().book } finally { delete globalThis.location; delete S.store }
+  }
+  var now = Object.assign({}, S.shiziSettings.DEFAULTS, { font: 'hei' })
+  assert.strictEqual(load(now, '?font=hei'), 'rj1a')
+  assert.strictEqual(load(now, ''), 'rj1a')
+  assert.strictEqual(load(Object.assign({}, now, { book: 'hongen' }), '?book=hongen&font=hei'), 'hongen')
+  assert.strictEqual(load({ perWeek: 100 }, ''), 'hongen')
+  assert.strictEqual(load({ perWeek: 100 }, '?font=hei'), 'hongen')
+})
+
 /* ---------- 进哪个页签 ---------- */
 test('默认按宽度；带卷子参数、内嵌、#print 一律进复习', function () {
   function v(search, more) {
@@ -248,6 +289,7 @@ Promise.all([import('../functions/api/shizi/cards.js'), import('../server/sessio
   got.trial = await get('rj1b', true)
   row = user({ plan: 'full' })
   got.full = await get('rj2b', true)
+  got.hongen = await get('hongen', true)
   got.none = await get('rj1a', true)
   got.proto = await get('constructor', true)
   var bodies = {}
@@ -262,6 +304,7 @@ Promise.all([import('../functions/api/shizi/cards.js'), import('../server/sessio
   test('会员接口：体验期和会员拿得到整册，只许浏览器自己存', function () {
     assert.deepStrictEqual(bodies.trial, all.rj1b)
     assert.deepStrictEqual(bodies.full, all.rj2b)
+    assert.deepStrictEqual(bodies.hongen, all.hongen)
     assert.ok(/^private/.test(got.full.headers.get('Cache-Control')))
   })
 }).catch(function (e) { console.error(e); process.exitCode = 1 }).then(function () {

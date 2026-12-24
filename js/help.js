@@ -145,7 +145,7 @@
     ['语文', 'shizi', '识字',
       lead('先用卡片学字，再印一张「今日卷」：20 个字，孩子念、你听。') +
       steps([
-        '<b>学字</b>：在「识字」里选一课。孩子先念，再翻过来看答案：听读音、看词语和一句话。点「还不认识」的字，这一轮最后会再出现。一、二年级四册课本都有，一年级上册的 280 个字免费，后面三册是会员功能。默认用孩子档案那一册，也能在「来源」里换。',
+        '<b>学字</b>：在「识字」里选一课。孩子先念，再翻过来看答案：听读音、看词语和一句话。点「还不认识」的字，这一轮最后会再出现。一、二年级四册课本都有，一年级上册的 280 个字免费，后面三册和某恩识字是会员功能。默认用孩子档案那一册，也能在「来源」里换。',
         '<b>选字表</b>：到「复习」里选，默认是孩子档案那一学期的统编版课本识字表（也能选某恩识字）。再选「学校学到」哪一课，卷子只考学校教过的字。',
         '<b>打印今日卷</b>：一天一张，生成后字就固定了，切走再回来还是同一张。不想做这张，点「换一张」。',
         '<b>考完打分（会员）</b>：点出没认出的字，再点「提交」。'
@@ -282,9 +282,9 @@
     }).join('') + '</div>'
   }
 
-  /* 识字卡片用的真人录音：许可要求署名、写明改动。对方允许放在「关于」一类的页面，卡片上就不写了 */
+  /* 识字卡片用的真人录音（缺的词是合成的，也写明）：许可要求署名、写明改动。对方允许放在「关于」一类的页面，卡片上就不写了 */
   var CREDITS = '<p class="help-credits">识字卡片的读音来自 <a href="https://github.com/hugolpz/audio-cmn/" target="_blank" rel="noopener">Audio-CMN</a>（2015），' +
-    '作者 Chen Wang、Yue Tan、Nicolas Vion、Hugo Pierre Lopez，按 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-SA 4.0</a> 使用，音量做过调整。' +
+    '作者 Chen Wang、Yue Tan、Nicolas Vion、Hugo Pierre Lopez，按 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-SA 4.0</a> 使用，音量做过调整。没有真人录音的词是电脑合成的声音。' +
     '手机上识字卡片和识字、写字卷面的楷体是 文鼎PL简中楷（AR PL KaitiM GB，© 1994–1999 文鼎科技），按 <a href="/fonts/ARPHICPL.TXT" target="_blank" rel="noopener">Arphic Public License</a> 使用，只留了用到的字。</p>'
 
   function renderPage(host) {

@@ -14,7 +14,8 @@
   var C = S.shiziCardCore
   var FREE = 'rj1a'
   var MEMBER = S.shiziCardMember /* 会员的册 → 内容指纹 */
-  var BOOKS = Object.keys(S.shiziRjData.BOOKS).filter(function (b) { return b === FREE || MEMBER[b] })
+  var HONGEN = S.shizi.HONGEN /* 某恩识字：不是课本，排在四册后面 */
+  var BOOKS = Object.keys(S.shiziRjData.BOOKS).concat(HONGEN).filter(function (b) { return b === FREE || MEMBER[b] })
   var loaded = S.shiziCardData /* 册 → 字 → 卡片；会员的册取到了也放这里 */
   var BOOK = '' /* 正在学的册，第一次 show 时定 */
   var lessons = []
@@ -33,9 +34,12 @@
   /* ---------- 哪一册 ---------- */
 
   function canUse(b) { return b === FREE || (!!MEMBER[b] && S.fullLock.isFull()) }
-  function short(b) { return S.shiziRjData.BOOKS[b].short }
-  /* 孩子该学哪册：档案 → 复习里选的课本 */
+  function short(b) { return b === HONGEN ? '某恩识字' : S.shiziRjData.BOOKS[b].short }
+  function fullName(b) { return b === HONGEN ? short(b) : S.shiziRjData.BOOKS[b].name }
+  function lessonsOf(b) { return b === HONGEN ? C.screenLessons(S.shiziData.SCREENS) : S.shizi.lessonsOf(b) }
+  /* 孩子该学哪册：复习里选了某恩就是某恩 → 档案 → 复习里选的课本 */
   function kidBook() {
+    if (app.settings().book === HONGEN) return HONGEN
     var kid = S.profile && S.profile.get(S.store)
     var b = kid ? S.profile.yuwenBook(kid) : app.settings().book
     return S.shiziRjData.BOOKS[b] ? b : ''
@@ -43,12 +47,12 @@
   function home() { return C.homeBook(kidBook(), canUse, FREE) }
   function use(b) {
     BOOK = b
-    lessons = S.shizi.lessonsOf(b)
+    lessons = lessonsOf(b)
   }
 
   var where = {} /* 字 → 出现过的册 */
   BOOKS.forEach(function (b) {
-    S.shizi.lessonsOf(b).forEach(function (l) {
+    lessonsOf(b).forEach(function (l) {
       l.chars.forEach(function (ch) {
         where[ch] = where[ch] || []
         if (where[ch].indexOf(b) < 0) where[ch].push(b)
@@ -96,7 +100,7 @@
     var s = app.settings()
     var done = 0 /* 换过册再换回来：「上次学到」记的是另一册，从学过的最后一课往后接 */
     lessons.forEach(function (l) { if (doneAt(l.i)) done = l.i })
-    return C.startLesson(lessons, lastAt() || (done && (C.nextLesson(lessons, done) || done)), s.book === BOOK ? s.lesson : 0)
+    return C.startLesson(lessons, lastAt() || (done && (C.nextLesson(lessons, done) || done)), s.book === BOOK && BOOK !== HONGEN ? s.lesson : 0) /* 某恩下存着的「学校学到」是课本的 */
   }
 
   /* ---------- 声音 ----------
@@ -253,7 +257,7 @@
   /* 卡片还没拿到：正在取 / 没取到 / 要开通会员 */
   function waitHTML() {
     if (state === 'lock') {
-      return top('') + S.fullLock.html((BOOK === FREE ? '这几个字' : short(BOOK)) + '的识字卡片是会员功能', '一年级上册的 280 个字免费学；会员还能学一年级下册、二年级上下册的字。')
+      return top('') + S.fullLock.html((BOOK === FREE ? '这几个字' : short(BOOK)) + '的识字卡片是会员功能', '一年级上册的 280 个字免费学；会员还能学一年级下册、二年级上下册和某恩识字的字。')
     }
     return top('') + '<div class="lc-card lc-done" tabindex="-1" role="status"><p>' + (state === 'fail' ? '卡片没取到，看看网络，再试一次' : '正在取卡片…') + '</p></div>' +
       (state === 'fail' ? '<div class="lc-acts"><button type="button" class="p" data-act="again">再试一次</button></div>' : '')
@@ -311,7 +315,7 @@
     var b = kidBook()
     if (BOOK !== FREE && !canUse(BOOK)) return '这一册是会员功能，免费版可以学一年级上册。'
     if (b && BOOK === FREE && !canUse(b)) return short(b) + '的卡片是会员功能，先学一年级上册。'
-    return app.settings().book === S.shizi.HONGEN ? '某恩识字的卡片正在做，先按课本学。' : ''
+    return ''
   }
 
   /* 重画时家长自己展开的单元、键盘停在哪一行都留着；换了课才收起别的单元 */
@@ -333,8 +337,8 @@
     var why = whyThisBook()
     html += '<section class="group"><div class="group-title">学新字</div><label class="field"><span>来源</span><select class="input">' +
       BOOKS.map(function (b) {
-        return '<option value="' + b + '"' + (b === BOOK ? ' selected>' : '>') + S.shiziRjData.BOOKS[b].name + (canUse(b) ? '' : '（会员）') + '</option>'
-      }).join('') + '<option disabled>某恩识字（正在做）</option></select></label>' +
+        return '<option value="' + b + '"' + (b === BOOK ? ' selected>' : '>') + fullName(b) + (canUse(b) ? '' : '（会员）') + '</option>'
+      }).join('') + '</select></label>' +
       (why ? '<p class="hint">' + why + '</p>' : '')
     var at = group > 0 ? group : resumeLesson()
     var unit = 0

@@ -65,6 +65,20 @@
     return at && at.home === home && at.book && canUse(at.book) ? at.book : home
   }
 
+  /* 某恩识字没有课：照原字表一行 15 个字当一课，一屏 12 行当一单元。标题带前三个字，好和孩子学的对上 */
+  function screenLessons(screens) {
+    var out = []
+    screens.forEach(function (rows, u) {
+      rows.forEach(function (row) {
+        var chars = Array.from(row)
+        var from = u * rows.length * chars.length
+        out.push({ i: out.length + 1, unit: u + 1, unitName: '第 ' + (from + 1) + '–' + (from + rows.length * chars.length) + ' 字',
+          t: '第 ' + (out.length + 1) + ' 课 ' + chars.slice(0, 3).join(''), name: '', chars: chars })
+      })
+    })
+    return out
+  }
+
   function valid(lessons, i) {
     return Number.isInteger(i) && i >= 1 && i <= lessons.length
   }
@@ -91,7 +105,7 @@
   root.SumSum.shiziCardCore = {
     AT_KEY: AT_KEY, doneKey: doneKey, wordFile: wordFile, voiceOf: voiceOf,
     start: start, current: current, left: left, flip: flip, answer: answer,
-    bookFor: bookFor, wrongGroup: wrongGroup, homeBook: homeBook, openBook: openBook, startLesson: startLesson, nextLesson: nextLesson, pickView: pickView
+    bookFor: bookFor, wrongGroup: wrongGroup, homeBook: homeBook, openBook: openBook, screenLessons: screenLessons, startLesson: startLesson, nextLesson: nextLesson, pickView: pickView
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = root.SumSum.shiziCardCore
 })(typeof window !== 'undefined' ? window : globalThis)

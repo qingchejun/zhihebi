@@ -7121,16 +7121,16 @@
     "ch": "谁",
     "r": [
      {
-      "py": "shuí",
+      "py": "shéi",
       "w": [
        [
         "谁的",
-        "shuí de",
+        "shéi de",
         false
        ],
        [
         "谁家",
-        "shuí jiā",
+        "shéi jiā",
         false
        ]
       ]
