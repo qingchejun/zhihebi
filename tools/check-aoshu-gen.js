@@ -6822,6 +6822,33 @@ function checkZhenhua() {
   })
 }
 
+/* 二下 18 找次品：每个号当一次次品，看哪几个和天平对得上；次数从小往大推 */
+function checkCipin() {
+  function list(t) { var m = t.split('～').map(Number); if (m.length === 2) { var o = []; for (var i = m[0]; i <= m[1]; i++) o.push(i); return o } return t.split('、').map(Number) }
+  function fit(q, need) {
+    var N = nums(q.stem)[0], light = q.stem.indexOf('轻一点') >= 0, re = /([\d～、]+) 号放(?:在天平)?左边，([\d～、]+) 号放(?:在)?右边，(天平平了|左边低|右边低)/g, m, st = q.stem.replace(/把 /g, ''), W = [], c = []
+    while ((m = re.exec(st))) W.push([list(m[1]), list(m[2]), m[3]])
+    if (W.length !== need || W.some(function (w) { return w[0].length !== w[1].length })) bad('次品 读不出 ' + q.stem)
+    for (var x = 1; x <= N; x++) if (W.every(function (w) { var g = function (L) { return L.reduce(function (t, y) { return t + (y === x ? (light ? 9 : 11) : 10) }, 0) }, a = g(w[0]), b = g(w[1]); return w[2] === (a === b ? '天平平了' : a > b ? '左边低' : '右边低') })) c.push(x)
+    return { c: c, W: W }
+  }
+  each('cipin', 'yi', function (q) {
+    var z = fit(q, 1), t = +q.stemHTML.match(/data-t="(-?\d)"/)[1]
+    if (z.c.join() !== list(q.answer).join()) bad('次品 yi ' + q.stem + q.answer + ' 应 ' + z.c)
+    if (['左边低', '天平平了', '右边低'][t + 1] !== z.W[0][2]) bad('次品 图和话不一样 ' + q.stem)
+  })
+  each('cipin', 'er', function (q) { var z = fit(q, 2); if (z.c.length !== 1 || z.c[0] !== q.answer) bad('次品 er ' + q.stem + q.answer + ' 应 ' + z.c) })
+  /* f[n] = 运气最不好时的最少次数 */
+  var f = [0, 0]; for (var n = 2; n <= 90; n++) { f[n] = 99; for (var a = 1; 2 * a <= n; a++) f[n] = Math.min(f[n], 1 + Math.max(f[a], n - 2 * a ? f[n - 2 * a] : 0)) }
+  each('cipin', 'ci', function (q) {
+    var m = nums(q.stem), a = 0, i, t = q.theme
+    if (t === 'ci') a = f[m[0]]
+    if (t === 'duo') { for (i = 1; i <= 90; i++) if (f[i] <= m[1]) a = i }
+    if (t === 'dui') { a = Math.round(m[0] / 3); if (Math.abs(m[0] - 2 * a - a) > 1) bad('次品 分得不匀 ' + q.stem) }
+    if (a !== q.answer) bad('次品 ci ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6951,6 +6978,7 @@ run(checkZhouqi2)
 run(checkZhouqijj)
 run(checkShuchuan)
 run(checkZhenhua)
+run(checkCipin)
 checkSupply()
 
 if (problems.length) {
