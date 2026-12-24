@@ -6546,6 +6546,39 @@ function checkChabei() {
   })
 }
 
+/* 二下 09 年龄问题：一年一年地过 */
+function checkNianling() {
+  function one(q, h, w) { if (h.length !== 1 || h[0] !== q.answer) bad('年龄 ' + w + ' ' + q.stem + q.answer + ' 应 ' + h.slice(0, 4)) }
+  each('nianling', 'cha', function (q) {
+    var n = nums(q.stem), t = q.theme, h = [], y, a, b
+    if (t === 'nian') { a = n[0]; b = a * n[1]; return one(q, [b - a], t) }
+    if (t === 'xian') return one(q, [n[2] - n[1] + n[0]], t)
+    a = n[0]; b = n[1]
+    if (t === 'dang') { while (a < n[2]) { a++; b++ } h = [b] }
+    if (t === 'sui') { while (b < n[2]) { a++; b++ } h = [a] }
+    if (t === 'bei') for (y = 1; y < 60; y++) if (b + y === (a + y) * n[2]) h.push(y)
+    if (t === 'qian') for (y = 1; y < a; y++) if (b - y === (a - y) * n[2]) h.push(y)
+    one(q, h, t)
+  })
+  each('nianling', 'he', function (q) {
+    var n = nums(q.stem), t = q.theme, h = [], y
+    if (t === 'hou') h = [n[0] + n[1] + n[1]]
+    if (t === 'ji') for (y = 1; y < 40; y++) if (n[0] + y + n[1] + y === n[2]) h.push(y)
+    if (t === 'jiq') for (y = 1; y < 40; y++) if (n[0] > y && n[1] > y && n[0] - y + n[1] - y === n[2]) h.push(y)
+    if (t === 'san') { var g = q.stem.indexOf('几年前') >= 0 ? -1 : 1; for (y = 1; y < 40; y++) if (n[0] + g * y > 0 && n[0] + n[1] + n[2] + 3 * g * y === n[3]) h.push(y) }
+    if (t === 'cha') for (y = 1; y < 60; y++) if (y + y + n[2] === n[0]) h.push(y)
+    if (t === 'cha' && q.answer <= n[1]) bad('年龄 还没出生 ' + q.stem)
+    one(q, h, t)
+  })
+  each('nianling', 'xian', function (q) {
+    var n = nums(q.stem), t = q.theme, h = [], a, b
+    if (t === 'cha2') return one(q, [n[0]], t)
+    if (t === 'xiang') { for (a = 1; a < 100; a++) for (b = 1; b < a; b++) if (b - (a - b) === n[0] && a + (a - b) === n[1]) h.push(/(哥哥|姐姐|老师|叔叔)今年几岁/.test(q.stem) ? a : b); return one(q, h, t) }
+    for (a = 1; a < 80; a++) for (b = 1; b < 80; b++) { if (a - n[0] !== b + n[1]) continue; if (t === 'cha' && b === 9) h.push(a - b); if (t === 'sui' && b === n[2]) h.push(a); if (t === 'he' && a + b === n[2]) h.push(b) }
+    one(q, h, t)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6666,6 +6699,7 @@ run(checkHecha)
 run(checkBeishu)
 run(checkHebei)
 run(checkChabei)
+run(checkNianling)
 checkSupply()
 
 if (problems.length) {

@@ -983,7 +983,8 @@
     { no: '05', stage: 'L2B', theme: '解决问题', id: 'hecha', name: '和差问题' },
     { no: '06', stage: 'L2B', theme: '解决问题', id: 'beishu', name: '认识倍：几倍多几' },
     { no: '07', stage: 'L2B', theme: '解决问题', id: 'hebei', name: '和倍问题' },
-    { no: '08', stage: 'L2B', theme: '解决问题', id: 'chabei', name: '差倍问题' }
+    { no: '08', stage: 'L2B', theme: '解决问题', id: 'chabei', name: '差倍问题' },
+    { no: '09', stage: 'L2B', theme: '解决问题', id: 'nianling', name: '年龄问题' }
   ]
 
   /*
