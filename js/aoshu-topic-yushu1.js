@@ -1,207 +1,177 @@
 /**
- * 知识点「27 余数的应用（一）」：认识余数 + 周期问题入门。
- * 核心思想：平均分分不完，多出来的是余数；周期/星期问题里，真正决定答案的是余数。
- * 变式：①带余分组（问装满几袋或剩几个）②周期问题（第 N 个是什么）③星期问题（再过 n 天是星期几）。
+ * 知识点「有余数的除法」（二年级下 01，对照学而思秘籍 4 级第 2 讲例 1～3、6，练 1～11；拆题笔记 docs/l2/二下-01-有余数的除法.md）。
+ * 旧课「余数的应用（一）」翻新，id 不变；周期、星期移到二下 13、14。method 三招：余数一定比除数小（shang 求商和余数、zui 最大最小）；商乘除数再加余数（bei）；减去余数再除（chu）。
+ * 独立自检 tools/check-aoshu-gen.js 的 checkYushu1。
  */
 (function (root) {
   'use strict'
 
   var U = root.SumSum.aoshu.util
-
-  /* 各难度档的规模：t 总数上限、N 周期问题的序号上限、n 星期问题的天数上限 */
-  var CAP = {
-    L1: { t: 20, N: 20, n: 15 },
-    L2: { t: 50, N: 50, n: 30 },
-    L3: { t: 90, N: 100, n: 60 }
+  var R = U.randInt
+  function mk(v, o) { return U.makeQ('yushu1', v, o) }
+  var B = '（　）'
+  /* 除数、商、余数：入门数小；余数至少 1 */
+  function dqr(s) {
+    var L1 = s.difficulty === 'L1', d = R(L1 ? 3 : 4, L1 ? 6 : 9), q = R(2, L1 ? 6 : 9), r = R(1, d - 1)
+    return { d: d, q: q, r: r, N: d * q + r }
   }
-
-  function cap(s) {
-    return CAP[s.difficulty] || CAP.L1
-  }
-
-  /* 变式①带余分组：t = k×g + r，随机问「装满几袋」或「还剩几个」 */
-  function genDivide(s) {
-    var c = cap(s)
-    var k = U.randInt(2, s.difficulty === 'L1' ? 5 : 9)
-    var g = U.randInt(2, Math.min(9, Math.floor((c.t - 1) / k)))
-    if (g < 2) return null
-    var r = U.randInt(1, k - 1)
-    var t = k * g + r
-    if (t > c.t) return null
-    var it = U.pick(U.ITEMS)
-    var askBags = U.rand() < 0.5
-    var base = t + ' ' + it.u + it.n + '，每 ' + k + ' ' + it.u + '装一袋，'
-    return {
-      topic: 'yushu1',
-      variant: 'divide',
-      stem: base + (askBags ? '能装满几袋？' : '装满后还剩几' + it.u + '？'),
-      answer: askBags ? g : r,
-      unit: askBags ? '袋' : it.u,
-      ansLabel: askBags ? '答：能装满' : '答：还剩',
-      ansSuffix: askBags ? '袋。' : it.u + it.n + '。',
-      solution: [
-        { tag: '想一想', text: '每 ' + k + ' ' + it.u + '一袋，就是看 ' + t + ' 里面有几个 ' + k + '、还多几' + it.u + '。' },
-        { tag: '列算式', text: t + ' ÷ ' + k + ' = ' + g + '（袋）……' + r + '（' + it.u + '）。' },
-        { tag: '验一验', text: g + ' 袋每袋 ' + k + ' ' + it.u + '，共 ' + k + ' × ' + g + ' = ' + k * g + ' ' + it.u + '，加上剩下的 ' + r + ' ' + it.u + '：' + k * g + ' + ' + r + ' = ' + t + ' ✓' },
-        { tag: '答', text: askBags ? '能装满 ' + g + ' 袋（还剩 ' + r + ' ' + it.u + '不够一袋）。' : '装满 ' + g + ' 袋后，还剩 ' + r + ' ' + it.u + it.n + '。' }
-      ],
-      key: 'divide:' + t + ',' + k + ':' + (askBags ? 'g' : 'r')
-    }
-  }
-
-  /* 周期串：全部单字符，方便去重键与验算 */
-  var CYCLES = [
-    { seq: ['红', '黄', '蓝'], kind: '颜色', verb: '排' },
-    { seq: ['红', '黄', '蓝', '绿'], kind: '颜色', verb: '排' },
-    { seq: ['●', '○', '△'], kind: '图形', verb: '画' },
-    { seq: ['●', '○', '△', '□'], kind: '图形', verb: '画' }
+  function eq(x) { return x.N + ' ÷ ' + x.d + ' = ' + x.q + '……' + x.r }
+  function rings(N, d) { var s = '', k = Math.floor(N / d); for (var i = 0; i < k; i++) s += '(' + new Array(d + 1).join('o') + ')'; return U.rowsSVG([['', s + ' ' + new Array(N % d + 1).join('x')]]) }
+  var PACK = [
+    { u: '个', n: '苹果', c: '袋', v: '装' }, { u: '支', n: '铅笔', c: '盒', v: '装' }, { u: '块', n: '饼干', c: '包', v: '装' },
+    { u: '朵', n: '花', c: '束', v: '扎' }, { u: '本', n: '书', c: '摞', v: '摆' }, { u: '颗', n: '珠子', c: '串', v: '穿' }
   ]
 
-  /* 变式②周期问题：p 个一组循环，第 N 个是什么（余 0 时是组里最后一个！） */
-  function genCycle(s) {
-    var c = cap(s)
-    var cy = U.pick(CYCLES)
-    var p = cy.seq.length
-    var N = U.randInt(p + 2, c.N)
-    var q = Math.floor(N / p)
-    var r = N % p
-    var ans = r === 0 ? cy.seq[p - 1] : cy.seq[r - 1]
-    var shown = cy.seq.concat(cy.seq).join('、')
-    var locate =
-      r === 0
-        ? '没有余数——第 ' + N + ' 个把第 ' + q + ' 组正好' + cy.verb + '完，就是一组的最后一个：' + cy.seq[p - 1] + '。'
-        : '余 ' + r + '，第 ' + N + ' 个就是新一组里的第 ' + r + ' 个：' + cy.seq[r - 1] + '。'
-    var checkParts = []
-    if (r !== 0) {
-      for (var i = 1; i <= r; i++) {
-        checkParts.push('第 ' + (q * p + i) + ' 个是' + cy.seq[i - 1])
-      }
+  /* ---------- 第一招：余数一定比除数小 ---------- */
+  function genShang(s) {
+    var x = dqr(s), d = s.difficulty, f = U.pick(d === 'L1' ? ['shi', 'zhuang', 'zhuang'] : d === 'L2' ? ['shi', 'zhuang', 'cuo'] : ['cuo', 'cuo', 'jian']), p = U.pick(PACK)
+    if (d !== 'L1' && x.N < 20) return null
+    var kou = '想 ' + x.d + ' 的口诀，积不超过 ' + x.N + '、又最接近的是「' + U.koujue(x.d, x.q) + '」，商 ' + x.q + '。'
+    var yu = x.N + ' − ' + x.d * x.q + ' = ' + x.r + '，余 ' + x.r + '。' + x.r + ' 比 ' + x.d + ' 小，对了。'
+    if (f === 'shi') return mk('shang', {
+      theme: f, stem: '算一算，商是几，余数是几？　' + x.N + ' ÷ ' + x.d, ans: x.q + '……' + x.r, fields: ['商', '余数'], work: '想口诀',
+      sol: [['第 1 步', kou], ['第 2 步', yu], ['验一验', x.d + ' × ' + x.q + ' + ' + x.r + ' = ' + x.N + ' ✓']], last: eq(x) + '，商是 ' + x.q + '，余数是 ' + x.r + '。', dia: x.N <= 18 ? rings(x.N, x.d) : null, key: 'shi:' + x.N + ',' + x.d
+    })
+    if (f === 'zhuang') {
+      var ask = U.rand() < 0.5
+      return mk('shang', {
+        theme: ask ? 'ji' : 'sheng', stem: '有 ' + x.N + ' ' + p.u + p.n + '，每 ' + x.d + ' ' + p.u + p.v + '一' + p.c + '。' + (ask ? '能' + p.v + '满几' + p.c + '？' : p.v + '满以后，还剩几' + p.u + '？'), ans: ask ? x.q : x.r, unit: ask ? p.c : p.u, label: ask ? '能' + p.v + '满' : '还剩', suffix: (ask ? p.c : p.u + p.n) + '。',
+        sol: [['想一想', '看 ' + x.N + ' 里面有几个 ' + x.d + '，还多几。'], ['列算式', x.N + ' ÷ ' + x.d + ' = ' + x.q + '（' + p.c + '）……' + x.r + '（' + p.u + '）。'], ['验一验', x.d + ' × ' + x.q + ' + ' + x.r + ' = ' + x.N + '，余数 ' + x.r + ' 比 ' + x.d + ' 小 ✓'], ['小心陷阱', ask ? '几' + p.c + '看商，不看余数。' : '还剩几' + p.u + '看余数，不看商。']],
+        dia: x.N <= 18 ? rings(x.N, x.d) : null, key: 'zhuang:' + [x.N, x.d, ask ? 1 : 0]
+      })
     }
-    var check =
-      r === 0
-        ? q + ' × ' + p + ' = ' + N + '，第 ' + N + ' 个正好排到组尾，组尾就是 ' + cy.seq[p - 1] + ' ✓'
-        : '排完 ' + q + ' 整组用了 ' + q + ' × ' + p + ' = ' + q * p + ' 个，接着数：' + checkParts.join('、') + ' ✓'
-    return {
-      topic: 'yushu1',
-      variant: 'cycle',
-      stem: '按 ' + shown + '……的顺序一直' + cy.verb + '下去，第 ' + N + ' 个是什么' + cy.kind + '？',
-      answer: ans,
-      unit: '',
-      ansLabel: '答：第 ' + N + ' 个是',
-      ansSuffix: '。',
-      workLabel: '规律',
-      solution: [
-        { tag: '想一想', text: '这串' + cy.kind + '是 ' + p + ' 个一组、一组一组重复的：' + cy.seq.join('、') + ' 是一组。' },
-        { tag: '列算式', text: N + ' ÷ ' + p + ' = ' + q + '（组）' + (r === 0 ? '，正好排完，一个不多。' : '……' + r + '（个）。') },
-        { tag: '找位置', text: locate },
-        { tag: '验一验', text: check },
-        { tag: '答', text: '第 ' + N + ' 个是' + ans + '。' }
-      ],
-      key: 'cycle:' + cy.seq.join('') + ':' + N
+    if (f === 'cuo') { /* 余数比除数还大：没分完 */
+      var k = d === 'L3' ? R(1, 2) : 1, wq = x.q - k, wr = x.r + k * x.d
+      if (wq < 1) return null
+      return mk('shang', {
+        theme: f, stem: '小马虎算 ' + x.N + ' ÷ ' + x.d + ' = ' + wq + '……' + wr + '。老师说他还没分完。正确的商和余数是几？', ans: x.q + '……' + x.r, fields: ['商', '余数'],
+        sol: [['找毛病', '余数 ' + wr + ' 比除数 ' + x.d + ' 大，还能再分。'], ['接着分', wr + ' 里面还有 ' + k + ' 个 ' + x.d + '，再分走 ' + k * x.d + '，剩 ' + wr + ' − ' + k * x.d + ' = ' + x.r + '。'], ['改一改', '商变成 ' + wq + ' + ' + k + ' = ' + x.q + '，余数是 ' + x.r + '。'], ['验一验', x.d + ' × ' + x.q + ' + ' + x.r + ' = ' + x.N + ' ✓']],
+        last: eq(x) + '，商是 ' + x.q + '，余数是 ' + x.r + '。', key: 'cuo:' + [x.N, x.d, wq]
+      })
     }
+    return mk('shang', {
+      theme: f, stem: '从 ' + x.N + ' 里一次一次地减去 ' + x.d + '，减到不够减为止。最后剩下几？', ans: x.r, label: '最后剩下', suffix: '。',
+      sol: [['想一想', '一次一次减去 ' + x.d + '，就是看 ' + x.N + ' 里面有几个 ' + x.d + '，用除法。'], ['列算式', eq(x) + '。'], ['看余数', '能减 ' + x.q + ' 次，最后剩下的就是余数 ' + x.r + '。']], key: 'jian:' + x.N + ',' + x.d
+    })
   }
 
-  var WEEK = ['一', '二', '三', '四', '五', '六', '日']
-
-  /* 变式③星期问题：7 天一循环，再过 n 天是星期几（跨周要数对） */
-  function genWeek(s) {
-    var c = cap(s)
-    var w = U.randInt(1, 7) // 1~7 = 星期一~星期日
-    var n = U.randInt(5, c.n)
-    var q = Math.floor(n / 7)
-    var r = n % 7
-    var ansIdx = (w - 1 + n) % 7
-    var ans = '星期' + WEEK[ansIdx]
-    var today = '星期' + WEEK[w - 1]
-    var days = []
-    for (var i = 1; i <= r; i++) {
-      days.push('星期' + WEEK[(w - 1 + i) % 7])
+  function genZui(s) {
+    var d = s.difficulty, f = U.pick(d === 'L1' ? ['yu', 'yu', 'da'] : d === 'L2' ? ['da', 'xiao', 'chu'] : ['chu', 'chu', 'yiyang', 'ji']), a = R(d === 'L1' ? 3 : 4, 9), q = R(2, 9), big = U.rand() < 0.5
+    var rs = '余数一定比除数小，除数是 ' + a + '，余数最大是 ' + (a - 1) + '。'
+    if (f === 'yu') return mk('zui', { theme: f, stem: '一个数除以 ' + a + '，商是 ' + q + '，有余数。余数最大是几？　' + B + ' ÷ ' + a + ' = ' + q + '……' + B, ans: a - 1, label: '余数最大是', suffix: '。', work: '想一想', sol: [['想一想', '余数一定比除数小。'], ['找最大', '比 ' + a + ' 小的数里，最大的是 ' + (a - 1) + '。'], ['小心陷阱', '余数和商没有关系，只和除数 ' + a + ' 比。']], key: f + ':' + a + ',' + q })
+    if (f === 'da' || f === 'xiao') {
+      var r = f === 'da' ? a - 1 : 1, N = a * q + r
+      return mk('zui', {
+        theme: f, stem: '被除数最' + (f === 'da' ? '大' : '小') + '是几？（余数不是 0）　' + B + ' ÷ ' + a + ' = ' + q + '……' + B, ans: N, label: '被除数最' + (f === 'da' ? '大' : '小') + '是', suffix: '。',
+        sol: [['第 1 步', f === 'da' ? rs + '余数最大，被除数就最大。' : '余数不是 0，最小是 1。余数最小，被除数就最小。'], ['第 2 步', a + ' × ' + q + ' + ' + r + ' = ' + N + '。']], key: f + ':' + a + ',' + q
+      })
     }
-    return {
-      topic: 'yushu1',
-      variant: 'week',
-      stem: '今天是' + today + '。再过 ' + n + ' 天是星期几？',
-      answer: ans,
-      unit: '',
-      ansLabel: '答：再过 ' + n + ' 天是',
-      ansSuffix: '。',
-      workLabel: '规律',
-      solution: [
-        { tag: '想一想', text: '一个星期 7 天，7 天一个循环——过整整一个星期，还是' + today + '。' },
-        {
-          tag: '列算式',
-          text: n + ' ÷ 7 = ' + q + '（周）' + (r === 0 ? '，正好过了 ' + q + ' 整周，一天不多。' : '……' + r + '（天）。过 ' + q + ' 整周还是' + today + '，再往后数 ' + r + ' 天。')
-        },
-        {
-          tag: '数一数',
-          text: r === 0 ? '不用再数，还是' + today + '。' : '从' + today + '往后：' + days.join('、') + '。'
-        },
-        { tag: '验一验', text: q + ' × 7 ' + (r === 0 ? '= ' : '+ ' + r + ' = ') + n + '（天），周数和零头都对上了 ✓' },
-        { tag: '答', text: '再过 ' + n + ' 天是' + ans + '。' }
-      ],
-      key: 'week:' + w + ',' + n
+    if (f === 'chu') { /* 除数不知道，余数知道：除数最小是余数 + 1 */
+      var y = R(2, 8), askN = d === 'L3' || U.rand() < 0.5, M = (y + 1) * q + y
+      return mk('zui', {
+        theme: askN ? 'chuN' : 'chu', stem: (askN ? '被除数最小是几？' : '除数最小是几？') + '　' + B + ' ÷ ' + B + ' = ' + q + '……' + y, ans: askN ? M : y + 1, label: askN ? '被除数最小是' : '除数最小是', suffix: '。', work: askN ? '列算式' : '想一想',
+        sol: [['第 1 步', '余数是 ' + y + '，除数一定比 ' + y + ' 大，最小是 ' + (y + 1) + '。']].concat(askN ? [['第 2 步', '除数最小，被除数就最小：' + (y + 1) + ' × ' + q + ' + ' + y + ' = ' + M + '。']] : [['小心陷阱', '除数不能是 ' + y + '，那样就还能再分一次。']]), key: (askN ? 'chuN:' : 'chu:') + y + ',' + q
+      })
     }
+    if (f === 'yiyang') {
+      var m = big ? a - 1 : 1, T = a * m + m
+      return mk('zui', {
+        theme: f, stem: '一个数除以 ' + a + '，商和余数一样，都不是 0。这个数最' + (big ? '大' : '小') + '是几？', ans: T, label: '这个数最' + (big ? '大' : '小') + '是', suffix: '。',
+        sol: [['第 1 步', big ? rs + '商和它一样，也是 ' + m + '。' : '余数最小是 1，商和它一样，也是 1。'], ['第 2 步', a + ' × ' + m + ' + ' + m + ' = ' + T + '。']], key: f + ':' + a + (big ? 'd' : 'x')
+      })
+    }
+    return mk('zui', {
+      theme: f, stem: '有余数的除法里，被除数可以是哪几个数？一共有几个？　' + B + ' ÷ ' + a + ' = ' + q + '……' + B, ans: a - 1, unit: '个', label: '一共有', suffix: '个。', work: '写一写', rows: 1,
+      sol: [['第 1 步', '余数比 ' + a + ' 小，又不是 0，可以是 1 到 ' + (a - 1) + '。'], ['第 2 步', '被除数从 ' + a + ' × ' + q + ' + 1 = ' + (a * q + 1) + ' 开始，一直到 ' + (a * q + a - 1) + '，一共 ' + (a - 1) + ' 个。']], key: f + ':' + a + ',' + q
+    })
   }
 
-  var YUSHU1 = {
+  /* ---------- 第二招：求原来的数 ---------- */
+  var GIVE = [['糖', '颗', '个小朋友'], ['练习本', '本', '个同学'], ['小红花', '朵', '个小朋友'], ['贴纸', '张', '个同学']]
+  function genBei(s) {
+    var x = dqr(s), d = s.difficulty, f = U.pick(d === 'L1' ? ['shi', 'fen'] : d === 'L2' ? ['fen', 'zhai', 'shi'] : ['cuo', 'huan', 'zhai']), g = U.pick(GIVE), N = x.N
+    var two = x.d + ' × ' + x.q + ' + ' + x.r + ' = ' + N
+    if (f === 'shi') return mk('bei', { theme: f, stem: '括号里填几？　' + B + ' ÷ ' + x.d + ' = ' + x.q + '……' + x.r, ans: N, label: '括号里填', suffix: '。', sol: [['第 1 步', '先算分走了多少：' + x.d + ' × ' + x.q + ' = ' + x.d * x.q + '。'], ['第 2 步', '再加上余下的：' + x.d * x.q + ' + ' + x.r + ' = ' + N + '。'], ['验一验', eq(x) + ' ✓']], key: f + ':' + N + ',' + x.d })
+    if (f === 'fen') return mk('bei', {
+      theme: f, stem: '老师有一些' + g[0] + '，每人分 ' + x.d + ' ' + g[1] + '，分给了 ' + x.q + ' ' + g[2] + '，还剩 ' + x.r + ' ' + g[1] + '。老师原来有几' + g[1] + '？', ans: N, unit: g[1], label: '原来有', suffix: g[1] + '。',
+      sol: [['第 1 步', '先算分走了几' + g[1] + '：' + x.d + ' × ' + x.q + ' = ' + x.d * x.q + '（' + g[1] + '）。'], ['第 2 步', '加上剩下的：' + x.d * x.q + ' + ' + x.r + ' = ' + N + '（' + g[1] + '）。']], key: f + ':' + N + ',' + x.d + ',' + g[1]
+    })
+    if (f === 'zhai') { /* 分完还差几个就能再分一份 */
+      var c = x.d - x.r
+      return mk('bei', {
+        theme: f, stem: '一些鸡蛋，每 ' + x.d + ' 个装一盒，装满了 ' + x.q + ' 盒。再添 ' + c + ' 个，正好又能装满一盒。原来有几个鸡蛋？', ans: N, unit: '个', label: '原来有', suffix: '个鸡蛋。',
+        sol: [['第 1 步', '最后一盒差 ' + c + ' 个才满，里面有 ' + x.d + ' − ' + c + ' = ' + x.r + '（个），这就是余数。'], ['第 2 步', two + '（个）。'], ['小心陷阱', '添的 ' + c + ' 个不是原来就有的，不能加进去。']], key: f + ':' + N + ',' + x.d
+      })
+    }
+    var e = R(3, 9), q2 = Math.floor(N / e), r2 = N % e
+    if (e === x.d || q2 > 9 || q2 < 1) return null
+    if (f === 'huan') return mk('bei', {
+      theme: f, stem: '一堆' + g[0] + '，每 ' + x.d + ' ' + g[1] + '装一袋，装了 ' + x.q + ' 袋还剩 ' + x.r + ' ' + g[1] + '。改成每 ' + e + ' ' + g[1] + '装一袋，' + '装满以后还剩几' + g[1] + '？', ans: r2, unit: g[1], label: '还剩', suffix: g[1] + '。',
+      sol: [['第 1 步', '先求一共有几' + g[1] + '：' + two + '（' + g[1] + '）。'], ['第 2 步', '再重新装：' + N + ' ÷ ' + e + ' = ' + q2 + '（袋）' + (r2 ? '……' + r2 + '（' + g[1] + '）' : '，正好装完，剩 0 ' + g[1]) + '。']], key: f + ':' + [N, x.d, e] + g[1]
+    })
+    if (!r2) return null
+    return mk('bei', {
+      theme: 'cuo', stem: '小马虎做除法，把除数 ' + e + ' 看成了 ' + x.d + '，算出来商是 ' + x.q + '，余数是 ' + x.r + '。正确的商和余数是几？', ans: q2 + '……' + r2, fields: ['商', '余数'],
+      sol: [['第 1 步', '被除数没看错，先把它找回来：' + two + '。'], ['第 2 步', '用对的除数再算：' + N + ' ÷ ' + e + ' = ' + q2 + '……' + r2 + '。'], ['验一验', e + ' × ' + q2 + ' + ' + r2 + ' = ' + N + ' ✓']], last: '商是 ' + q2 + '，余数是 ' + r2 + '。', key: 'cuo:' + [N, x.d, e]
+    })
+  }
+
+  /* ---------- 第三招：求除数 ---------- */
+  function genChu(s) {
+    var x = dqr(s), d = s.difficulty, f = U.pick(d === 'L1' ? ['shi', 'ren'] : d === 'L2' ? ['shi', 'ren', 'mei'] : ['yi', 'yi', 'cai']), M = x.N - x.r, g = U.pick(GIVE)
+    var s1 = ['第 1 步', '先减去余下的，剩下的正好分完：' + x.N + ' − ' + x.r + ' = ' + M + '。']
+    if (f === 'shi') return mk('chu', { theme: f, stem: '括号里填几？　' + x.N + ' ÷ ' + B + ' = ' + x.q + '……' + x.r, ans: x.d, label: '括号里填', suffix: '。', sol: [s1, ['第 2 步', M + ' ÷ ' + x.q + ' = ' + x.d + '。'], ['验一验', '余数 ' + x.r + ' 比 ' + x.d + ' 小，' + eq(x) + ' ✓']], key: f + ':' + x.N + ',' + x.d })
+    if (f === 'ren') return mk('chu', {
+      theme: f, stem: x.N + ' ' + g[1] + g[0] + '平均分给几' + g[2] + '，每人分到 ' + x.q + ' ' + g[1] + '，还剩 ' + x.r + ' ' + g[1] + '不够再分。一共有几' + g[2] + '？', ans: x.d, unit: '个', label: '一共有', suffix: g[2] + '。',
+      sol: [['第 1 步', '先算分掉了几' + g[1] + '：' + x.N + ' − ' + x.r + ' = ' + M + '（' + g[1] + '）。'], ['第 2 步', '每人 ' + x.q + ' ' + g[1] + '：' + M + ' ÷ ' + x.q + ' = ' + x.d + '（个）。'], ['验一验', '剩的 ' + x.r + ' ' + g[1] + '比 ' + x.d + ' 个人少，真的不够再分 ✓']], key: f + ':' + x.N + ',' + x.d + g[1]
+    })
+    if (f === 'mei') return mk('chu', {
+      theme: f, stem: '一根绳子长 ' + x.N + ' 米，剪了 ' + x.q + ' 根一样长的跳绳，还剩 ' + x.r + ' 米。每根跳绳长几米？', ans: x.d, unit: '米', label: '每根跳绳长', suffix: '米。',
+      sol: [['第 1 步', '先算用掉了几米：' + x.N + ' − ' + x.r + ' = ' + M + '（米）。'], ['第 2 步', '平均分成 ' + x.q + ' 根：' + M + ' ÷ ' + x.q + ' = ' + x.d + '（米）。']], key: f + ':' + x.N + ',' + x.d
+    })
+    /* 商不知道：除数是一位数，比余数大，又正好能分完，只有一个 */
+    var can = [], i
+    for (i = x.r + 1; i <= 9; i++) if (M % i === 0) can.push(i)
+    if (can.length !== 1 || x.q < 3) return null
+    var no = [], j
+    for (j = x.r + 1; j <= 9; j++) if (j !== x.d) no.push(j)
+    if (no.length > 4) return null
+    return mk('chu', {
+      theme: f, stem: f === 'yi' ? '除数是一位数，除数是几？　' + x.N + ' ÷ ' + B + ' = ' + B + '……' + x.r : '老师把 ' + x.N + ' 块饼干平均分给几个小朋友，还剩 ' + x.r + ' 块不够再分。小朋友不到 10 个，一共有几个？', ans: x.d, unit: f === 'yi' ? '' : '个', label: f === 'yi' ? '除数是' : '一共有', suffix: f === 'yi' ? '。' : '个小朋友。',
+      sol: [s1, ['第 2 步', (f === 'yi' ? '除数' : '人数') + '要比余数 ' + x.r + ' 大，又不到 10' + (no.length ? '，只能从 ' + (x.r + 1) + ' 到 9 里找' : '，只能是 9') + '。'], ['第 3 步', M + ' ÷ ' + x.d + ' = ' + M / x.d + '，正好分完' + (no.length ? '；' + no.join('、') + ' 都不行' : '') + '。']], key: f + ':' + x.N + ',' + x.r
+    })
+  }
+
+  var TOPIC = {
     id: 'yushu1',
     no: '01',
-    stage: 'L2',
-    name: '余数的应用（一）',
+    stage: 'L2B',
+    name: '有余数的除法',
     lesson: {
-      title: '余数的应用（一） · 方法讲解',
+      v2: true,
+      type: 'method',
+      title: '有余数的除法 · 方法讲解',
+      goal: '会算有余数的除法；知道余数一定比除数小；会倒过来求原来的数、求除数。',
+      think: { q: '一个数除以 5 余 3，除以 6 也余 3。这个数最小是几？（不能是 3）', a: '33。减去余下的 3，剩下的除以 5、除以 6 都正好分完，最小是 5 × 6 = 30，30 + 3 = 33。' },
       sections: [
-        {
-          heading: '这是什么问题？',
-          paras: ['平均分东西，分不完剩下的就是「余数」。很多好玩的问题——排队形、涂颜色、算星期——答案都藏在余数里。']
-        },
-        {
-          heading: '怎么想？',
-          perVariantIdea: true,
-          paras: [
-            '先用除法算出「几组……余几」：总数 ÷ 每组几个 = 几组……余几个。',
-            '真正决定答案的往往是余数：余几，第 N 个就是新一组里的第几个；余 0，正好是一组的最后一个。'
-          ]
-        },
-        {
-          heading: '例题示范',
-          perVariant: true
-        },
-        { heading: '记住口诀', chant: '周期问题看余数，余几就是第几个；要是正好没余数，就是一组最后一个。' }
+        { kind: 'hook', paras: ['14 个苹果，每 4 个装一袋，能装满 3 袋，还剩 2 个不够一袋。', '这 2 个就叫「余数」，写成 14 ÷ 4 = 3（袋）……2（个）。余数会不会是 5 呢？'], figHTML: U.rowsSVG([['', '(oooo)(oooo)(oooo) xx']]) },
+        { kind: 'move', name: '余数一定比除数小', tip: '余数要是和除数一样大，就能再分一次。', steps: ['想口诀：积不超过被除数，又最接近它，就是商。', '被除数减去这个积，就是余数。', '看一眼：余数比除数小吗？问最大的余数，就是除数减 1。'], pitfall: '8 ÷ 3 = 1……5 不对，5 里面还有 1 个 3，应该是 2……2。', figHTML: U.rowsSVG([['没分完', '(ooo) xxxxx'], ['分完了', '(ooo)(ooo) xx']]), variants: ['shang', 'zui'] },
+        { kind: 'move', name: '商乘除数，再加余数', tip: '求原来有多少：分走的加上剩下的。', steps: ['分走的 = 除数 × 商。', '再加上余数，就是被除数。'], pitfall: '别忘了加余数；也别把余数乘进去。', figHTML: U.rowsSVG([['', '(oooo)(oooo)(oooo)'], ['', 'xx', '4 × 3 + 2 = 14']]), variants: ['bei'] },
+        { kind: 'move', name: '减去余数再除', tip: '把余下的拿走，剩下的就正好分完。', steps: ['被除数 − 余数。', '再除以商，就是除数。', '验一验：余数要比算出来的除数小。'], pitfall: '23 ÷ （　） = 3……2，不能直接拿 23 去除，要先算 23 − 2 = 21。', variants: ['chu'] },
+        { kind: 'pick', rows: [['求商和余数，或者问最大、最小', '余数一定比除数小', ['shang', 'zui']], ['不知道原来有多少', '商乘除数，再加余数', ['bei']], ['不知道分给几人、每份几个', '减去余数再除', ['chu']]] },
+        { kind: 'chant', chant: '余数要比除数小，不够再分才算好；求总数，乘完加，求除数，先减掉。' }
       ]
     },
     variants: [
-      {
-        id: 'divide',
-        setting: 'vYs1Divide',
-        label: '带余分组（几袋、剩几个）',
-        idea: '用总数 ÷ 每袋装几个，算出几袋余几个 —— 问能装满几袋就看商，问还剩几个就看余数，别把两个看混了。',
-        gen: genDivide
-      },
-      {
-        id: 'cycle',
-        setting: 'vYs1Cycle',
-        label: '周期问题（第 N 个是什么）',
-        idea: '先看清几个一组重复，再用序号 ÷ 一组的个数：余几就是新一组里的第几个，正好没余数就是一组的最后一个。',
-        gen: genCycle
-      },
-      {
-        id: 'week',
-        setting: 'vYs1Week',
-        label: '星期问题（再过 n 天）',
-        idea: '一个星期 7 天转一圈，所以用天数 ÷ 7 —— 整周过完还是今天这个星期几，再从今天往后数余下的几天就是答案。',
-        def: false,
-        gen: genWeek
-      }
+      { id: 'shang', setting: 'vYs1Shang', label: '求商和余数', idea: '想除数的口诀，找积最接近又不超过被除数的，相减得余数，余数要比除数小。', gen: U.retry(genShang) },
+      { id: 'zui', setting: 'vYs1Zui', label: '最大最小能是几', idea: '余数最大是除数减 1，最小是 1；倒过来，除数最小是余数加 1。', gen: U.retry(genZui) },
+      { id: 'bei', setting: 'vYs1Bei', label: '求原来的数', idea: '分走的是除数乘商，再加上剩下的余数，就是原来的数。', gen: U.retry(genBei) },
+      { id: 'chu', setting: 'vYs1Chu', label: '求除数', idea: '先从被除数里减去余数，剩下的正好分完，再除以商就是除数。', gen: U.retry(genChu) }
     ],
-    generate: function (s) {
-      return U.generateFrom(YUSHU1.variants, s)
-    },
-    titleFor: function (s) {
-      return '余数的应用（一）练习'
-    }
+    generate: function (s) { return U.generateFrom(TOPIC.variants, s) },
+    titleFor: function (s) { return '有余数的除法练习 · ' + (U.DIFF_LABEL[s.difficulty] || '入门') }
   }
 
-  root.SumSum.aoshu.topics.yushu1 = YUSHU1
-  root.SumSum.aoshu.topicList.push(YUSHU1)
+  root.SumSum.aoshu.topics.yushu1 = TOPIC
+  root.SumSum.aoshu.topicList.push(TOPIC)
 })(typeof window !== 'undefined' ? window : globalThis)

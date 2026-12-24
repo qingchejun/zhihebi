@@ -6338,6 +6338,39 @@ function checkJianpinJian() {
   })
 }
 
+/* 二下 01 有余数的除法：被除数、除数一个一个试，用连减算商和余数 */
+function checkYushu1() {
+  function dm(N, d) { var q = 0; while (N >= d) { N -= d; q++ } return q + '……' + N }
+  each('yushu1', 'shang', function (q) {
+    var n = nums(q.stem), a = dm(n[0], n[1]), p = a.split('……').map(Number)
+    if (q.theme === 'ji') a = p[0]; if (q.theme === 'sheng' || q.theme === 'jian') a = p[1]
+    if (q.theme === 'cuo' && (n[1] * n[2] + n[3] !== n[0] || n[3] < n[1])) bad('余数 cuo 错得不对 ' + q.stem)
+    if (!p[1] || a !== q.answer) bad('余数 shang ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('yushu1', 'zui', function (q) {
+    var n = nums(q.stem.replace('（余数不是 0）', '').replace('都不是 0', '')), t = q.theme, ok = [], N, d
+    if (t === 'chu' || t === 'chuN') { for (d = 1; d < 30; d++) for (N = 0; N < 300; N++) if (dm(N, d) === n[0] + '……' + n[1]) ok.push(t === 'chu' ? d : N) } else {
+      for (N = 1; N < 200; N++) { var p = dm(N, n[0]).split('……').map(Number); if (p[1] && (t === 'yiyang' ? p[0] === p[1] : p[0] === n[1])) ok.push(t === 'yu' ? p[1] : N) }
+    }
+    var a = t === 'ji' ? ok.length : /最大/.test(q.stem) ? Math.max.apply(null, ok) : Math.min.apply(null, ok)
+    if (a !== q.answer) bad('余数 zui ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('yushu1', 'bei', function (q) {
+    var n = nums(q.stem), t = q.theme, d = n[0], k = n[1], r = n[2], a = 0
+    if (t === 'zhai') r = d - n[2]
+    if (t === 'cuo') { d = n[1]; k = n[2]; r = n[3] }
+    while (dm(a, d) !== k + '……' + r) if (++a > 200) break
+    if (t === 'huan') a = +dm(a, n[3]).split('……')[1]
+    if (t === 'cuo') a = dm(a, n[0])
+    if (r >= d || a !== q.answer) bad('余数 bei ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('yushu1', 'chu', function (q) {
+    var n = nums(q.stem), t = q.theme, ok = []
+    for (var d = 1; d <= (t === 'yi' || t === 'cai' ? 9 : 100); d++) { var p = dm(n[0], d).split('……').map(Number); if (t === 'yi' || t === 'cai' ? p[1] === n[1] : p[0] === n[1] && p[1] === n[2]) ok.push(d) }
+    if (ok.length !== 1 || ok[0] !== q.answer) bad('余数 chu ' + q.stem + q.answer + ' 应 ' + ok)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6450,6 +6483,7 @@ run(checkZhishujj)
 run(checkFangzhen)
 run(checkTongchou)
 run(checkTongchou2)
+run(checkYushu1)
 checkSupply()
 
 if (problems.length) {
