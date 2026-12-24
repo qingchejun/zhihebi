@@ -6888,6 +6888,39 @@ function checkZhouchang() {
   })
 }
 
+/* 二下 20 巧求周长：读图上的折线，按标着的数换算出真实长度，一条一条加；拼和剪用格子数边 */
+function checkZhouchang2() {
+  function path(h) { return h.match(/class="bian" d="M([^Z]+)Z"/)[1].split('L').map(function (p) { return p.split(' ').map(Number) }) }
+  function per(P) { return P.reduce(function (t, p, i) { var q = P[(i + 1) % P.length]; if (Math.abs(p[0] - q[0]) > 0.01 && Math.abs(p[1] - q[1]) > 0.01) bad('巧周长 有斜边'); return t + Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) }, 0) }
+  each('zhouchang2', 'ping', function (q) {
+    var P = path(q.stemHTML), xs = P.map(function (p) { return p[0] }), ys = P.map(function (p) { return p[1] }), W = Math.max.apply(null, xs) - Math.min.apply(null, xs), H = Math.max.apply(null, ys) - Math.min.apply(null, ys)
+    var T = (q.stemHTML.match(/<text[^>]*>[^<]+</g) || []).map(function (t) { return t.replace(/^.*>([^<]+)<$/, '$1') }).filter(function (t) { return t !== '？' }).map(Number).sort(function (x, y) { return y - x }), px = per(P), k
+    /* 比例尺：每个标的数都要能在图上找到这么长的一条边 */
+    var L = P.map(function (p, i) { var r = P[(i + 1) % P.length]; return Math.abs(p[0] - r[0]) + Math.abs(p[1] - r[1]) })
+    k = L.map(function (l) { return l / T[0] }).filter(function (k) { return T.every(function (t) { return L.some(function (l) { return Math.abs(l - t * k) < 0.35 }) }) && Math.abs(px / k - Math.round(px / k)) < 0.12 })
+    var A = q.theme === 'dao' ? k.filter(function (k) { return Math.abs(px / k - nums(q.stem)[0]) < 0.3 }).map(function (k) { return Math.round(W / k) === T[0] ? Math.round(H / k) : Math.round(W / k) }) : k.map(function (k) { return Math.round(px / k) })
+    if (A.indexOf(q.answer) < 0) bad('巧周长 ping ' + q.key + q.answer + ' 应 ' + A)
+  })
+  /* 格子图：r 行 c 列，数外面的边 */
+  function outer(r, c) { var n = 0; for (var i = 0; i < r; i++) for (var j = 0; j < c; j++) n += (i === 0) + (i === r - 1) + (j === 0) + (j === c - 1); return n }
+  each('zhouchang2', 'pin', function (q) {
+    var n = nums(q.stem), t = q.theme, a, x
+    if (t === 'pai') a = outer(1, n[0]) * n[1]
+    if (t === 'shao') a = n[0] * 4 * n[1] - outer(1, n[0]) * n[1]
+    if (t === 'kuai') { a = outer(n[2], n[3]) * n[1]; if (n[2] * n[3] !== n[0]) bad('巧周长 个数不对 ' + q.stem) }
+    if (t === 'chang') a = 4 * (n[0] + n[1]) - 2 * (q.stem.indexOf('长边对长边') >= 0 ? n[0] : n[1])
+    if (t === 'dao') { for (x = 1; x < 60; x++) if (outer(1, n[0]) * x === n[1]) a = q.stem.indexOf('边长') >= 0 ? x : 4 * x }
+    if (a !== q.answer) bad('巧周长 pin ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('zhouchang2', 'jian', function (q) {
+    var n = nums(q.stem), t = q.theme, a, x
+    if (t === 'duo' || t === 'he') { var m = q.stemHTML.match(/d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)" stroke="#000" stroke-width="1.2"/), v = m[1] === m[3]; a = v ? 2 * (n[0] / 2 + n[1]) * 2 : 2 * (n[0] + n[1] / 2) * 2; if (t === 'duo') a -= 2 * (n[0] + n[1]) }
+    if (t === 'tiao') { a = n[2] * 2 * (n[0] / n[2] + n[1]) - 2 * (n[0] + n[1]); if (n[0] % n[2]) bad('巧周长 分不匀 ' + q.stem) }
+    if (t === 'zheng') for (x = 1; x < 60; x++) if (n[0] * 4 * x - outer(1, n[0]) * x === n[1]) a = q.stem.indexOf('边长是') >= 0 ? x : outer(1, n[0]) * x
+    if (a !== q.answer) bad('巧周长 jian ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7019,6 +7052,7 @@ run(checkShuchuan)
 run(checkZhenhua)
 run(checkCipin)
 run(checkZhouchang)
+run(checkZhouchang2)
 checkSupply()
 
 if (problems.length) {
