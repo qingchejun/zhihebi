@@ -6504,6 +6504,29 @@ function checkBeishu() {
   })
 }
 
+/* 二下 07 和倍问题：小的从 1 试起 */
+function checkHebei() {
+  function first(ok) { var h = []; for (var x = 0; x <= 120; x++) if (ok(x)) h.push(x); return h.length === 1 ? h[0] : 'x' + h }
+  function nm(q) { return q.stem.match(/。([^。，]+?)(?:原来)?有几[^。]*？$/) }
+  each('hebei', 'he', function (q) {
+    var n = nums(q.stem), t = q.theme, a, x
+    if (t === 'gei') { var m = q.stem.match(/^(..)和(..)一共/), bk = q.stem.indexOf('。' + m[2] + '给了') >= 0 ? -1 : 1; a = first(function (b) { var b1 = b + bk * n[1], a1 = n[0] - b1; return b1 > 0 && a1 === b1 * n[2] }) }
+    else if (t === 'chi') a = first(function (b) { return b > 0 && n[0] - b - n[1] === b * n[2] })
+    else { x = first(function (b) { return b > 0 && n[0] - b === b * n[1] }); a = t === 'fen' ? x : t === 'da' ? n[0] - x : n[0] - 2 * x }
+    if (a !== q.answer) bad('和倍 he ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('hebei', 'duo', function (q) {
+    var n = nums(q.stem), m = n[2] * (/倍少/.test(q.stem) ? -1 : 1), b = first(function (b) { return n[0] - b === b * n[1] + m }), who = nm(q)[1], a = q.stem.indexOf(who) === 0 ? n[0] - b : b
+    if (a !== q.answer) bad('和倍 duo ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('hebei', 'san', function (q) {
+    var n = nums(q.stem), t = q.theme, L = q.stem.split('，')[0].replace(/^.*(有|了)/, '').split(/、|和/), h = []
+    for (var c = 1; c < 60; c++) { var b, a; if (t === 'ge' || t === 'geduo') { a = c * n[1]; b = c * n[2] + (n[3] || 0) } if (t === 'lian') { b = c * n[1]; a = b * n[2] } if (t === 'he') { b = c * n[1]; a = b + c } if (a + b + c === n[0]) h.push([a, b, c]) }
+    var i = L.indexOf(nm(q)[1])
+    if (L.length !== 3 || i < 0 || h.length !== 1 || h[0][i] !== q.answer) bad('和倍 san ' + q.stem + q.answer + ' 应 ' + JSON.stringify(h) + i)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6622,6 +6645,7 @@ run(checkChengchujj)
 run(checkJioushujj)
 run(checkHecha)
 run(checkBeishu)
+run(checkHebei)
 checkSupply()
 
 if (problems.length) {
