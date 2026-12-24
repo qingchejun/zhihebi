@@ -6404,6 +6404,21 @@ function checkYushu2() {
   })
 }
 
+/* 二下 03 乘除巧算（进阶）：从左往右老老实实算；解析里每一串等号两边也都重算 */
+function checkChengchujj() {
+  function ev(e) { e = e.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-'); if (!/^[\d\s*\/+()-]+$/.test(e)) return NaN; return Function('return ' + e)() }
+  ;['cou', 'bu', 'ti', 'huan'].forEach(function (v) {
+    each('chengchujj', v, function (q, d) {
+      var e = q.stem.match(/　(.*) =$/)[1], a = ev(e)
+      if (a !== q.answer || a % 1 || a > 100000) bad('乘除巧算 ' + v + ' ' + e + ' ' + q.answer + ' 应 ' + a)
+      if (d === 'L1' && a > 10000) bad('乘除巧算 入门太大 ' + e)
+      q.solution.forEach(function (x) {
+        (x.text.match(/[\d()][\d\s()×÷+−=]*=[\d\s()×÷+−=]*\d/g) || []).forEach(function (l) { var p = l.split('=').map(ev); if (p.some(function (z) { return z !== p[0] })) bad('乘除巧算 解析算错 ' + e + ' | ' + l) })
+      })
+    })
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6518,6 +6533,7 @@ run(checkTongchou)
 run(checkTongchou2)
 run(checkYushu1)
 run(checkYushu2)
+run(checkChengchujj)
 checkSupply()
 
 if (problems.length) {

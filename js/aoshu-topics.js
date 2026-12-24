@@ -953,6 +953,7 @@
     { no: '30', stage: 'L2A', theme: '生活中的数学', id: 'tongchou2', name: '合理安排：排队和过河' },
     { no: '01', stage: 'L2B', theme: '数与计算', id: 'yushu1', name: '有余数的除法' },
     { no: '02', stage: 'L2B', theme: '数与计算', id: 'yushu2', name: '余数的应用：进一和去尾' },
+    { no: '03', stage: 'L2B', theme: '数与计算', id: 'chengchujj', name: '乘除巧算（进阶）', adv: true },
     { no: '01', stage: 'L2', id: 'xianduan1', name: '线段图应用（一）' },
     { no: '02', stage: 'L2', id: 'xianduan2', name: '线段图应用（二）' }
   ]
