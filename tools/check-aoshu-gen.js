@@ -6630,6 +6630,30 @@ function checkJitu() {
   })
 }
 
+/* 二下 12 鸡兔同笼（二）：个数从 0 试到底 */
+function checkJitu2() {
+  function one(q, h, w) { if (h.length !== 1 || h[0] !== q.answer || q.answer < 1) bad('鸡兔二 ' + w + ' ' + q.stem + q.answer + ' 应 ' + h) }
+  each('jitu2', 'she', function (q) {
+    var n = nums(q.stem), lo = 2, hi = 4, h = [], nm = q.stem.match(/有?([^，。有]+)和([^，。]+)一共/)
+    if (n.length > 2) { lo = n[2]; hi = n[3] }
+    var ask = q.stem.match(/([^。]+)有几[^。]*？$/)[1]
+    for (var i = 0; i <= n[0]; i++) if (i * hi + (n[0] - i) * lo === n[1]) h.push(ask === nm[2] ? i : n[0] - i)
+    if (ask !== nm[2] && nm[1].indexOf(ask) < 0) bad('鸡兔二 问的不认识 ' + q.stem)
+    one(q, h, 'she')
+  })
+  each('jitu2', 'tai', function (q) {
+    var n = nums(q.stem), N = q.theme === 'yan' ? n[0] / 2 : n[0], h = [], four = /(兔|大象|猪|羊)有几只？/.test(q.stem)
+    for (var i = 0; i <= N; i++) if (i * 4 + (N - i) * 2 === n[1]) h.push(four ? i : N - i)
+    one(q, h, 'tai')
+  })
+  each('jitu2', 'fen', function (q) {
+    var n = nums(q.stem), t = q.theme, N, a, c, h = []
+    if (t === 'hua') { a = n[0]; c = n[1]; N = n[2] } else { N = n[0]; a = n[1]; c = n[2] }
+    for (var i = 0; i <= N; i++) if ((N - i) * a - i * c === n[3]) h.push(/(做错|折坏|打碎)了几/.test(q.stem) ? i : N - i)
+    one(q, h, 'fen')
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6753,6 +6777,7 @@ run(checkChabei)
 run(checkNianling)
 run(checkYingkui)
 run(checkJitu)
+run(checkJitu2)
 checkSupply()
 
 if (problems.length) {
