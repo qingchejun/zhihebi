@@ -6755,6 +6755,34 @@ function checkZhouqijj() {
   })
 }
 
+/* 二下 16 自然数串：一个一个数、一个一个报 */
+function checkShuchuan() {
+  each('shuchuan', 'ge', function (q) {
+    var n = nums(q.stem.replace('按 1、2、3……', '').replace('从 1 号开始，', '')), t = q.theme, a = 0, i
+    if (t === 'zui') { a = n[0]; for (i = 1; i < n[1]; i++) a++ } else if (t === 'qian') { a = n[1]; for (i = 1; i < n[0]; i++) a-- }
+    else { for (i = n[0]; i <= n[1]; i++) a++; if (t === 'hao') a -= n[2]; if (t === 'zhong') a -= 2 }
+    if (a !== q.answer) bad('数串 ge ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('shuchuan', 'jian', function (q) {
+    var n = nums(q.stem), t = q.theme, a = 0, i
+    if (t === 'zhijian') { for (i = n[0]; i <= n[1]; i++) if (i % n[2] === 0) a++ }
+    else if (t === 'di') { a = n[0]; for (i = 1; i < n[4]; i++) a += n[1] - n[0] }
+    else { for (i = n[0]; i < n[3]; i += n[1] - n[0]) a++; a++; if (i !== n[3]) bad('数串 末尾不对 ' + q.stem) }
+    if (a !== q.answer || t !== 'zhijian' && n[2] - n[1] !== n[1] - n[0]) bad('数串 jian ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('shuchuan', 'pai', function (q) {
+    var N = nums(q.stem)[0], k = q.theme === 'san' ? 3 : 2, L = Array.from({ length: N }, function (_, i) { return i + 1 }); if (q.theme === 'you') L.reverse()
+    if ((q.theme === 'you') !== (q.stem.indexOf('从右边') >= 0)) bad('数串 左右 ' + q.stem)
+    while (L.length > 1) { var o = [], c = 0; L.forEach(function (x) { c = c === k ? 1 : c + 1; if (c === k) o.push(x) }); L = o }
+    if (L[0] !== q.answer) bad('数串 pai ' + q.stem + q.answer + ' 应 ' + L[0])
+  })
+  each('shuchuan', 'quan', function (q) {
+    var N = nums(q.stem)[0], out = +q.stem.match(/报 (\d) 的退出/)[1], Q = Array.from({ length: N }, function (_, i) { return i + 1 }), c = 1
+    while (Q.length > 1) { var x = Q.shift(); if (c !== out) Q.push(x); c = c === 1 ? 2 : 1 }
+    if (Q[0] !== q.answer || (q.stemHTML.match(/<circle/g) || []).length !== N) bad('数串 quan ' + q.stem + q.answer + ' 应 ' + Q[0])
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6882,6 +6910,7 @@ run(checkJitu2)
 run(checkZhouqi)
 run(checkZhouqi2)
 run(checkZhouqijj)
+run(checkShuchuan)
 checkSupply()
 
 if (problems.length) {
