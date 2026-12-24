@@ -261,8 +261,8 @@ check(V.of('meiju').src === '/v/aoshu/meiju-4.mp4' && V.of('meiju').dur === '5:3
   V.of('meiju').poster === 'https://video.zhihebi.com/aoshu/meiju-4.jpg', '枚举法初步视频：' + JSON.stringify(V.of('meiju')))
 check(V.of('fendui').src === '/v/aoshu/fendui-4.mp4' && V.of('fendui').dur === '6:05' &&
   V.of('fendui').poster === 'https://video.zhihebi.com/aoshu/fendui-4.jpg', '分堆与枚举视频：' + JSON.stringify(V.of('fendui')))
-check(V.of('kongping').src === '/v/aoshu/kongping-3.mp4' && V.of('kongping').dur === '3:20' &&
-  V.of('kongping').poster === 'https://video.zhihebi.com/aoshu/kongping-3.jpg', '空瓶换水视频：' + JSON.stringify(V.of('kongping')))
+check(V.of('kongping').src === '/v/aoshu/kongping-4.mp4' && V.of('kongping').dur === '5:45' &&
+  V.of('kongping').poster === 'https://video.zhihebi.com/aoshu/kongping-4.jpg', '空瓶换水视频：' + JSON.stringify(V.of('kongping')))
 check(V.of('huochai').src === '/v/aoshu/huochai-4.mp4' && V.of('huochai').dur === '5:44' &&
   V.of('huochai').poster === 'https://video.zhihebi.com/aoshu/huochai-4.jpg', '火柴棒游戏视频：' + JSON.stringify(V.of('huochai')))
 check(V.of('jiange').src === '/v/aoshu/jiange-4.mp4' && V.of('jiange').dur === '4:58' &&
@@ -271,8 +271,8 @@ check(V.of('paidui').src === '/v/aoshu/paidui-4.mp4' && V.of('paidui').dur === '
   V.of('paidui').poster === 'https://video.zhihebi.com/aoshu/paidui-4.jpg', '排队问题视频：' + JSON.stringify(V.of('paidui')))
 check(V.of('xianjing').src === '/v/aoshu/xianjing-4.mp4' && V.of('xianjing').dur === '5:24' &&
   V.of('xianjing').poster === 'https://video.zhihebi.com/aoshu/xianjing-4.jpg', '趣味陷阱题视频：' + JSON.stringify(V.of('xianjing')))
-check(V.of('fenzu').src === '/v/aoshu/fenzu-3.mp4' && V.of('fenzu').dur === '2:44' &&
-  V.of('fenzu').poster === 'https://video.zhihebi.com/aoshu/fenzu-3.jpg', '合理分组问题视频：' + JSON.stringify(V.of('fenzu')))
+check(V.of('fenzu').src === '/v/aoshu/fenzu-4.mp4' && V.of('fenzu').dur === '5:21' &&
+  V.of('fenzu').poster === 'https://video.zhihebi.com/aoshu/fenzu-4.jpg', '合理分组问题视频：' + JSON.stringify(V.of('fenzu')))
 check(V.of('hebubian').src === '/v/aoshu/hebubian-4.mp4' && V.of('hebubian').dur === '5:32' &&
   V.of('hebubian').poster === 'https://video.zhihebi.com/aoshu/hebubian-4.jpg', '和不变与差不变视频：' + JSON.stringify(V.of('hebubian')))
 // 大纲、视频登记表改了要马上生效：现在由 tools/stamp-assets.js 按内容盖指纹（不再手写 ?v=课数/最后一课）
