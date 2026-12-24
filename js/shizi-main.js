@@ -876,7 +876,13 @@
   })
 
   $('btn-print').addEventListener('click', function () {
-    root.print()
+    /* 手机上楷体是现下载的：没下完先等一下，不然印出来是黑体。电脑和已经下好的直接打 */
+    var fonts = root.document.fonts
+    if (!fonts || fonts.status !== 'loading') { root.print(); return }
+    var gone = false
+    var go = function () { if (!gone) { gone = true; root.print() } }
+    fonts.ready.then(go, go)
+    root.setTimeout(go, 8000)
   })
 
   root.addEventListener('resize', fitPreview)

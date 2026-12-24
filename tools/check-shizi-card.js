@@ -160,4 +160,21 @@ test('手机用的楷体字体包含卡片上的每个字（缺了重跑 tools/b
   assert(fs.existsSync(path.join(__dirname, '../fonts/card-kai.woff2')))
 })
 
+test('手机用的卷面楷体包含每张纸会用到的字（缺了重跑 tools/build-card-font.py）', function () {
+  var css = fs.readFileSync(path.join(__dirname, '../css/kai.css'), 'utf8')
+  var have = new Set()
+  ;(css.match(/U\+[0-9A-F]+(-[0-9A-F]+)?/g) || []).forEach(function (r) {
+    var p = r.slice(2).split('-').map(function (x) { return parseInt(x, 16) })
+    for (var c = p[0]; c <= (p[1] || p[0]); c++) have.add(String.fromCodePoint(c))
+  })
+  var miss = new Set()
+  ;['shizi-rj-data', 'shizi-data', 'shizi-ci-data', 'shizi-shi-data', 'shizi-xie-data'].forEach(function (f) {
+    ;(fs.readFileSync(path.join(__dirname, '../js/' + f + '.js'), 'utf8').match(/[\u3400-\u9fff]/g) || []).forEach(function (c) { if (!have.has(c)) miss.add(c) })
+  })
+  assert.strictEqual(Array.from(miss).join(''), '')
+  ;['shizi.html', 'xiezi.html', 'index.html'].forEach(function (f) {
+    assert(/css\/kai\.css[^>]*media="\(hover: none\) and \(pointer: coarse\)"/.test(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')), f)
+  })
+})
+
 console.log((process.exitCode ? '✗ ' : '✓ ') + '识字卡片 ' + n + ' 项通过')

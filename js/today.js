@@ -120,7 +120,8 @@
       got[k] = { rest: true }
       return Promise.resolve()
     }
-    var links = Array.prototype.map.call(d.querySelectorAll('link[rel=stylesheet]'), function (l) { return l.href })
+    /* 手机楷体（css/kai.css）只有字体声明，今天页自己带了，影子节点里也不认，不用再塞 */
+    var links = Array.prototype.filter.call(d.querySelectorAll('link[rel=stylesheet]'), function (l) { return !/\/kai\.css/.test(l.href) }).map(function (l) { return l.href })
     return Promise.all(links.map(css)).then(function (texts) {
       var o = { css: texts.join('\n'), work: [], once: [] }
       sheets.forEach(function (el) {

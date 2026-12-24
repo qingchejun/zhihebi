@@ -59,10 +59,11 @@
 /*
  * 字体。默认楷体：课本和某恩识字里都是楷体字形，用黑体考认字，
  * 孩子会在「这个字长得不一样」上卡壳，考的就不是认字了。
+ * --kai-paper 只有手机、平板才有（css/kai.css 自带的楷体），电脑没有这个变量，用后面的系统楷体。
  * .sheet 自带一套无衬线字体栈（css/sheet.css），必须在格子上覆盖掉。
  */
 .sheet-shizi[data-font='kai'] .shizi-cell {
-  font-family: "Kaiti SC", STKaiti, KaiTi, "楷体", "楷体_GB2312", "Songti SC", serif;
+  font-family: var(--kai-paper, "Kaiti SC", STKaiti, KaiTi, "楷体", "楷体_GB2312", "Songti SC", serif);
 }
 
 .sheet-shizi[data-font='hei'] .shizi-cell {
@@ -266,7 +267,7 @@
   align-items: baseline;
   gap: 2px;
   padding: 2px 8px;
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  font-family: var(--kai-paper, "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif);
   font-size: 20px;
   line-height: 1.4;
   color: var(--ink-soft);
@@ -413,7 +414,7 @@
   display: inline-block;
   min-width: 36px;
   padding: 2px 4px;
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  font-family: var(--kai-paper, "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif);
   font-size: 24px;
   line-height: 1.3;
   text-align: center;
@@ -556,7 +557,7 @@
   width: 13mm;
   height: 13mm;
   border: 0.35mm solid #2f7d4f;
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  font-family: var(--kai-paper, "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif);
   font-size: 30pt;
   line-height: 13mm;
   text-align: center;
@@ -604,7 +605,7 @@
 }
 
 .sh-t {
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  font-family: var(--kai-paper, "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif);
   font-size: 17pt;
   font-weight: 600;
 }
@@ -615,13 +616,13 @@
 }
 
 .sh-by {
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  font-family: var(--kai-paper, "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif);
   font-size: 11pt;
   color: #444;
 }
 
 .sh-bei .sh-line {
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  font-family: var(--kai-paper, "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif);
   font-size: 19pt;
   line-height: 2.1;
   letter-spacing: 1.5mm;
@@ -653,7 +654,7 @@
   display: inline-block;
   width: 12.5mm;
   height: 12.5mm;
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  font-family: var(--kai-paper, "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif);
   font-size: 26pt;
   line-height: 12.5mm;
   text-align: center;
@@ -681,7 +682,7 @@
 .sh-pu {
   display: inline-block;
   width: 6mm;
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  font-family: var(--kai-paper, "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif);
   font-size: 20pt;
   line-height: 12.5mm;
 }

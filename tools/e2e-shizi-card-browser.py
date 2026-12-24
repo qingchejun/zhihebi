@@ -250,6 +250,65 @@ def mobile(br, ctx, pg, errs, email):
     check('档案是二上：先给一上，写明原因', '统编二上的卡片正在做，先学一年级上册' in m.text_content('#learn-panel'), m.text_content('#learn-panel')[:200])
 
 
+# 卷面上的字用的是不是自带楷体，而且字体真的下好了
+PAPER_FONT = """async sel => {
+  const all = r => [...r.querySelectorAll(sel), ...[...r.querySelectorAll('.td-host')].flatMap(h => all(h.shadowRoot))]
+  const els = all(document) // 词语纸的格子是空的，只看字体名
+  const fam = [...new Set(els.map(e => getComputedStyle(e).fontFamily.split(',')[0].replace(/"/g, '')))]
+  await document.fonts.ready
+  const text = els.map(e => e.textContent.replace(/[^\u3400-\u9fff]/g, '')).join('')
+  return { n: els.length, text: text.length, fam, ok: document.fonts.check('30px "Paper Kai"', text),
+    loaded: [...document.fonts].filter(f => f.family.includes('Paper Kai') && f.status === 'loaded').length }
+}"""
+
+
+def paper(br, ctx, pg, errs, email):
+    # ---------- 手机上的卷面：识字今日卷、写字的词语和古诗、今天页 ----------
+    for phone in (True, False):
+        c = br.new_context(viewport={'width': 390, 'height': 760} if phone else {'width': 1360, 'height': 800}, has_touch=phone, is_mobile=phone, storage_state=ctx.storage_state())
+        s = c.new_page()
+        s.set_default_timeout(15000)
+        s.on('pageerror', lambda e: errs.append('卷面 ' + str(e)))
+        s.add_init_script("sessionStorage.setItem('sumsum-profile-later', '1'); window.print = () => { window.__printed = document.fonts.status }")
+        for name, path, sel in [('识字卷', '/shizi?tab=review', '#preview .shizi-cell'), ('词语纸', '/xiezi', '.ci-box'), ('古诗纸', '/xiezi', '.sh-t, .sh-line'), ('今天页', '/', '.shizi-cell')]:
+            if path == '/':
+                s.evaluate("SumSum.store.set('sumsum:today:list:v1', { order: ['shizi'], on: ['shizi'], ans: {} })") # 默认清单里没有识字
+            s.goto(BASE + path)
+            if path == '/xiezi':
+                s.wait_for_selector('html[data-sumsum-ready="1"]')
+                # 词语、古诗只有二年级有
+                s.evaluate("""() => {
+                  const i = SumSum.shizi.lessonsOf('rj2a').find(l => l.t === '课文 18').i
+                  SumSum.store.set('sumsum:profile:v1', { v: 1, cur: 0, kids: [{ grade: 2, term: 'a', math: 'rj' }] })
+                  SumSum.store.set('sumsum:shizi:v1', { book: 'rj2a', lesson: i, xieBook: 'rj2a', xieLesson: i })
+                }""")
+                # 换年级后页面会自己刷新，等它刷完再跳，不然两次跳转撞在一起
+                s.wait_for_timeout(1200)
+                s.wait_for_load_state()
+                s.goto(BASE + path)
+                s.wait_for_selector('html[data-sumsum-ready="1"]')
+                s.wait_for_timeout(400)
+                close_dialogs(s)
+                s.evaluate("k => document.querySelector('#xie-tabs [data-xk=\"' + k + '\"]').click()", 'ci' if name == '词语纸' else 'shi')
+            if path == '/':
+                s.wait_for_function("() => document.getElementById('td-total').textContent !== '正在出题' && !!document.querySelector('#td-list li')", timeout=30000)
+                close_dialogs(s)
+            s.wait_for_selector(sel, state='attached')
+            s.wait_for_timeout(600)
+            r = s.evaluate(PAPER_FONT, sel)
+            if phone:
+                check('手机%s用自带楷体' % name, r['n'] and r['fam'] == ['Paper Kai'] and r['ok'] and (r['loaded'] or not r['text']), r)
+                s.screenshot(path='/tmp/paper-%s.png' % name)
+            else:
+                check('电脑%s照旧用系统楷体，不下载' % name, r['n'] and r['fam'] == ['Kaiti SC'] and not r['loaded'], r)
+            if name == '识字卷':
+                close_dialogs(s)
+                s.click('#btn-print')
+                s.wait_for_function('window.__printed', timeout=9000)
+                check(('手机' if phone else '电脑') + '点打印时字体已经下好', s.evaluate('window.__printed') == 'loaded')
+        c.close()
+
+
 def sweep(br, ctx, pg, errs, email):
     # ---------- 280 张卡逐张量 ----------
     # phone=True：按触屏手机打开，要直接用网站自带的 Card Kai（不管系统有没有楷体）
@@ -275,7 +334,7 @@ def sweep(br, ctx, pg, errs, email):
         c.close()
 
 
-PARTS = {'desktop': desktop, 'mobile': mobile, 'sweep': sweep}
+PARTS = {'desktop': desktop, 'mobile': mobile, 'paper': paper, 'sweep': sweep}
 if len(sys.argv) < 2:
     d1("DELETE FROM limits WHERE scope LIKE 'ip%' OR scope = 'all'")
     jobs = [subprocess.Popen([sys.executable, __file__, k], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for k in PARTS]
