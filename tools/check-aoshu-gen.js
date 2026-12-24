@@ -2017,6 +2017,13 @@ function checkFloors() {
       }
     })
   })
+  each('xulie', 'dizeng', function (q) {
+    var parts = q.stem.split('：')[1].split('、')
+    var terms = parts.map(Number)
+    terms[parts.indexOf('（　）')] = q.answer
+    var gaps = terms.slice(1).map(function (v, i) { return v - terms[i] })
+    if (!gaps.every(function (g, i) { return g > 0 && (i === 0 || g === gaps[i - 1] + 1) })) bad('数列找规律 加的数不是每次多 1：' + q.stem + ' → ' + q.answer)
+  })
   each('tuxing', 'repeat', function (q) {
     var seq = Array.from(q.stem.split('：')[1].replace('（　）', ''))
     var p = 1
