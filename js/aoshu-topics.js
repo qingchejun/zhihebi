@@ -271,7 +271,10 @@
     if (o.work) q.workLabel = o.work
     if (o.rows) q.listRows = o.rows
     if (o.fields) q.ansFields = o.fields
-    if (o.fig) q.stemHTML = o.stem.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '<div>' + o.fig + '</div>'
+/* 题干长、末尾是「：　算式」的，算式单独占一行，免得折断（孩子要在里面填） */
+    var esc = function (t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }
+    var eq = o.stem.length > 30 && /^(.*?[：？）])　([^\u4e00-\u9fa5]{7,})$/.exec(o.stem)
+    if (o.fig || eq) q.stemHTML = (eq ? esc(eq[1]) + '<div class="aq-eq">' + esc(eq[2]) + '</div>' : esc(o.stem)) + (o.fig ? '<div>' + o.fig + '</div>' : '')
     if (o.dia) q.diagramHTML = '<div class="sol-diagram">' + o.dia + '</div>'
     return q
   }
@@ -924,6 +927,9 @@
     { no: '04', stage: 'L2A', theme: '数与计算', id: 'chengfajs', name: '乘法计数' },
     { no: '05', stage: 'L2A', theme: '数与计算', id: 'huajia', name: '化加为乘：找基准数' },
     { no: '06', stage: 'L2A', theme: '数与计算', id: 'kuohao', name: '添括号和去括号' },
+    { no: '07', stage: 'L2A', theme: '数与计算', id: 'tianfucc', name: '巧填算符：加减乘除' },
+    { no: '08', stage: 'L2A', theme: '数与计算', id: 'tianfujj', name: '巧填算符（进阶）', adv: true },
+    { no: '09', stage: 'L2A', theme: '解决问题', id: 'chengchuyy', name: '乘除应用题' },
     { no: '01', stage: 'L2', id: 'wenzimi', name: '加减法文字谜' },
     { no: '02', stage: 'L2', id: 'yushu1', name: '余数的应用（一）' },
     { no: '03', stage: 'L2', id: 'yushu2', name: '余数的应用（二）' },

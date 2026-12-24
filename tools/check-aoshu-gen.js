@@ -2904,6 +2904,100 @@ function checkKuohao() {
   function evalFast(e, a, b) { var c = +/(\d+)\)?$/.exec(e)[1], p = /\(/.test(e), mi = /− \d+\)?$/.test(e); return p ? a - (mi ? b - c : b + c) : a - b + (mi ? -c : c) }
 }
 
+/* 二上 07 巧填算符：所有填法、所有加括号的办法都试一遍，只能有一种对 */
+function fillAll(tpl, ops) {
+  var out = [tpl]
+  while (/○/.test(out[0])) { var nx = []; out.forEach(function (t) { ops.forEach(function (o) { nx.push(t.replace('○', o)) }) }); out = nx }
+  return out
+}
+function checkTianfucc() {
+  var OP = ['+', '−', '×', '÷'], near = function (a, b) { return Math.abs(a - b) < 1e-9 }
+  ;['tian', 'liang'].forEach(function (v) {
+    each('tianfucc', v, function (q) {
+      var e = q.stem.split('：　')[1], hit = fillAll(e, OP).filter(function (x) { var y = x.split(' = '); return near(evalStem(y[0]), evalStem(y[1])) })
+      if (hit.length !== 1 || hit[0] !== q.answer) bad('填算符 ' + v + ' ' + q.stem + ' 答案 ' + q.answer + ' 有 ' + hit.length + ' 种')
+    })
+  })
+  each('tianfucc', 'da', function (q) {
+    var use = q.stem.match(/填上 (.*?)，/)[1].split('、').sort().join(), best = -1
+    fillAll(q.stem.split('？　')[1], OP).forEach(function (x) {
+      if (x.match(/[+−×÷]/g).sort().join() !== use) return
+      var w = evalStem(x); if (w % 1 === 0 && w > best && (x.match(/\d+( [×÷] \d+)+/g) || []).every(function (m) { var t = m.split(' '), c = +t[0]; for (var i = 1; i < t.length; i += 2) { c = t[i] === '×' ? c * t[i + 1] : c / t[i + 1]; if (c % 1) return false } return true })) best = w
+    })
+    if (best !== q.answer) bad('填算符 da ' + q.stem + ' 答案 ' + q.answer + ' 应 ' + best)
+  })
+  each('tianfucc', 'kuo', function (q) {
+    var y = q.stem.split('：　')[1].split(' = '), t = y[0].split(' '), hit = []
+    for (var i = 0; i < t.length; i += 2) for (var j = i + 2; j < t.length; j += 2) {
+      if (i === 0 && j === t.length - 1) continue
+      var e = t.map(function (x, k) { return (k === i ? '(' : '') + x + (k === j ? ')' : '') }).join(' ')
+      if (near(evalStem(e), +y[1])) hit.push(e + ' = ' + y[1])
+    }
+    if (hit.length !== 1 || hit[0] !== q.answer) bad('填算符 kuo ' + q.stem + ' 答案 ' + q.answer + ' 有 ' + hit.length + ' 种')
+    if (near(evalStem(y[0]), +y[1])) bad('填算符 kuo 不添也对 ' + q.stem)
+  })
+}
+
+/* 二上 08 巧填算符（进阶） */
+function checkTianfujj() {
+  function permute(a) { if (a.length < 2) return [a]; var o = []; a.forEach(function (x, i) { permute(a.slice(0, i).concat(a.slice(i + 1))).forEach(function (p) { o.push([x].concat(p)) }) }); return o }
+  each('tianfujj', 'dian', function (q) {
+    var e = q.answer.split(' = ')[0], have = q.stem.match(/用 (.*?) 这/)[1].split('、').sort().join()
+    if (evalStem(e) !== 24 || nums(e).map(String).sort().join() !== have) bad('24 点 ' + q.stem + ' ' + q.answer)
+  })
+  each('tianfujj', 'tong', function (q) {
+    var y = q.stem.split('：　')[1].split(' = '), e = q.answer.split(' = ')
+    if (evalStem(e[0]) !== +y[1] || e[0].replace(/[+−×÷]/g, '○') !== y[0]) bad('一样的数 ' + q.stem + ' ' + q.answer)
+  })
+  each('tianfujj', 'pin', function (q) {
+    var y = q.stem.split('）：　')[1].split(' = '), ds = y[0].split('　'), hit = []
+    ;(function go(i, cur, sum, parts) {
+      if (i === ds.length) { if (sum + +cur === +y[1]) hit.push(parts.concat(cur).join(' + ')); return }
+      go(i + 1, cur + ds[i], sum, parts); go(i + 1, ds[i], sum + +cur, parts.concat(cur))
+    })(1, ds[0], 0, [])
+    if (hit.length !== 1 || hit[0] + ' = ' + y[1] !== q.answer) bad('拼两位数 ' + q.stem + ' ' + q.answer + ' ' + hit.length)
+  })
+  each('tianfujj', 'zui', function (q) {
+    var ds = q.stem.match(/把 (.*?) 填/)[1].split('、'), tpl = q.stem.split('　')[1], max = /最大/.test(q.stem)
+    var vs = permute(ds).map(function (p) { var i = 0; return evalStem(tpl.replace(/□/g, function () { return p[i++] })) }).filter(function (x) { return x >= 0 })
+    if (Math[max ? 'max' : 'min'].apply(null, vs) !== q.answer) bad('最大最小 ' + q.stem + ' ' + q.answer)
+  })
+}
+
+/* 二上 09 乘除应用题：按题干里的数和问法重算 */
+function checkChengchuyy() {
+  each('chengchuyy', 'tiao', function (q) {
+    var k = q.key.split(':'), n = nums(q.stem), w
+    if (k[1] === 'duo') {
+      w = eval(k[3])
+      if (!k[3].split(/[*/]/).every(function (x) { return n.indexOf(+x) >= 0 }) || n.indexOf(+k[4]) < 0) bad('应用题 duo 数对不上 ' + q.stem)
+    } else {
+      var t = q.stem
+      w = /大字/.test(t) ? n[0] * 7 : /青蛙/.test(t) ? n[0] * 4 : /三轮车/.test(t) ? n[0] * 3 : /袜子/.test(t) ? n[0] * 2 : /饺子/.test(t) ? n[0] * 5 : /跳绳/.test(t) ? n[0] / 7
+        : /蜘蛛/.test(t) ? n[1] * 8 - n[2] * 6 : /口算/.test(t) ? n[0] * 7 + n[1] * 7 : /周末/.test(t) ? n[0] * 5 + n[1] * 2 : n[0] * 4 + n[1] * 2
+    }
+    if (w !== q.answer) bad('应用题 tiao ' + q.stem + ' 答案 ' + q.answer + ' 应 ' + w)
+  })
+  each('chengchuyy', 'yi', function (q) {
+    var n = nums(q.stem).filter(function (x, i, a) { return true }), w
+    n = nums(q.stem.replace(/每辆车运得一样多/, ''))
+    w = q.theme === 'fan' ? n[2] * n[0] / n[1] : n[1] * n[2] / n[0]
+    if (w !== q.answer) bad('应用题 yi ' + q.stem + ' 答案 ' + q.answer + ' 应 ' + w)
+  })
+  each('chengchuyy', 'zhong', function (q) {
+    var i = +q.key.split(':')[1], n = nums(q.stem.replace(/二（\d）/g, '')), w = [
+      function () { return n[0] * n[1] - n[2] }, function () { return n[0] * n[1] + n[2] }, function () { return n[0] - n[1] * n[2] }, function () { return (n[0] + n[1]) / n[2] },
+      function () { return (n[0] - n[1]) / n[2] }, function () { return n[0] * n[1] / n[2] }, function () { return n[4] - n[0] * n[2] - n[1] * n[3] }, function () { return (n[0] * n[1] - n[2]) / n[3] },
+      function () { return n[0] * n[1] - n[2] * n[3] }, function () { return n[2] / (n[0] + n[1]) }][i]()
+    if (w !== q.answer) bad('应用题 zhong ' + q.stem + ' 答案 ' + q.answer + ' 应 ' + w)
+  })
+  each('chengchuyy', 'ban', function (q) {
+    var n = nums(q.stem), a = n[0], b = n[1], t = 0
+    while (a > b) { a -= n[2]; b += n[2]; t++ }
+    if (a !== b || t !== q.answer) bad('应用题 ban ' + q.stem + ' ' + q.answer)
+  })
+}
+
 function checkSupply() {
   A.topicList.forEach(function (t) {
     DIFFS.forEach(function (d) {
@@ -5656,6 +5750,9 @@ run(checkSize)
 run(checkChengfajs)
 run(checkHuajia)
 run(checkKuohao)
+run(checkTianfucc)
+run(checkTianfujj)
+run(checkChengchuyy)
 checkSupply()
 
 if (problems.length) {

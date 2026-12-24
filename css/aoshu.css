@@ -1565,6 +1565,8 @@ svg.fig-ssms { max-height: 17mm; width: auto; }
 @media (max-width: 1200px) {
   .work-head { flex-wrap: wrap; }
 }
+/* 题干里单独占一行的算式（U.makeQ） */
+.aq-eq { white-space: nowrap; padding: 0.8mm 0 0 7mm; letter-spacing: 0.03em; }
 /* 二年级起公用的三档图（U.svgBox）：小 e1、中 e2、大 e3；卷子 / 解析 / 讲解页 */
 .aq-stem svg.fig-e1 { max-height: 20mm; width: auto; max-width: 100%; }
 .sol-stem svg.fig-e1, .sol-diagram svg.fig-e1 { max-height: 12mm; width: auto; max-width: 100%; }
