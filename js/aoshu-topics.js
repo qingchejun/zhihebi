@@ -1000,7 +1000,8 @@
     { no: '22', stage: 'L2B', theme: '对称与空间', id: 'tuse', name: '涂色的正方体' },
     { no: '23', stage: 'L2B', theme: '方格游戏', id: 'shuzhenjj', name: '数阵图（进阶）', adv: true },
     { no: '24', stage: 'L2B', theme: '计数与枚举', id: 'chongdie2', name: '重叠问题：都没有的和只有一样的' },
-    { no: '25', stage: 'L2B', theme: '计数与枚举', id: 'bisai', name: '比赛和握手' }
+    { no: '25', stage: 'L2B', theme: '计数与枚举', id: 'bisai', name: '比赛和握手' },
+    { no: '26', stage: 'L2B', theme: '生活中的数学', id: 'daoshui', name: '倒水问题' }
   ]
 
   /*

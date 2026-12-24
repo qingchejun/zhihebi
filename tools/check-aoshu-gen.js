@@ -7081,6 +7081,34 @@ function checkBisai() {
   each('bisai', 'lian', function (q) { var n = nums(q.stem), k = n.slice(1).join(''), S = M[k]; if (n[0] !== +q.theme || n.length !== n[0] || !S || S.size !== 1 || !S.has(q.answer)) bad('比赛 lian ' + q.stem + q.answer) })
 }
 
+/* 二下 26 倒水问题：照题面的字一步步倒；最少步数用一层一层扩出去重算 */
+function checkDaoshui() {
+  function layers(start, next, goal) { var cur = [start], seen = new Set([start.join()]), n = 0; while (cur.length && n < 30) { if (cur.some(goal)) return n; var nx = []; cur.forEach(function (z) { next(z).forEach(function (m) { if (!seen.has(m.join())) { seen.add(m.join()); nx.push(m) } }) }); cur = nx; n++ } return -1 }
+  function moves(cap, free) { return function (z) { var o = []; for (var i = 0; i < cap.length; i++) { if (free) { var f = z.slice(); f[i] = cap[i]; o.push(f); var e = z.slice(); e[i] = 0; o.push(e) } for (var j = 0; j < cap.length; j++) if (i !== j) { var w = z.slice(); while (w[i] > 0 && w[j] < cap[j]) { w[i]--; w[j]++ } o.push(w) } } return o } }
+  each('daoshui', 'cou', function (q) {
+    var n = nums(q.stem), a = layers([0], function (z) { return [[z[0] + n[0]], [z[0] + n[1]], [z[0] - n[0]], [z[0] - n[1]]].filter(function (v) { return v[0] >= 0 && v[0] < 200 }) }, function (z) { return z[0] === n[2] })
+    if (a !== q.answer) bad('倒水 cou ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('daoshui', 'zuo', function (q) {
+    var n = nums(q.stem), A = n[0], B = n[1], x = 0, y = 0, L = q.stem.split('照着做：')[1].split('。')[0].split('；')
+    L.forEach(function (t) {
+      if (/大桶装满/.test(t)) x = A; else if (/小桶装满/.test(t)) y = B; else if (/大桶倒空/.test(t)) x = 0; else if (/小桶倒空/.test(t)) y = 0
+      else if (/大桶里剩下的都倒进小桶/.test(t)) { y += x; x = 0; if (y > B) bad('倒水 溢出 ' + q.stem) }
+      else if (/小桶里的都倒进大桶/.test(t)) { x += y; y = 0; if (x > A) bad('倒水 溢出 ' + q.stem) }
+      else if (/大桶往小桶倒，小桶满了/.test(t)) { x -= B - y; y = B; if (x < 0) bad('倒水 不够倒 ' + q.stem) }
+      else if (/小桶往大桶倒，大桶满了/.test(t)) { y -= A - x; x = A; if (y < 0) bad('倒水 不够倒 ' + q.stem) }
+      else bad('倒水 看不懂 ' + t)
+    })
+    var a = /这时大桶/.test(q.stem) ? x : y; if (a !== q.answer) bad('倒水 zuo ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('daoshui', 'shao', function (q) {
+    var n = nums(q.stem), a
+    if (q.theme === 'liang') a = layers([0, 0], moves([n[0], n[1]], true), function (z) { return z[0] === n[2] || z[1] === n[2] })
+    else a = layers([n[0], 0, 0], moves([n[0], n[1], n[2]], false), q.theme === 'ping' ? function (z) { return z.slice().sort(function (a, b) { return a - b }).join() === [0, n[3], n[3]].join() } : function (z) { return z.indexOf(n[3]) >= 0 })
+    if (a !== q.answer) bad('倒水 shao ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7218,6 +7246,7 @@ run(checkTuse)
 run(checkShuzhenjj)
 run(checkChongdie2)
 run(checkBisai)
+run(checkDaoshui)
 checkSupply()
 
 if (problems.length) {
