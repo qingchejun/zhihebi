@@ -6683,6 +6683,40 @@ function checkZhouqi() {
   })
 }
 
+/* 二下 14 周期（二）：数一个一个写、日子一天一天过、球一次一次传 */
+function checkZhouqi2() {
+  var W = '一二三四五六日', DAYS = { 3: 31, 4: 30, 5: 31, 6: 30, 7: 31, 8: 31, 9: 30, 10: 31, 11: 30, 12: 31 }
+  each('zhouqi2', 'he', function (q) {
+    var g = nums(q.stem.split('……')[0]), p = g.length / 2, n = nums(q.stem.split('……')[1]), t = q.theme, a = 0, i
+    for (i = 0; i < p; i++) if (g[i] !== g[i + p]) bad('周期二 两组不一样 ' + q.stem)
+    if (t === 'he') for (i = 0; i < n[0]; i++) a += g[i % p]
+    if (t === 'ci') for (i = 0; i < n[0]; i++) if (g[i % p] === n[1]) a++
+    if (t === 'dao') { var S = 0; while (S < n[1]) S += g[a++ % p]; if (S !== n[1]) a = -1 }
+    if (a !== q.answer) bad('周期二 he ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('zhouqi2', 'xing', function (q) {
+    var w = W.indexOf(q.stem.match(/是星期(.)/)[1]), n = nums(q.stem), t = q.theme, i
+    function go(k) { var x = w; for (; k > 0; k--) x = x === 6 ? 0 : x + 1; for (; k < 0; k++) x = x ? x - 1 : 6; return '星期' + W[x] }
+    var a = t === 'guo' ? go(n[0]) : t === 'suan' ? go(n[0] - 1) : t === 'qian' ? go(-n[0]) : t === 'yue' ? go(n[2] - n[1]) : 0
+    if (t === 'yue' && n[2] > DAYS[n[0]]) bad('周期二 没有这一天 ' + q.stem)
+    if (t === 'kua') { if (n[2] !== n[0] + 1 || n[5] !== DAYS[n[0]]) bad('周期二 月份不对 ' + q.stem); var k = 0, m = n[0], dd = n[1]; while (!(m === n[2] && dd === n[3])) { dd++; k++; if (dd > DAYS[m]) { dd = 1; m++ } } a = go(k) }
+    if (t === 'ji') { var ask = W.indexOf(q.stem.match(/几个星期(.)/)[1]); a = 0; for (i = 0; i < n[0]; i++) if ((w + i) % 7 === ask) a++ }
+    if (a !== q.answer) bad('周期二 xing ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('zhouqi2', 'quan', function (q) {
+    var n = nums(q.stem), t = q.theme, x, i, p
+    if (t === 'zhong') { x = n[0]; for (i = 0; i < n[1]; i++) x = x === 12 ? 1 : x + 1 }
+    else {
+      p = n[0]; x = n[3]; if (n[2] !== p) bad('周期二 号数不对 ' + q.stem)
+      var up = function () { x = x === p ? 1 : x + 1 }, dn = function () { x = x === 1 ? p : x - 1 }
+      if (t === 'chuan') for (i = 0; i < n[5]; i++) up()
+      if (t === 'ge') for (i = 0; i < n[4] * n[5]; i++) up()
+      if (t === 'hui') { for (i = 0; i < n[4]; i++) up(); for (i = 0; i < n[5]; i++) dn() }
+    }
+    if (x !== q.answer) bad('周期二 quan ' + q.stem + q.answer + ' 应 ' + x)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -6808,6 +6842,7 @@ run(checkYingkui)
 run(checkJitu)
 run(checkJitu2)
 run(checkZhouqi)
+run(checkZhouqi2)
 checkSupply()
 
 if (problems.length) {
