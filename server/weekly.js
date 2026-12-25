@@ -15,12 +15,13 @@ import '../js/fuxi-core.js'
 import '../js/fuxi-g2.js'
 import '../js/fuxi-yw.js'
 import '../js/fuxi-yw2.js'
+import '../js/yingyong.js'
 import { sign, verify } from './session.js'
 
 const SC = globalThis.SumSum.sheetsCore
 const OUTLINE = (globalThis.SumSum.aoshu && globalThis.SumSum.aoshu.OUTLINE) || []
-/* 和错题本（js/cuoti-main.js TAGS）同样四份：漏一份，信里就会写成 yw-cha 这样的代号 */
-const FX_TAGS = Object.assign({}, ...['fuxi', 'fuxiG2', 'fuxiYw2', 'fuxiYw'].map(m => (globalThis.SumSum[m] && globalThis.SumSum[m].TAGS) || {}))
+/* 和错题本（js/cuoti-main.js TAGS）同样五份：漏一份，信里就会写成 yw-cha 这样的代号 */
+const FX_TAGS = Object.assign({}, ...['fuxi', 'fuxiG2', 'fuxiYw2', 'fuxiYw', 'yingyong'].map(m => (globalThis.SumSum[m] && globalThis.SumSum[m].TAGS) || {}))
 /* 暂不出题的奥数课不写进「还要练」 */
 const paused = id => !!(globalThis.SumSum.aoshu && globalThis.SumSum.aoshu.isPaused && globalThis.SumSum.aoshu.isPaused(id))
 const DAY = 86400000

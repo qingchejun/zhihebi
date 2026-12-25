@@ -103,6 +103,12 @@ check('过了预览期：照常寄给本人', pm2.length === 1 && pm2[0].to === 
   const f = buildReport([s], r)
   check('二年级复习卷题型写中文名', f && !/yw-|shu/.test(f.text.replace(/https?:\S+/g, '')), f && f.text)
 }
+/* 应用题（2026-12-26，js/yingyong.js）和复习卷同一个板块，题型名也要认得 */
+{
+  const s = sheet('fuxi', '2026-12-02', [{ key: '1', unit: 'yy-two' }, { key: '2', unit: 'yy-rem' }], ['1', '2'])
+  const f = buildReport([s], r)
+  check('应用题题型写中文名', f && f.text.includes('应用题：') && !/yy-/.test(f.text), f && f.text)
+}
 
 /* --- 多孩子（2026-11-29）：二宝的键带 kid2 前缀，一封信按孩子分段 --- */
 {
