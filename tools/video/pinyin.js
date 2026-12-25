@@ -815,6 +815,26 @@ var PINYIN = (function () {
   function bubble(think, x, y, html, at, o) { /* 460×300，尾巴朝左下 */
     return S(x, y, 460, 300, (think ? '<circle cx="34" cy="282" r="12" fill="#fffdf6"' + ST + '/><circle cx="74" cy="250" r="20" fill="#fffdf6"' + ST + '/><path d="M110 212Q50 206 58 150Q40 88 104 76Q130 20 206 40Q262 6 316 42Q400 30 404 96Q456 128 414 178Q396 226 328 208Q276 242 220 212Q160 240 110 212Z" fill="#fffdf6"' + ST + '/>' : '<path d="M90 30H400Q440 30 440 70V170Q440 210 400 210H150L40 276L84 206Q56 200 56 170V70Q56 30 90 30Z" fill="#fffdf6"' + ST + '/>') + html, at, o)
   }
-  return { arcCard: arcCard, arcTurn: arcTurn, flash: flash, lid: lid, face: face, bubble: bubble, midCol: midCol, ring: ring, picQuiz: picQuiz, endGrid: endGrid, coverGrid: coverGrid, lane: lane, tangs: tangs, DRAW: DRAW, paint: paint, hear2: hear2, how2: how2, pairs: pairs, kid: kid, mid: mid, slide: slide, nasal: nasal, tailOf: tailOf, on: on, LATE: LATE, lip: lip, lipHTML: lipHTML, glide: glide, rail: rail, hatCard: hatCard, hats: hats, hatTurn: hatTurn, two: two, lipQuiz: lipQuiz, split: split, wide: wide, ADV: ADV, pkIn: pkIn, P: P, S: S, pk: pk, toned: toned, tag: tag, pic: pic, glyph: glyph, mouth: mouth, strip: strip, letter: letter, meet: meet, turn: turn, quiz: quiz, look: look, think: think, you: you, taps: taps, blend3: blend3, turn3: turn3, three: three, word: word, X3: X3, Y3: Y3, DOT: DOT, HAND: HAND, card: card, ok: ok, drop: drop, uOrV: uOrV, whole1: whole1, whole2: whole2, whole3: whole3, WPIC: WPIC, burst: burst, opening: opening, ending: ending, cover: cover, CX: CX, PICS: PICS, STROKES: STROKES, MOUTH: MOUTH, INIC: INIC, ST: ST, H: H, box: box, gl: gl, line: line, SZ: SZ }
+  /* 写的和读的（第 23 课变调）：上面一排「写」，下面一排「读」，读的那排等 hit 才出来，变了的那个音节绿色。L [[写, 读, 第几个变了], …]，x 一列列排开 */
+  function twoRows(L, at, hit, o) {
+    o = o || {}
+    var e = [], n = L.length, tag2 = function (y, s, col, a) { return S(300, y, 150, 110, '<rect x="4" y="4" width="142" height="102" rx="26" fill="' + col + '"' + ST + '/><text x="75" y="76" font-family="KL" font-size="64" text-anchor="middle" fill="#fff">' + s + '</text>', a, { sfx: false }) }
+    e.push(tag2(330, '写', INIC, at), tag2(620, '读', GREEN, hit))
+    L.forEach(function (q, i) {
+      var x = 1090 + (i - (n - 1) / 2) * 560
+      e.push(card(x, 330, 480, 240, q[0], o.size || 170, INK, at, { glow: o.g1 && o.g1[i] }), card(x, 620, 480, 240, q[2] ? '<tspan fill="' + GREEN + '">' + q[1] + '</tspan>' : q[1], o.size || 170, INK, hit, { glow: o.g2 && o.g2[i], glow2: o.g3 && o.g3[i], sfx: i ? false : undefined }))
+    })
+    return e
+  }
+  /* 一个词一个词跟读，左边写的、右边读的：L [[w:词, 写法, 读法(html), 读法(字幕), 画], …] */
+  function sayRow(tagName, L, first) {
+    return { tag: tagName, beats: L.map(function (q, j) { return P(q[1] + '，读 ' + q[3], (j ? '' : first) + '{' + q[0] + '}{_1.6}', { pause: 0.25 }) }),
+      els: [].concat.apply([], L.map(function (q, j) {
+        var at = j ? [j, 0] : [0, 0.2], k = [j, tag(q[0])], o = j < L.length - 1 ? { out: [j + 1, 0], outDur: 0.12 } : {}
+        return [lbl(560, 200, '写', INIC, at, Object.assign({ size: 64 }, o)), lbl(1360, 200, '读', GREEN, k, Object.assign({ size: 64, sfx: false }, o)), card(560, 380, 640, 260, q[1], 140, INK, at, o), card(1360, 380, 640, 260, q[2], 140, INK, k, Object.assign({ glow: k }, o)),
+          S(560, 680, 400, 280, q[4], at, Object.assign({ scale: 0.85, sfx: false }, o)), you(j, 1360, 680, 1, 1.6)]
+      })) }
+  }
+  return { twoRows: twoRows, sayRow: sayRow, arcCard: arcCard, arcTurn: arcTurn, flash: flash, lid: lid, face: face, bubble: bubble, midCol: midCol, ring: ring, picQuiz: picQuiz, endGrid: endGrid, coverGrid: coverGrid, lane: lane, tangs: tangs, DRAW: DRAW, paint: paint, hear2: hear2, how2: how2, pairs: pairs, kid: kid, mid: mid, slide: slide, nasal: nasal, tailOf: tailOf, on: on, LATE: LATE, lip: lip, lipHTML: lipHTML, glide: glide, rail: rail, hatCard: hatCard, hats: hats, hatTurn: hatTurn, two: two, lipQuiz: lipQuiz, split: split, wide: wide, ADV: ADV, pkIn: pkIn, P: P, S: S, pk: pk, toned: toned, tag: tag, pic: pic, glyph: glyph, mouth: mouth, strip: strip, letter: letter, meet: meet, turn: turn, quiz: quiz, look: look, think: think, you: you, taps: taps, blend3: blend3, turn3: turn3, three: three, word: word, X3: X3, Y3: Y3, DOT: DOT, HAND: HAND, card: card, ok: ok, drop: drop, uOrV: uOrV, whole1: whole1, whole2: whole2, whole3: whole3, WPIC: WPIC, burst: burst, opening: opening, ending: ending, cover: cover, CX: CX, PICS: PICS, STROKES: STROKES, MOUTH: MOUTH, INIC: INIC, ST: ST, H: H, box: box, gl: gl, line: line, SZ: SZ }
 })()
 if (typeof module !== 'undefined') module.exports = PINYIN
