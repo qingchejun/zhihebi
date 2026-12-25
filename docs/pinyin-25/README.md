@@ -33,6 +33,8 @@
 规划在站长电脑「拼音改版/拼音视频规划.md」：19 课 25 条，分段的课一段一条。
 - 登记在 `js/pinyin-videos.js`，页面右栏自动出现；免费的（第 1、2 课）同时加进 `functions/v/[[path]].js` 的 FREE_VIDEO_IDS，`tools/check-video.js` 核对
 - 25 课练习纸和第 1 课 py01 已上线（2026-12-25）。第 2 课上 py02a 样片站长已通过，还没登记、没上线，和 py02b、py03a 一起上
+- py02a 登记用：成片在站长电脑「拼音改版/py02a-bpmf-样片v1.mp4」（封面 py02a-bpmf-封面.jpg），ke 2、page 0、free、3:32；章节秒数 6 b、30 p、54 m、79 f、104 拼一拼、148 b 和 p、171 考考你
+- `pinyin.js` 还没有三拼的零件（文件头写的 blend / med 没做），做 py03a 时补：三张卡，手点三下
 - 上线：先从 origin/main 建 `publish/<id>`，只加一个素材提交（`_publish/<id>.mp4`、`.jpg`），workflow 只传素材、不动 main；传完再推登记的提交
 - 首页样张、更新记录已经改好
 
