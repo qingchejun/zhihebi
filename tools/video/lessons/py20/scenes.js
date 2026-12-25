@@ -28,7 +28,7 @@ var SCENES = (function () {
   ;(function () {
     var fr = function (w, h, col) { return '<rect x="8" y="8" width="' + (w - 16) + '" height="' + (h - 16) + '" rx="34" fill="none" stroke="' + col + '" stroke-width="14"/>' }
     out.push({ tag: B + ' | 一眼看完', beats: [P('弧线没有了，怎么读？', '现在，弧线没有了，怎么读？'), P('不要一个字母、一个字母地看', '不要，一个字母，一个字母地看。'), P('一眼看完整个音，直接读：māo', '一眼，看完整个音，直接读。{mao1}{_0.4}{mao1}', END)],
-      els: Y.arcCard(['m', 'āo'], 960, 430, 300, [0, 0.1], null, { out: [0, '没有了'] }).concat([
+      els: Y.arcCard(['m', 'āo'], 960, 430, 240, [0, 0.1], null, { out: [0, '没有了'] }).concat([
         Y.card(960, 430, 820, 440, Y.midCol('mao1'), 340, INK, [0, '没有了'], { glow: [2, '[māo]'], glow2: [2, '[māo]#2'] }),
         S(770, 440, 300, 350, fr(300, 350, RED), [1, 0.2], { out: [1, '字母'], outDur: 0.08, sfx: false, pileOk: true }), S(1006, 440, 216, 350, fr(216, 350, RED), [1, '字母'], { out: [1, '字母#2'], outDur: 0.08, sfx: false, pileOk: true }), S(1200, 440, 216, 350, fr(216, 350, RED), [1, '字母#2'], { out: [2, 0], sfx: false, pileOk: true }),
         S(960, 430, 900, 520, fr(900, 520, GREEN), [2, '看完'], { sfx: 'ding', pileOk: true }),
