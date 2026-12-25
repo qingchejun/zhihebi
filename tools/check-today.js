@@ -476,6 +476,14 @@ check(V.of('zhezhijj').src === '/v/aoshu/zhezhijj.mp4' && V.of('zhezhijj').dur =
   V.of('zhezhijj').poster === 'https://video.zhihebi.com/aoshu/zhezhijj.jpg', '折纸和剪纸（进阶）视频：' + JSON.stringify(V.of('zhezhijj')))
 check(V.of('shuwei').src === '/v/aoshu/shuwei.mp4' && V.of('shuwei').dur === '6:27' &&
   V.of('shuwei').poster === 'https://video.zhihebi.com/aoshu/shuwei.jpg', '数位里的枚举视频：' + JSON.stringify(V.of('shuwei')))
+check(V.of('zucheng').src === '/v/aoshu/zucheng.mp4' && V.of('zucheng').dur === '6:21' &&
+  V.of('zucheng').poster === 'https://video.zhihebi.com/aoshu/zucheng.jpg', '能组成几种视频：' + JSON.stringify(V.of('zucheng')))
+check(V.of('zoufa').src === '/v/aoshu/zoufa.mp4' && V.of('zoufa').dur === '6:30' &&
+  V.of('zoufa').poster === 'https://video.zhihebi.com/aoshu/zoufa.jpg', '走法：上楼梯和走格子视频：' + JSON.stringify(V.of('zoufa')))
+check(V.of('zhishu2').src === '/v/aoshu/zhishu2.mp4' && V.of('zhishu2').dur === '6:23' &&
+  V.of('zhishu2').poster === 'https://video.zhihebi.com/aoshu/zhishu2.jpg', '植树问题：四种种法视频：' + JSON.stringify(V.of('zhishu2')))
+check(V.of('zhishujj').src === '/v/aoshu/zhishujj.mp4' && V.of('zhishujj').dur === '7:33' &&
+  V.of('zhishujj').poster === 'https://video.zhihebi.com/aoshu/zhishujj.jpg', '植树问题（进阶）视频：' + JSON.stringify(V.of('zhishujj')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
