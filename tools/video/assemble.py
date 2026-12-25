@@ -29,7 +29,7 @@ with open('subs.srt', 'w') as f:
             a = offs[si] + b['start']; e = offs[si] + (bs[bi + 1]['start'] if bi + 1 < len(bs) else durs[si])
             n += 1
             sub = re.sub(r'\*\*(.+?)\*\*', r'<font color="#d9443a">\1</font>', beats[si][bi]['sub'])
-            sub = re.sub(r'[a-zü\u00e0-\u01dc]+(?![^<]*>)', lambda m: f'<font face="Pinyin Kids" size="36">{m.group(0)}</font>', sub)
+            sub = re.sub(r'[a-zü\u00e0-\u00f6\u00f8-\u01dc]+(?![^<]*>)', lambda m: f'<font face="Pinyin Kids" size="36">{m.group(0)}</font>', sub)
             f.write(f"{n}\n{ts(a)} --> {ts(e)}\n{sub}\n\n")
 
 # 画面
