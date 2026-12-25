@@ -510,8 +510,8 @@ check(V.of('nianling').src === '/v/aoshu/nianling.mp4' && V.of('nianling').dur =
   V.of('nianling').poster === 'https://video.zhihebi.com/aoshu/nianling.jpg', '年龄问题视频：' + JSON.stringify(V.of('nianling')))
 check(V.of('yingkui').src === '/v/aoshu/yingkui.mp4' && V.of('yingkui').dur === '6:59' &&
   V.of('yingkui').poster === 'https://video.zhihebi.com/aoshu/yingkui.jpg', '画线段图：盈亏和连筐重视频：' + JSON.stringify(V.of('yingkui')))
-check(V.of('chengchujj2').src === '/v/aoshu/chengchujj2.mp4' && V.of('chengchujj2').dur === '8:04' &&
-  V.of('chengchujj2').poster === 'https://video.zhihebi.com/aoshu/chengchujj2.jpg', '乘除巧算二（进阶）视频：' + JSON.stringify(V.of('chengchujj2')))
+check(V.of('chengchujj2').src === '/v/aoshu/chengchujj2-2.mp4' && V.of('chengchujj2').dur === '8:25' &&
+  V.of('chengchujj2').poster === 'https://video.zhihebi.com/aoshu/chengchujj2-2.jpg', '乘除巧算二（进阶）视频：' + JSON.stringify(V.of('chengchujj2')))
 check(V.of('hecha').src === '/v/aoshu/hecha.mp4' && V.of('hecha').dur === '7:09' &&
   V.of('hecha').poster === 'https://video.zhihebi.com/aoshu/hecha.jpg', '和差问题视频：' + JSON.stringify(V.of('hecha')))
 check(V.of('beishu').src === '/v/aoshu/beishu.mp4' && V.of('beishu').dur === '6:58' &&
