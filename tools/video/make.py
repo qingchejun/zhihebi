@@ -4,14 +4,14 @@
 #   python3 make.py duyin [场景号…]    多音字清单，配音前逐句看
 #   python3 make.py preview   按估算（有配音就按真实）时长，每个场景念完时出一帧，拼成 prev/grid-*.png 逐场看
 #   python3 make.py keys [场景号…]     每句念完时各出一帧（配音后再跑），拼成 prev/keys-*.png：看倒计时那几秒题目条件全不全、选项有没有露答案
-#   python3 make.py tts       配音（tts.py，先过多音字拦截）→ 真实时长 → 版面自检
-#   python3 make.py render [场景号…]   渲染（默认全部），两路并行；只重渲改过的场景就列出场景号
+#   python3 make.py tts       配音（tts.py，先过多音字拦截）→ 真实时长 → 版面自检。插场、删句、改句后直接再跑：没变的自动对回原来的音频
+#   python3 make.py render [场景号… | all]   渲染，两路并行；不写场景号时只渲改过的（第一次就是全部）
 #   python3 make.py final     音效 → 合成 final.mp4 → 响度 → 每 6 秒抽一帧拼 prev/contact.png → 封面 cover.jpg
 #                             合成前核对每场画面时长、配音有没有叠在一起，对不上就停
 #   python3 make.py all       tts + render + final
 #
 # 云端配音要代理证书：脚本会自动带上 SSL_CERT_FILE=/root/.ccr/ca-bundle.crt（存在的话）。
-import json, os, subprocess, sys, glob
+import hashlib, json, os, shutil, subprocess, sys, glob
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
@@ -46,6 +46,11 @@ def beats():
     return B
 
 
+def mmss(x):
+    m, s = divmod(round(x), 60)
+    return f'{m}:{s:02d}'
+
+
 def timing_file():
     return 'timing.json' if os.path.exists('timing.json') and os.path.getmtime('timing.json') >= os.path.getmtime('beats.json') else 'timing_est.json'
 
@@ -56,8 +61,12 @@ def check():
     sh([sys.executable, 'lint.py'])
     sh([sys.executable, 'timing.py', 'est'])
     T = json.load(open('timing_est.json'))
-    est = sum(s['dur'] for s in T)
-    print(f'估算 {est:.0f} 秒，按晓晓实际语速（×1.13）约 {est * 1.13 / 60:.0f} 分 {est * 1.13 % 60:02.0f} 秒')
+    est = sum(s['dur'] for s in T) * 1.14  # 二上 28～30 三课实际是估算的 1.13～1.15 倍
+    B = json.load(open('beats.json'))
+    n = sum(len(b['say']) for sc in B for b in sc)
+    print(f'{n} 个字，成片约 {mmss(est)}（字数只当参考：二上普通课平均 1230 字、6:14，四招课和进阶课平均 7 分钟左右；先讲清楚，再删重复的话）')
+    if est > 450:
+        print('⚠ 超过 7 分半：看看有没有重复讲的、可以并进别的例题的；都有用就留着，进阶课最长 8 分钟')
     sh([sys.executable, 'check.py', 'timing_est.json'])
 
 
@@ -113,19 +122,78 @@ def verify():
     print(f'{len(T)} 场画面和配音都对得上')
 
 
+def voice_key(b):
+    return [b.get('tts') or b['say'], b['say'], b.get('rate'), b.get('pitch')]
+
+
+def realign():
+    """配音按「文本 + 语速 + 音调」认，不按编号：插场、删句、改句以后，老音频自动改名对过去，改过的才重配"""
+    B = json.load(open('beats.json'))
+    if not os.path.isdir('audio') or not glob.glob('audio/s*.mp3'):
+        return
+    if not os.path.exists('audio/index.json'):
+        sys.exit('✗ audio/ 里有配音，但没有 index.json（旧版工具配的），对不出每个文件是哪一句：删掉 audio/ 重配')
+    old = json.load(open('audio/index.json'))
+    pool = {}
+    for name, k in old.items():
+        if os.path.exists(f'audio/{name}.mp3') and os.path.exists(f'audio/{name}.json'):
+            pool.setdefault(json.dumps(k, ensure_ascii=False), name)
+    shutil.rmtree('audio_new', ignore_errors=True)
+    os.mkdir('audio_new')
+    miss = []
+    for si, sc in enumerate(B):
+        for bi, b in enumerate(sc):
+            a = pool.get(json.dumps(voice_key(b), ensure_ascii=False))
+            if not a:
+                miss.append(f'{si}-{bi}')
+                continue
+            for ext in ('mp3', 'json'):
+                shutil.copy2(f'audio/{a}.{ext}', f'audio_new/s{si:02d}_b{bi:02d}.{ext}')
+    shutil.rmtree('audio')
+    os.rename('audio_new', 'audio')
+    if miss:
+        print(f'要新配 {len(miss)} 句：' + ' '.join(miss))
+
+
+def index():
+    B = json.load(open('beats.json'))
+    json.dump({f's{si:02d}_b{bi:02d}': voice_key(b) for si, sc in enumerate(B) for bi, b in enumerate(sc)}, open('audio/index.json', 'w'), ensure_ascii=False)
+
+
 def tts():
     beats()
+    realign()
     sh([sys.executable, 'tts.py'], env=env())
+    index()
     sh([sys.executable, 'timing.py'])
     T = json.load(open('timing.json'))
     d = sum(s['dur'] for s in T)
-    print(f'实际时长 {int(d // 60)}:{d % 60:04.1f}')
+    print(f'实际时长 {mmss(d)}')
     sh([sys.executable, 'check.py', 'timing.json'])
+
+
+def scene_hash():
+    """每场的指纹：画面元素 + 时间轴 + 引擎。和渲染时一样就不用重渲"""
+    T = json.load(open('timing.json'))
+    E = json.loads(subprocess.check_output(['node', '-e', "console.log(JSON.stringify(require('./scenes.js').map(s=>JSON.stringify([s.tag,s.els,s.beats.map(b=>b.say)]))))"]))
+    eng = open('render.html', encoding='utf-8').read()
+    return [hashlib.md5((e + json.dumps(t, ensure_ascii=False) + eng + str(i == len(E) - 1)).encode()).hexdigest() for i, (e, t) in enumerate(zip(E, T))]
+
+
+def stale():
+    H = scene_hash()
+    old = json.load(open('clips/hash.json')) if os.path.exists('clips/hash.json') else {}
+    return [i for i, h in enumerate(H) if old.get(str(i)) != h or not os.path.exists(f'clips/scene{i}.mp4')]
 
 
 def render(only):
     T = json.load(open('timing.json'))
-    todo = [int(x) for x in only] if only else list(range(len(T)))
+    H = scene_hash()
+    todo = list(range(len(T))) if only == ['all'] else [int(x) for x in only] if only else stale()
+    if not todo:
+        print('没有改过的场景，不用渲')
+        return
+    print('要渲：', todo)
     os.makedirs('clips', exist_ok=True)
     os.makedirs('logs', exist_ok=True)
     halves = [todo[0::2], todo[1::2]]  # 两路并行（2 核机器别再多）
@@ -142,12 +210,17 @@ def render(only):
         got = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f'clips/scene{i}.mp4']))
         if abs(got - T[i]['dur']) > 0.2:
             sys.exit(f'场景{i} 时长 {got:.2f} 和 timing {T[i]["dur"]:.2f} 对不上（timing 改过？重渲这一场）')
+    old = json.load(open('clips/hash.json')) if os.path.exists('clips/hash.json') else {}
+    old.update({str(i): H[i] for i in todo})
+    json.dump(old, open('clips/hash.json', 'w'))
     print('渲染完成：', todo)
 
 
 def final():
     if not os.path.exists('bgm_full.wav'):
         sys.exit('缺 bgm_full.wav（见 new.sh）')
+    if stale():
+        sys.exit(f'✗ 这几场改过还没重渲：{stale()}，先跑 make.py render')
     verify()
     sh([sys.executable, 'sfx.py'])
     sh([sys.executable, 'sfx_events.py'])

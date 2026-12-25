@@ -89,12 +89,44 @@ def swapped(B):
             print(f'  {si}-{bi} {a} → {t}')
 
 
+def left(B):
+    """换过字的句子 polylint 整句不查，这里补一道：送去配音的文本里还留着「数 长 量 差 当 重 倒」的列出来"""
+    from polylint import SAFE
+    P, out = poly(), []
+    for si, sc in enumerate(B):
+        for bi, b in enumerate(sc):
+            t = spoken(b, P)
+            for w in SAFE + ['重新', '重复']:
+                t = t.replace(w, '〇' * len(w))
+            out += [f'{si}-{bi}「{t[max(0, m.start() - 3):m.end() + 3]}」' for m in re.finditer('[数长量差当重倒]', t) if not b.get('polyOk')]
+    if out:
+        print('⚠ 还没定读音（差：还差、差几写 差^，差不变、差是几写 差~；重：多重写 重^，重叠写 重~；倒水写 倒^）：' + ' '.join(out))
+
+
+def jiang():
+    """题库的变式逐个写了讲没讲（themes.json 由 new.sh 生成；老分镜没有 S.jiang 只提醒）"""
+    if not os.path.exists('themes.json'):
+        return 0
+    want = json.load(open('themes.json', encoding='utf-8'))
+    got = json.loads(subprocess.check_output(['node', '-e', "console.log(JSON.stringify(require('./scenes.js').jiang||null))"]))
+    if got is None:
+        print(f'⚠ 分镜没写 S.jiang：这一课有 {len(want)} 个变式，跑 node tools/video/themes.js <id> 看清单、贴模板')
+        return 0
+    miss = [k for k in want if not (got.get(k) or '').strip()]
+    for k in miss:
+        print(f'✗ 变式 {k} 没写讲没讲：{want[k][:60]}')
+    skip = [f'{k}（{v}）' for k, v in got.items() if v.startswith('不讲')]
+    print(f'变式 {len(want)} 个，讲了 {len(want) - len(miss) - len(skip)} 个' + ('；不讲的：' + '，'.join(skip) if skip else ''))
+    return len(miss)
+
+
 if __name__ == '__main__':
     beats = json.load(open('beats.json', encoding='utf-8'))
     if sys.argv[1:2] == ['duyin']:
         duyin(beats, [int(x) for x in sys.argv[2:]])
     else:
         swapped(beats)
-        if anchors(beats):
+        left(beats)
+        if anchors(beats) + jiang():
             sys.exit(1)
-        print('关键词锚点检查通过')
+        print('关键词锚点、变式清单检查通过')

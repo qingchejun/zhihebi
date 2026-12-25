@@ -31,5 +31,7 @@ if [ ! -f "$W/bgm_full.wav" ]; then
     echo "⚠ 背景音乐下载不了（video.zhihebi.com 不在网络白名单？）：从用户电脑 ~/Movies/练习纸视频/ 拉 bgm.mp3，转成 $W/bgm_full.wav"
   fi
 fi
+node "$SRC/themes.js" "$ID" --json > "$W/themes.json" 2>/dev/null || rm -f "$W/themes.json"
 echo "工作文件夹：$W"
+echo "这一课有哪些变式：node tools/video/themes.js $ID（分镜里用 S.jiang 逐个写讲没讲）"
 echo "下一步：写 scenes.js → cd $W && python3 make.py check"

@@ -10,10 +10,13 @@
  * 线       line2、flowArrow 往下、harrow 横箭头、pill 圆角长圈、under 算式下面画线、slash 划掉
  * 东西     item、many 一排、plateOf 一盘几个、rings 几个一圈、rest 剩下的虚线圈、dots 点阵（一行或一列一个元素）、ghost 虚线空位
  * 算式     expr 一条算式每个数和符号单独一个元素（'_' 是待填框），返回数组带 .xs 各记号的中心、.x0 .x1 两头
+ *          有余数的除法直接写 '17 ÷ 5 = 3……2'，…… 也是一个记号
  *          circ 带圆圈的填符号算式：'12 ○ 3 ○ 5 = 9'，o.ops / o.ats 逐个揭晓符号，圆圈 id 是 o.id + 0、1…，.cs 圆圈中心，其余同 expr
  * 题目     para 一行字拆成几段（数字单独一个元素），可以只亮、只划掉其中一段，带 .xs .ws（配 slash()、under()）
  * 连线图   graph(点, 边, {x, y, s}) 一笔画、过桥这类点和线的图：lines 线、dots 点、labels 字母、degs 每点几条线（单数红双数蓝）、
  *          walk 一条一条描过去、pen 铅笔（或小人）跟着走、edge 单独一条（虚线 = 要添的）、cut 去掉的叉；odds() / euler() 核对用，走法写错会报错
+ * 短写法   T 右边一行字、E 右边一行算式（等号跟着前一个数出）、pic 自己画的 100×100 小图、flat 数组摊平
+ * 二下加的 bars 线段图（一段一个元素）+ rbrace 右边大括号「一共」、remain 几个一圈带余下的、cyc 一轮一轮排下去、poly 图形一条边一条边描（周长）
  * 整场     map / mapScene 知识地图（2 枝、3 枝；4 枝时改成四行，左边情况、右边招）、chant 口诀、opening 开场、ending 结尾、cover 封面
  */
 var HELPERS = (function () {
@@ -25,7 +28,7 @@ var HELPERS = (function () {
   var RD = {
     '数^': '蜀', '数~': '树', '行^': '航', '长^': '常', '当^': '荡', '量^': '良', '只^': '直', '只~': '支', '转^': '赚', '差^': '岔', '差~': '插',
     '划^': '画', '挨^': '哀', '倒^': '到', '几^': '挤', '空^': '崆', '空~': '控', '地^': '的', '少^': '勺', '斜^': '斜', '得^': '德', '间^': '建',
-    '种^': '众', '称^': '撑'
+    '种^': '众', '称^': '撑', '重^': '众', '重~': '虫', '场^': '厂'
   }
   H.B = function (sub, say, o) {
     var b = { sub: sub, say: say.replace(/[\^~]/g, '') }
@@ -128,11 +131,11 @@ var HELPERS = (function () {
   function ghost(x, y, r, color, at, o) { return svg(x - r - 5, y - r - 5, 2 * r + 10, 2 * r + 10, '<circle cx="' + (r + 5) + '" cy="' + (r + 5) + '" r="' + r + '" fill="rgba(255,250,240,0.6)" stroke="' + color + '" stroke-width="5" stroke-dasharray="11 9"/>', at, { anim: 'pop', out: o && o.out, glow: o && o.glow }) }
 
   /* ---------- 算式 ---------- */
-  function wid(t, size) { return t === '_' ? size * 1.35 : /^\d+$/.test(t) ? t.length * size * 0.6 : /[()]/.test(t) ? size * 0.34 : size * 0.6 }
+  function wid(t, size) { return t === '……' ? size * 0.95 : t === '_' ? size * 1.35 : /^\d+$/.test(t) ? t.length * size * 0.6 : /[()]/.test(t) ? size * 0.34 : size * 0.6 }
   /* str 里 '_' 是待填框，id 用 o.id（几个框就加 0、1…）；o.at[i] 单独给第 i 个记号的时刻，o.color[i] 颜色，o.glow[i]，o.out[i] 或 o.out 整条退场 */
   function expr(str, cx, y, size, at, o) {
     o = o || {}
-    var tk = str.match(/\d+|[+−×÷()=<>○_]/g), gap = size * 0.3, ws = tk.map(function (t) { return wid(t, size) })
+    var tk = str.match(/\d+|……|[+−×÷()=<>○_]/g), gap = size * 0.3, ws = tk.map(function (t) { return wid(t, size) })
     function g(i) { return tk[i] === '(' || tk[i + 1] === ')' ? size * 0.06 : gap }
     var W = ws.reduce(function (a, b, i) { return a + b + (i < tk.length - 1 ? g(i) : 0) }, 0), x = o.left !== undefined ? o.left : cx - W / 2, e = [], xs = [], k = 0
     e.x0 = x
@@ -141,6 +144,7 @@ var HELPERS = (function () {
       if (o.outs && o.outs[i] !== undefined) out = o.outs[i]
       xs.push(c)
       if (t === '_') e.push(slot((o.id || 'q') + (k++ || ''), c, y, a, size * 1.3, { out: out }))
+      else if (t === '……') e.push(svg(c - size * 0.48, y - 10, size * 0.96, 24, rep(6, function (d) { return '<circle cx="' + size * (0.08 + d * 0.16) + '" cy="12" r="' + size * 0.045 + '" fill="' + ((o.color && o.color[i]) || o.c || INK) + '"/>' }).join(''), a, { out: out, anim: 'fade' }))
       else e.push(num(c, y, t, (o.color && o.color[i]) || o.c || INK, a, size, { out: out, glow: o.glow && o.glow[i], glow2: o.glow2 && o.glow2[i], dim: o.dim && o.dim[i], anim: o.anim }))
       x += ws[i] + g(i)
     })
@@ -251,6 +255,104 @@ var HELPERS = (function () {
     return G
   }
 
+  /* ---------- 二年级下加的（2026-12-25）：短写法、线段图、余数圈组、一轮一轮、描边 ---------- */
+  function flat(a) { return a.reduce(function (x, y) { return x.concat(y) }, []) }
+  /* 右边写字的短写法：T(y, 字, 颜色, 锚点, 字号, { x })，默认 x = 1370 */
+  function T(y, s, color, at, size, o) { o = o || {}; var p = { size: size || 56 }; for (var k in o) if (k !== 'x') p[k] = o[k]; return lbl(o.x || 1370, y, s, color, at, p) }
+  /* 右边一行算式的短写法：E(算式, y, 锚点, 得数的锚点, { x, size, at: {第几个记号: 锚点}, color, out, id })。
+   * 得数默认红色；at 里给了前一个数更晚的时刻时，等号跟着它一起出（不然会先看到「1 + 10    =」） */
+  function E(str, y, at, last, o) {
+    o = o || {}
+    var n = str.match(/\d+|……|[+−×÷()=<>○_]/g).length, a = {}, c = {}, k
+    c[n - 1] = RED
+    for (k in o.at || {}) a[k] = o.at[k]
+    for (k in o.color || {}) c[k] = o.color[k]
+    if (last && a[n - 1] === undefined) a[n - 1] = last
+    if (a[n - 3] !== undefined && a[n - 2] === undefined) a[n - 2] = a[n - 3]
+    return expr(str, o.x || 1370, y, o.size || 84, at, { at: a, color: c, out: o.out, id: o.id, glow: o.glow })
+  }
+  /* 自己画的 100 × 100 小图：pic(html, x, y, 多大, at, o) */
+  function pic(html, x, y, s, at, o) { var p = { anim: 'pop' }; for (var k in o || {}) p[k] = o[k]; return svg(x - s / 2, y - s / 2, s, s, '<g transform="scale(' + s / 100 + ')">' + html + '</g>', at, p) }
+
+  /* 线段图：rows = [{ name, color, s: [[多长, 写什么, 样子, 锚点], …], at }, …]，长短按比例。
+   * o = { x 条的左边, y 第一条的中线, u 1 份多宽, h 条多高 64, g 两条相隔 130, ns 名字字号 }
+   * 样子：不写 = 这一行的颜色，'x' 灰，'d' 虚线（要减掉、要添上的），或直接写颜色。一段一个元素，能一段一段出、单独亮（第 5 项 { glow, out, move, dim }）。
+   * 返回数组，另有 .seg[i][j] = { x0, x1, cx, y }（配 brace()、under()、cut()）、.y[i]、.x0、.end(i) */
+  function bars(rows, at, o) {
+    var e = [], h = o.h || 64, g = o.g || 130, PAL = ['#abc9ea', '#f5cf7a', '#a9d6a0', '#f2b8a0']
+    e.seg = []; e.y = []; e.x0 = o.x
+    rows.forEach(function (r, i) {
+      var y = o.y + i * g, x = o.x, a0 = r.at === undefined ? at : r.at, S = []
+      e.y.push(y)
+      if (r.name) e.push(lbl(o.x - 24 - String(r.name).length * (o.ns || 50) * 0.5, y, r.name, r.nc || INK, a0, { size: o.ns || 50, out: r.out }))
+      r.s.forEach(function (q) {
+        var w = q[0] * o.u, d = q[2] === 'd', c = q[2] === 'x' ? '#ddd5c6' : d || !q[2] ? r.color || PAL[i % 4] : q[2], a = q[3] === undefined ? a0 : q[3], z = q[4] || {}
+        var tx = q[1] === undefined ? '' : String(q[1]), fs = Math.min(42, (w - 12) / Math.max(1, tx.replace(/[\x00-\x7f]/g, '').length + tx.replace(/[^\x00-\x7f]/g, '').length * 0.6))
+        e.push(svg(x, y - h / 2, w, h, '<rect x="3" y="3" width="' + (w - 6) + '" height="' + (h - 6) + '" rx="7" fill="' + (d ? 'rgba(255,250,240,0.5)' : c) + '" stroke="' + (d ? RED : INK) + '" stroke-width="' + (d ? 5 : 4) + '"' + (d ? ' stroke-dasharray="13 9"' : '') + '/>' +
+          (tx ? '<text x="' + w / 2 + '" y="' + (h / 2 + fs * 0.36) + '" text-anchor="middle" font-family="KL" font-size="' + fs + '" fill="' + (d ? RED : INK) + '">' + tx.replace(/\d+/g, '<tspan font-family="Num" font-weight="600">$&</tspan>') + '</text>' : ''), a, { anim: d ? 'fade' : 'pop', out: z.out || r.out, glow: z.glow, glow2: z.glow2, dim: z.dim, move: z.move }))
+        S.push({ x0: x, x1: x + w, cx: x + w / 2, y: y }); x += w
+      })
+      e.seg.push(S)
+    })
+    e.end = function (i) { return e.seg[i][e.seg[i].length - 1].x1 }
+    return e
+  }
+  /* 线段图右边的大括号：从 y1 到 y2（两条的中线），右边写「一共 60」 */
+  function rbrace(x, y1, y2, s, color, at, o) {
+    var h = y2 - y1 + 60, sz = (o && o.size) || 52, n = String(s).replace(/[\x00-\x7f]/g, '').length + String(s).replace(/[^\x00-\x7f]/g, '').length * 0.6
+    return [svg(x, y1 - 30, 40, h, '<path ' + AP + ' d="M4 4 Q18 4 18 20 V' + (h / 2 - 14) + ' Q18 ' + h / 2 + ' 34 ' + h / 2 + ' Q18 ' + h / 2 + ' 18 ' + (h / 2 + 14) + ' V' + (h - 20) + ' Q18 ' + (h - 4) + ' 4 ' + (h - 4) + '" fill="none" stroke="' + color + '" stroke-width="6" stroke-linecap="round"/>', at, { draw: true, dur: 0.5, out: o && o.out }),
+      lbl(x + 56 + n * sz / 2, (y1 + y2) / 2, s, color, at, { size: sz, out: o && o.out })]
+  }
+  /* 有余数的分组：n 个东西每 k 个一圈，摆成几行（o.per 一行几圈），剩下的单独放最后、灰虚线圈。
+   * f(x, y, i, at) 画第 i 个（不写就画圆点）；at 东西出来的时刻，cat(j) 第 j 圈的时刻，rat 剩下那圈的时刻。o = { x, y 第一个的中心, g 间距, gg 圈和圈多隔多少, dy 行距, per, num 圈下写第几组 }
+   * 返回数组带 .groups、.left（剩几个）、.at(i) 第 i 个的位置 */
+  function remain(n, k, o) {
+    var g = o.g || 70, gg = o.gg === undefined ? 34 : o.gg, per = o.per || 4, dy = o.dy || g * (o.num ? 2.3 : 1.75), q = Math.floor(n / k), r = n % k, e = []
+    function pos(i) { var j = Math.floor(i / k); return [o.x + (j % per) * (k * g + gg) + (i % k) * g, o.y + Math.floor(j / per) * dy] }
+    for (var i = 0; i < n; i++) {
+      var p = pos(i), a = add(o.at, i * (o.st === undefined ? 0.03 : o.st))
+      e.push(o.f ? o.f(p[0], p[1], i, a) : svg(p[0] - g * 0.36, p[1] - g * 0.36, g * 0.72, g * 0.72, '<circle cx="' + g * 0.36 + '" cy="' + g * 0.36 + '" r="' + g * 0.32 + '" fill="' + (i >= q * k ? '#ddd5c6' : '#abc9ea') + '" stroke="' + INK + '" stroke-width="3.5"/>', a, { anim: 'pop', out: o.out }))
+    }
+    for (var j = 0; j < q && o.cat; j++) { var a1 = pos(j * k), c = j % 2 ? RED : BLUE; e.push(pill(a1[0] + (k - 1) * g / 2, a1[1], k * g + 14, g * 1.3, c, o.cat(j), false, { out: o.out })); if (o.num) e.push(num(a1[0] + (k - 1) * g / 2, a1[1] + g * 0.65 + 28, String(j + 1), c, o.cat(j), 40, { out: o.out })) }
+    if (r && o.rat !== undefined) { var b = pos(q * k); e.push(pill(b[0] + (r - 1) * g / 2, b[1], r * g + 14, g * 1.3, GREY, o.rat, true, { out: o.out })) }
+    e.groups = q; e.left = r; e.at = pos
+    return e
+  }
+  /* 一轮一轮排下去：seq 一轮的样子（'红红黄' 或数组），n 个；颜色字见 HUE，别的字直接写在圆里。o = { x, y, g, per 一行几个, dy, at, st, num 下面写第几个, cat(j) 圈第 j 轮, glow: { 第几个(从 1): 锚点 } } */
+  var HUE = { '红': '#e8574a', '黄': '#f5cf4a', '蓝': '#5b95d6', '绿': '#6cc072', '白': '#fffaf0', '紫': '#b79be0', '橙': '#f0a04b', '粉': '#f6b3cf', '黑': '#4a423c' }
+  function cyc(seq, n, o) {
+    var L = typeof seq === 'string' ? seq.split('') : seq, m = L.length, g = o.g || 84, per = o.per || n, dy = o.dy || g * (o.num ? 2.05 : 1.7), d = g * 0.82, e = []
+    function pos(i) { return [o.x + (i % per) * g, o.y + Math.floor(i / per) * dy] }
+    for (var i = 0; i < n; i++) {
+      var p = pos(i), s = L[i % m], a = add(o.at, i * (o.st === undefined ? 0.05 : o.st))
+      e.push(svg(p[0] - d / 2, p[1] - d / 2, d, d, '<circle cx="' + d / 2 + '" cy="' + d / 2 + '" r="' + (d / 2 - 4) + '" fill="' + (HUE[s] || '#fffaf0') + '" stroke="' + INK + '" stroke-width="4"/>' + (HUE[s] ? '' : '<text x="' + d / 2 + '" y="' + (d / 2 + d * 0.17) + '" text-anchor="middle" font-family="' + (/^\d+$/.test(s) ? 'Num' : 'KL') + '" font-size="' + d * 0.48 + '" fill="' + INK + '">' + s + '</text>'), a, { anim: 'pop', out: o.out, glow: o.glow && o.glow[i + 1] }))
+      if (o.num) e.push(num(p[0], p[1] + d / 2 + (o.cat ? 34 : 22), String(i + 1), GREY, a, 32, { out: o.out }))
+    }
+    /* 一轮跨两行时圈成两段 */
+    if (o.cat) for (var j = 0; j * m < n; j++) {
+      var full = (j + 1) * m <= n, to = Math.min(n, (j + 1) * m) - 1, from = j * m
+      while (from <= to) { var end = Math.min(to, (Math.floor(from / per) + 1) * per - 1), A = pos(from), Z = pos(end); e.push(pill((A[0] + Z[0]) / 2, A[1], Z[0] - A[0] + g - 4, g * 1.12, full ? (j % 2 ? RED : BLUE) : GREY, o.cat(j), !full, { out: o.out })); from = end + 1 }
+    }
+    e.at = pos
+    return e
+  }
+  /* 图形的边一条一条描：P = [[x, y], …] 实际坐标，围成一圈。.face(at) 涂底和细边；.side(i, 颜色, at, {字, dur, out}) 描第 i 条、外面写长度；.all(颜色, at, 每条秒) 绕一圈；.mark(i, 字, 颜色, at) 只写长度 */
+  function poly(P, o) {
+    o = o || {}
+    var n = P.length, G = { P: P }, cx = 0, cy = 0, area = 0
+    P.forEach(function (p, i) { var q = P[(i + 1) % n]; area += p[0] * q[1] - q[0] * p[1]; cx += p[0] / n; cy += p[1] / n })
+    var xs = P.map(function (p) { return p[0] }), ys = P.map(function (p) { return p[1] }), X = Math.min.apply(null, xs) - 12, Y = Math.min.apply(null, ys) - 12, W = Math.max.apply(null, xs) + 12 - X, Hh = Math.max.apply(null, ys) + 12 - Y
+    G.face = function (at, q) { q = q || {}; return svg(X, Y, W, Hh, '<path d="M' + P.map(function (p) { return (p[0] - X) + ' ' + (p[1] - Y) }).join(' L') + ' Z" fill="' + (q.fill || '#fdf0cf') + '" stroke="' + (q.stroke || INK) + '" stroke-width="' + (q.sw || 5) + '" stroke-linejoin="round"/>', at, { anim: 'fade', out: q.out, move: q.move }) }
+    G.mark = function (i, s, color, at, q) { q = q || {}; var a = P[i], b = P[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.sqrt(dx * dx + dy * dy), k = (area > 0 ? 1 : -1) * (q.in ? -1 : 1), sz = q.size || 46, tw = (String(s).replace(/[\x00-\x7f]/g, '').length + String(s).replace(/[^\x00-\x7f]/g, '').length * 0.6) * sz, off = q.off || sz * 0.5 + 12 + Math.abs(dy / l) * Math.max(0, tw / 2 - sz * 0.5 + 6); return lbl((a[0] + b[0]) / 2 + dy / l * off * k, (a[1] + b[1]) / 2 - dx / l * off * k, s, color, at, { size: q.size || 46, out: q.out, glow: q.glow }) }
+    G.side = function (i, color, at, q) {
+      q = q || {}; var a = P[i], b = P[(i + 1) % n], x = Math.min(a[0], b[0]) - 12, y = Math.min(a[1], b[1]) - 12
+      var e = [svg(x, y, Math.abs(a[0] - b[0]) + 24, Math.abs(a[1] - b[1]) + 24, '<path ' + AP + ' d="M' + (a[0] - x) + ' ' + (a[1] - y) + ' L' + (b[0] - x) + ' ' + (b[1] - y) + '" fill="none" stroke="' + color + '" stroke-width="' + (q.sw || 13) + '" stroke-linecap="round"/>', at, { draw: true, dur: q.dur || 0.45, out: q.out, move: q.move })]
+      return q.s ? e.concat([G.mark(i, q.s, color, at, q)]) : e
+    }
+    G.all = function (color, at, step, q) { return flat(P.map(function (p, i) { var z = {}; for (var k in q || {}) z[k] = q[k]; z.dur = step || 0.45; return G.side(i, color, add(at, i * z.dur), z) })) }
+    return G
+  }
+
   /* ---------- 整场 ---------- */
   /* M = { name 课名, w 课名框宽, sit [情况…], mov ['① …', …], kw [情况出现的锚点], kw2 [招出现的锚点] }，2 枝或 3 枝 */
   var MC = [BLUE, RED, GREEN], MC4 = [BLUE, RED, GREEN, ORANGE]
@@ -321,7 +423,7 @@ var HELPERS = (function () {
     return c
   }
 
-  var all = { cat: cat, rep: rep, N: N, add: add, lbl: lbl, num: num, fill: fill, svg: svg, AP: AP, node: node, flowArrow: flowArrow, line2: line2, harrow: harrow, cross: cross, stamp: stamp, check: check, brace: brace, slot: slot, think: think, ask: ask,
+  var all = { flat: flat, T: T, E: E, pic: pic, bars: bars, rbrace: rbrace, remain: remain, cyc: cyc, poly: poly, cat: cat, rep: rep, N: N, add: add, lbl: lbl, num: num, fill: fill, svg: svg, AP: AP, node: node, flowArrow: flowArrow, line2: line2, harrow: harrow, cross: cross, stamp: stamp, check: check, brace: brace, slot: slot, think: think, ask: ask,
     item: item, many: many, dish: dish, spots: spots, plateOf: plateOf, pill: pill, rings: rings, rest: rest, dots: dots, ghost: ghost, expr: expr, circ: circ, para: para, under: under, slash: slash, graph: graph, map: map, mapScene: mapScene, mapDone: mapDone, opening: opening, chant: chant, ending: ending, cover: cover }
   for (var k in all) H[k] = all[k]
   return H

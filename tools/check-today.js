@@ -490,6 +490,12 @@ check(V.of('zhishu2').src === '/v/aoshu/zhishu2.mp4' && V.of('zhishu2').dur === 
   V.of('zhishu2').poster === 'https://video.zhihebi.com/aoshu/zhishu2.jpg', '植树问题：四种种法视频：' + JSON.stringify(V.of('zhishu2')))
 check(V.of('zhishujj').src === '/v/aoshu/zhishujj.mp4' && V.of('zhishujj').dur === '7:33' &&
   V.of('zhishujj').poster === 'https://video.zhihebi.com/aoshu/zhishujj.jpg', '植树问题（进阶）视频：' + JSON.stringify(V.of('zhishujj')))
+check(V.of('fangzhen').src === '/v/aoshu/fangzhen.mp4' && V.of('fangzhen').dur === '6:44' &&
+  V.of('fangzhen').poster === 'https://video.zhihebi.com/aoshu/fangzhen.jpg', '方阵问题视频：' + JSON.stringify(V.of('fangzhen')))
+check(V.of('tongchou').src === '/v/aoshu/tongchou.mp4' && V.of('tongchou').dur === '6:09' &&
+  V.of('tongchou').poster === 'https://video.zhihebi.com/aoshu/tongchou.jpg', '合理安排：沏茶和烙饼视频：' + JSON.stringify(V.of('tongchou')))
+check(V.of('tongchou2').src === '/v/aoshu/tongchou2.mp4' && V.of('tongchou2').dur === '6:50' &&
+  V.of('tongchou2').poster === 'https://video.zhihebi.com/aoshu/tongchou2.jpg', '合理安排：排队和过河视频：' + JSON.stringify(V.of('tongchou2')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
