@@ -26,12 +26,12 @@ real = ''.join(re.findall(r"'([^']*)'", real)).strip()
 TONES = str.maketrans('āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ', 'aaaaeeeeiiiioooouuuuüüüü')
 MARK = re.compile('[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]')
 # 词里读音特别、单念会听错的字，不拿来听写和选读音
-SKIP = set('一不了着的地得么们子头啊呀吧呢哪那这谁还')
+SKIP = set('一不了着的地得么们子头啊呀吧呢哪那这谁还党共')
 table = {}
 easy = set()
 for han, py, mine in data['words']:
     syl = py.split(' ')
-    if len(syl) != len(han) or len(han) > 3:
+    if len(syl) != len(han) or len(han) > 3 or '的' in han:
         continue
     for z, s in zip(han, syl):
         if z in SKIP or not MARK.search(s):

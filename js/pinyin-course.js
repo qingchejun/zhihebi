@@ -176,11 +176,13 @@
     return all.includes(null) ? null : Math.max(...all.map(x => x.lesson))
   }
   function real(b, tone) { return Boolean(SY.split(b)) && (Z.real[b] || '').includes(String(tone)) }
+  /* 不当错的选项用：念出来不好听 */
+  const RUDE = new Set(['cào', 'pì', 'bī', 'diǎo', 'niào', 'sǐ', 'shǐ'])
   function build(ini, med, fin, tone) {
     let f = med + fin
     if (['j', 'q', 'x', 'y'].includes(ini) && f[0] === 'ü') f = 'u' + f.slice(1)
     const b = ini + f
-    return real(b, tone) ? withTone(b, tone) : null
+    return real(b, tone) && !RUDE.has(withTone(b, tone)) ? withTone(b, tone) : null
   }
 
   /* ---------- 抽题用的随机：同一个种子永远抽出同一张 ---------- */

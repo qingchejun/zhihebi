@@ -21,7 +21,7 @@
   function grid(w, marks) {
     let s = '<svg class="pys-grid" style="width:' + w + 'mm" viewBox="0 -5 ' + w * 10 + ' ' + (G * 3 + 1) * 10 + '" aria-hidden="true">'
     for (let i = 0; i < 4; i++) s += '<line x1="0" x2="' + w * 10 + '" y1="' + i * G * 10 + '" y2="' + i * G * 10 + '" stroke="' + (i === 2 ? '#333' : '#888') + '" stroke-width="' + (i === 2 ? 3 : 2) + '"/>'
-    s += '<path d="M1 0V' + G * 30 + 'M' + (w * 10 - 1) + ' 0V' + G * 30 + '" stroke="#888" stroke-width="2"/>'
+    s += '<path d="M2 0V' + G * 30 + 'M' + (w * 10 - 2) + ' 0V' + G * 30 + '" stroke="#888" stroke-width="2"/>'
     ;(marks || []).forEach(m => { s += '<text x="' + m[1] * 10 + '" y="' + 2 * G * 10 + '" font-size="' + (G * 10 / 0.498).toFixed(1) + '" text-anchor="middle" fill="' + (m[2] || '#000') + '">' + esc(m[0]) + '</text>' })
     return s + '</svg>'
   }
@@ -53,7 +53,7 @@
       case 'uvp': return no + T(it.text) + '<span class="pys-tx">读</span><span class="pys-opt">' + T('u') + T('ü') + '</span>' + BOX
       case 'ear': return no + say('听，圈') + '<span class="pys-opt">' + it.opts.map(T).join('') + '</span>' + BOX
       case 'dict': return no + say('听写') + grid(tag ? 40 : 50) + BOX
-      case 'mark': return no + '<span class="pys-tone">' + T(it.show) + '<em>' + TONE[it.tone - 1] + '</em></span>' + grid(27) + BOX
+      case 'mark': return no + '<span class="pys-tone">' + T(it.show) + '<em>' + TONE[it.tone - 1] + '</em></span>' + grid(24) + BOX
       case 'fill': return no + say('补上') + '<span class="pys-fill"><span class="pk">' + it.syl.map(x => Array.isArray(x) ? esc(x[0]) + '<u class="is-' + (x[1] ? 's' : 'l') + '"></u>' + esc(x[1]) : esc(x)).join(' ') + '</span><em>' + esc(it.han) + '</em></span>' + BOX
       case 'home': return no + '<span class="pys-row">' + all() + '</span>' + BOX + '<div class="pys-home">' + TONE.map((x, i) => '<div><b>' + x + '</b>' + hand(i) + '</div>').join('') + '</div>'
       case 'uv': return no + '<span class="pys-row">' + all() + '</span>' + BOX + '<div class="pys-home is-two">' + ['u', 'ü'].map(x => '<div><b>读 ' + T(x) + '</b></div>').join('') + '</div>'
@@ -74,7 +74,7 @@
   }
 
   /* 字多的一格缩小一号 */
-  const wide = it => (it.opts && it.opts.join('').length > 8) || (it.t === 'word' && it.text.length === 9) ? ' is-wide' : ''
+  const wide = it => (it.opts && it.opts.join('').length > 8) || (it.t === 'word' && it.text.length === 9) || (it.t === 'syl' && it.text.length > 5) ? ' is-wide' : ''
 
   function section(g) {
     const mixed = g.mixed
@@ -83,7 +83,7 @@
     const items = g.items
     if (g.role === 'quiz') {
       /* 小测：前 4 题一行，后两题一行（样张的排法） */
-      cells += items.map((it, i) => '<li class="pys-s' + (it.t === 'dict' || it.t === 'word' || (i === 4) ? 6 : 3) + ' is-' + it.t + '">' + inner(it, true) + '</li>').join('')
+      cells += items.map((it, i) => '<li class="pys-s' + (it.t === 'dict' || it.t === 'word' || (i === 4) ? 6 : 3) + ' is-' + it.t + wide(it) + '">' + inner(it, true) + '</li>').join('')
     } else {
       cells += items.map(it => '<li class="pys-s' + span(it, g) + ' is-' + it.t + wide(it) + '">' + inner(it, mixed) + '</li>').join('')
     }
