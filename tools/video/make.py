@@ -163,7 +163,10 @@ def index():
 def tts():
     beats()
     realign()
-    sh([sys.executable, 'tts.py'], env=env())
+    if any('parts' in b for s in json.load(open('beats.json')) for b in s):
+        sh([sys.executable, 'pytts.py'], env=env())  # 拼音课：讲解、读音片段、空白接在一句里
+    else:
+        sh([sys.executable, 'tts.py'], env=env())
     index()
     sh([sys.executable, 'timing.py'])
     T = json.load(open('timing.json'))

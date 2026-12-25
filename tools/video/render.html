@@ -2,6 +2,7 @@
 <html><head><meta charset="utf-8">
 <style>
 @font-face { font-family: Kai; src: url(fonts/LXGWWenKai-Medium.ttf); }
+@font-face { font-family: PK; src: url(fonts/PinyinKids.ttf); }
 @font-face { font-family: KL; src: url(fonts/ZCOOLKuaiLe.ttf); }
 @font-face { font-family: Num; src: url(fonts/Fredoka.ttf); font-weight: 300 700; }
 html, body { margin: 0; padding: 0; }
@@ -20,6 +21,7 @@ html, body { margin: 0; padding: 0; }
 .el { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; will-change: transform, opacity; white-space: nowrap; }
 .num { font-family: Num; font-weight: 700; }
 .kai { font-family: Kai; }
+.pk { font-family: PK; }
 .kl { font-family: KL; }
 .tag { position: absolute; left: 70px; top: 58px; height: 70px; padding: 0 40px;
   border: 4px solid #2b2420; border-radius: 40px; background: #f7f2e7;
@@ -80,6 +82,7 @@ html, body { margin: 0; padding: 0; }
 </style></head>
 <body><div id="stage"></div>
 <script src="helpers.js"></script>
+<script src="pinyin.js"></script>
 <script src="scenes.js"></script>
 <script>
 var stage = document.getElementById('stage')
@@ -325,7 +328,7 @@ function build(sceneIdx, timing) {
   SCENE = SCENES[sceneIdx]; TIMING = timing
   stage.innerHTML = ''; ELS = []; FILLS = {}
   if (SCENE.tag) {
-    var parts = SCENE.tag.split(' | ').map(function (x) { return x.replace(/\d+|[A-Z]+/g, '<span style="font-family:Num;font-weight:600">$&</span>') }) /* 手写体的 0 像方块，数字换成 Num */
+    var parts = SCENE.tag.split(' | ').map(function (x) { return x.replace(/\d+|[A-Z]+/g, '<span style="font-family:Num;font-weight:600">$&</span>').replace(/^[a-zü]( [a-zü])*$|[a-zü](?= 和)|(?<=和 )[a-zü]/g, '<span style="font-family:PK;font-size:44px">$&</span>') }) /* 手写体的 0 像方块，数字换成 Num */
     var t = document.createElement('div'); t.className = 'tag'
     t.innerHTML = parts.length > 1 ? parts[0] + ' <span style="color:#b9ad9c">|</span> <b>' + parts[1] + '</b>' : parts[0]
     stage.appendChild(t)
@@ -341,7 +344,7 @@ function build(sceneIdx, timing) {
     var n, anim = e.anim || 'pop'
     switch (e.t) {
       case 'txt':
-        n = mk(e.font === 'num' ? 'num' : e.font === 'kl' ? 'kl' : 'kai', e.s)
+        n = mk(e.font === 'pk' ? 'pk' : e.font === 'num' ? 'num' : e.font === 'kl' ? 'kl' : 'kai', e.s)
         n.style.fontSize = e.size + 'px'; n.style.color = e.color || INK
         break
       case 'shp':
@@ -731,6 +734,15 @@ function render(t) {
     op *= SCENE_FADE
     if (r.onRec && r.onRec.dy) extra += ' translateY(' + r.onRec.dy[r.e.on[1]] + 'px)'
     if (r.tm !== undefined) { var mf = 1 - easeOut(clamp((t - r.tm) / 0.7)); extra += ' translate(' + r.e.move[1] * mf + 'px,' + r.e.move[2] * mf + 'px)' }
+    /* track: [[锚点, dx, dy, 秒], …] —— 从原位出发，一段一段走到 (dx,dy)（声调小车） */
+    if (r.e.track) {
+      var px = 0, py = 0
+      r.e.track.forEach(function (k) {
+        var tt = beatTime(k[0]); if (t < tt) return
+        var f = easeInOut(clamp((t - tt) / k[3])); px += (k[1] - px) * f; py += (k[2] - py) * f
+      })
+      r.pre = 'translate(' + px + 'px,' + py + 'px) '
+    }
     if (r.e.scale) sc *= r.e.scale
     /* fold: [[锚点, 'x'|'y', 原点x, 原点y, 秒?], …] —— 绕元素内 (原点x, 原点y) 那条竖线（x）或横线（y）翻折过去，再来一次就翻回来（讲对折） */
     if (r.e.fold) {
@@ -746,7 +758,7 @@ function render(t) {
       extra += fdir === 'x' ? ' scaleX(' + fs + ')' : ' scaleY(' + fs + ')'
     }
     n.style.opacity = op
-    n.style.transform = 'rotate(' + r.rot + 'deg) scale(' + sc + ')' + extra
+    n.style.transform = (r.pre || '') + 'rotate(' + r.rot + 'deg) scale(' + sc + ')' + extra
   })
 }
 

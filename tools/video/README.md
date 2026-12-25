@@ -97,3 +97,10 @@ git push origin publish/<id>
 - 样子在 `watermark.html`，改完 `python3 watermark.py png` 重出 `watermark.png`（进仓库，`new.sh` 会拷进工作目录）。
 - 新视频：`assemble.py` 合成时自动盖（先盖水印再压字幕），不用管。字幕右端别超过约 x 1740（一行 ≤ 约 24 个汉字宽）。
 - 旧视频：`.github/workflows/watermark-aoshu-video.yml`，推 `publish/watermark-<名字>` 分支，在 Actions 里从 R2 取、盖、用新文件名传回（`mode check` 先出右下角冲突报告到 `watermark-report/<名字>` 分支）。
+
+## 拼音课（2026-12-25 起）
+
+- 公用零件 `pinyin.js`：读音记号 `P()`、一个字母一场 `letter()`、两张卡碰到一起 `meet()` / `turn()`、`quiz()`、`look()`、开场收尾封面。新字母在 `PICS`（画）和 `STROKES`（笔画中线）里各加一条，画要能和字母叠上。样例 `lessons/py02a/scenes.js`；`lessons/py01/` 是更早的写法，自带零件。
+- 分镜的句子带 `parts` 时，`make.py tts` 自动改用 `pytts.py`：讲解、读音片段（`pinyin_snd.py` 取音，逐个量声调）、空白接成一句，并写 `quiet.json`；`assemble.py` 照它在示范和跟读时停背景音乐。
+- 工作文件夹照旧 `sh tools/video/new.sh py02b`，会把站里的拼音字体一起转好。
+- 登记写在 `js/pinyin-videos.js`，不用 `register.js`。

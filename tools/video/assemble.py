@@ -29,6 +29,7 @@ with open('subs.srt', 'w') as f:
             a = offs[si] + b['start']; e = offs[si] + (bs[bi + 1]['start'] if bi + 1 < len(bs) else durs[si])
             n += 1
             sub = re.sub(r'\*\*(.+?)\*\*', r'<font color="#d9443a">\1</font>', beats[si][bi]['sub'])
+            sub = re.sub(r'[a-zü\u00e0-\u01dc]+(?![^<]*>)', lambda m: f'<font face="Pinyin Kids" size="36">{m.group(0)}</font>', sub)
             f.write(f"{n}\n{ts(a)} --> {ts(e)}\n{sub}\n\n")
 
 # 画面
@@ -48,7 +49,19 @@ with wave.open('sfx_track.wav', 'wb') as w:
     w.writeframes((np.clip(track, -1, 1) * 32767).astype(np.int16).tobytes())
 
 # 声音：旁白一轨 → BGM 按旁白压低（sidechain）→ + 音效 → 淡出 → -16 LUFS
-inputs, filt, labels = ['-i', 'bgm_full.wav'], ['[1:a]aresample=44100,aformat=channel_layouts=stereo[bg]'], []
+# 拼音课：示范和跟读那几秒背景音乐停掉（quiet.json 由 pytts.py 写，是场景内的秒数）；奥数课没有这个文件
+BGM = 'bgm_full.wav'
+if os.path.exists('quiet.json'):
+    import soundfile as sf
+    _q = json.load(open('quiet.json')); _x, _sr = sf.read('bgm_full.wav', always_2d=True)
+    _n = int((TOTAL + 1) * _sr); _x = np.tile(_x, (int(np.ceil(_n / len(_x))), 1))[:_n]; _g = np.ones(_n)
+    for si in SEL:
+        for bi, a0, a1 in _q.get(str(si), []):
+            o = offs[si] + timing[si]['beats'][bi]['start'] + 0.1; _g[int(max(0, o + a0 - 0.35) * _sr):int((o + a1) * _sr)] = 0
+    _k = int(.3 * _sr); _g = np.convolve(_g, np.ones(_k) / _k, 'same')
+    sf.write('bgm_q.wav', _x * _g[:, None], _sr)
+    BGM = 'bgm_q.wav'
+inputs, filt, labels = ['-i', BGM], ['[1:a]aresample=44100,aformat=channel_layouts=stereo[bg]'], []
 k = 0
 for si in SEL:
     for bi, b in enumerate(timing[si]['beats']):

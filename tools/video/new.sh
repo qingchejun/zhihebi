@@ -12,9 +12,11 @@ ID="$1"
 SRC="$(cd "$(dirname "$0")" && pwd)"
 W="${2:-$HOME/v-$ID}"
 mkdir -p "$W/clips" "$W/logs" "$W/prev"
-cp "$SRC"/*.py "$SRC"/helpers.js "$SRC"/render.html "$SRC"/watermark.png "$W"/
+cp "$SRC"/*.py "$SRC"/helpers.js "$SRC"/pinyin.js "$SRC"/render.html "$SRC"/watermark.png "$W"/
 [ -f "$SRC/fonts/LXGWWenKai-Medium.ttf" ] || sh "$SRC/get-fonts.sh"
 rm -rf "$W/fonts" && cp -r "$SRC/fonts" "$W/fonts"
+# 拼音课用站里的拼音字体（单层 ɑ、ɡ）
+python3 -c "from fontTools.ttLib import TTFont; f=TTFont('$SRC/../../fonts/pinyin-kids.woff2'); f.flavor=None; f.save('$W/fonts/PinyinKids.ttf')" || echo "⚠ 拼音字体没转成（pip install fonttools brotli）：只影响拼音课"
 for f in LXGWWenKai-Medium.ttf ZCOOLKuaiLe.ttf Fredoka.ttf; do
   [ -s "$W/fonts/$f" ] || { echo "✗ 缺字体 $f"; exit 1; }
 done
