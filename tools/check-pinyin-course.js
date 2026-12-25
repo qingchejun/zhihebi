@@ -9,7 +9,7 @@
  * node tools/check-pinyin-course.js
  */
 const assert = require('node:assert/strict')
-for (const f of ['shizi-rj-data', 'pinyin-syllables', 'pinyin-words', 'pinyin-data', 'pinyin-core', 'pinyin-letters', 'pinyin-zi', 'pinyin-course', 'pinyin-paper', 'sheets-core']) require('../js/' + f + '.js')
+for (const f of ['shizi-rj-data', 'pinyin-syllables', 'pinyin-words', 'pinyin-data', 'pinyin-core', 'pinyin-letters', 'pinyin-zi', 'pinyin-fen', 'pinyin-course', 'pinyin-paper', 'sheets-core']) require('../js/' + f + '.js')
 const S = globalThis.SumSum
 const C = S.pinyinCourse
 const P = S.pinyin
@@ -21,7 +21,7 @@ assert.equal(L.ALL.filter(x => x.type === 'yun').length, 24)
 assert.equal(L.WHOLE.length, 16)
 assert.equal(new Set(L.ALL.map(x => x.look)).size, 47, '样子不重样')
 assert.ok(L.ALL.every(x => x.look && x.pic && x.mouth && x.write))
-for (const l of C.LESSONS) assert.deepEqual(L.ALL.filter(x => x.lesson === l.n).map(x => x.id).sort(), l.letters.slice().sort(), '第 ' + l.n + ' 课的字母')
+for (const l of C.LESSONS.filter(l => !l.fen)) assert.deepEqual(L.ALL.filter(x => x.lesson === l.n).map(x => x.id).sort(), l.letters.slice().sort(), '第 ' + l.n + ' 课的字母')
 for (const w of L.WHOLE) assert.equal(C.parse(w.say).lesson, w.lesson, w.id)
 assert.equal(L.rhyme('n'), '一座拱桥 n n n')
 /* 别家的口诀不能再出现（旧教学卡、闪卡都换了） */
@@ -50,6 +50,7 @@ function checkSheet(sheet, tag) {
   const k = sheet.plan.lesson
   for (const it of items) {
     const where = tag + ' 第 ' + it.id + ' 题 ' + it.t + ' ' + it.text
+    if (it.lesson >= C.FEN) { checkFen(it, where); continue }
     assert.ok(C.CATS[it.cat], where + ' 没有类别')
     const syl = ['pick', 'ear', 'dict', 'fill'].includes(it.t) ? [] : it.text.split(' ')
     for (const s of syl.concat(it.opts || [])) {
@@ -75,8 +76,10 @@ function checkSheet(sheet, tag) {
   }
   return items
 }
+const BASE = C.LESSONS.filter(l => !l.fen)
+assert.equal(BASE.length, 7)
 const counts = { 1: 22, 2: 24, 3: 23, 4: 23, 5: 25, 6: 24, 7: 23 }
-for (const l of C.LESSONS) {
+for (const l of BASE) {
   const seen = new Set()
   for (let i = 0; i < 60; i++) {
     const sheet = C.lessonSheet('2026-12-25', l.n, 'known', 0, { seed: 'k' + i })
@@ -97,6 +100,83 @@ for (const l of C.LESSONS) {
   assert.ok(seen.size > 55, '第 ' + l.n + ' 课换一张真的换了题')
   assert.deepEqual(C.known(l.n, 'x'), C.known(l.n, 'x'), '同一个种子同一张')
 }
+
+/* ---------- 第 8～13 课：分清楚 ---------- */
+assert.equal(C.LAST, 13)
+const fs = require('fs')
+const fileOf = it => __dirname + '/../img/pinyin/audio/' + C.audioKey(it.ans) + '.mp3'
+function checkFen(it, where, recentOk) {
+  const g = C.groupOf(it.lesson, it.pt)
+  assert.ok(g, where + ' 没有这组')
+  assert.ok(C.CATS[it.cat], where + ' 没有类别')
+  assert.ok(!/undefined|NaN/.test(JSON.stringify(it)), where)
+  const letters = ['circle', 'frow', 'dletter'].includes(it.t)
+  const half = it.pt === 'iuui' && ['pair', 'ear'].includes(it.t) /* 直接比 iu ui 后半边 */
+  if (!letters && !half) for (const x of (['syl', 'pair', 'srow', 'sort', 'word', 'twist'].includes(it.t) ? it.text.replace(/[,.]/g, '').split(' ') : it.opts || [])) {
+    assert.ok(C.parse(x), where + ' 不是音节 ' + x)
+    if (C.toneOf(x)) assert.ok(C.real(C.bare(x), C.toneOf(x)) || it.han, where + ' 没有这个音 ' + x)
+  }
+  if (it.opts) {
+    assert.equal(new Set(it.opts).size, 2, where)
+    assert.ok(it.opts.includes(it.ans), where)
+    if (!half) { const v = it.opts.map(o => C.sideOf(g, o)); assert.ok(v[0] && v[1] && v[0] !== v[1], where + ' 两个选项要一边一个 ' + it.opts) }
+  }
+  if (it.t === 'circle') assert.equal(it.text.split(' ').filter(x => x === it.target).length, 3, where)
+  if (it.t === 'pick') {
+    assert.ok(han.has(it.han), where + ' 没学过的字')
+    assert.ok(!S.pinyinZi.list.find(e => e.s === it.ans).zi.find(z => z.z === it.han).alt.includes(C.bare(it.opts.find(o => o !== it.ans))), where + ' 两个都对')
+  }
+  if (it.t === 'mean') { assert.equal(new Set(it.hans).size, 2, where); assert.ok(it.hans.includes(it.ans), where); for (const c of it.hans.join('')) assert.ok(han.has(c), where + ' 没学过的字 ' + c) }
+  if (it.t === 'fill') {
+    for (const c of it.han) assert.ok(han.has(c), where + ' 没学过的字 ' + c)
+    const w = C.WORDS.concat(g.mixed).find(x => x.han === it.han)
+    assert.equal(it.syl.map(x => Array.isArray(x) ? x[0] + it.ans + x[1] : x).join(' '), w.py, where)
+  }
+  if (it.t === 'link') { assert.equal(it.pairs.length, 4, where); assert.equal(new Set(it.hans).size, 4, where); for (const c of it.hans) assert.ok(han.has(c), where) }
+  if (it.t === 'sort') { const x = it.text.split(' '); assert.equal(x.length, 8, where); assert.equal(new Set(x).size, 8, where + ' 重了'); for (const v of it.cols) assert.equal(x.filter(y => C.sideOf(g, y) === v).length, 8 / it.cols.length, where) }
+  if (['ear', 'dict', 'dletter', 'hmark'].includes(it.t)) { assert.ok(it.say.startsWith(it.ans), where); assert.ok(fs.existsSync(fileOf(it)), where + ' 缺录音 ' + C.audioKey(it.ans)) }
+}
+const newSounds = new Set()
+for (const l of C.LESSONS.filter(l => l.fen)) {
+  assert.ok(l.groups.length >= 3 && l.one)
+  const short = new Set()
+  for (const g of l.groups) {
+    assert.ok(g.how && g.tip, g.key)
+    for (const w of g.mixed.concat(g.twist)) assert.equal(w.py.replace(/[,.]/g, '').split(' ').length, w.han.replace(/[，。]/g, '').length, w.han)
+    if (g.mixed.length && g.side !== 'shape') for (const w of g.mixed) assert.equal(new Set(w.py.split(' ').map(s => s === 'yè' ? 'ie' : C.sideOf(g, s)).filter(Boolean)).size, 2, g.key + ' ' + w.han + ' 要两边都有')
+    const need = C.fenSpec(g).reduce((n, [, spec]) => n + Object.values(spec).reduce((a, b) => a + b, 0), 0)
+    const seen = new Set()
+    for (let i = 0; i < 60; i++) {
+      const sheet = C.lessonSheet('2026-12-25', l.n, 'group', g.key, { seed: 'g' + i })
+      const items = sheet.groups.flatMap(x => x.items)
+      assert.deepEqual([sheet.plan.stage, sheet.plan.group], ['group', g.key])
+      assert.deepEqual(items.map(it => it.id), items.map((_, n) => String(n + 1)))
+      items.forEach(it => { assert.equal(it.pt, g.key); checkFen(it, '第 ' + l.n + ' 课 ' + g.key + ' #' + i + ' ' + it.t + ' ' + it.text) })
+      if (items.length < need) short.add(g.key + ' ' + items.length + '/' + need)
+      assert.ok(items.length >= need - 5, g.key + ' 题太少 ' + items.length + '/' + need)
+      const zi = items.filter(it => ['pick', 'word', 'fill'].includes(it.t)).map(it => it.t + it.han)
+      assert.equal(new Set(zi).size, zi.length, g.key + ' 同一张里重了 ' + zi)
+      seen.add(items.map(it => it.text).join())
+      const re = C.redraw(sheet, i, 'N')
+      assert.deepEqual([re.plan, re.groups.map(x => x.label)], [sheet.plan, sheet.groups.map(x => x.label)])
+      if (i < 3) {
+        const [q, a] = S.pinyinPaper.sheets(sheet)
+        assert.ok(!/undefined|NaN|\[object/.test(q + a), g.key + ' 纸上有空值')
+      }
+    }
+    assert.ok(seen.size > 50, g.key + ' 换一张真的换了题')
+  }
+  if (short.size) console.log('  题库偏小：第 ' + l.n + ' 课 ' + [...short].join('、'))
+  for (let i = 0; i < 60; i++) {
+    const sheet = C.lessonSheet('2026-12-25', l.n, 'quiz', 0, { seed: 'q' + i })
+    const items = sheet.groups.flatMap(x => x.items)
+    assert.equal(items.length, 8, '第 ' + l.n + ' 课小测 8 题')
+    assert.deepEqual([...new Set(items.map(it => it.pt))].sort(), l.groups.map(g => g.key).sort(), '每组都测到')
+    items.forEach(it => checkFen(it, '第 ' + l.n + ' 课小测 #' + i + ' ' + it.t + ' ' + it.text))
+  }
+  for (const [f] of C.audioOf(l.n)) if (!fs.existsSync(__dirname + '/../img/pinyin/audio/' + f + '.mp3')) newSounds.add(f)
+}
+assert.deepEqual([...newSounds], [], '缺录音')
 
 /* ---------- 练习机制 ---------- */
 function kid(wrong, opts) {
@@ -122,19 +202,19 @@ function kid(wrong, opts) {
 const D0 = '2026-12-25'
 const at = n => P.addDays(D0, n)
 
-/* 全会的孩子：一天一课，7 天走完，之后隔天一张 */
+/* 全会的孩子：一天一课，13 天走完，之后隔天一张 */
 {
   const k = kid(() => false)
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 13; i++) {
     const s = k.day(at(i))
     assert.deepEqual([s.plan.stage, s.plan.lesson], ['start', i + 1])
     if (i) assert.ok(s.groups.at(-1).label === '以前学过的' && s.groups.at(-1).items.length >= 3)
   }
-  assert.equal(k.day(at(7)), null, '昨天刚做过、没错题，歇一天')
-  const s = k.day(at(8))
+  assert.equal(k.day(at(13)), null, '昨天刚做过、没错题，歇一天')
+  const s = k.day(at(14))
   assert.equal(s.plan.stage, 'keep')
-  assert.equal(k.day(at(9)), null)
-  assert.match(C.progressText(k.sheets, k.marks, at(10)), /过了 7 课 · 没有待练的错题/)
+  assert.equal(k.day(at(15)), null)
+  assert.match(C.progressText(k.sheets, k.marks, at(16)), /13 课里过了 13 课 · 没有待练的错题/)
 }
 /* 学过一点：小测错 2 题 → 第二天换一张；错 2 题以内过 */
 {
@@ -223,13 +303,56 @@ for (let seed = 0; seed < 20; seed++) {
     assert.ok(sum <= 20, s.plan.stage + ' ' + sum)
   }
 }
+/* 分清楚：小测全对就过；混哪组第二天练哪组，错 2 题以内算分清，一组一天 */
+{
+  const upto = 7
+  const run = wrong => { const k = kid((it, g, s) => s.plan.lesson > upto && wrong(it, g, s)); for (let i = 0; i < upto; i++) k.day(at(i)); return k }
+  const k = run((it, g, s) => s.plan.stage === 'start' && s.plan.lesson === 9 && ['nl', 'rl'].includes(it.pt) && g.role === 'quiz')
+  assert.deepEqual([k.day(at(7))].map(s => [s.plan.stage, s.plan.lesson])[0], ['start', 8])
+  assert.deepEqual([k.day(at(8))].map(s => [s.plan.stage, s.plan.lesson])[0], ['start', 9])
+  assert.equal(C.stateText(C.course(k.sheets, k.marks, at(9)), 9).text, '在练 n l、r l')
+  const days = [9, 10].map(i => k.day(at(i)))
+  assert.deepEqual(days.map(s => s.plan.stage + s.plan.lesson + s.plan.group), ['practice9nl', 'practice9rl'])
+  days.forEach(s => {
+    const n = s.groups.filter(g => g.role === 'today').flatMap(g => g.items).length
+    assert.ok(n >= 8 && n <= 10, '今天这组 8～10 题：' + n)
+    assert.ok(s.groups.filter(g => g.role === 'today').flatMap(g => g.items).every(it => it.pt === s.plan.group))
+  })
+  assert.equal(k.day(at(11)).plan.lesson, 10, '混的两组都分清了，去下一课')
+  /* 一直分不清：轮着练，最多 3 天也往下走，错的留着考 */
+  const h = run((it, g, s) => s.plan.lesson === 10 && it.lesson === 10)
+  const plans = [7, 8, 9, 10, 11, 12, 13].map(i => h.day(at(i)).plan)
+  assert.deepEqual(plans.map(p => p.stage + p.lesson + (p.group || '')), ['start8', 'start9', 'start10', 'practice10zzh', 'practice10cch', 'practice10ssh', 'start11'])
+  const c = C.course(h.sheets, h.marks, at(14))
+  assert.equal(c.lessons[9].passed, 'moved')
+  assert.ok(c.open.some(e => e.lesson === 10))
+  assert.ok(C.book(h.sheets, h.marks, at(14)).some(b => /^第 10 课 · /.test(b.label)))
+  /* 每组的每日题数 */
+  for (const l of C.LESSONS.filter(l => l.fen)) for (const g of l.groups) {
+    const z = run((it, gg, s) => s.plan.lesson === l.n && s.plan.stage === 'start' && it.pt === g.key && gg.role === 'quiz')
+    let s
+    for (let i = 7; i <= l.n; i++) s = z.day(at(i))
+    assert.deepEqual([s.plan.stage, s.plan.group], ['practice', g.key])
+    const n = s.groups.filter(x => x.role === 'today').flatMap(x => x.items).length
+    assert.ok(n >= 7 && n <= 10, g.key + ' 每日题数 ' + n)
+    checkSheet(C.redraw(s, 1, 'R1'), g.key + ' 换一张')
+  }
+}
+/* 从目录点开的：做了小测就算测过；没测先做组卷不算过 */
+{
+  const s = C.lessonSheet(D0, 9, 'group', 'nl', { id: 'G' })
+  const c = C.course([s], { G: Object.fromEntries(s.groups.flatMap(g => g.items).map(it => [it.id, { result: 'ok' }])) }, at(1))
+  assert.equal(c.lessons[8].passed, null)
+  const q = C.lessonSheet(D0, 9, 'quiz', 0, { id: 'Q' })
+  assert.equal(C.course([q], { Q: Object.fromEntries(q.groups.flatMap(g => g.items).map(it => [it.id, { result: 'ok' }])) }, at(1)).lessons[8].passed, 'quiz')
+}
 /* 旧进度：14 课里都过了的不再从头考；老错题接着考 */
 {
   const { sheets, marks } = require('./fixtures/pinyin-v1-history.json')
   const c = C.course(sheets, marks, '2026-12-07')
-  assert.deepEqual(c.lessons.map(l => l.passed), Array(7).fill('old'))
+  assert.deepEqual(c.lessons.map(l => l.passed), Array(7).fill('old').concat(Array(6).fill(null)), '前 7 课接上了，第 8 课起没专门练过就要测')
   const half = C.course(sheets.slice(0, 1), marks, '2026-12-07')
-  assert.deepEqual(half.lessons.map(l => l.passed), ['old', null, null, null, null, null, null], '第 3 课错过，新的第 2 课要考')
+  assert.deepEqual(half.lessons.map(l => l.passed), ['old'].concat(Array(12).fill(null)), '第 3 课错过，新的第 2 课要考')
   assert.ok(half.pool['letter|2|b'], '老错题 b 接过来了')
   assert.equal(C.daily('2026-12-07', sheets.slice(0, 1), marks).plan.lesson, 2)
 }
@@ -238,13 +361,15 @@ for (let seed = 0; seed < 20; seed++) {
   const a = C.daily(D0, [], {}, { free: true, id: 'F1' })
   assert.deepEqual([a.plan.stage, a.plan.lesson], ['known', 1])
   assert.equal(C.daily(at(1), [a], {}, { free: true }).plan.lesson, 2)
-  assert.equal(C.daily(at(1), [{ ...a, plan: { ...a.plan, lesson: 7 } }], {}, { free: true }).plan.lesson, 1)
+  assert.equal(C.daily(at(1), [{ ...a, plan: { ...a.plan, lesson: 13 } }], {}, { free: true }).plan.lesson, 1)
+  const f8 = C.daily(at(1), [{ ...a, plan: { ...a.plan, lesson: 7 } }], {}, { free: true })
+  assert.deepEqual([f8.plan.stage, f8.plan.lesson], ['group', 8])
 }
 /* 今天页预览（没有卷号）和点开后建的卷题目一样 */
 assert.deepEqual(C.daily(D0, [], {}).groups, C.daily(D0, [], {}, { id: '1225-ABCD' }).groups)
 
 /* ---------- 纸 ---------- */
-for (const l of C.LESSONS) {
+for (const l of BASE) {
   const [q, a] = S.pinyinPaper.sheets(C.lessonSheet(D0, l.n, 'known', 0))
   assert.ok(!/pys-ans/.test(q) && /class="sheet pys pys-ans/.test(a))
   assert.ok(!/undefined|NaN|\[object/.test(q + a), '第 ' + l.n + ' 课纸上有空值')
@@ -252,9 +377,8 @@ for (const l of C.LESSONS) {
 }
 /* 每个要听的音都有录音 */
 {
-  const fs = require('fs')
   const miss = []
-  for (const l of C.LESSONS) for (const it of C.bank('ear', l.n).concat(C.bank('dict', l.n))) {
+  for (const l of BASE) for (const it of C.bank('ear', l.n).concat(C.bank('dict', l.n))) {
     const f = C.bare(it.ans).replace(/ü/g, 'v') + (C.toneOf(it.ans) || 1)
     if (!fs.existsSync(__dirname + '/../img/pinyin/audio/' + f + '.mp3')) miss.push(f)
   }

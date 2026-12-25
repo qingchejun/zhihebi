@@ -163,11 +163,14 @@
       return
     }
     if (view === 'lessons') return courseCatalog()
-    sumEl.textContent = '专题 · ' + D.topics.length + ' 类'
-    const topicIds = Object.values(D.directions).filter(entry => !entry.id.startsWith('lesson-') && !entry.course).map(entry => entry.id)
-    host.innerHTML = overview('专题进度', '发现孩子哪里容易错，就挑对应的一项。状态会随打分自动更新。', topicIds)
-    catalogPage('按专题练', '十类常见难点，每一项一张卷：先独立做，卡住了按教学卡讲，再换题试。',
-      '<div class="py-topic-grid">' + D.topics.map((topic, index) => {
+    /* 已经编进课程的专题不再列（2026-12-25）：剩下的等第 14～25 课做好再收 */
+    const TOPICS = ['整体认读', '书写规则', '词句应用'].map(name => D.topics.indexOf(name))
+    sumEl.textContent = '专题 · ' + TOPICS.length + ' 类'
+    const topicIds = Object.values(D.directions).filter(entry => TOPICS.includes(entry.topic) && !entry.id.startsWith('lesson-') && !entry.course).map(entry => entry.id)
+    host.innerHTML = overview('专题进度', '字形、平翘舌、前后鼻音、声调这些已经编进「课程」第 8～13 课。这里是还没编进去的几类。', topicIds)
+    catalogPage('按专题练', '每一项一张卷：先独立做，卡住了按教学卡讲，再换题试。',
+      '<div class="py-topic-grid">' + TOPICS.map(index => {
+        const topic = D.topics[index]
         const list = Object.values(D.directions).filter(entry => entry.topic === index && !entry.id.startsWith('lesson-') && !entry.course)
         if (!list.length) return ''
         return '<section class="py-card"><h3>' + esc(topic) + '<small>' + list.length + ' 项</small></h3>' +
@@ -179,11 +182,12 @@
   function courseCatalog() {
     const c = C.course(data.sheets, data.marks, P.addDays(today, 1))
     const done = c.lessons.filter(l => l.passed).length
-    sumEl.textContent = '课程 · 认拼音 ' + C.LAST + ' 课'
+    sumEl.textContent = '课程 · 能学前 ' + C.LAST + ' 课'
     host.innerHTML = '<section class="group"><div class="group-title">学到哪了</div>' +
       '<dl class="py-stats"><div><dt>过了</dt><dd>' + done + '</dd></div><div><dt>还没过</dt><dd>' + (C.LAST - done) + '</dd></div><div><dt>待考的错题</dt><dd>' + c.open.length + '</dd></div></dl></section>' +
       '<section class="group"><div class="group-title">怎么选</div><p class="hint"><b>没学过</b>：做「第一次学」，一个字母一个字母来。</p>' +
       '<p class="hint"><b>学过一点</b>：直接做「已经学过」。最上面 6 题是小测，全对这课就过了。</p>' +
+      '<p class="hint"><b>第 8 课起</b>：先印「小测」，全对就过；错在哪组，就印哪组的纸。</p>' +
       '<p class="hint">不想挑，就每天印「今日」那张，会自己往下走。</p></section>'
     catalogPage('拼音课程', '从 a o e 学到直接读短文、查字典、打字，一共 25 课。现在能学前 ' + C.LAST + ' 课。',
       C.PARTS.map(part => {
@@ -192,12 +196,17 @@
           ? '<p class="py-soon">' + list.map(x => x.n + ' ' + R.latin(x.name)).join('　') + '</p>'
           : '<ol class="py-lesson-grid">' + list.map(x => {
             const l = C.LESSONS[x.n - 1]
+            const name = l.fen ? l.name : l.pages.flat().map(p => p.letters).join('　')
+            const papers = l.fen
+              ? '<a class="btn btn-sm btn-primary" href="' + href({ ke: x.n, paper: 'quiz' }) + '">小测</a>' +
+                l.groups.map(g => '<a class="btn btn-sm" href="' + href({ ke: x.n, paper: 'group', g: g.key }) + '">' + R.latin(g.name) + '</a>').join('')
+              : l.pages.map((_, i) => '<a class="btn btn-sm" href="' + href({ ke: x.n, paper: 'first', page: i }) + '">第一次学' + (l.pages.length > 1 ? ' ' + (i + 1) : '') + '</a>').join('') +
+                '<a class="btn btn-sm btn-primary" href="' + href({ ke: x.n, paper: 'known' }) + '">已经学过</a>'
             const st = C.stateText(c, x.n)
             const lock = pyFree && !l.free ? '<small>会员</small>' : ''
-            return '<li class="py-card"><h3><span class="py-lesson-no">' + x.n + '</span><span class="py-lesson-name">' + esc(l.pages.flat().map(p => p.letters).join('　')) + '</span>' + lock +
+            return '<li class="py-card"><h3><span class="py-lesson-no">' + x.n + '</span><span class="py-lesson-name">' + R.latin(name) + '</span>' + lock +
               (pyFree ? '' : '<span class="py-state is-' + st.cls + '">' + st.text + '</span>') + '</h3><div class="py-papers">' +
-              l.pages.map((_, i) => '<a class="btn btn-sm" href="' + href({ ke: x.n, paper: 'first', page: i }) + '">第一次学' + (l.pages.length > 1 ? ' ' + (i + 1) : '') + '</a>').join('') +
-              '<a class="btn btn-sm btn-primary" href="' + href({ ke: x.n, paper: 'known' }) + '">已经学过</a></div></li>'
+              papers + '</div></li>'
           }).join('') + '</ol>')
       }).join(''))
   }
@@ -267,9 +276,9 @@
   }
 
   /* 新课的右栏：听力（点一下就念）、孩子视图、换一张 */
-  const READ = ['letter', 'row', 'syl', 'whole', 'word', 'mix', 'trace', 'tone4', 'join', 'pair']
+  const READ = ['letter', 'row', 'syl', 'whole', 'word', 'mix', 'trace', 'tone4', 'join', 'pair', 'frow', 'srow', 'twist']
   function audioKey(s) {
-    return C.bare(s).replace(/ü/g, 'v') + (C.toneOf(s) || 1)
+    return C.audioKey(s)
   }
   let player
   function hear(key) {
@@ -283,12 +292,12 @@
     const now = sheet.plan
     const l = C.LESSONS[now.lesson - 1]
     const course = sheet.mode === 'lesson'
-    const canFirst = !pyFree && !course && now.stage === 'start' && !rated(sheet)
+    const canFirst = !pyFree && !course && now.stage === 'start' && !l.fen && !rated(sheet)
     return (says.length ? '<section class="group"><div class="group-title">听力<span class="sub">点一下念一遍</span></div><div class="py-hear">' +
         says.map(it => '<button type="button" class="btn btn-sm" data-hear="' + audioKey(it.ans) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5v5h3.5L13 18.5v-13L8.5 9.5zM16 9a4.2 4.2 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>第 ' + esc(it.id) + ' 题</button>').join('') + '</div></section>' : '') +
       (canFirst ? '<section class="group"><div class="row-between"><span class="lbl">这一课一点没学过？</span><button type="button" class="btn btn-sm" data-act="first">没学过，从头学</button></div></section>' : '') +
       (course ? '<section class="group"><div class="row-between"><span class="lbl">再练一遍</span><button type="button" class="btn btn-sm" data-act="another">换一张新题</button></div>' +
-        '<p class="hint">' + (now.stage === 'first' ? '学过了？<a href="' + href({ ke: l.n, paper: 'known' }) + '">做「已经学过」</a>' : '没学过？<a href="' + href({ ke: l.n, paper: 'first', page: 0 }) + '">先做「第一次学」</a>') + '</p></section>' : '') +
+        '<p class="hint">' + (l.fen ? '<a href="' + href({ view: 'lessons' }) + '">回目录挑别的组</a>' : now.stage === 'first' ? '学过了？<a href="' + href({ ke: l.n, paper: 'known' }) + '">做「已经学过」</a>' : '没学过？<a href="' + href({ ke: l.n, paper: 'first', page: 0 }) + '">先做「第一次学」</a>') + '</p></section>' : '') +
       (reads.length ? '<section class="group"><div class="group-title">孩子视图<span class="sub">大字，在屏幕上读</span></div><div class="py-hear">' +
         reads.map(g => '<button type="button" class="btn btn-sm" data-kid="' + esc(g.id) + '">' + esc(g.label) + '</button>').join('') + '</div></section>' : '')
   }
@@ -472,6 +481,8 @@
     }
   }
 
+  /* 闪卡只有认拼音那 7 课 */
+  const CARD_LESSONS = C.LESSONS.filter(l => !l.fen)
   function cardsView() {
     const book = cardBook()
     if (book !== 'py') return ywCardsView(book)
@@ -482,18 +493,18 @@
     const q = new URLSearchParams(root.location.search)
     const size = (q.get('size') || pref.size) === 'l' ? 'l' : 'm'
     const per = size === 'l' ? 4 : 6
-    let k = q.get('k') || String((pyFree ? null : C.course(data.sheets, data.marks, P.addDays(today, 1)).lessons.find(l => !l.passed))?.n || 1)
-    if (k !== 'all' && !(Number(k) >= 1 && Number(k) <= C.LESSONS.length)) k = '1'
+    let k = q.get('k') || String(Math.min(CARD_LESSONS.length, (pyFree ? null : C.course(data.sheets, data.marks, P.addDays(today, 1)).lessons.find(l => !l.passed))?.n || 1))
+    if (k !== 'all' && !(Number(k) >= 1 && Number(k) <= CARD_LESSONS.length)) k = '1'
     const all = k === 'all'
     const n = Number(k)
     const free = FL && !FL.isFull()
     const locked = free && (all || n > 2)
     const picked = all ? CARDS.map(card => ({ card, why: 'all' })) : F.pick(CARDS, n, state, today, per)
     const pages = Math.ceil(picked.length / per)
-    const lessonLabel = all ? '全套' : '第 ' + n + ' 课 ' + C.LESSONS[n - 1].label
+    const lessonLabel = all ? '全套' : '第 ' + n + ' 课 ' + CARD_LESSONS[n - 1].label
 
     sumEl.textContent = '闪卡 · ' + (all ? '全套 ' + CARDS.length + ' 张 · ' + pages + ' 页' : lessonLabel + ' · ' + picked.length + ' 张')
-    const options = C.LESSONS.map((l, i) =>
+    const options = CARD_LESSONS.map((l, i) =>
       '<option value="' + (i + 1) + '"' + (k === String(i + 1) ? ' selected' : '') + '>第 ' + (i + 1) + ' 课　' + esc(l.label) +
       (free && i + 1 > 2 ? '（会员）' : '') + '</option>').join('') +
       '<option value="all"' + (all ? ' selected' : '') + '>全套 ' + CARDS.length + ' 张（' + Math.ceil(CARDS.length / per) + ' 页）' + (free ? '（会员）' : '') + '</option>'
@@ -560,9 +571,10 @@
   const FL = S.fullLock
     /* 课程：?ke=第几课&paper=first|known&page=第几张。老的 ?lesson=k03 链接转到现在含它的那课 */
   const oldLesson = query.has('lesson') ? D.lessons.findIndex(l => l.id === query.get('lesson') || l.directions.includes(query.get('focus'))) + 1 : 0
-  const ke = Number(query.get('ke')) || (oldLesson ? C.LESSONS.find(l => l.old.includes(oldLesson)).n : 0)
-  const picked = ke >= 1 && ke <= C.LAST ? { n: Math.floor(ke), kind: query.get('paper') === 'first' ? 'first' : 'known' } : null
-  if (picked) picked.page = picked.kind === 'first' ? Math.max(0, Math.min(C.LESSONS[picked.n - 1].pages.length - 1, Math.floor(Number(query.get('page')) || 0))) : 0
+  const ke = Number(query.get('ke')) || (oldLesson ? C.LESSONS.find(l => l.old && l.old.includes(oldLesson)).n : 0)
+  const picked = ke >= 1 && ke <= C.LAST ? { n: Math.floor(ke), kind: C.LESSONS[Math.floor(ke) - 1].fen ? (query.get('paper') === 'group' ? 'group' : 'quiz') : query.get('paper') === 'first' ? 'first' : 'known' } : null
+  if (picked && picked.kind === 'group') picked.page = (C.groupOf(picked.n, query.get('g')) || C.LESSONS[picked.n - 1].groups[0]).key
+  else if (picked) picked.page = picked.kind === 'first' ? Math.max(0, Math.min(C.LESSONS[picked.n - 1].pages.length - 1, Math.floor(Number(query.get('page')) || 0))) : 0
   const pyLocked = FL && !FL.isFull() && (tab === 'topics' || Boolean(picked && !C.LESSONS[picked.n - 1].free))
   if (FL && !FL.isFull()) {
     doc.querySelectorAll('#py-tabs [data-tab="topics"]').forEach(a => FL.markTab(a, true))
@@ -576,7 +588,7 @@
       : '专题按难点分类，孩子哪里老错就挑哪一项集中练。') +
       '</p><a class="btn btn-sm" href="pinyin.html">回今日卷</a></section>'
     paper.innerHTML = FL.html(lessonsTab ? '第 ' + picked.n + ' 课是会员功能' : '拼音专题是会员功能',
-      lessonsTab ? '第 1、2 课一直免费，会员全部都能学，还能打分、自动安排错题。' : '平舌翘舌、前后鼻音、形近字母这些难点，一项一张卷。')
+      lessonsTab ? '第 1、2 课一直免费，会员全部都能学，还能打分、自动安排错题。' : '整体认读、标调规则、读短句，一项一张卷。')
     FL.bind(paper)
     paper.style.zoom = ''
     printButton.disabled = true
@@ -594,7 +606,7 @@
       const focus = query.get('topic')
       if (picked) {
         sheet = data.sheets.find(entry => entry.date === today && entry.mode === 'lesson' && isNew(entry) && !rated(entry) &&
-          entry.plan.lesson === picked.n && entry.plan.stage === picked.kind && (entry.plan.page || 0) === picked.page) || courseSheet()
+          entry.plan.lesson === picked.n && entry.plan.stage === picked.kind && (entry.plan.group || entry.plan.page || 0) === picked.page) || courseSheet()
       } else if (D.directions[focus] && !D.directions[focus].course) {
         sheet = data.sheets.find(entry => entry.date === today && entry.mode === 'topic' && entry.focus === focus) ||
           create(focus, 'topic')

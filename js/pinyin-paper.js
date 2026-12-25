@@ -47,7 +47,16 @@
       case 'tone4': return no + '<span class="pys-four">' + it.text.split(' ').map((x, i) => '<span>' + T(x) + hand(i) + '</span>').join('') + '</span>' + BOX
       case 'join': return no + join(it.parts) + BOX
       case 'drop': return no + join([it.ini, 'ü']) + '<span class="pys-ar">→</span>' + grid(24) + BOX
-      case 'pair': case 'word': return no + T(it.text) + BOX
+      case 'pair': return it.lesson >= C.FEN ? no + say('读') + '<span class="pys-opt is-pair">' + all() + '</span>' + BOX : no + T(it.text) + BOX
+      case 'word': return no + T(it.text) + BOX
+      case 'circle': return no + '<span class="pys-aim">圈 <b class="pk">' + esc(it.target) + '</b></span><span class="pys-row is-tight">' + all() + '</span>' + BOX
+      case 'frow': case 'srow': return no + '<span class="pys-row">' + all() + '</span>' + BOX
+      case 'twist': return no + '<span class="pk pys-twist">' + esc(it.text) + '</span>' + BOX
+      case 'mean': return no + say('圈字') + T(it.text.replace(/\u00a0/g, ' ')) + '<span class="pys-hans">' + it.hans.map(h => '<span>' + esc(h) + '</span>').join('') + '</span>' + BOX
+      case 'hmark': return no + say('听，标') + (w => grid(w, [[it.show, w / 2]]))(it.show.includes(' ') ? 46 : it.show.length > 4 ? 33 : 27) + BOX
+      case 'dletter': return no + say('默写') + grid(24) + BOX
+      case 'link': return no + '<div class="pys-link"><div>' + it.text.split(' ').map(s => '<span>' + T(s) + '<i></i></span>').join('') + '</div><div>' + it.hans.map(h => '<span><i></i><em>' + esc(h) + '</em></span>').join('') + '</div></div>' + BOX
+      case 'sort': return no + '<span class="pys-row">' + all() + '</span>' + BOX + '<div class="pys-home' + (it.cols.length === 2 ? ' is-two' : '') + '">' + it.cols.map(x => typeof x === 'number' ? '<div><b>' + TONE[x - 1] + '</b>' + hand(x - 1) + '</div>' : '<div><b>' + T(x) + '</b></div>').join('') + '</div>'
       case 'row': case 'mix': return no + '<span class="pys-row">' + all() + '</span>' + BOX
       case 'pick': return no + say('圈对的') + '<span class="pys-han">' + esc(it.han) + '</span><span class="pys-opt">' + it.opts.map(T).join('') + '</span>' + BOX
       case 'uvp': return no + T(it.text) + '<span class="pys-tx">读</span><span class="pys-opt">' + T('u') + T('ü') + '</span>' + BOX
@@ -63,36 +72,44 @@
   /* 12 列里占几列 */
   function span(it, group) {
     const t = it.t
-    if (['row', 'mix', 'home', 'uv', 'tone4'].includes(t)) return 12
+    if (t === 'hmark' && group.mixed && it.show.length > 4) return 6
+    if (['frow', 'srow', 'sort', 'link', 'twist', 'row', 'mix', 'home', 'uv', 'tone4'].includes(t)) return 12
     if (t === 'trace') return it.text.length > 1 || group.items.length === 4 || group.items.length === 2 ? 6 : 4
     if (t === 'letter') return 3
+    if (t === 'pair') return it.lesson >= C.FEN && !group.mixed ? 4 : 6
+    if (t === 'hmark') return it.show.includes(' ') ? 6 : 4
+    if (t === 'dletter') return group.mixed ? 6 : group.items.length === 2 ? 6 : 3
+    if (t === 'mean') return it.hans[0].length > 1 || group.mixed ? 6 : 4
     if (t === 'syl' || t === 'whole') return group.items.length === 3 || group.items.length === 6 || group.items.some(x => x.t !== 'word' && x.text.length > 4) ? 4 : 3
-    if (t === 'word') return it.text.length > 9 ? 6 : 4
+    if (t === 'word') return it.text.length > 10 ? 6 : 4
     if (t === 'ear') return !group.mixed && it.text.length < 4 ? 3 : 6
     if (t === 'mark') return 4
     return 6
   }
 
   /* 字多的一格缩小一号 */
-  const wide = it => (it.opts && it.opts.join('').length > 8) || (it.t === 'word' && it.text.length === 9) || (it.t === 'syl' && it.text.length > 5) ? ' is-wide' : ''
+  const wide = it => (it.t === 'pair' && it.text.length > 7 && it.lesson >= C.FEN) || (it.t === 'mean' && it.text.length > 7) || (it.opts && it.opts.join('').length > 8) || (it.t === 'word' && [9, 10].includes(it.text.length)) || (it.t === 'syl' && it.text.length > 5) || (it.t === 'fill' && it.syl.flat().join('').length > 6) ? ' is-wide' : ''
 
-  function section(g) {
+  const long = it => (it.t === 'pair' && it.lesson >= C.FEN && it.text.length > 9) || (it.t === 'sort' && it.text.length > 35) ? ' is-long2' : ''
+
+  function section(g, sheet) {
     const mixed = g.mixed
     let cells = ''
     if (g.demo) cells += '<li class="pys-s6 pys-demo"><em>示范</em>' + (g.demo.length > 1 ? join(g.demo) + '<span class="pys-ar">→</span>' + T(C.joined(g.demo)) : join([g.demo[0], 'ü']) + '<span class="pys-ar">→</span>' + T(g.demo[0] + 'u')) + '</li>'
     const items = g.items
     if (g.role === 'quiz') {
       /* 小测：前 4 题一行，后两题一行（样张的排法） */
-      cells += items.map((it, i) => '<li class="pys-s' + (it.t === 'dict' || it.t === 'word' || (i === 4) ? 6 : 3) + ' is-' + it.t + wide(it) + '">' + inner(it, true) + '</li>').join('')
+      cells += items.map((it, i) => '<li class="pys-s' + (sheet.plan.lesson >= C.FEN ? 6 : it.t === 'dict' || it.t === 'word' || (i === 4) ? 6 : 3) + ' is-' + it.t + wide(it) + '">' + inner(it, true) + '</li>').join('')
     } else {
-      cells += items.map(it => '<li class="pys-s' + span(it, g) + ' is-' + it.t + wide(it) + '">' + inner(it, mixed) + '</li>').join('')
+      cells += items.map(it => '<li class="pys-s' + span(it, g) + ' is-' + it.t + wide(it) + long(it) + '">' + inner(it, mixed) + '</li>').join('')
     }
-    return (g.half ? '<div class="pys-half"><span>' + mix(g.half) + '</span></div>' : '') +
+    const step = sheet.plan.stage === 'group' && g.half ? g.half + (g.label.startsWith(g.half.slice(2)) ? '' : ' · ' + g.label) : ''
+    return (g.half && !step ? '<div class="pys-half"><span>' + mix(g.half) + '</span></div>' : '') +
       (g.role === 'quiz' ? '<div class="pys-half"><span>小测 · ' + mix(g.tip) + '</span></div>' : '') +
-      '<section>' + (g.role === 'quiz' ? '' : '<h3><span>' + mix(g.label) + '</span>' + (g.tip ? '<small>' + mix(g.tip) + '</small>' : '') + '</h3>') + '<ol>' + cells + '</ol></section>'
+      '<section' + (step ? ' class="pys-step"' : '') + '>' + (g.role === 'quiz' ? '' : '<h3><span>' + mix(step || g.label) + '</span>' + (g.tip ? '<small>' + mix(g.tip) + '</small>' : '') + '</h3>') + '<ol>' + cells + '</ol></section>'
   }
 
-  const TAG = { first: '第一次学', known: '已经学过', start: '今天', practice: '今天', redo: '今天', keep: '今天' }
+  const TAG = { quiz: '小测', group: '练习纸', first: '第一次学', known: '已经学过', start: '今天', practice: '今天', redo: '今天', keep: '今天' }
   function page(sheet, cls, tag, body, right) {
     return '<article class="sheet pys ' + cls + (sheet.title.length > 24 ? ' is-long' : '') + '"><header class="sheet-head"><div class="sheet-title">' + mix(sheet.title) + '<span class="pys-tag">' + tag + '</span></div>' +
       '<div class="sheet-meta">' + right + '</div></header><div class="pys-body">' + body + '</div><div class="sheet-foot"><small>卷号 ' + esc(sheet.id) + '</small></div></article>'
@@ -110,6 +127,10 @@
     if (it.t === 'mark') return T(it.ans)
     if (it.t === 'uvp') return T(it.text) + ' 读 ' + T(it.ans)
     if (it.t === 'drop') return T(it.ans)
+    if (it.t === 'twist') return T(it.text) + ' ' + esc(it.han)
+    if (it.t === 'mean') return T(it.text.replace(/\u00a0/g, ' ')) + ' ' + esc(it.ans)
+    if (it.t === 'link') return it.pairs.map(p => T(p[0]) + ' ' + esc(p[1])).join('　')
+    if (it.t === 'sort') return it.cols.map(c => (typeof c === 'number' ? TONE[c - 1] : T(c)) + '：' + it.text.split(' ').filter(s => C.sideOf(C.groupOf(it.lesson, it.pt), s) === c).map(T).join(' ')).join('　')
     if (it.t === 'home') return TONE.map((x, i) => x + ' ' + it.text.split(' ').filter(s => C.toneOf(s) === i + 1).map(T).join(' ')).join('　')
     if (it.t === 'uv') return ['u', 'ü'].map(u => '读 ' + T(u) + '：' + it.text.split(' ').filter(s => C.parse(s).fin === u).map(T).join(' ')).join('　')
     return ''
@@ -132,6 +153,7 @@
 
   function parent(sheet) {
     const plan = sheet.plan
+    if (plan.lesson >= C.FEN && plan.stage !== 'keep') return fenParent(sheet)
     const l = C.LESSONS[plan.lesson - 1]
     const isFirst = plan.stage === 'first'
     const letters = plan.stage === 'keep' ? [] : isFirst && l.pages.length > 1 ? l.pages[plan.page].flatMap(p => p.letters.split(' ')) : l.letters
@@ -156,10 +178,28 @@
     return page(sheet, 'pys-ans', '给家长', table + text, '一次约 10 分钟')
   }
 
+  /* 第 8～13 课：每组怎么分、怎么试；小测那张列全部组，一组的纸只列这一组 */
+  function fenParent(sheet) {
+    const plan = sheet.plan
+    const l = C.LESSONS[plan.lesson - 1]
+    const quiz = plan.stage === 'start' || plan.stage === 'quiz'
+    const list = quiz ? l.groups : l.groups.filter(g => g.key === plan.group)
+    const at = g => { const ids = sheet.groups.filter(x => x.role === 'quiz').flatMap(x => x.items).filter(it => it.pt === g.key).map(it => it.id); return ids.length ? range(ids) : '' }
+    const x = lists(sheet)
+    const use = quiz ? [['怎么用', '孩子做 8 题，读不出、弄混的画 ×。8 题全对，这课就过了。'], ['错了', sheet.mode === 'daily' ? '打完分，明天自动出混的那一组。' : '看下面：错在哪几题，就印哪一组的纸。没错的组不用练。']]
+      : sheet.mode === 'daily' ? [['打分', '孩子自己做，读不出、弄混的画 ×。今天这组错 2 题以内，就算分清了。']]
+        : [['一步一步来', '四步照顺序做，前一步读准了再做下一步。累了就停，剩下的改天做。'], ['打分', '读不出、弄混的画 ×。错 2 题以内，这组就算分清了。']]
+    const body = '<div class="pys-par' + (quiz ? ' is-dense' : '') + '"><h4>怎么用</h4>' + use.map(r => line(r[0], mix(r[1]))).join('') +
+      '<h4>怎么分</h4>' + list.map(g => (quiz ? line(g.name + (at(g) ? '（' + at(g) + '）' : ''), mix(g.how)) : line('记住', mix(g.how))) + line('试一试', mix(g.tip))).join('') +
+      (x.says ? '<h4>听力念什么（每个念两遍）</h4>' + x.says : '') + (x.keys ? '<h4>答案</h4>' + x.keys : '') +
+      (list.some(g => g.extra) ? '<h4>不用每家都练</h4><p>' + mix(list.filter(g => g.extra).map(g => g.name).join('、')) + ' 只有一部分孩子会混，测了不错就跳过。</p>' : '') + '</div>'
+    return page(sheet, 'pys-ans', '给家长', body, '一次约 10 分钟')
+  }
+
   function sheets(sheet) {
     const kid = '日期 <span class="line w-m"></span><span class="gap"></span>姓名 <span class="line w-l"></span>'
     const tag = TAG[sheet.plan.stage] + (sheet.plan.stage === 'first' && C.LESSONS[sheet.plan.lesson - 1].pages.length > 1 ? ' ' + (sheet.plan.page + 1) : '')
-    return [page(sheet, 'is-' + sheet.plan.stage, tag, sheet.groups.map(g => section(g)).join(''), kid), parent(sheet)]
+    return [page(sheet, 'is-' + sheet.plan.stage, tag, sheet.groups.map(g => section(g, sheet)).join(''), kid), parent(sheet)]
   }
 
   S.pinyinPaper = { sheets, mix, grid, T }

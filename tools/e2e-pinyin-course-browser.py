@@ -36,7 +36,7 @@ with sync_playwright() as p:
     br = p.chromium.launch()
     ctx, pg, errs = open_ctx(br, 'full')
     go(pg, '/pinyin?view=lessons')
-    check('目录：7 课两张纸，后面 18 课只列名字', pg.locator('.py-card').count() == 7 and pg.locator('.py-soon').count() == 3)
+    check('目录：13 课能点，后面 12 课只列名字', pg.locator('.py-card').count() == 13 and pg.locator('.py-soon').count() == 2, [pg.locator('.py-card').count(), pg.locator('.py-soon').count()])
     pg.screenshot(path=SHOT + '/py-catalog.png')
     go(pg, '/pinyin?ke=4&paper=first&page=1')
     check('第 4 课第一次学第 2 张', 'zh' in pg.inner_text('#preview .sheet-title') and '第一次学 2' in pg.inner_text('#preview .sheet-title'))
@@ -55,6 +55,26 @@ with sync_playwright() as p:
     check('没打印过的旧卷收回去了', n0 == 8, n0)
     go(pg, '/pinyin?lesson=k05&focus=gk')
     check('老课程的网址转到新课', '第 3 课' in pg.inner_text('#preview .sheet-title >> nth=0'))
+
+    # 第 8～13 课：小测 + 一组一张
+    n = pg.evaluate("SumSum.pinyinCourse.LESSONS.filter(l => l.fen).map(l => [l.n, l.groups.map(g => g.key)])")
+    for k, keys in n:
+        for url in ['paper=quiz'] + ['paper=group&g=' + x for x in keys]:
+            go(pg, '/pinyin?ke=%d&%s' % (k, url))
+            check('第 %d 课 %s：两页、不溢出' % (k, url), pg.locator('#preview .pys').count() == 2 and not pg.evaluate(FIT) and ('小测' if url == 'paper=quiz' else '练习纸') in pg.inner_text('#preview .sheet-title >> nth=0'), pg.evaluate(FIT))
+            miss = [u for u in pg.evaluate("Array.from(document.querySelectorAll('[data-hear]')).map(b => '/img/pinyin/audio/' + b.dataset.hear + '.mp3')") if ctx.request.get(BASE + u).status != 200]
+            if miss: check('  录音', False, miss)
+    go(pg, '/pinyin?ke=9&paper=group&g=nl')
+    pg.screenshot(path=SHOT + '/py-fen.png')
+    before = pg.inner_text('#preview .pys-body >> nth=0')
+    pg.click('[data-act="another"]')
+    check('分组卷换一张', pg.inner_text('#preview .pys-body >> nth=0') != before and pg.locator('#preview .pys').count() == 2)
+    now = pg.inner_text('#preview .pys-body >> nth=0')
+    go(pg, '/pinyin?ke=9&paper=group&g=nl')
+    check('刷新还是换过的那张', pg.inner_text('#preview .pys-body >> nth=0') == now)
+    go(pg, '/pinyin?view=topics')
+    pg.screenshot(path=SHOT + '/py-topics.png')
+    check('专题只剩三类', pg.inner_text('#preview').count(' 项') == 3 and '整体认读' in pg.inner_text('#preview'), pg.inner_text('#preview')[:200])
 
     # 每日一张
     go(pg, '/pinyin')
@@ -115,6 +135,8 @@ with sync_playwright() as p:
     check('免费版：第 2 课能用', pg.locator('#preview .pys').count() == 2)
     go(pg, '/pinyin?ke=3&paper=known')
     check('免费版：第 3 课锁住', pg.locator('#preview .pys').count() == 0 and '会员' in pg.inner_text('#preview'))
+    go(pg, '/pinyin?ke=9&paper=quiz')
+    check('免费版：第 9 课锁住', pg.locator('#preview .pys').count() == 0 and '会员' in pg.inner_text('#preview'))
     go(pg, '/pinyin')
     check('免费版今日卷', pg.locator('#preview .pys').count() == 2 and '已经学过' in pg.inner_text('#preview'))
     check('免费版没有脚本报错', not errs3, errs3)

@@ -16,9 +16,10 @@ OUT, RAW = ROOT + '/img/pinyin/audio', os.path.expanduser('~/tb-cache/pinyin-tts
 SR, VOICE, RMS = 24000, 'zh-CN-XiaoxiaoNeural', 0.13
 VOWEL = {'a': 'hā há hǎ hà', 'o': 'bō bó bǒ bò', 'e': 'gē gé gě gè', 'i': '衣 姨 椅 意', 'u': 'fū hú gǔ gù', 'v': '迂 鱼 雨 玉'}
 NODE = r'''
-for (const f of ['pinyin-syllables','pinyin-words','pinyin-data','pinyin-core','pinyin-letters','pinyin-zi','pinyin-course']) require('./js/' + f + '.js')
+for (const f of ['pinyin-syllables','pinyin-words','pinyin-data','pinyin-core','pinyin-letters','pinyin-zi','pinyin-fen','pinyin-course']) require('./js/' + f + '.js')
 const C = SumSum.pinyinCourse, out = {}
 SumSum.pinyinZi.list.forEach(e => { const p = C.parse(e.s); if (p.lesson > 1) out[C.bare(e.s).replace(/ü/g, 'v') + p.tone] = e.zi.slice().sort((a, b) => a.alt.length - b.alt.length).map(z => z.z).concat(e.s) })
+for (let k = 1; k <= C.LAST; k++) C.audioOf(k).forEach(([f, han]) => { if (f.includes('-')) out[f] = [han] })
 console.log(JSON.stringify(out))'''
 jobs = json.loads(subprocess.run(['node', '-e', NODE], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
 # 多音字单念会念成别的音（分、空、行、乐）：排到后面，前面补一个只有一个读音的同音字（一级汉字里找）
@@ -39,6 +40,12 @@ for k, z in {'hao4': '浩', 'wo1': '窝', 'wu1': '屋', 'ou1': '欧', 'kong4': '
 for v, l in VOWEL.items():
     for i, t in enumerate(l.split(), 1):
         jobs[v + str(i)] = ['cut:' + t if re.search('[a-zāáǎàōóǒòēéěèūúǔù]', t) else t]
+
+
+# 声母单念（默写用）、iu ui 的后半边：同讲解视频读音库 pinyin_snd.py 的取法
+for k, z in zip('b p m f d t n q'.split(), '玻 坡 摸 fō dē tē nē 欺'.split()): jobs[k + '1'] = [z]
+for i, (a, b) in enumerate(zip('优油有又', '威围伟位'), 1): jobs['iu%d' % i], jobs['ui%d' % i] = [a], [b]
+LOOSE = re.compile(r'^([bpmfdtnq]1|(iu|ui)\d)$|-')  # 这些不量声调
 
 
 going = {}
@@ -122,11 +129,11 @@ async def main():
             if t.startswith('cut:'): y = cut(y, .04 if t[4] in 'hx' else .07)
             if best is None: best = y
             # 只有一个读音的字不会念错调，量不准也信它
-            if (len(t) == 1 and readings(t) == {k}) or right(y, int(k[-1])): best = y; break
+            if LOOSE.search(k) or (len(t) == 1 and readings(t) == {k}) or right(y, int(k[-1])): best = y; break
         else:
             bad.append(k + jobs[k][0])
-        if k[-1] == '1' and len(k) > 2: best = level(best)
-        if k[-1] == '4' and fall(best) < 55:  # 四声没降下来：换个语气再念，挑降得最多的
+        if k[-1] == '1' and len(k) > 2 and '-' not in k: best = level(best)
+        if k[-1] == '4' and '-' not in k and fall(best) < 55:  # 四声没降下来：换个语气再念，挑降得最多的
             more = [load(await say(jobs[k][0].replace('cut:', '') + c, first[k], sem)) for c in '，！']
             best = max(more, key=fall)
         y = best / np.sqrt(np.mean(best[np.abs(best) > .15 * np.abs(best).max()] ** 2)) * RMS

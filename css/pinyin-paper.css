@@ -51,6 +51,8 @@
 .pys-tone em { margin-top: 0.8mm; font: normal 9.5pt/1.2 sans-serif; color: #333; }
 .pys-fill { display: flex; align-items: center; gap: 4mm; }
 .pys-fill .pk { font-size: 24pt; line-height: 1.1; }
+.pys li.is-wide .pys-fill { gap: 3mm; }
+.pys li.is-wide .pys-fill .pk { font-size: 20pt; }
 .pys-fill u { display: inline-block; width: 9mm; margin: 0 0.5mm; border-bottom: 0.4mm solid #000; text-decoration: none; }
 .pys-fill u.is-l { width: 14mm; }
 .pys-fill em { font: normal 15pt "Paper Kai", "Kaiti SC", "STKaiti", "KaiTi", "LXGW WenKai", serif; white-space: nowrap; }
@@ -65,16 +67,43 @@
 .pys-home.is-two div { height: 14mm; }
 .pys-home .pys-hand { width: 9mm; height: 4mm; margin-top: 0.8mm; }
 
+/* 第 8～13 课 */
+.pys-aim { flex: none; margin-right: 2mm; padding: 0 2mm; font-size: 10pt; border: 0.3mm solid #000; border-radius: 1.5mm; }
+.pys-aim .pk { font-size: 19pt; line-height: 1.15; }
+.pys li.is-long2 .pys-opt { gap: 3mm; font-size: 17pt; }
+.pys li.is-long2 .pys-row { font-size: 20pt; }
+.pys li.is-sort .pys-home .pk { font-size: 15pt; line-height: 1; }
+.pys-step:not(:first-child) { padding-top: 1.6mm; border-top: 0.3mm dashed #999; }
+.pys li.is-mean > .pk { font-size: 21pt; }
+.pys li.is-mean.is-wide .pys-hans { gap: 3mm; margin-left: 2mm; font-size: 18pt; }
+.pys li.is-dletter { gap: 1.2mm; }
+.pys-tx .pk { font-size: 17pt; font-weight: 400; }
+.pys-row.is-tight { margin-right: 1mm; font-size: 20pt; }
+.pys-opt.is-pair { gap: 5mm; margin-left: 0; }
+.pys-twist { flex: 1; font-size: 19pt; line-height: 1.35; white-space: normal; }
+.pys li > .pk.pys-twist { font-size: 19pt; line-height: 1.35; }
+
+.pys-hans { display: inline-flex; gap: 4mm; margin-left: 2mm; font: 20pt/1.1 "Paper Kai", "Kaiti SC", "STKaiti", "KaiTi", "LXGW WenKai", serif; white-space: nowrap; }
+.pys li.is-hmark, .pys li.is-dletter { min-height: 16.5mm; }
+.pys li.is-sort { flex-wrap: wrap; }
+.pys-link { flex: 1; }
+.pys-link > div { display: flex; justify-content: space-around; }
+.pys-link > div + div { margin-top: 6mm; }
+.pys-link span { display: flex; flex-direction: column; align-items: center; font-size: 24pt; line-height: 1.15; }
+.pys-link i { width: 1.6mm; height: 1.6mm; margin: 0.6mm 0; background: #000; border-radius: 50%; }
+.pys-link em { font: 24pt/1.1 "Paper Kai", "Kaiti SC", "STKaiti", "KaiTi", "LXGW WenKai", serif; }
+
 /* 第一次学：题少，排松一点 */
 .pys.is-first li { min-height: 17mm; }
 .pys.is-first li.is-trace { min-height: 23mm; }
 .pys.is-first section { margin-bottom: 3mm; }
 
 /* 每日一张：题型多，排紧一点 */
-.pys.is-start section, .pys.is-practice section, .pys.is-redo section { margin-bottom: 1.2mm; }
-.pys.is-start li, .pys.is-practice li, .pys.is-redo li { min-height: 12mm; }
-.pys.is-start .pys-half, .pys.is-practice .pys-half, .pys.is-redo .pys-half { margin: 1.6mm 0 1mm; }
-.pys.is-start .pys-home div, .pys.is-practice .pys-home div, .pys.is-redo .pys-home div { height: 16mm; }
+.pys.is-group section, .pys.is-start section, .pys.is-practice section, .pys.is-redo section { margin-bottom: 1.2mm; }
+.pys.is-group li, .pys.is-start li, .pys.is-practice li, .pys.is-redo li { min-height: 12mm; }
+.pys.is-group .pys-half, .pys.is-start .pys-half, .pys.is-practice .pys-half, .pys.is-redo .pys-half { margin: 1.6mm 0 1mm; }
+.pys.is-group .pys-home div, .pys.is-start .pys-home div, .pys.is-practice .pys-home div, .pys.is-redo .pys-home div { height: 16mm; }
+.pys.is-group .is-sort .pys-home.is-two div { height: 12.5mm; }
 
 /* 给家长 */
 .pys-ans table { width: 100%; border-collapse: collapse; font-size: 11pt; }
