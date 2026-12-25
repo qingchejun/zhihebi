@@ -157,6 +157,16 @@
   margin-right: 6mm;
 }
 
+/* 二年级应用题：字大一点，题下留空画图、列式，最后一行写答句 */
+.fx-yy { padding: 0 0 6.5mm; font-size: 17px; }
+.fx-yy .fx-stem { line-height: 1.75; }
+.fx-yy-space { height: var(--yy, 22mm); } /* js/fuxi-main.js 按题目长短定，保证 5 道放得下一页 */
+.fx-yy-ans { display: flex; align-items: flex-end; gap: 1mm; }
+.fx-yy-line { flex: 0 0 110mm; height: 7mm; border-bottom: 1px solid #000; }
+.fx-ans-yy { margin-bottom: 4mm; font-size: 14.5px; line-height: 1.75; }
+.fx-ans-yy p { margin: 0 0 0 5mm; }
+.fx-ans-yy .fx-yy-tip { color: #444; font-size: 13.5px; }
+
 #preview .fx-sheet + .fx-sheet { margin-top: 10mm; }
 
 @media print {

@@ -145,7 +145,7 @@ body.landscape .sheet {
   padding-top: 3mm;
 }
 
-.sheet-v .q-expr {
+.sheet.sheet-v .q-v .q-expr {
   font-size: 24px;
   letter-spacing: 0;
 }
@@ -179,6 +179,14 @@ body.landscape .sheet {
   min-height: 1.3em;
   font-weight: 700;
 }
+
+/* 除法竖式（js/render.js divVerticalHTML）：除数 | 厂 | 被除数，四行（商、被除数、积、余数） */
+.vt.vd { grid-template-columns: 0.7em 0.5em repeat(var(--w), 0.75em); line-height: 1.2; } /* 四行要放进 37mm 一行题的高度 */
+.vd-top { border-top: 2px solid #000; }
+.vd-w { min-height: 1.2em; font-weight: 700; }
+.vd-line { grid-column: 2 / -1; border-top: 2px solid #000; }
+.vd-chang { width: 0.5em; height: 1.2em; fill: none; stroke: #000; overflow: visible; }
+.vd-chang path { stroke-width: 2px; vector-effect: non-scaling-stroke; }
 
 /* 挖空下划线 */
 .q-expr .blank {
