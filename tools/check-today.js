@@ -530,6 +530,12 @@ check(V.of('zhouqijj').src === '/v/aoshu/zhouqijj.mp4' && V.of('zhouqijj').dur =
   V.of('zhouqijj').poster === 'https://video.zhihebi.com/aoshu/zhouqijj.jpg', '周期问题（进阶）视频：' + JSON.stringify(V.of('zhouqijj')))
 check(V.of('shuchuan').src === '/v/aoshu/shuchuan.mp4' && V.of('shuchuan').dur === '7:26' &&
   V.of('shuchuan').poster === 'https://video.zhihebi.com/aoshu/shuchuan.jpg', '自然数串：有几个数、剩几号视频：' + JSON.stringify(V.of('shuchuan')))
+check(V.of('zhenhua').src === '/v/aoshu/zhenhua.mp4' && V.of('zhenhua').dur === '7:15' &&
+  V.of('zhenhua').poster === 'https://video.zhihebi.com/aoshu/zhenhua.jpg', '真话和假话：找相反的两句视频：' + JSON.stringify(V.of('zhenhua')))
+check(V.of('cipin').src === '/v/aoshu/cipin.mp4' && V.of('cipin').dur === '6:39' &&
+  V.of('cipin').poster === 'https://video.zhihebi.com/aoshu/cipin.jpg', '找次品视频：' + JSON.stringify(V.of('cipin')))
+check(V.of('cipinjj').src === '/v/aoshu/cipinjj.mp4' && V.of('cipinjj').dur === '7:02' &&
+  V.of('cipinjj').poster === 'https://video.zhihebi.com/aoshu/cipinjj.jpg', '找次品（进阶）视频：' + JSON.stringify(V.of('cipinjj')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
