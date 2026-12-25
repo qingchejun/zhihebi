@@ -496,6 +496,14 @@ check(V.of('tongchou').src === '/v/aoshu/tongchou.mp4' && V.of('tongchou').dur =
   V.of('tongchou').poster === 'https://video.zhihebi.com/aoshu/tongchou.jpg', '合理安排：沏茶和烙饼视频：' + JSON.stringify(V.of('tongchou')))
 check(V.of('tongchou2').src === '/v/aoshu/tongchou2.mp4' && V.of('tongchou2').dur === '6:50' &&
   V.of('tongchou2').poster === 'https://video.zhihebi.com/aoshu/tongchou2.jpg', '合理安排：排队和过河视频：' + JSON.stringify(V.of('tongchou2')))
+check(V.of('yushu1').src === '/v/aoshu/yushu1.mp4' && V.of('yushu1').dur === '7:01' &&
+  V.of('yushu1').poster === 'https://video.zhihebi.com/aoshu/yushu1.jpg', '有余数的除法视频：' + JSON.stringify(V.of('yushu1')))
+check(V.of('yushu2').src === '/v/aoshu/yushu2.mp4' && V.of('yushu2').dur === '7:19' &&
+  V.of('yushu2').poster === 'https://video.zhihebi.com/aoshu/yushu2.jpg', '余数的应用：进一和去尾视频：' + JSON.stringify(V.of('yushu2')))
+check(V.of('chengchujj').src === '/v/aoshu/chengchujj.mp4' && V.of('chengchujj').dur === '7:19' &&
+  V.of('chengchujj').poster === 'https://video.zhihebi.com/aoshu/chengchujj.jpg', '乘除巧算（进阶）视频：' + JSON.stringify(V.of('chengchujj')))
+check(V.of('jioushujj').src === '/v/aoshu/jioushujj.mp4' && V.of('jioushujj').dur === '7:26' &&
+  V.of('jioushujj').poster === 'https://video.zhihebi.com/aoshu/jioushujj.jpg', '奇数和偶数（进阶）视频：' + JSON.stringify(V.of('jioushujj')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
