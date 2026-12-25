@@ -22,7 +22,8 @@
   const Z = S.pinyinZi
   const NB = '\u00a0'
   const F = S.pinyinFen
-  const LAST = 13 /* 现在做到第几课；后面的课做好了往上加 */
+  const U = S.pinyinDu
+  const LAST = 25
 
   /* ---------- 25 课目录 ---------- */
 
@@ -120,19 +121,22 @@
   })
   const FEN = 8 /* 从第 8 课起是「分清楚」：先测，混哪组练哪组 */
   F.LESSONS.forEach(l => LESSONS.push({ ...l, fen: true, dir: 'py-' + l.n, label: l.name, letters: [], title: '第 ' + l.n + ' 课　' + l.name }))
+  const DU = 14 /* 第 14 课起是读熟练、写得对：一课一张练习纸，错 2 题以内就过（js/pinyin-du.js） */
+  U.LESSONS.forEach(l => LESSONS.push({ ...l, du: true, dir: 'py-' + l.n, label: l.name, letters: [], title: '第 ' + l.n + ' 课　' + l.name }))
   const groupOf = (k, key) => LESSONS[k - 1].groups.find(g => g.key === key)
 
   /* 视频：做好一课登记一课。segs 的 at 是从第几秒开始，打分错了哪个字母就跳到哪一小段 */
   const VIDEOS = {}
 
-  const CATS = { zi: '认字母', pin: '拼读', diao: '声调', ting: '听', xie: '写' }
+  const CATS = { zi: '认字母', pin: '拼读', diao: '声调', ting: '听', xie: '写', dong: '读懂', yong: '用拼音' }
   const CAT = { circle: 'zi', frow: 'zi', dletter: 'xie', srow: 'pin', sort: 'pin', link: 'pin', twist: 'pin', mean: 'diao', hmark: 'diao', letter: 'zi', row: 'zi', trace: 'zi', syl: 'pin', word: 'pin', join: 'pin', whole: 'pin', mix: 'pin', pair: 'pin', pick: 'pin', uv: 'pin', uvp: 'pin',
     tone4: 'diao', home: 'diao', mark: 'diao', ear: 'ting', dict: 'xie', fill: 'xie', drop: 'xie' }
 
   /* ---------- 音节：拆、拼、算第几课 ---------- */
 
+  Object.assign(CAT, U.CATS)
   const LEVEL = Object.create(null)
-  LESSONS.forEach(l => (l.fen ? [] : l.letters).forEach(x => { LEVEL[x] = l.n }))
+  LESSONS.forEach(l => l.letters.forEach(x => { LEVEL[x] = l.n }))
   const MARKS = { a: 'āáǎà', o: 'ōóǒò', e: 'ēéěè', i: 'īíǐì', u: 'ūúǔù', 'ü': 'ǖǘǚǜ' }
   const PLAIN = Object.create(null)
   Object.keys(MARKS).forEach(v => Array.from(MARKS[v]).forEach((c, i) => { PLAIN[c] = [v, i + 1] }))
@@ -232,8 +236,10 @@
   ;['a', 'o', 'e', 'i', 'u', 'ü'].forEach(v => [1, 2, 3, 4].forEach(n => VOWELS.push(withTone(v, n))))
 
   const banks = Object.create(null)
+  const duBank = U.make({ parse, bare, toneOf, withTone, shuffle, hash, SYL, WORDS, real, sayOf, WHOLE, Z })
   /* 一课一种题的全部候选，每条已经是一道题（还没有题号） */
   function bank(t, k) {
+    if (k >= DU) return duBank(t, k)
     const key = t + k
     if (banks[key]) return banks[key]
     const l = LESSONS[k - 1]
@@ -435,7 +441,8 @@
 
   /* 抽 n 道：字母尽量不重样，这张卷上出现过的音不再出，最近几天考过的放后面 */
   function pick(t, k, n, ctx, pt) {
-    const g = k >= FEN ? groupOf(k, pt) : null
+    const du = k >= DU
+    const g = k >= FEN && !du ? groupOf(k, pt) : null
     const seed = ctx.seed + t + k + (g ? pt : '')
     if (g && MADE.includes(t)) return fenMake(t, g, n, seed)
     if (t === 'row') return [{ t, text: shuffle(LESSONS[k - 1].letters, seed).join(' '), lesson: k, pt: '', cat: 'zi' }]
@@ -454,11 +461,11 @@
     }
     const rank = x => (ctx.recent && ctx.recent.has(x.text) ? 4 : 0) + (x.far || 0)
     let list = shuffle(g ? fenBank(t, g) : bank(t, k), seed)
-    if (pt && !g) { const same = list.filter(x => x.pt === pt); if (same.length) list = same }
+    if (pt && !g && !du) { const same = list.filter(x => x.pt === pt); if (same.length) list = same }
     list = list.map((x, i) => [rank(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2])
     const out = []
     const seen = Object.create(null)
-    const sound = x => x.han && x.ans && t === 'fill' ? x.han : x.ans || x.text
+    const sound = x => du ? x.text : x.han && x.ans && t === 'fill' ? x.han : x.ans || x.text
     const two = x => g && (x.opts || (t === 'pair' ? x.text.split(' ') : null))
     const both = x => two(x).slice().sort().join('/') /* 同样两个音不圈两回 */
     while (out.length < n) {
@@ -467,12 +474,12 @@
       for (const x of list) {
         if (out.includes(x)) continue
         const free = !ctx.used.has(sound(x)) && !(x.han && ctx.used.has(x.han))
-        const s = (seen[g ? x.sub : x.pt] || 0) + (free ? 0 : 100) + (two(x) && ctx.used.has(both(x)) ? 10 : 0)
+        const s = (seen[g || du ? x.sub : x.pt] || 0) + (free ? 0 : 100) + (two(x) && ctx.used.has(both(x)) ? 10 : 0)
         if (s < score) { best = x; score = s }
       }
       if (!best || (score >= 100 && out.length && n > 1 && t !== 'letter')) break
       out.push(best)
-      const mark = g ? best.sub : best.pt
+      const mark = g || du ? best.sub : best.pt
       seen[mark] = (seen[mark] || 0) + 1
       ctx.used.add(sound(best))
       if (two(best)) ctx.used.add(both(best))
@@ -506,6 +513,7 @@
     fill: ['', () => ''], syl: ['直接读', () => '看准了再读']
   }
   function head(t, k) {
+    if (k >= DU) return { label: U.HEAD[t][0], tip: U.HEAD[t][1] }
     if (k >= FEN && t === 'fill') return { label: k === 11 ? '补上 n 还是 ng' : k === 12 ? '补韵母' : '补声母', tip: k === 12 ? '看着汉字，填上后半边，声调也要标' : '看着汉字，填上少的那一点' }
     if (k >= FEN && HEAD2[t]) return { label: HEAD2[t][0], tip: HEAD2[t][1](k) }
     const h = HEAD[t]
@@ -563,6 +571,36 @@
     return [['单独读准', { srow: 2 }], ['成对读', { pair: 3, ear: 4 }], ['放进词里', { word: 3, pick: 2 }], ['混在一起', { mixed: 3, fill: 2, ...(g.lesson === 10 ? { sort: 1 } : {}), twist: g.lesson === 10 ? 1 : 2 }]]
   }
   const STEP = ['①', '②', '③', '④']
+  /* 第 14～25 课：一整张 */
+  function duGroups(l, seed, recent, only) {
+    if (l.days) return storyGroups(l, seed, only)
+    const ctx = newCtx(seed, recent)
+    const p = paper(l)
+    l.steps.forEach(([name, spec], i) => p.spec(l.n, spec, ctx, { role: 'today', half: STEP[i] + ' ' + name }))
+    if (l.n === 18) p.groups.forEach(byLength)
+    return p.groups
+  }
+  /* 句子从短到长 */
+  function byLength(g) {
+    const ids = g.items.map(it => it.id)
+    g.items = g.items.slice().sort((a, b) => a.text.split(' ').length - b.text.split(' ').length).map((it, i) => ({ ...it, id: ids[i] }))
+  }
+  /* 短文：一篇一组，文章是第一题，后面跟三个小问题。only：每日一张一天只出一篇 */
+  function storyGroups(l, seed, only) {
+    const p = paper(l)
+    l.steps.forEach(([name], i) => {
+      if (only !== undefined && only !== i) return
+      const list = S.pinyinDuData.STORY[i ? 'H' : 'P']
+      const at = hash(seed + 'story' + i) % list.length
+      const x = list[at]
+      const mk = (t, text, more) => ({ t, text, lesson: l.n, pt: 'sent', cat: CAT[t], ...more })
+      p.add(name, i ? '认识的字直接读，不认识再看拼音' : '读两遍，再做下面的小题', [mk(i ? 'ruby' : 'story', i ? x.han : x.py, { name: x.name, han: x.han, aud: 'sto-' + (i ? 'h' : 'p') + '-' + at, ...(i ? { ruby: x.ruby, titleRuby: x.titleRuby } : { title: x.title }) })]
+        .concat(x.q.map((q, j) => mk('sq', i ? q.han : q.py, { han: q.han, judge: q.t === 'judge', ...(i ? { ruby: q.ruby } : {}),
+          ...(q.t === 'judge' ? { ans: q.ans } : { ans: q.opts[0][0], opts: shuffle(q.opts.map(o => o[0]), seed + j + i).map(h => { const o = q.opts.find(y => y[0] === h); return i ? { h: o[0], ruby: o[2] } : { h: o[0], py: o[1] } }) }) }))),
+        { role: 'today', half: STEP[i] + ' ' + name })
+    })
+    return p.groups
+  }
   function fenGroups(k, key, seed, recent) {
     const g = groupOf(k, key)
     const ctx = newCtx(seed, recent)
@@ -665,6 +703,10 @@
   /* 这道题考到了哪几个点。idx：打分时点了里面哪几个音，没点到就是全部 */
   function points(item, idx) {
     const cut = item.text.split(' ')
+    if (item.lesson >= DU) {
+      const t = item.t in U.DOWN ? U.DOWN[item.t] : item.t
+      return t ? [{ t, lesson: t === 'sent' ? 18 : item.lesson, pt: t, text: (idx && idx.length ? idx.map(i => cut[i]).filter(Boolean).join(' ') : item.han && item.t !== 'ruby' && item.t !== 'story' ? item.han : item.name || item.text) }] : []
+    }
     if (item.lesson >= FEN) {
       /* 整行的题错了，换成小题再考 */
       const t = { frow: 'circle', srow: 'pair', sort: item.pt === 't4' ? 'hmark' : 'ear', link: 'fill', twist: 'pair' }[item.t] || item.t
@@ -701,12 +743,13 @@
 
     const old = P.course(sheets, marks, date)
     const solid = P.derive(sheets, marks, date)
+    LESSONS.filter(l => l.du && l.old).forEach(l => { if (l.old.every(id => solid[id] && solid[id].streak >= 2)) lessons[l.n - 1].passed = 'old' })
     LESSONS.filter(l => l.fen).forEach(l => {
       const at = lessons[l.n - 1]
       const known = l.groups.filter(g => g.old && g.old.every(id => solid[id] && solid[id].streak >= 2))
       if (known.length && known.length === l.groups.filter(g => !g.extra).length) at.passed = 'old'
     })
-    LESSONS.filter(l => !l.fen).forEach((l, i) => {
+    LESSONS.filter(l => l.pages).forEach((l, i) => {
       if (l.old.every(n => {
         const s = solid[D.lessons[n - 1].directions[0]]
         return old.tested[n] === 'ok' || old.taught.has(n) || (s && s.streak >= 2)
@@ -751,6 +794,16 @@
       })
       if (!now || now.passed) continue
       const stage = sheet.plan.stage
+      if (now.n >= DU) {
+        const days = LESSONS[now.n - 1].days
+        now.stage = 'practice'
+        now.days++
+        /* 第 19 课两篇短文：哪篇错 2 题以内，哪篇就算读过 */
+        if (days) sheet.groups.filter(g => g.role === 'today').forEach(g => { if (g.items.some(it => resultOf(marks, sheet, it)) && g.items.filter(it => resultOf(marks, sheet, it) === 'miss').length <= 2) now.pages.add(g.items[0].t === 'ruby' ? 1 : 0) })
+        if (days ? now.pages.size === days : todayMiss <= 2) now.passed = 'ok'
+        else if (now.days >= (days ? 4 : 3)) now.passed = 'moved'
+        continue
+      }
       if (now.n >= FEN) {
         /* 分清楚：小测错在哪组就练哪组；一组一张，错 2 题以内算分清了；最多练 3 天 */
         const bad = new Set()
@@ -799,6 +852,10 @@
     const now = c.lessons.find(l => !l.passed)
     if (!now) return { stage: 'keep', lesson: LAST }
     const l = LESSONS[now.n - 1]
+    if (l.du) {
+      const page = l.days ? [0, 1].find(i => !now.pages.has(i)) : undefined
+      return { stage: now.stage ? 'practice' : 'start', lesson: now.n, ...(l.days ? { page } : {}) }
+    }
     if (l.fen) {
       if (!now.tested) return { stage: 'start', lesson: now.n }
       const left = now.weak.filter(x => !now.done.has(x)).sort((a, b) => (now.tries[a] || 0) - (now.tries[b] || 0))
@@ -837,9 +894,10 @@
     const out = []
     for (let i = 0; out.length < n && i < n * 3; i++) {
       const l = pass[i % pass.length].n
-      const gs = l >= FEN ? shuffle(LESSONS[l - 1].groups.filter(g => !g.extra).map(g => g.key), ctx.seed + 'old' + i) : null
-      const t = l === 1 ? 'syl' : gs ? (l === 13 ? 'word' : ['word', 'pair', 'pick'][i % 3]) : turn[i % 4]
-      const got = pick(t, l, 1, ctx, gs && (l === 13 ? 'two' : gs[0]))[0]
+      const du = l >= DU ? U.KEEP[l] : null
+      const gs = l >= FEN && !du ? shuffle(LESSONS[l - 1].groups.filter(g => !g.extra).map(g => g.key), ctx.seed + 'old' + i) : null
+      const t = du ? du[i % du.length] : l === 1 ? 'syl' : gs ? (l === 13 ? 'word' : ['word', 'pair', 'pick'][i % 3]) : turn[i % 4]
+      const got = pick(t, t === 'sent' ? 18 : l, 1, ctx, gs && (l === 13 ? 'two' : gs[0]))[0]
       if (got && !out.some(x => x.text === got.text)) out.push(got)
     }
     return out
@@ -854,6 +912,7 @@
       const prev = sheets.filter(s => s.plan && s.plan.v === 2 && s.mode === 'daily' && s.date < date).sort((a, b) => a.date.localeCompare(b.date)).pop()
       const k = prev ? prev.plan.lesson % LAST + 1 : 1
       const l = LESSONS[k - 1]
+      if (l.du) return wrap({ stage: 'paper', lesson: k }, duGroups(l, seed), '按顺序，今天练第 ' + k + ' 课。' + l.one)
       if (l.fen) {
         const key = l.groups[hash(date) % l.groups.length].key
         return wrap({ stage: 'group', lesson: k, group: key }, fenGroups(k, key, seed), '按顺序，今天练第 ' + k + ' 课的一组：' + groupOf(k, key).name + '。')
@@ -885,7 +944,14 @@
       p.add('大混读', '前面学过的都在里面，一口气读完', pick('mix', FEN - 1, 1, ctx), { role: 'old' })
       return wrap(plan, p.groups, '前 ' + LAST + ' 课都学完了，隔一天读一张，不会忘；错的题会回头再考。')
     }
-    if (l.fen && plan.stage === 'start') {
+    if (l.du) {
+      if (l.days) storyGroups(l, seed, plan.page).forEach(g => { p.add(g.label, g.tip, g.items.map(({ id, ...it }) => it), { role: 'today' }) })
+      else {
+        p.spec(k, l.small, ctx, { merge: true, role: 'today', half: '今天这课' })
+        if (k === 18) p.groups.forEach(byLength)
+      }
+      reason = l.one + (l.days ? '今天读一篇，明天读另一篇。' : plan.stage === 'start' ? '错 2 题以内，这课就过了。' : '上次错得多，换一张新题再练。这课最多连练 3 天。')
+    } else if (l.fen && plan.stage === 'start') {
       p.add('小测', '8 题全对，' + nextName(l), quizItems(l, ctx), { role: 'quiz' })
       reason = l.one + '先测 8 题：全对就过，混哪组，明天就练哪组。'
     } else if (l.fen) {
@@ -904,6 +970,7 @@
       reason = '上次' + plan.cats.slice(0, 3).map(x => '「' + CATS[x] + '」').join('') + '错得多，今天只练这个。这课最多连练 3 天，不过也往下走，错的以后再考。'
     }
     back()
+    if (l.days) return wrap(plan, p.groups, reason) /* 短文占地方，这两天不混别的 */
     p.add('以前学过的', '看到就直接读', oldItems(c, k, errs.length > 2 ? 3 : 4, ctx), { role: 'old', mixed: true })
     return wrap(plan, p.groups, reason)
 
@@ -922,6 +989,10 @@
     const o = options || {}
     const l = LESSONS[k - 1]
     const seed = o.seed || date + kind + (page || 0)
+    if (l.du) {
+      return { id: o.id || date + '-course', date, mode: 'lesson', version: D.version, focus: l.dir, plan: { v: 2, stage: 'paper', lesson: k },
+        title: l.title, reason: l.one + '错 2 题以内，这课就过了。', groups: duGroups(l, seed), cards: [] }
+    }
     if (l.fen) {
       const g = kind === 'group' ? groupOf(k, page) || l.groups[0] : null
       const p = paper(l)
@@ -940,6 +1011,11 @@
   /* 换一批题：知识点、题型、题数都不变 */
   function redraw(sheet, seed, id) {
     if (!sheet.plan || sheet.plan.v !== 2) return P.redraw(sheet, seed, id)
+    if (sheet.plan.stage === 'paper') return { ...sheet, id, groups: duGroups(LESSONS[sheet.plan.lesson - 1], seed) }
+    if (sheet.plan.lesson === 19 && ['start', 'practice'].includes(sheet.plan.stage)) {
+      const now = storyGroups(LESSONS[18], seed, sheet.plan.page)[0]
+      return { ...sheet, id, groups: sheet.groups.map(g => g.role === 'today' ? { ...g, items: now.items.map((it, i) => ({ ...it, id: g.items[i].id })) } : g) }
+    }
     if (sheet.plan.stage === 'group') return { ...sheet, id, groups: fenGroups(sheet.plan.lesson, sheet.plan.group, seed) }
     if (sheet.plan.stage === 'first') return { ...sheet, id, groups: first(sheet.plan.lesson, sheet.plan.page, seed) }
     const old = sheet.groups.flatMap(g => g.items.flatMap(it => [it.text, it.ans, it.han].filter(Boolean)))
@@ -950,6 +1026,7 @@
       g.items.forEach(it => {
         const turn = { ...ctx, seed: ctx.seed + it.id }
         const got = pick(it.t, it.lesson, 1, turn, it.pt)[0]
+        if (it.lesson >= DU && !got) return items.push(it)
         if (it.lesson >= FEN && ['srow', 'circle', 'dletter'].includes(it.t)) return items.push(it) /* 这几种换一张时整张一起换，单题不动 */
         items.push({ kind: 'course', ...(got && !items.some(x => x.text === got.text) ? got : it), id: it.id })
       })
@@ -964,6 +1041,7 @@
   function stateText(c, k) {
     const l = c.lessons[k - 1]
     if (l.passed) return { cls: l.passed === 'moved' ? 'due' : 'solid', text: STATE[l.passed] }
+    if (k >= DU && l.stage) return { cls: 'due', text: '练了 ' + l.days + ' 天' }
     if (k >= FEN && l.tested) return { cls: 'due', text: '在练 ' + l.weak.filter(x => !l.done.has(x)).map(x => groupOf(k, x).name).join('、') }
     if (l.stage) return { cls: 'due', text: l.stage === 'first' ? '在学' : '练了 ' + l.days + ' 天' }
     return { cls: 'new', text: '没学' }
@@ -979,7 +1057,7 @@
     const by = Object.create(null)
     Object.values(c.pool).filter(e => e.last).forEach(e => {
       const cat = e.lesson === 1 && e.t === 'syl' ? 'diao' : CAT[e.t]
-      const fen = e.lesson >= FEN ? groupOf(e.lesson, e.pt) : null
+      const fen = e.lesson >= FEN && e.lesson < DU ? groupOf(e.lesson, e.pt) : null
       const key = e.lesson + (fen ? fen.key : cat)
       const b = by[key] ||= { key: 'py-' + key, lesson: e.lesson, cat, label: '第 ' + e.lesson + ' 课 · ' + (fen ? fen.name : CATS[cat]), n: 0, texts: [], first: e.first, last: e.last, stage: 0, due: null }
       b.n += e.n
@@ -991,7 +1069,7 @@
         if (!b.due || e.due < b.due) b.due = e.due
       }
     })
-    return Object.values(by).map(b => ({ ...b, texts: b.texts.map(t => t.replace(/^[听写标]\u00a0/, '')), due: b.due || date }))
+    return Object.values(by).map(b => ({ ...b, texts: b.texts.map(t => t.replace(/^[听写标改查]\u00a0/, '')), due: b.due || date }))
   }
   /* 打完分：错在哪一类、错了哪几个字母，视频里对应哪一小段（有视频才有） */
   function advice(sheet, marks) {
@@ -1012,10 +1090,11 @@
   /* 第 k 课所有要听的 [文件名, 词] */
   function audioOf(k) {
     const l = LESSONS[k - 1]
+    if (l.du) return ['dsyl', 'dword2'].flatMap(t => k === 21 ? bank(t, k) : []).map(it => [audioKey(it.ans), it.han || ''])
     const all = l.fen ? l.groups.flatMap(g => ['ear', 'dict', 'dletter', 'hmark'].flatMap(t => t === 'dletter' && g.side !== 'shape' || t === 'hmark' && g.side !== 'tone' ? [] : fenBank(t, g))) : bank('ear', k).concat(bank('dict', k))
     return all.map(it => [audioKey(it.ans), it.han || ''])
   }
 
-  S.pinyinCourse = { FEN, groupOf, sideOf, fenBank, fenGroups, fenSpec, audioKey, audioOf, LAST, PARTS, NAMES, LESSONS, VIDEOS, CATS, CAT, WORDS, PRINT, parse, lessonOf, bare, toneOf, withTone, joined, real, bank, confuse, points, known, first,
+  S.pinyinCourse = { FEN, DU, groupOf, sideOf, fenBank, fenGroups, fenSpec, audioKey, audioOf, LAST, PARTS, NAMES, LESSONS, VIDEOS, CATS, CAT, WORDS, PRINT, parse, lessonOf, bare, toneOf, withTone, joined, real, bank, confuse, points, known, first,
     course, next, daily, lessonSheet, redraw, stateText, progressText, book, advice, rated }
 })(typeof window !== 'undefined' ? window : globalThis)

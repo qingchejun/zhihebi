@@ -36,7 +36,7 @@ with sync_playwright() as p:
     br = p.chromium.launch()
     ctx, pg, errs = open_ctx(br, 'full')
     go(pg, '/pinyin?view=lessons')
-    check('目录：13 课能点，后面 12 课只列名字', pg.locator('.py-card').count() == 13 and pg.locator('.py-soon').count() == 2, [pg.locator('.py-card').count(), pg.locator('.py-soon').count()])
+    check('目录：25 课都能点', pg.locator('.py-card').count() == 25 and pg.locator('.py-soon').count() == 0, [pg.locator('.py-card').count(), pg.locator('.py-soon').count()])
     pg.screenshot(path=SHOT + '/py-catalog.png')
     go(pg, '/pinyin?ke=4&paper=first&page=1')
     check('第 4 课第一次学第 2 张', 'zh' in pg.inner_text('#preview .sheet-title') and '第一次学 2' in pg.inner_text('#preview .sheet-title'))
@@ -73,10 +73,34 @@ with sync_playwright() as p:
     go(pg, '/pinyin?ke=9&paper=group&g=nl')
     check('刷新还是换过的那张', pg.inner_text('#preview .pys-body >> nth=0') == now)
     go(pg, '/pinyin?view=topics')
-    pg.screenshot(path=SHOT + '/py-topics.png')
-    check('专题只剩三类', pg.inner_text('#preview').count(' 项') == 3 and '整体认读' in pg.inner_text('#preview'), pg.inner_text('#preview')[:200])
+    check('老的专题网址打开课程目录，页签里没有专题', pg.locator('.py-card').count() == 25 and '专题' not in pg.inner_text('#py-tabs'))
+    go(pg, '/pinyin?topic=nl')
+    check('老的单项专题网址还能打开', pg.locator('#preview .sheet').count() >= 1)
 
-    # 每日一张
+    # 第 14～25 课
+    for k in range(14, 26):
+        go(pg, '/pinyin?ke=%d&paper=sheet' % k)
+        pg.evaluate('document.fonts.ready')
+        check('第 %d 课：两页、不溢出' % k, pg.locator('#preview .pys').count() == 2 and not pg.evaluate(FIT) and '练习纸' in pg.inner_text('#preview .sheet-title >> nth=0'), pg.evaluate(FIT))
+        miss = [u for u in pg.evaluate("Array.from(document.querySelectorAll('[data-hear]')).map(b => '/img/pinyin/audio/' + b.dataset.hear + '.mp3')") if ctx.request.get(BASE + u).status != 200]
+        if miss: check('  录音', False, miss)
+        if k == 18: check('  每句有示范喇叭', pg.locator('[data-hear]').count() == 8, pg.locator('[data-hear]').count())
+        if k == 19:
+            pg.screenshot(path=SHOT + '/py-story.png')
+            pg.fill('[data-sec="0"]', '75'); pg.press('[data-sec="0"]', 'Tab'); pg.fill('[data-sec="1"]', '60'); pg.press('[data-sec="1"]', 'Tab')
+            check('  记了秒数，还算没打分', '还没打分' in pg.inner_text('#py-rate'))
+            go(pg, '/pinyin?ke=19&paper=sheet')
+            check('  刷新秒数还在', pg.input_value('[data-sec="0"]') == '75' and pg.input_value('[data-sec="1"]') == '60')
+    go(pg, '/pinyin?ke=14&paper=sheet')
+    pg.fill('[data-sec="0"]', '50'); pg.press('[data-sec="0"]', 'Tab')
+    pg.evaluate("SumSum.rateDrawer.open()"); pg.wait_for_selector('[data-rate-all]'); pg.click('[data-rate-item] >> nth=1'); pg.click('[data-rate-submit]'); pg.wait_for_timeout(300)
+    check('第 14 课能打分', '已打分' in pg.inner_text('#py-rate'))
+    go(pg, '/pinyin?ke=14&paper=sheet')
+    pg.fill('[data-sec="0"]', '42'); pg.press('[data-sec="0"]', 'Tab')
+    check('和自己上一次比', '快了 8 秒' in pg.inner_text('.py-sec'), pg.inner_text('.py-sec'))
+    pg.screenshot(path=SHOT + '/py-du.png')
+
+    # 每日一张（上面打过第 14 课的分，不影响从第 1 课开始）
     go(pg, '/pinyin')
     check('今日：第 1 课小测', '小测' in pg.inner_text('#preview') and '第 1 课' in pg.inner_text('.py-title'), pg.inner_text('.py-title'))
     pg.screenshot(path=SHOT + '/py-today.png')

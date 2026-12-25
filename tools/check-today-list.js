@@ -182,7 +182,7 @@ require('../js/aoshu-settings.js')
 })()
 
 /* ---------- 拼音：换一批题，知识点不变（25 课，2026-12-25） ---------- */
-;['syllables', 'words', 'data', 'core', 'letters', 'zi', 'fen', 'course'].forEach(function (f) { require('../js/pinyin-' + f + '.js') })
+;['syllables', 'words', 'data', 'core', 'letters', 'zi', 'fen', 'du-data', 'du', 'course'].forEach(function (f) { require('../js/pinyin-' + f + '.js') })
 ;(function () {
   var P = globalThis.SumSum.pinyin
   var C = globalThis.SumSum.pinyinCourse

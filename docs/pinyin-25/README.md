@@ -19,14 +19,21 @@
 - u ü、ie ei、iu ui 三组能用的字词少，组卷比别的组少 3～4 题
 - 「专题」页签只剩整体认读、书写规则、词句应用三类；别的已进课程，老网址还能打开
 
+## 第 3 步（2026-12-25，同一分支，没上线）：25 课的讲义和题库齐了
+
+- 第 14～25 课：每课教什么、出什么题在 `js/pinyin-du.js`；句子 56 句、谜语 12 条、短文 24 篇和词表在 `tools/pinyin-src/*.txt`（全是自己写的），改完跑 `python3 tools/build-pinyin-du.py --show` 生成 `js/pinyin-du-data.js`，拼音要通读一遍
+- 流程：一课一张练习纸，错 2 题以内就过；错得多第二天换一张，最多 3 天。第 19 课两篇短文，每日一张里一天一篇
+- 网址：`?ke=14&paper=sheet`
+- 读的秒数（第 14～19 课）：右栏「读了几秒」，存在 `sumsum:pinyin:mark:v1:<卷号>:_sec`，不算打过分（mark-panel.js 里跳过下划线开头的）
+- 句子、谜语、短文、听写句有示范录音：`sen-N`、`rid-N`、`sto-p-N`、`sto-h-N`、`dic-N`。**N 是在表里排第几，往 txt 中间插句子会对错号，新的加在末尾，改了句子要删掉那个 mp3 重录**
+- 「专题」页签去掉了，老网址（?topic=）还能打开；会员页、使用说明里的「专题」字样也改了
+
 ## 还没做
-- 第 14～25 课：目录里只列名字。「专题」剩下的三类等这些课做好再收
-- 读的秒数：第 14 课起才用，跟第 14 课一起做
-- 视频：登记在 pinyin-course.js 的 VIDEOS（`{ 2: { src, segs: [{ label, at, pts: ['b', 'd'] }] } }`），登记了，打分错了就会给出对应那一小段
+- 视频统一规划：19 课做视频。登记在 pinyin-course.js 的 VIDEOS（`{ 2: { src, segs: [{ label, at, pts: ['b', 'd'] }] } }`），登记了，打分错了就会给出对应那一小段
 - 上线时：写更新记录、首页样张 `img/samples/pinyin.jpg` 换新纸、`welcome.html` 里的拼音样子
 
 ## 加新课怎么加
-在 `LESSONS` 里加一项，`LAST` 加 1，题型写进 `known / today / start`；出题在 `bank()`，画在 pinyin-paper 的 `inner()`。
+在 `LESSONS` 里加一项，`LAST` 加 1，题型写进 `known / today / start`；出题在 `bank()`，画在 pinyin-paper 的 `inner()`（第 14 课起是 `duInner()`）。
 
 ## 我定的几处（细目没写死的）
 - 小测错 4 题以上当作没学过，第二天自动从「第一次学」开始；家长也能点「没学过，从头学」

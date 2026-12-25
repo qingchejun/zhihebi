@@ -651,3 +651,8 @@
 .py-papers { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 6px; }
 .py-hear svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .py-hear { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+/* 读了几秒（第 14～19 课） */
+.py-sec-row { display: flex; gap: 14px; margin-top: 8px; }
+.py-sec-row label { display: flex; align-items: center; gap: 6px; font-size: 14px; white-space: nowrap; }
+.py-sec-row .input { width: 62px; text-align: center; }

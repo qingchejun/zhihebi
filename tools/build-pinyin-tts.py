@@ -5,7 +5,7 @@
 音节按汉字念（爬），单韵母照读音库的办法：念完整音节再剪掉声母。先挑只有一个读音的字；念完量音高，声调对不上的换个字再念，还不对就列出来。
 已经有的不重念，要重做先删掉那个文件。原始录音在 ~/tb-cache/pinyin-tts/。
 """
-import asyncio, json, os, re, ssl, subprocess, sys
+import hashlib, asyncio, json, os, re, ssl, subprocess, sys
 import numpy as np, librosa, soundfile as sf, edge_tts
 CA = os.environ.get('SSL_CERT_FILE') or '/root/.ccr/ca-bundle.crt'
 if os.path.exists(CA):
@@ -16,10 +16,14 @@ OUT, RAW = ROOT + '/img/pinyin/audio', os.path.expanduser('~/tb-cache/pinyin-tts
 SR, VOICE, RMS = 24000, 'zh-CN-XiaoxiaoNeural', 0.13
 VOWEL = {'a': 'hā há hǎ hà', 'o': 'bō bó bǒ bò', 'e': 'gē gé gě gè', 'i': '衣 姨 椅 意', 'u': 'fū hú gǔ gù', 'v': '迂 鱼 雨 玉'}
 NODE = r'''
-for (const f of ['pinyin-syllables','pinyin-words','pinyin-data','pinyin-core','pinyin-letters','pinyin-zi','pinyin-fen','pinyin-course']) require('./js/' + f + '.js')
+for (const f of ['pinyin-syllables','pinyin-words','pinyin-data','pinyin-core','pinyin-letters','pinyin-zi','pinyin-fen','pinyin-du-data','pinyin-du','pinyin-course']) require('./js/' + f + '.js')
 const C = SumSum.pinyinCourse, out = {}
 SumSum.pinyinZi.list.forEach(e => { const p = C.parse(e.s); if (p.lesson > 1) out[C.bare(e.s).replace(/ü/g, 'v') + p.tone] = e.zi.slice().sort((a, b) => a.alt.length - b.alt.length).map(z => z.z).concat(e.s) })
 for (let k = 1; k <= C.LAST; k++) C.audioOf(k).forEach(([f, han]) => { if (f.includes('-')) out[f] = [han] })
+// 第 18、19、21 课的示范：句子、谜语、短文、听写句
+const U = SumSum.pinyinDuData
+U.SENT.forEach((x, i) => { out['sen-' + i] = [x.han] }); U.RIDDLE.forEach((x, i) => { out['rid-' + i] = [x.han] }); U.DICT.forEach((x, i) => { out['dic-' + i] = [x.han] })
+U.STORY.P.forEach((x, i) => { out['sto-p-' + i] = [x.han] }); U.STORY.H.forEach((x, i) => { out['sto-h-' + i] = [x.han] })
 console.log(JSON.stringify(out))'''
 jobs = json.loads(subprocess.run(['node', '-e', NODE], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
 # 多音字单念会念成别的音（分、空、行、乐）：排到后面，前面补一个只有一个读音的同音字（一级汉字里找）
@@ -59,7 +63,7 @@ def say(text, rate, sem):
 
 
 async def fetch(text, rate, sem):
-    f = f'{RAW}/{text}{rate}.mp3'
+    f = f'{RAW}/{text if len(text) < 30 else hashlib.md5(text.encode()).hexdigest()}{rate}.mp3'
     if not os.path.exists(f):
         async with sem:
             for k in range(4):

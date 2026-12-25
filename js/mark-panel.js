@@ -57,7 +57,7 @@
     var out = {}
     var pre = PY_MARK + sheetId + ':'
     S.store.keys().forEach(function (k) {
-      if (k.indexOf(pre) !== 0) return
+      if (k.indexOf(pre) !== 0 || k.charAt(pre.length) === '_') return /* _sec：读了几秒，不是题 */
       var v = S.store.get(k)
       if (v && v[field || 'result'] != null) out[k.slice(pre.length)] = v[field || 'result']
     })
