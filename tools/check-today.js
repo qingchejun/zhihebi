@@ -510,6 +510,14 @@ check(V.of('nianling').src === '/v/aoshu/nianling.mp4' && V.of('nianling').dur =
   V.of('nianling').poster === 'https://video.zhihebi.com/aoshu/nianling.jpg', '年龄问题视频：' + JSON.stringify(V.of('nianling')))
 check(V.of('yingkui').src === '/v/aoshu/yingkui.mp4' && V.of('yingkui').dur === '6:59' &&
   V.of('yingkui').poster === 'https://video.zhihebi.com/aoshu/yingkui.jpg', '画线段图：盈亏和连筐重视频：' + JSON.stringify(V.of('yingkui')))
+check(V.of('chengchujj2').src === '/v/aoshu/chengchujj2.mp4' && V.of('chengchujj2').dur === '8:04' &&
+  V.of('chengchujj2').poster === 'https://video.zhihebi.com/aoshu/chengchujj2.jpg', '乘除巧算二（进阶）视频：' + JSON.stringify(V.of('chengchujj2')))
+check(V.of('hecha').src === '/v/aoshu/hecha.mp4' && V.of('hecha').dur === '7:09' &&
+  V.of('hecha').poster === 'https://video.zhihebi.com/aoshu/hecha.jpg', '和差问题视频：' + JSON.stringify(V.of('hecha')))
+check(V.of('beishu').src === '/v/aoshu/beishu.mp4' && V.of('beishu').dur === '6:58' &&
+  V.of('beishu').poster === 'https://video.zhihebi.com/aoshu/beishu.jpg', '认识倍：几倍多几视频：' + JSON.stringify(V.of('beishu')))
+check(V.of('hebei').src === '/v/aoshu/hebei.mp4' && V.of('hebei').dur === '7:16' &&
+  V.of('hebei').poster === 'https://video.zhihebi.com/aoshu/hebei.jpg', '和倍问题视频：' + JSON.stringify(V.of('hebei')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
