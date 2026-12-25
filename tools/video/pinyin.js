@@ -594,13 +594,13 @@ var PINYIN = (function () {
     return { tag: tagName, beats: [P(D.q, D.qs, { rate: '-8%' }), P(D.a, D.as, { pause: 0.4 })],
       els: [].concat.apply([], ks.map(function (k, i) { return [card(XP[i], 340, 520, 300, twoCol(k), 210, INK, [0, 0.2 + i * 0.15], { glow: [0, T[i]], glow2: [1, T[i]] }), S(XP[i], 650, 400, 280, pics[i], [1, T[i]], { sfx: 'ding' })] })).concat([think(0, 3, 700)]) }
   }
-  /* L 两边：{ c: 字母, html 图（360×w）, t 图下的字, b 第几句, hit 图什么时候出, k 轮到你读的音节, han }；D.beats 前面几句，最后一句「轮到你」自动加（D.go 字幕、D.gos 念的前半句） */
+  /* L 两边：{ c: 字母, key 读音（韵母写 u1）, html 图（360×w）, t 图下的字, b 第几句, hit 图什么时候出, k 轮到你读的音节, han }；D.beats 前面几句，最后一句「轮到你」自动加（D.go 字幕、D.gos 念的前半句） */
   function how2(tagName, L, D) {
     var n = D.beats.length
     return { tag: tagName, beats: D.beats.concat([P(D.go + toned(L[0].k) + '，' + toned(L[1].k), D.gos + '{' + L[0].k + '}{_1.8}{' + L[1].k + '}{_1.8}', { pause: 0.3 })]),
       els: [].concat.apply([], L.map(function (q, i) {
-        var C = '[' + q.c + ']', x = XP[i]
-        return [card(x - 270, 440, 210, 260, q.c, 180, INIC, D.at || [0, 0.2 + i * 0.15], { glow: [q.b, C], out: [n, 0], outDur: 0.12 }), card(x - 270, 440, 260, 260, twoCol(q.k), 140, INK, [n, 0.05], { glow: [n, tag(q.k)] }), lbl(x - 270, 640, q.han, INK, [n, 0.1], { size: 80, font: 'kai' })]
+        var C = q.key ? tag(q.key) : '[' + q.c + ']', x = XP[i]
+        return [card(x - 270, 440, 210, 260, q.c, 180, q.key ? RED : INIC, D.at || [0, 0.2 + i * 0.15], { glow: [q.b, C], out: [n, 0], outDur: 0.12 }), card(x - 270, 440, 260, 260, twoCol(q.k), 140, INK, [n, 0.05], { glow: [n, tag(q.k)] }), lbl(x - 270, 640, q.han, INK, [n, 0.1], { size: 80, font: 'kai' })]
           .concat((q.pics || [[q.html, [q.b, q.hit]]]).map(function (p, j, all) { return S(x + 90, 420, 360, 380, p[0], p[1], { scale: 1.1, out: j < all.length - 1 ? all[j + 1][1] : undefined, outDur: 0.08 }) }),
             [lbl(x + 90, 690, q.t, q.col || INK, [q.b, q.hit], { size: 54 }), you(n, x - 90, 810, i + 1, 1.8)])
       })) }
