@@ -7148,6 +7148,15 @@ function checkBishengjj() {
     if (q.theme === 'huo') a = w.length ? '先拿' : '后拿'; if (q.theme === 'ji') a = w.length === 1 ? w[0] : 'x' + w; if (q.theme === 'shu') { a = 0; for (i = 1; i <= n; i++) if (!wins(i, S, lose).length) a++ }
     if (a !== q.answer) bad('必胜进阶 biao ' + q.stem + q.answer + ' 应 ' + a)
   })
+  /* 对方拿的不能比总数还多（2026-12-26：6 颗糖他拿了 7 颗，答案是空的）。约 600 道才碰上 1 道，单独多抽 */
+  var many = 0
+  for (var i = 0; i < 20000; i++) A.topics.bishengjj.generate({ difficulty: 'L1', types: ['te'], count: 1 }).questions.forEach(function (q) {
+    if (q.theme !== 'gen') return
+    many++
+    var n = nums(q.stem)[0], o = nums(q.stem.split('他拿了')[1])[0]
+    if (o > n || !(q.answer > 0) || o + q.answer > n) bad('必胜进阶 拿得比总数多 ' + q.stem + q.answer)
+  })
+  if (many < 1000) bad('必胜进阶 多抽的那批没抽到题：' + many)
 }
 
 /* 二下 20 找次品（进阶）：假设每一箱（每几箱）是次品，真的称一遍，看哪种和题面对得上 */

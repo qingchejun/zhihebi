@@ -29,7 +29,7 @@
       if (!r) return null; var k = S.filter(function (b) { return b <= n && (n - b) % g === 0 }), a = k[0]
       return mk('te', { theme: f, stem: head + '你先拿，想一定赢，第一次' + (k.length > 1 ? '最少' : '') + '要拿几' + u + '？', ans: a, unit: u, label: '第一次' + (k.length > 1 ? '最少' : '') + '拿', suffix: u + '。', sol: [how, fen, ['留下倍数', '先拿 ' + a + ' ' + u + '，剩 ' + n + ' − ' + a + ' = ' + (n - a) + '（' + u + '），正好是 ' + g + ' 的倍数。']], key: f + ':' + [n, S] + t[0] })
     }
-    n -= r; var o = U.pick(S), m = S.filter(function (b) { return (o + b) % g === 0 && o + b <= n }), h2 = '有 ' + n + ' ' + u + t[0] + '，两人轮流拿，每次只能拿 ' + says(S, u) + '，谁拿到最后一' + u + '谁赢。'
+    n -= r; var o = U.pick(S.filter(function (a) { return S.some(function (b) { return (a + b) % g === 0 && a + b <= n }) })), m = S.filter(function (b) { return (o + b) % g === 0 && o + b <= n }), h2 = '有 ' + n + ' ' + u + t[0] + '，两人轮流拿，每次只能拿 ' + says(S, u) + '，谁拿到最后一' + u + '谁赢。'
     return mk('te', { theme: f, stem: h2 + '你让对方先拿，他拿了 ' + o + ' ' + u + '。你想一定赢，' + (m.length > 1 ? '最少' : '') + '该拿几' + u + '？', ans: m[0], unit: u, label: (m.length > 1 ? '最少' : '') + '该拿', suffix: u + '。', sol: [how, ['看总数', n + ' 是 ' + g + ' 的倍数，每次都要给对方留下 ' + g + ' 的倍数。'], ['现在', '对方拿 ' + o + '，你拿 ' + m[0] + '，合起来 ' + (o + m[0]) + '，剩 ' + (n - o - m[0]) + ' ' + u + '。']], key: f + ':' + [n, S, o] + t[0] })
   }
 
