@@ -52,7 +52,7 @@
 规划在站长电脑「拼音改版/拼音视频规划.md」：19 课 25 条，分段的课一段一条。
 - 登记在 `js/pinyin-videos.js`，页面右栏自动出现；免费的（第 1、2 课）同时加进 `functions/v/[[path]].js` 的 FREE_VIDEO_IDS，`tools/check-video.js` 核对
 - 一课一条视频，视频编号是 25 课时起的（py02b = 新第 3 课），只当文件名用；登记里的 `ke` 写新课号
-- 做好的：第 1～4 课（py01、py02a、py02b、py03a）。下一条是第 5 课 j q x（py03b）
+- 做好的：第 1～4 课（py01、py02a、py02b、py03a）。下一条是第 5 课 j q x，编号从这里起用新课号：`py05`、`py06`……
 - 三拼：`blend3()` 看一遍、`turn3()` 自己拼，手点一下亮一个点；中间的音绿色。`{g!}` 是念得快、后面不留空，用在「越点越快」
 - 嘴形：d t n l 用正面嘴加舌尖（tip / drop / dropair / nose / sides）；g k h 舌根看不见，用侧面剖开的脸（back / backopen / backair / breath）
 - 讲解里的多音字和奥数共用 `tts.py` 的 POLY 表；声调只量带声的部分，t k h 开头的气流不会再误报

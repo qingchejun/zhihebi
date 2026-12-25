@@ -1,7 +1,7 @@
 /**
  * 拼音讲解视频登记表（2026-12-25）。和奥数的分开，不然奥数的视频数会算错。
  * 文件和奥数放在一起（/v/aoshu/<file>.mp4，封面同名 .jpg），上线办法、重做换文件名的规矩也一样，见 js/aoshu-videos.js 开头。
- *   ke 第几课（一课一条）；name 这一课的字母；id 是当初 25 课时起的名字（py02b = 第 3 课 d t n l），只当文件名用，别照它猜课号；
+ *   ke 第几课（一课一条）；name 这一课的字母；id 是当初 25 课时起的名字（py02b = 第 3 课 d t n l），只当文件名用，别照它猜课号；第 5 课起 id 就是新课号（py05）；
  *   file 文件名（重做就写 py01-2）；free 要和 functions/v 的 FREE_VIDEO_IDS 对上（tools/check-video.js 核对）；
  *   chapters [第几秒, 名字, 哪些知识点]：打分错了，错在哪个知识点就给出对应那一章（知识点 = pinyin-course points() 的 pt）
  * 没有视频的课，页面上什么都不显示。
