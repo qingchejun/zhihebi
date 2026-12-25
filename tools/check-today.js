@@ -518,6 +518,12 @@ check(V.of('beishu').src === '/v/aoshu/beishu.mp4' && V.of('beishu').dur === '6:
   V.of('beishu').poster === 'https://video.zhihebi.com/aoshu/beishu.jpg', '认识倍：几倍多几视频：' + JSON.stringify(V.of('beishu')))
 check(V.of('hebei').src === '/v/aoshu/hebei.mp4' && V.of('hebei').dur === '7:16' &&
   V.of('hebei').poster === 'https://video.zhihebi.com/aoshu/hebei.jpg', '和倍问题视频：' + JSON.stringify(V.of('hebei')))
+check(V.of('jitu').src === '/v/aoshu/jitu.mp4' && V.of('jitu').dur === '6:02' &&
+  V.of('jitu').poster === 'https://video.zhihebi.com/aoshu/jitu.jpg', '鸡兔同笼：列表和画图视频：' + JSON.stringify(V.of('jitu')))
+check(V.of('jitu2').src === '/v/aoshu/jitu2.mp4' && V.of('jitu2').dur === '7:07' &&
+  V.of('jitu2').poster === 'https://video.zhihebi.com/aoshu/jitu2.jpg', '鸡兔同笼：假设法视频：' + JSON.stringify(V.of('jitu2')))
+check(V.of('zhouqi').src === '/v/aoshu/zhouqi.mp4' && V.of('zhouqi').dur === '6:57' &&
+  V.of('zhouqi').poster === 'https://video.zhihebi.com/aoshu/zhouqi.jpg', '周期问题：第几个是什么视频：' + JSON.stringify(V.of('zhouqi')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
