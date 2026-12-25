@@ -770,7 +770,7 @@ var PINYIN = (function () {
   /* ================= 讲方法（第 20 课起，2026-12-26） =================
    * arcCard(parts, x, y, size, at, arcAt, o)  带弧线的一张卡：字母分开写，弧线从一个连到下一个（练习纸第 20 课的样子）；arcAt 每条弧线什么时候亮
    * arcTurn(parts, syl, first, d)   看着弧线心里拼：空 d 秒，再念出来
-   * flash(tagName, ks)              看一眼，盖住，读：卡亮 1 秒就盖上纸，3 秒后揭开再念
+   * flash(tagName, ks)              看一眼，盖住，读：卡亮 2 秒再盖上纸（站长定：1 秒太快），又过 2 秒揭开再念
    * face(open) / bubble(kind, …)    嘴闭着、嘴张开的小朋友；想的泡泡、说的泡泡
    */
   function partW(c, f) { return c.split('').reduce(function (a, k) { return a + (ADV[bareCh(k)] || 200) }, 0) * f }
@@ -805,9 +805,9 @@ var PINYIN = (function () {
     ks.forEach(function (k, j) {
       var b = j + i0, T = [b, tag(k)], end = j < ks.length - 1 ? { out: [b + 1, 0], outDur: 0.1 } : {}
       e.push(card(960, 420, L, 380, toned(k), 260, INK, b ? [b, 0] : [0, 0.2], Object.assign({ glow: T, glow2: [b, tag(k) + '#2'] }, end)),
-        lid([b, '☆', 1], on(T, -0.25)), think(b, 3))
+        lid([b, '☆', 2], on(T, -0.25)), Object.assign(think(b, 2), { at: [b, '☆', 2], out: [b, '☆', 4] }))
     })
-    return { tag: tagName, beats: (intro ? intro.beats : []).concat(ks.map(function (k) { return P('看一眼，盖住，读！', '{_3}{' + k + '}{_0.3}{' + k + '}{_0.5}') })), els: e }
+    return { tag: tagName, beats: (intro ? intro.beats : []).concat(ks.map(function (k) { return P('看一眼，盖住，读！', '{_4}{' + k + '}{_0.3}{' + k + '}{_0.5}') })), els: e }
   }
   function face(open) { /* 400×300 */
     return DRAW.girl.replace(/<path d="M172 200[\s\S]*$/, '') + (open ? '<ellipse cx="200" cy="216" rx="30" ry="24" fill="#7c2f2b"' + ST + '/><path d="M180 228Q200 212 220 228Q200 246 180 228Z" fill="#f2959b"/>' : '<path d="M176 212H224" fill="none"' + ST + '/>')
