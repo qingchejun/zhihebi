@@ -46,7 +46,15 @@
     { id: 'py14', ke: 14, name: '长得像的字母', dur: '2:46', chapters: [
       [6, 'b d p q', ['bdpq']], [54, '考考你', []], [75, 'm 和 n', ['mn']], [101, 'f 和 t', ['ft']], [128, 'u 和 ü', ['uv']]] },
     { id: 'py15', ke: 15, name: 'n 和 l', dur: '2:57', chapters: [
-      [6, '听一听', []], [20, 'n 和 l', ['nl']], [72, '考考你', []], [106, 'f 和 h', ['fh']], [138, 'r 和 l', ['rl']]] }
+      [6, '听一听', []], [20, 'n 和 l', ['nl']], [72, '考考你', []], [106, 'f 和 h', ['fh']], [138, 'r 和 l', ['rl']]] },
+    { id: 'py16', ke: 16, name: '平舌和翘舌', dur: '2:44', chapters: [
+      [6, 'z 和 zh', ['zzh']], [61, 'c 和 ch', ['cch']], [98, 's 和 sh', ['ssh']], [136, '考考你', []]] },
+    { id: 'py17', ke: 17, name: '前后鼻音', dur: '2:42', chapters: [
+      [6, 'an 和 ang', ['anang']], [62, 'en 和 eng', ['eneng']], [97, 'in 和 ing', ['ining']], [136, '考考你', []]] },
+    { id: 'py18', ke: 18, name: '韵母双胞胎', dur: '3:17', chapters: [
+      [6, 'ai 和 ei', ['aiei']], [68, 'ie 和 ei', ['ieei']], [98, 'iu 和 ui', ['iuui']], [128, 'ao 和 ou', ['aoou']], [157, 'er 和 ei', ['erei']]] },
+    { id: 'py19', ke: 19, name: '四个声调', dur: '2:58', chapters: [
+      [7, '二声和三声', ['t23']], [62, '四个声调', ['t4']], [113, '两个字连起来', ['two']]] }
   ]
   const all = LIST.map(v => ({ ...v, file: v.file || v.id, src: '/v/aoshu/' + (v.file || v.id) + '.mp4', poster: 'https://video.zhihebi.com/aoshu/' + (v.file || v.id) + '.jpg' }))
   /* 这一课的视频：一课一条 */

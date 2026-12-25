@@ -24,7 +24,7 @@
     answerPage: false,
     copies: 1, // 打印几份：几个孩子一起做，题目按人印几份、答案页只印一份（2026-12-12，js/print-copies.js）
     stepHint: true, // 答案页给进退位题附凑十/破十提示
-    vertical: false, // 加减法列竖式（2026-11-30 二年级；js/render.js）
+    vertical: false, // 列竖式：两个数的加减、有余数的除法（2026-11-30 二年级；js/render.js）
     paper: 'portrait',
     parens: false,
     seed: 0, // 0 = 未指定；load() 会补一个随机种子，见 newSeed()

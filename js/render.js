@@ -113,10 +113,14 @@
     return ''
   }
 
-  /* 竖式（2026-11-30 二年级）：两个数的加减、答案在末尾的才列竖式；乘除、连加连减、空在中间的照旧横着写 */
+  /* 竖式（2026-11-30 二年级）：两个数的加减、答案在末尾的才列竖式；连加连减、空在中间的照旧横着写。
+     除法（2026-12-26）：只有有余数的除法列竖式——课本从二年级下册「有余数的除法」才开始教除法竖式，表内乘除照旧横着写 */
+  function isDivVertical(q) {
+    return q.tokens.length === 3 && q.tokens[1] === '÷' && q.remainder > 0
+  }
   function isVertical(q) {
     var t = q.tokens
-    return t.length === 3 && (t[1] === '+' || t[1] === '−') && q.blank === 'ans' &&
+    return t.length === 3 && (t[1] === '+' || t[1] === '−' || isDivVertical(q)) && q.blank === 'ans' &&
       typeof t[0] === 'number' && typeof t[2] === 'number'
   }
 
@@ -139,10 +143,34 @@
       '</span>'
   }
 
+  /* 除法竖式：除数、「厂」和被除数印好，商、乘得的积、余数留空给孩子写；商对着被除数的个位 */
+  function divVerticalHTML(q, showAnswer) {
+    var a = String(q.tokens[0])
+    var w = a.length
+    var product = String(q.tokens[2] * q.answer)
+    function digits(text, cls) {
+      var pad = w - text.length
+      var out = ''
+      for (var i = 0; i < w; i++) out += '<span class="vt-c' + (cls ? ' ' + cls : '') + '">' + (i < pad ? '' : text[i - pad]) + '</span>'
+      return out
+    }
+    var gap = '<span class="vt-c"></span><span class="vt-c"></span>'
+    function put(v) { return showAnswer ? String(v) : '' }
+    return '<span class="vt vd" style="--w:' + w + '">' +
+      gap + digits(put(q.answer), 'vd-w') +
+      '<span class="vt-c">' + q.tokens[2] + '</span>' +
+      '<svg class="vd-chang" viewBox="0 0 10 30" preserveAspectRatio="none" aria-hidden="true"><path d="M10 1H7C7 14 6 22 1 29" /></svg>' +
+      digits(a, 'vd-top') +
+      gap + digits(put(product), 'vd-w') +
+      '<span class="vd-line"></span>' +
+      gap + digits(put(q.remainder), 'vd-w') +
+      '</span>'
+  }
+
   function cellHTML(q, idx, showAnswer, withHint, vertical) {
     if (vertical && isVertical(q)) {
       return '<div class="q q-v"><span class="q-num">' + numLabel(idx) + '</span>' +
-        '<span class="q-body"><span class="q-expr">' + verticalHTML(q, showAnswer) + '</span></span></div>'
+        '<span class="q-body"><span class="q-expr">' + (isDivVertical(q) ? divVerticalHTML : verticalHTML)(q, showAnswer) + '</span></span></div>'
     }
     var hint = withHint && showAnswer ? stepHint(q) : ''
     return (
@@ -257,7 +285,11 @@
   var MIN_FONT = 11
 
   function fitSheet(sheet) {
-    var cells = sheet.querySelectorAll('.q')
+    /* 竖式和横式分开算：一道长的连加连减不该把旁边的竖式也缩小（孩子要在竖式里写字） */
+    fitCells(sheet.querySelectorAll('.q:not(.q-v)'))
+    fitCells(sheet.querySelectorAll('.q.q-v'))
+  }
+  function fitCells(cells) {
     var minSize = Infinity
     Array.prototype.forEach.call(cells, function (cell) {
       var expr = cell.querySelector('.q-expr')

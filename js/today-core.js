@@ -411,7 +411,7 @@
     if (!hit) return null
     var p = String(today).split('-')
     var since = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]) - 14 * 86400000).toISOString().slice(0, 10)
-    var done = (recs || []).some(function (r) { return r && r.module === 'fuxi' && r.date >= since })
+    var done = (recs || []).some(function (r) { return r && r.module === 'fuxi' && !(r.ref && r.ref.kind === 'word') && r.date >= since /* 应用题练习不算打过复习卷 */ })
     return done ? null : { name: hit.name, href: '/fuxi?kind=' + (hit.name === '期末' ? 'final' : 'mid') }
   }
 

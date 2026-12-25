@@ -476,17 +476,20 @@ var PINYIN = (function () {
 
   /* 别弄混：两张嘴并排。D：b0 开场句，b1 b2 各讲一个（念的里要有各自的读音），b3 规矩；ks 两个读音 */
   function two(c1, c2, D) {
+    /* 第 18 课：D.tag 换章节名；b0、b3 可以不要；ends 后一个嘴形（er 的 r）；second 绿线画在后一个字母下面 */
     var ks = D.ks || [c1 + '1', c2 + '1'], T = ks.map(tag), X2 = [520, 1400], e = []
-    var beats = [D.b0, D.b1, D.b2, D.b3, P('跟我读：' + c1 + '，' + c2, '跟我读。{' + ks[0] + '}{_1.6}{' + ks[1] + '}{_1.6}', { pause: 0.3 })]
+    var beats = [D.b0, D.b1, D.b2, D.b3, P('跟我读：' + c1 + '，' + c2, '跟我读。{' + ks[0] + '}{_1.6}{' + ks[1] + '}{_1.6}', { pause: 0.3 })].filter(Boolean)
+    var i0 = D.b0 ? 1 : 0, G = beats.length - 1, R = D.b3 ? G - 1 : null
     ;[c1, c2].forEach(function (c, i) {
-      var N = tailOf(c), v = D.side ? '@' : '', a = v + c[0], b = v + (N || c[1]), ats = [[i + 1, T[i]], [i + 1, T[i] + '#2'], [4, T[i]], [4, '☆#' + (i + 1), 0.55]]
-      e.push(glyph(c, X2[i], 360, [0, 0.2 + i * 0.3], { scale: 0.62, glow: [i + 1, T[i]], glow2: [4, T[i]] }),
-        lip(D.side ? '@a' : 'shut', D.side ? [[[i + 1, D.at[i]], b, 0.35]].concat(glide(a, b, ats, 0.35, LATE), [[[3, 0.1], b, 0.3]]) : [[[i + 1, D.at[i]], a, 0.3]].concat(glide(a, b, ats), [[[3, 0.1], a, 0.3]]), X2[i], 655, [i + 1, 0.1], { scale: 0.95 }))
-      var P0 = split(c), cx = 20 + wide(c) / 2, k0 = K * 0.62, x0 = X2[i] + (20 + ADV[c[0]] / 2 - cx) * k0
-      if (!D.side) e.push(S(x0, 505, 130, 24, '<path class="ap" d="M8 12 Q65 4 122 12" fill="none" stroke="' + GREEN + '" stroke-width="12" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>', [i + 1, D.at[i]], { draw: true, dur: 0.4, glow: [3, 0.2] }))
+      var N = tailOf(c), v = D.side ? '@' : '', a = v + c[0], b = D.ends ? D.ends[i] : v + (N || c[1]), ats = [[i + i0, T[i]], [i + i0, T[i] + '#2'], [G, T[i]], [G, '☆#' + (i + 1), 0.55]]
+      var hold = D.side || D.second ? b : a, back = R === null ? [] : [[[R, 0.1], hold, 0.3]]
+      e.push(glyph(c, X2[i], 360, [0, 0.2 + i * 0.3], { scale: 0.62, glow: [i + i0, T[i]], glow2: [G, T[i]] }),
+        lip(D.side ? '@a' : 'shut', D.side ? [[[i + i0, D.at[i]], b, 0.35]].concat(glide(a, b, ats, 0.35, LATE), back) : [[[i + i0, D.at[i]], hold, 0.3]].concat(glide(a, b, ats), back), X2[i], 655, [i + i0, 0.1], { scale: 0.95 }))
+      var P0 = split(c), cx = 20 + wide(c) / 2, k0 = K * 0.62, u = D.second ? 1 : 0, x0 = X2[i] + (20 + P0[u].off + ADV[c[u]] / 2 - cx) * k0
+      if (!D.side) e.push(S(x0, 505, 130, 24, '<path class="ap" d="M8 12 Q65 4 122 12" fill="none" stroke="' + GREEN + '" stroke-width="12" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>', [i + i0, D.at[i]], Object.assign({ draw: true, dur: 0.4 }, R === null ? {} : { glow: [R, 0.2] })))
     })
-    e.push(you(4, 960, 800, 1, 1.6), you(4, 960, 800, 2, 1.6))
-    return { tag: '别弄混 | ' + c1 + ' 和 ' + c2, beats: beats, els: e }
+    e.push(you(G, 960, 800, 1, 1.6), you(G, 960, 800, 2, 1.6))
+    return { tag: D.tag || '别弄混 | ' + c1 + ' 和 ' + c2, beats: beats, els: e }
   }
 
   /* 看嘴形滑，猜一猜（不出声），3 秒里滑两遍 */
@@ -586,30 +589,46 @@ var PINYIN = (function () {
    * hear2(tag, [音, 音], [画, 画], 句子)   听一听：两张卡，先听，想一想，画再出来
    * how2(tag, 两边, 句子)                  怎么分：左右各一个字母 + 图 + 一句话，最后轮到你
    * pairs(tag, [[音, 音, 字, 字], …])      成对跟读：一对一句，读一个跟一个
+   * picQuiz(quiz(…), 画)                   左边放一张画，选项往右让；ring(嘴形, x, y) 嘴形上圈出舌尖
+   * lane([{ x, n 第几声, s 写什么, at, go:[…] }])  声调的路和小汽车（第 1 课那一套），念一次开一次
+   * endGrid / coverGrid([[上一排], [下一排]])    六到八个的收尾、封面
    */
   function twoCol(k, col) { var t = toned(k), n = /^[zcs]h/.test(t) ? 2 : 1; return '<tspan fill="' + (col || INIC) + '">' + t.slice(0, n) + '</tspan>' + t.slice(n) }
+  /* 分韵母的课：后半边红色；分声调的课：'no' 不上色 */
+  function finCol(k) { var t = toned(k), m = /^([zcs]h|[bpmfdtnlgkhjqxzcsryw])?(.+)$/.exec(t); return (m[1] || '') + '<tspan fill="' + RED + '">' + m[2] + '</tspan>' }
+  /* 字太宽就缩小到放得下：k 音节，size 想要的字号，w 卡宽，pad 两边一共留多少 */
+  function fit(k, size, w, pad) { var n = bareOf(k).split('').reduce(function (a, c) { return a + (ADV[c] || 100) }, 0); return Math.min(size, Math.floor((w - pad) * 393.8 / n)) }
+  function bareOf(k) { return k.replace(/[0-4]$/, '') }
+  function paint(k, how) { return how === 'fin' ? finCol(k) : how === 'no' ? toned(k) : twoCol(k) }
   var XP = [540, 1380]
+  /* D.how 上色（fin / no）；D.show 卡上写什么（两个字的词），D.size 字号 */
   function hear2(tagName, ks, pics, D) {
     var T = ks.map(tag)
     return { tag: tagName, beats: [P(D.q, D.qs, { rate: '-8%' }), P(D.a, D.as, { pause: 0.4 })],
-      els: [].concat.apply([], ks.map(function (k, i) { return [card(XP[i], 340, 520, 300, twoCol(k), 210, INK, [0, 0.2 + i * 0.15], { glow: [0, T[i]], glow2: [1, T[i]] }), S(XP[i], 650, 400, 280, pics[i], [1, T[i]], { sfx: 'ding' })] })).concat([think(0, 3, 700)]) }
+      els: [].concat.apply([], ks.map(function (k, i) { return [card(XP[i], 340, 520, 300, D.show ? D.show[i] : paint(k, D.how), D.size || 210, INK, [0, 0.2 + i * 0.15], { glow: [0, T[i]], glow2: [1, T[i]] }), S(XP[i], 650, 400, 280, pics[i], [1, T[i]], { sfx: 'ding' })] })).concat([think(0, 3, 700)]) }
   }
   /* L 两边：{ c: 字母, key 读音（韵母写 u1）, html 图（360×w）, t 图下的字, b 第几句, hit 图什么时候出, k 轮到你读的音节, han }；D.beats 前面几句，最后一句「轮到你」自动加（D.go 字幕、D.gos 念的前半句） */
+  /* D.how: 'fin' 分韵母（卡是红的）；q.lip: ['an', 是不是侧面] 会动的嘴，念到读音滑一遍，念到 hit 停在收尾 */
   function how2(tagName, L, D) {
-    var n = D.beats.length
+    var n = D.beats.length, fin = D.how === 'fin', W = fin ? 270 : 210
     return { tag: tagName, beats: D.beats.concat([P(D.go + toned(L[0].k) + '，' + toned(L[1].k), D.gos + '{' + L[0].k + '}{_1.8}{' + L[1].k + '}{_1.8}', { pause: 0.3 })]),
       els: [].concat.apply([], L.map(function (q, i) {
         var C = q.key ? tag(q.key) : '[' + q.c + ']', x = XP[i]
-        return [card(x - 270, 440, 210, 260, q.c, 180, q.key ? RED : INIC, D.at || [0, 0.2 + i * 0.15], { glow: [q.b, C], out: [n, 0], outDur: 0.12 }), card(x - 270, 440, 260, 260, twoCol(q.k), 140, INK, [n, 0.05], { glow: [n, tag(q.k)] }), lbl(x - 270, 640, q.han, INK, [n, 0.1], { size: 80, font: 'kai' })]
-          .concat((q.pics || [[q.html, [q.b, q.hit]]]).map(function (p, j, all) { return S(x + 90, 420, 360, 380, p[0], p[1], { scale: 1.1, out: j < all.length - 1 ? all[j + 1][1] : undefined, outDur: 0.08 }) }),
+        return [card(x - 270, 440, W, 260, q.c, fin ? (q.c.length > 2 ? 125 : 140) : q.c.length > 1 ? 150 : 180, fin || q.key ? RED : INIC, D.at || [0, 0.2 + i * 0.15], { glow: [q.b, fin ? tag(q.c + '1') : C], out: [n, 0], outDur: 0.12 }), card(x - 270, 440, toned(q.k).length > 3 ? 290 : 260, 260, paint(q.k, D.how), fit(q.k, 140, toned(q.k).length > 3 ? 290 : 260, 60), INK, [n, 0.05], { glow: [n, tag(q.k)] }), lbl(x - 270, 640, q.han, INK, [n, 0.1], { size: 80, font: 'kai' })]
+          .concat(q.lip ? [moving(q, n, x + 90, 415)] : (q.pics || [[q.html, [q.b, q.hit]]]).map(function (p, j, all) { return S(x + 90, 420, 360, 380, p[0], p[1], { scale: 1.1, out: j < all.length - 1 ? all[j + 1][1] : undefined, outDur: 0.08 }) }),
             [lbl(x + 90, 690, q.t, q.col || INK, [q.b, q.hit], { size: 54 }), you(n, x - 90, 810, i + 1, 1.8)])
       })) }
   }
-  function pairs(tagName, L, first) {
-    return { tag: tagName, beats: L.map(function (p, j) { return P(toned(p[0]) + '，' + toned(p[1]), (j ? '' : first || '跟我读。') + '{' + p[0] + '}{_1.4}{' + p[1] + '}{_1.4}', { pause: 0.25 }) }),
+  function moving(q, n, x, y) {
+    var v = q.lip[1] ? '@' : '', c = q.lip[0], a = v + c[0], b = v + (tailOf(c) || c[1])
+    return lip(q.lip[1] ? '@a' : 'shut', glide(a, b, [[q.b, tag(c + '1')]], 0.35, LATE).concat([[[q.b, q.hit], b, 0.3]], glide(a, b, [[n, tag(q.k)], [n, '☆#' + q.y, 0.55]], 0.35, LATE)), x, y, [q.b, 0.05], { scale: 1.1, glow: [q.b, q.hit] })
+  }
+  /* 一对后面还可以写 卡上的字：[音, 音, 字, 字, 写法, 写法]；how 上色 */
+  function pairs(tagName, L, first, how) {
+    return { tag: tagName, beats: L.map(function (p, j) { return P((p[4] || toned(p[0])) + '，' + (p[5] || toned(p[1])), (j ? '' : first || '跟我读。') + '{' + p[0] + '}{_1.4}{' + p[1] + '}{_1.4}', { pause: 0.25 }) }),
       els: [].concat.apply([], L.map(function (p, j) { return [0, 1].reduce(function (e, i) {
         var o = j < L.length - 1 ? { out: [j + 1, 0], outDur: 0.12 } : {}, at = j ? [j, i * 0.08] : [0, 0.2 + i * 0.15]
-        return e.concat([card(XP[i], 380, 560, 340, twoCol(p[i]), 230, INK, at, Object.assign({ glow: [j, tag(p[i])] }, o)), lbl(XP[i], 655, p[i + 2], INK, at, Object.assign({ size: 120, font: 'kai' }, o)), you(j, XP[i], 805, i + 1, 1.4)])
+        return e.concat([card(XP[i], 380, 560, 340, p[4 + i] || paint(p[i], how), p[4 + i] ? 116 : fit(p[i], 230, 560, 100), INK, at, Object.assign({ glow: [j, tag(p[i])] }, o)), lbl(XP[i], 655, p[i + 2], INK, at, Object.assign({ size: 120, font: 'kai' }, o)), you(j, XP[i], 805, i + 1, 1.4)])
       }, []) })) }
   }
   /* 小朋友的脸，360×380：捏住鼻子（pinch）；读不出来（stuck）；照样能读（ok） */
@@ -625,6 +644,85 @@ var PINYIN = (function () {
   function mid(m) { return '<g transform="translate(0,50)">' + MOUTH[m] + '</g>' }
   /* l 的侧面：舌尖顶住，声音从嘴里出来 */
   MOUTH.lside = sideHTML('@n', '@n', 1).replace(HUM, '').replace(/<circle [^>]*stroke="#[^>]*opacity="1.00"\/>/, '').replace('<g opacity="1.00"></g>', '') + shift(HISS, -10)
+
+  /* 舌尖那里圈一下：平着 ring('flat', 222, 140)，翘着 ring('up', 200, 110) */
+  function ring(m, x, y) { return '<g transform="translate(0,50)">' + MOUTH[m] + '<circle cx="' + x + '" cy="' + y + '" r="28" fill="none" stroke="' + GREEN + '" stroke-width="8"/></g>' }
+  function picQuiz(q, html, o) {
+    q.els.forEach(function (e) { if (e.t !== 'think') e.x += 220 })
+    q.els.push(S(400, 450, 400, 280, html, (o && o.at) || [0, 0.1], { scale: 1.25 }))
+    return q
+  }
+
+  /* ---- 声调的路和小汽车（第 1 课的画法）：路 380×280，中心 (x, 420) ---- */
+  var RD = ['M20 130H360', 'M20 220L360 60', 'M20 90L190 220L360 90', 'M20 60L360 220'], CY0 = [-32, 58, -72, -102]
+  var CAR = '<path d="M8 44 V30 Q10 22 22 22 L32 6 H68 L80 22 Q92 24 92 34 V44 Z" fill="#d9443a"' + ST + '/><path d="M36 22l6-9h22l8 9z" fill="#dff1fb"/><circle cx="28" cy="46" r="10" fill="#fff"' + ST + '/><circle cx="72" cy="46" r="10" fill="#fff"' + ST + '/>'
+  var MV = [[[340, 0]], [[340, -160]], [[170, 130], [340, 0]], [[340, 160]]]
+  function lane(L) {
+    return [].concat.apply([], L.map(function (q) {
+      var i = q.n - 1, o = q.out ? { out: q.out, outDur: 0.12 } : {}, d = 0.7, tr = []
+      ;(q.go || []).forEach(function (g, j) {
+        if (j) tr.push([on(g, -0.12), 0, 0, 0.01])
+        MV[i].forEach(function (m, k) { tr.push([on(g, k * d / MV[i].length), m[0], m[1], d / MV[i].length]) })
+      })
+      var e = [S(q.x, 420, 380, 280, '<path d="' + RD[i] + '" fill="none" stroke="#8a7f72" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><path d="' + RD[i] + '" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="18 16"/>', q.at, Object.assign({ anim: 'fade' }, o)),
+        S(q.x - 170, 420 + CY0[i], 100, 60, CAR, q.at, Object.assign({ track: tr, sfx: false }, o))]
+      if (q.name !== false) e.push(lbl(q.x, 215, q.name || ['一声', '二声', '三声', '四声'][i], INK, q.at, Object.assign({ size: 56 }, o)))
+      if (q.s) e.push(pk(q.x, q.y || 655, q.s, q.size || 160, q.sat || q.at, Object.assign({ color: INK, glow: q.go && q.go[0], glow2: q.go && q.go[1] }, o)))
+      return e
+    }))
+  }
+  /* 同一个音，四个调，四样东西：L [{ k, s:'喝汤的汤', html }] */
+  function tangs(tagName, b0, L) {
+    var x = function (i) { return 270 + i * 460 }
+    return { tag: tagName, beats: [b0].concat(L.map(function (q, i) { return P(q.s + '，' + toned(q.k), '{' + q.k + '}' + q.s + '。{_1.3}', { pause: 0.15 }) })),
+      els: [].concat.apply([], L.map(function (q, i) { return lane([{ x: x(i), n: i + 1, s: toned(q.k), at: [0, 0.2 + i * 0.15], go: [[i + 1, tag(q.k)]], y: 630, size: 130 }]).concat([S(x(i), 790, 400, 280, q.html, [i + 1, tag(q.k), 0.3], { scale: 0.62, sfx: 'ding' })]) })) }
+  }
+
+  /* 六到八个的收尾和封面：排成两排卡。keys 要念的读音（空着就不念） */
+  function cells(rows, y1, dy, w, h, size, col) {
+    var g = Math.min(480, 1640 / rows[0].length), r = []
+    rows.forEach(function (R, j) { R.forEach(function (c, i) { r.push({ c: c, x: 960 + (i - (R.length - 1) / 2) * g, y: y1 + j * dy, w: Math.min(w, g - 40), h: h, size: size, col: col }) }) })
+    return r
+  }
+  function endGrid(rows, D) {
+    var L = cells(rows, 310, 270, 360, 230, D.size || 170, D.col || RED), key = D.key || function (c) { return c === 'er' ? 'er2' : c + '1' }
+    var ord = D.order || L.map(function (q) { return q.c })
+    return { tag: '今天学会了', beats: [P(D.sub, D.say + ord.map(function (c) { return '{' + key(c) + '}{_0.7}' }).join(''), { pause: 0.2 }), P('快去练习纸上试试吧！', '快去练习纸上，试试吧！', H.UP)],
+      els: L.map(function (q, i) { return card(q.x, q.y, q.w, q.h, q.c, q.size, q.col, [0, 0.2 + i * 0.08], ord.indexOf(q.c) < 0 ? {} : { glow: [0, tag(key(q.c))] }) }).concat([{ t: 'tape', x: 960, y: 848, s: '快去练习纸上试试吧！', size: 50, at: [1, 0.1] }]) }
+  }
+  function coverGrid(rows, title, line, D) {
+    return { tag: null, els: [{ t: 'txt', x: 960, y: 115, s: title, size: 44, color: GREY, font: 'kai', at: 0 }, { t: 'txt', x: 960, y: 885, s: line, size: 72, color: RED, font: 'kl', at: 0 }]
+      .concat(cells(rows, 330, 300, 380, 260, (D && D.size) || 190, (D && D.col) || RED).map(function (q) { return card(q.x, q.y, q.w, q.h, q.c, q.size, q.col, 0) })) }
+  }
+
+  /* 「分清楚」用的画，400×280 */
+  function sprout(x, y, h, lean) { return '<path d="M' + x + ' ' + y + ' Q' + (x + lean * 0.2) + ' ' + (y - h * 0.6) + ' ' + (x + lean) + ' ' + (y - h) + ' Q' + (x + lean * 0.5 + 26) + ' ' + (y - h * 0.5) + ' ' + (x + 26) + ' ' + y + 'Z" fill="#7cbf7a"' + ST + '/>' }
+  function bamboo(x, top, w) { var s = ''; for (var y = 250; y > top; y -= 62) s += '<rect x="' + (x - w / 2) + '" y="' + (y - 58) + '" width="' + w + '" height="58" rx="8" fill="#8ccf7e"' + ST + '/>'; return s }
+  function leaf(x, y, a, z) { return '<path transform="translate(' + x + ',' + y + ') rotate(' + a + ') scale(' + (z || 1) + ')" d="M0 0 Q34 -24 78 0 Q34 20 0 0Z" fill="#5a9e5a"' + ST + '/>' }
+  function drop1(x, y) { return '<path d="M' + x + ' ' + y + 'q-15 24 0 32q15 -8 0 -32Z" fill="#6fb1dc" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' }
+  var BOWL = '<path d="M70 130 H330 Q326 232 246 250 H154 Q74 232 70 130Z" fill="#fffdf6"' + ST + '/><path d="M80 168 Q140 186 200 168 T320 168" fill="none" stroke="#5b8fd0" stroke-width="9"/><path d="M156 250H244V266H156Z" fill="#5b8fd0"' + ST + '/>'
+  var BED = '<path d="M40 60V262M360 120V262" stroke="' + INK + '" stroke-width="26" stroke-linecap="round"/><path d="M40 60V262M360 120V262" stroke="#c98d4b" stroke-width="14" stroke-linecap="round"/><rect x="46" y="176" width="308" height="50" rx="10" fill="#c98d4b"' + ST + '/><rect x="52" y="140" width="296" height="42" rx="16" fill="#fffdf6"' + ST + '/>'
+  var DRAW = {
+    ball: '<circle cx="200" cy="140" r="118" fill="#fffdf6"' + ST + '/><path d="M200 92L246 125L228 178H172L154 125Z" fill="#4a5560"' + ST + '/><path d="M200 92V52M246 125L286 112M228 178L254 212M172 178L146 212M154 125L114 112" fill="none"' + ST + '/><path d="M166 28Q200 14 234 28L224 50L200 58L176 50Z M300 78Q318 108 318 142L296 142L284 112Z M100 78Q82 108 82 142L104 142L116 112Z M286 220Q264 244 236 252L234 228L254 210Z M114 220Q136 244 164 252L166 228L146 210Z" fill="#4a5560"' + ST + '/>',
+    bamboo: bamboo(120, 40, 34) + bamboo(206, 10, 40) + bamboo(290, 60, 32) + leaf(140, 80, -24) + leaf(226, 50, -18) + leaf(226, 130, 24, 0.9) + leaf(104, 140, 200, 0.9) + leaf(306, 110, 20, 0.9) + leaf(186, 96, 206, 0.8) + '<path d="M50 256H350" stroke="#7cbf7a" stroke-width="14" stroke-linecap="round"/>',
+    worm: '<path d="M30 226 Q200 196 370 226 L352 262 Q200 240 48 262Z" fill="#5a9e5a"' + ST + '/>' + [[84, 176], [138, 152], [194, 160], [248, 148]].map(function (p, i) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="42" fill="' + (i % 2 ? '#f2c14e' : '#a9d86e') + '"' + ST + '/>' }).join('') + '<path d="M296 74 Q292 46 270 36M330 74 Q338 46 360 40" fill="none"' + ST + '/><circle cx="268" cy="34" r="8" fill="#d9443a"' + ST + '/><circle cx="362" cy="38" r="8" fill="#d9443a"' + ST + '/><circle cx="312" cy="120" r="54" fill="#a9d86e"' + ST + '/><circle cx="296" cy="110" r="8" fill="' + INK + '"/><circle cx="332" cy="110" r="8" fill="' + INK + '"/><path d="M296 136q18 16 36 0" fill="none"' + ST + '/>',
+    umbrella: '<path d="M200 60V230 Q200 262 226 262 Q250 262 250 236" fill="none" stroke="' + INK + '" stroke-width="22" stroke-linecap="round"/><path d="M200 60V230 Q200 262 226 262 Q250 262 250 236" fill="none" stroke="#c98d4b" stroke-width="10" stroke-linecap="round"/><path d="M50 156 Q60 40 200 30 Q340 40 350 156 Q326 130 300 156 Q276 130 250 156 Q226 130 200 156 Q176 130 150 156 Q126 130 100 156 Q76 130 50 156Z" fill="#d9443a"' + ST + '/><path d="M150 156 Q150 70 200 30 Q250 70 250 156 Q226 130 200 156 Q176 130 150 156Z" fill="#f2c14e"' + ST + '/><path d="M200 30V10" stroke="' + INK + '" stroke-width="12" stroke-linecap="round"/>',
+    bowl: BOWL + '<path d="M84 130 Q96 78 140 86 Q160 50 204 64 Q246 48 264 84 Q306 78 316 130Z" fill="#fff"' + ST + '/><path d="M150 104l10 8M190 90l12 4M232 100l-10 8M266 112l12 2M122 116l12-2" stroke="#c9bfae" stroke-width="7" stroke-linecap="round"/>',
+    soup: BOWL + '<ellipse cx="200" cy="130" rx="130" ry="26" fill="#f2b05a"' + ST + '/><path d="M150 126h22M206 136h26M246 122h18" stroke="#5a9e5a" stroke-width="9" stroke-linecap="round"/><path d="M150 82q-12-18 0-36t0-34M200 78q-12-18 0-36t0-34M250 82q-12-18 0-36t0-34" fill="none" stroke="#9db8d0" stroke-width="8" stroke-linecap="round"/>',
+    net: '<path d="M30 30L150 110" stroke="' + INK + '" stroke-width="26" stroke-linecap="round"/><path d="M30 30L150 110" stroke="#c98d4b" stroke-width="14" stroke-linecap="round"/><path d="M142 116 Q150 250 256 262 Q352 236 350 116Z" fill="#dff1fb"' + ST + '/><path d="M168 134L268 256M206 134L306 236M250 134L336 198M296 134L346 160M322 134L212 250M280 134L178 226M236 134L156 190M192 134L148 160" stroke="#5b8fd0" stroke-width="5"/><ellipse cx="246" cy="116" rx="106" ry="26" fill="#eef6fb" stroke="' + INK + '" stroke-width="18"/><ellipse cx="246" cy="116" rx="106" ry="26" fill="none" stroke="#d9443a" stroke-width="8"/>',
+    door: '<rect x="96" y="10" width="208" height="252" rx="10" fill="#8a5a2b"' + ST + '/><rect x="118" y="32" width="164" height="230" rx="4" fill="#d98f6a"' + ST + '/><rect x="140" y="54" width="120" height="76" rx="6" fill="#e8b878"' + ST + '/><rect x="140" y="156" width="120" height="82" rx="6" fill="#e8b878"' + ST + '/><circle cx="264" cy="146" r="10" fill="#ffe27a"' + ST + '/><path d="M60 264H340" stroke="#8a7f72" stroke-width="12" stroke-linecap="round"/>',
+    bed: BED + '<rect x="66" y="104" width="86" height="46" rx="20" fill="#dff1fb"' + ST + '/><path d="M160 130 Q250 104 350 134 V196 H160Z" fill="#6fb1dc"' + ST + '/><path d="M160 130 Q250 104 350 134 V152 Q250 126 160 150Z" fill="#fffdf6"' + ST + '/>',
+    lie: BED + '<rect x="62" y="104" width="80" height="44" rx="18" fill="#dff1fb"' + ST + '/><path d="M150 126 Q250 92 350 132 V194 H150Z" fill="#6fb1dc"' + ST + '/><circle cx="122" cy="88" r="42" fill="' + SKIN + '"' + ST + '/><path d="M82 82 Q78 44 122 42 Q166 46 162 82 Q146 60 122 64 Q98 60 82 82Z" fill="#4a3a30"' + ST + '/><path d="M98 94q8 7 16 0M130 94q8 7 16 0M112 110q10 7 20 0" fill="none"' + ST + '/>',
+    wheat: [130, 200, 270].map(function (x, j) { var s = '<path d="M' + x + ' 268 V70" stroke="#c98d4b" stroke-width="9" stroke-linecap="round"/>'; for (var i = 0; i < 4; i++) s += '<ellipse transform="translate(' + (x - 20) + ',' + (72 + i * 34) + ') rotate(32)" rx="12" ry="22" fill="#f2c14e"' + ST + '/><ellipse transform="translate(' + (x + 20) + ',' + (72 + i * 34) + ') rotate(-32)" rx="12" ry="22" fill="#f2c14e"' + ST + '/>'; return '<g transform="translate(0,' + (j === 1 ? -10 : 12) + ')">' + s + '<ellipse cx="' + x + '" cy="40" rx="12" ry="24" fill="#f2c14e"' + ST + '/></g>' }).join(''),
+    girl: '<path d="M96 116 Q30 110 34 190 Q60 204 90 170Z M304 116 Q370 110 366 190 Q340 204 310 170Z" fill="#4a3a30"' + ST + '/><circle cx="96" cy="118" r="16" fill="#d9443a"' + ST + '/><circle cx="304" cy="118" r="16" fill="#d9443a"' + ST + '/><circle cx="200" cy="150" r="110" fill="' + SKIN + '"' + ST + '/><path d="M92 146 Q84 26 200 26 Q316 26 308 146 Q286 84 200 82 Q114 84 92 146Z" fill="#4a3a30"' + ST + '/><circle cx="158" cy="156" r="10" fill="' + INK + '"/><circle cx="242" cy="156" r="10" fill="' + INK + '"/><circle cx="130" cy="188" r="16" fill="#f0a08c"/><circle cx="270" cy="188" r="16" fill="#f0a08c"/><path d="M172 200 Q200 226 228 200" fill="none"' + ST + '/>',
+    dog: '<path d="M110 70 Q50 60 44 140 Q48 196 92 180 Q116 150 124 96Z M290 70 Q350 60 356 140 Q352 196 308 180 Q284 150 276 96Z" fill="#8a5a2b"' + ST + '/><path d="M200 34 Q310 34 308 146 Q304 252 200 254 Q96 252 92 146 Q90 34 200 34Z" fill="#e0b071"' + ST + '/><ellipse cx="200" cy="198" rx="62" ry="46" fill="#fffdf6"' + ST + '/><ellipse cx="200" cy="174" rx="22" ry="15" fill="' + INK + '"/><path d="M200 188v14M200 202q-14 16-30 6M200 202q14 16 30 6" fill="none"' + ST + '/><path d="M186 214Q200 250 214 214Z" fill="#e5727a"' + ST + '/><circle cx="154" cy="126" r="11" fill="' + INK + '"/><circle cx="246" cy="126" r="11" fill="' + INK + '"/>',
+    cup: '<g transform="translate(40,-26) scale(0.72)"><path d="M100 60 H350 L324 350 Q320 380 290 380 H160 Q132 380 128 350Z" fill="#fffdf6"' + ST + '/><path d="M112 170 Q160 150 208 170 T338 168 L320 346 Q316 374 288 374 H162 Q136 374 134 346Z" fill="#9fcbea"/><path d="M150 210L160 320" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M100 60 H350 L324 350 Q320 380 290 380 H160 Q132 380 128 350Z" fill="none"' + ST + '/></g>',
+    fish: '<g transform="translate(20,-20) scale(1.2)">' + WPIC.yu + '</g>',
+    rain: '<path d="M96 150 Q40 148 48 98 Q58 64 104 72 Q118 14 186 20 Q242 20 260 62 Q320 48 344 96 Q352 146 300 150Z" fill="#aebccb"' + ST + '/><path d="M104 104q8-20 30-18M176 52q24-4 34 14" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>' + drop1(96, 172) + drop1(152, 190) + drop1(208, 172) + drop1(264, 190) + drop1(314, 172) + drop1(124, 236) + drop1(180, 240) + drop1(238, 236) + drop1(292, 240),
+    candy: '<path d="M112 140 L40 84 Q28 130 44 196Z M288 140 L360 84 Q372 130 356 196Z" fill="#f5a3b5"' + ST + '/><circle cx="200" cy="140" r="92" fill="#f08a9a"' + ST + '/><path d="M200 140q-10-34 24-34t34 42t-56 46t-62-66t74-62" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/><path d="M66 118l26 16M62 160l28-10M334 118l-26 16M338 160l-28-10" fill="none"' + ST + '/>',
+    hot: '<path d="M96 120H282 V214 Q280 258 236 260 H142 Q98 258 96 214Z" fill="#d9443a"' + ST + '/><path d="M282 146 Q340 142 338 180 Q334 216 282 210" fill="none" stroke="' + INK + '" stroke-width="24"/><path d="M282 146 Q340 142 338 180 Q334 216 282 210" fill="none" stroke="#d9443a" stroke-width="12"/><path d="M130 100q-14-22 0-44t0-40M190 96q-14-22 0-44t0-40M250 100q-14-22 0-44t0-40" fill="none" stroke="#e8743f" stroke-width="11" stroke-linecap="round"/><path d="M158 200l26-40 8 24 28-8-26 42-8-24z" fill="#ffe27a"' + ST + '/>',
+    rabbit: '<path d="M150 116 Q104 20 142 6 Q180 6 186 108Z M250 116 Q296 20 258 6 Q220 6 214 108Z" fill="#fffdf6"' + ST + '/><path d="M156 92 Q134 38 148 28 Q164 34 170 90Z M244 92 Q266 38 252 28 Q236 34 230 90Z" fill="#f5a3b5"/><ellipse cx="200" cy="180" rx="104" ry="86" fill="#fffdf6"' + ST + '/><circle cx="162" cy="170" r="10" fill="' + INK + '"/><circle cx="238" cy="170" r="10" fill="' + INK + '"/><path d="M188 196H212L200 208Z" fill="#e5727a"' + ST + '/><path d="M200 208v10q-10 14-24 6M200 218q10 14 24 6" fill="none"' + ST + '/><circle cx="134" cy="204" r="15" fill="#f8c4cc"/><circle cx="266" cy="204" r="15" fill="#f8c4cc"/>'
+  }
 
   /* 四五个韵母一课（第 12、13 课）：开场、收尾排两行。[x, y] */
   function rows2(n, dx, y1, y2) { var t = Math.ceil(n / 2), r = []; for (var i = 0; i < n; i++) { var m = i < t ? t : n - t, k = i < t ? i : i - t; r.push([960 + (k - (m - 1) / 2) * dx, i < t ? y1 : y2]) } return r }
@@ -664,6 +762,6 @@ var PINYIN = (function () {
     return { tag: null, els: [{ t: 'txt', x: 960, y: 100, s: title, size: 44, color: GREY, font: 'kai', at: 0 }, { t: 'txt', x: 960, y: 900, s: line, size: 60, color: RED, font: 'kl', at: 0 }]
       .concat(list.map(function (c, i) { return pic(c, x(i), low ? 690 : 660, 0, { scale: low ? 0.5 : 0.62 }) }), list.map(function (c, i) { return glyph(c, x(i), 330, 0, { scale: dbl(list[0]) ? 0.62 : 0.7 }) })) }
   }
-  return { hear2: hear2, how2: how2, pairs: pairs, kid: kid, mid: mid, slide: slide, nasal: nasal, tailOf: tailOf, on: on, LATE: LATE, lip: lip, lipHTML: lipHTML, glide: glide, rail: rail, hatCard: hatCard, hats: hats, hatTurn: hatTurn, two: two, lipQuiz: lipQuiz, split: split, wide: wide, ADV: ADV, pkIn: pkIn, P: P, S: S, pk: pk, toned: toned, tag: tag, pic: pic, glyph: glyph, mouth: mouth, strip: strip, letter: letter, meet: meet, turn: turn, quiz: quiz, look: look, think: think, you: you, taps: taps, blend3: blend3, turn3: turn3, three: three, word: word, X3: X3, Y3: Y3, DOT: DOT, HAND: HAND, card: card, ok: ok, drop: drop, uOrV: uOrV, whole1: whole1, whole2: whole2, whole3: whole3, WPIC: WPIC, burst: burst, opening: opening, ending: ending, cover: cover, CX: CX, PICS: PICS, STROKES: STROKES, MOUTH: MOUTH, INIC: INIC, ST: ST, H: H, box: box, gl: gl, line: line, SZ: SZ }
+  return { ring: ring, picQuiz: picQuiz, endGrid: endGrid, coverGrid: coverGrid, lane: lane, tangs: tangs, DRAW: DRAW, paint: paint, hear2: hear2, how2: how2, pairs: pairs, kid: kid, mid: mid, slide: slide, nasal: nasal, tailOf: tailOf, on: on, LATE: LATE, lip: lip, lipHTML: lipHTML, glide: glide, rail: rail, hatCard: hatCard, hats: hats, hatTurn: hatTurn, two: two, lipQuiz: lipQuiz, split: split, wide: wide, ADV: ADV, pkIn: pkIn, P: P, S: S, pk: pk, toned: toned, tag: tag, pic: pic, glyph: glyph, mouth: mouth, strip: strip, letter: letter, meet: meet, turn: turn, quiz: quiz, look: look, think: think, you: you, taps: taps, blend3: blend3, turn3: turn3, three: three, word: word, X3: X3, Y3: Y3, DOT: DOT, HAND: HAND, card: card, ok: ok, drop: drop, uOrV: uOrV, whole1: whole1, whole2: whole2, whole3: whole3, WPIC: WPIC, burst: burst, opening: opening, ending: ending, cover: cover, CX: CX, PICS: PICS, STROKES: STROKES, MOUTH: MOUTH, INIC: INIC, ST: ST, H: H, box: box, gl: gl, line: line, SZ: SZ }
 })()
 if (typeof module !== 'undefined') module.exports = PINYIN
