@@ -454,6 +454,12 @@ check(V.of('huanyuanjj').src === '/v/aoshu/huanyuanjj.mp4' && V.of('huanyuanjj')
   V.of('huanyuanjj').poster === 'https://video.zhihebi.com/aoshu/huanyuanjj.jpg', '倒推法（进阶）视频：' + JSON.stringify(V.of('huanyuanjj')))
 check(V.of('cuozhong').src === '/v/aoshu/cuozhong.mp4' && V.of('cuozhong').dur === '6:30' &&
   V.of('cuozhong').poster === 'https://video.zhihebi.com/aoshu/cuozhong.jpg', '错中求解视频：' + JSON.stringify(V.of('cuozhong')))
+check(V.of('jiyang').src === '/v/aoshu/jiyang.mp4' && V.of('jiyang').dur === '6:05' &&
+  V.of('jiyang').poster === 'https://video.zhihebi.com/aoshu/jiyang.jpg', '图形找规律：几样一起变视频：' + JSON.stringify(V.of('jiyang')))
+check(V.of('fanbei').src === '/v/aoshu/fanbei.mp4' && V.of('fanbei').dur === '6:50' &&
+  V.of('fanbei').poster === 'https://video.zhihebi.com/aoshu/fanbei.jpg', '数列找规律：翻倍和兔子数列视频：' + JSON.stringify(V.of('fanbei')))
+check(V.of('dengshi').src === '/v/aoshu/dengshi.mp4' && V.of('dengshi').dur === '6:42' &&
+  V.of('dengshi').poster === 'https://video.zhihebi.com/aoshu/dengshi.jpg', '等式加减视频：' + JSON.stringify(V.of('dengshi')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
