@@ -115,6 +115,8 @@
     var login = e.target.closest && e.target.closest('[data-login]')
     var ui = root.SumSum && root.SumSum.accountUI
     if (login && ui && ui.open) ui.open('login')
+    var signup = e.target.closest && e.target.closest('[data-signup]')
+    if (signup && ui && ui.open) ui.open('register')
   })
   doc.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !menu.hidden) {
@@ -151,7 +153,12 @@
     var sub = user.querySelector('.rail-who small')
     if (box) box.textContent = email || (out ? '登录 / 注册' : '账号')
     if (sub) sub.textContent = out ? '登录后进度自动同步' : '练习进度自动同步'
-    if (initial) initial.textContent = email ? email.charAt(0).toUpperCase() : ''
+    if (initial) {
+      /* 没登录：电脑上画个小人，手机顶栏没有旁边的字，直接写「登录」（css .rail-user.is-guest） */
+      if (out) initial.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.25" r="3.75"/><path d="M4.75 19.75c1.4-3.3 4.1-4.75 7.25-4.75s5.85 1.45 7.25 4.75"/></svg><span>登录</span>'
+      else initial.textContent = email ? email.charAt(0).toUpperCase() : ''
+    }
+    user.classList.toggle('is-guest', out)
     user.title = email ? email + '（点开账号菜单）' : (out ? '登录或注册' : '账号')
     /* 免费版和没登录的人：奥数、识字、拼音挂一把锁（只是提示；真正拦的是服务器，见 server/gate.js FREE_PAGES、FULL_BOARDS）。
        2026-11-25 起没登录的人点上锁的板块也能进去看这个板块是什么（原网址显示会员说明页） */

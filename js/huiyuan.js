@@ -1,6 +1,6 @@
 /**
  * 会员页（huiyuan.html，2026-11-28）：按账号写最上面那段、决定显示哪个按钮。
- *   没登录：「注册就送 7 天会员」；按钮点了先弹注册框（js/pay.js start 自己处理）
+ *   没登录：主按钮是「免费注册，先用 7 天」，付费按钮退成普通样式，点了先弹注册框（js/pay.js start 自己处理）
  *   免费版 / 体验结束：「你现在是免费版」
  *   体验中或付费会员：「会员用到 X 月 X 日」，按钮改成「再买一年」
  *   永久会员（邀请码）：不显示按钮
@@ -32,6 +32,7 @@
   var stateBox = $('[data-hy-state]')
   var payBox = $('[data-hy-pay]')
   var wantBox = $('[data-hy-want]')
+  var signupBox = $('[data-hy-signup]')
   var buyBtn = payBox && payBox.querySelector('[data-pay-buy]')
   var wantBtn = $('[data-hy-want-btn]')
   var msg = $('[data-pay-msg]')
@@ -61,6 +62,9 @@
     }
 
     var canBuy = !forever
+    if (signupBox) signupBox.hidden = !!st.loggedIn
+    if (buyBtn) buyBtn.classList.toggle('btn-primary', !!st.loggedIn)
+    if (wantBtn) wantBtn.classList.toggle('btn-primary', !!st.loggedIn)
     payBox.hidden = !(canBuy && payOn)
     wantBox.hidden = !(canBuy && !payOn)
     if (buyBtn) buyBtn.textContent = member && until > Date.now() ? '再买一年 · ' + label : '开通会员 · ' + label

@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
+  <base href="/" /><!-- 这页会在 /yuwen/zhishi 这样多一层的网址上显示，相对路径要从根目录算 -->
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" href="icons/favicon.svg?v=cbf98f8929" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=d9c2b4369f" />
@@ -9,7 +10,7 @@
   <script>try{if(localStorage.getItem("lianxizhi:rail")==="fold")document.documentElement.classList.add("rail-folded")}catch(e){}</script>
   <title>会员 · 纸和笔</title>
   <meta name="robots" content="noindex" />
-  <link rel="stylesheet" href="css/app.css?v=2744b6d659" />
+  <link rel="stylesheet" href="css/app.css?v=62eae8458c" />
 </head>
 <body>
 <!-- 免费版、或没登录的人打开会员的板块时，中间层在原网址上显示这一页（functions/_middleware.js，server/gate.js FREE_PAGES / FULL_BOARDS）。
@@ -51,7 +52,7 @@
     </div>
   </div>
 </nav>
-<script src="js/sidebar.js?v=f27ebede8e" defer></script>
+<script src="js/sidebar.js?v=c33bcb026e" defer></script>
 <!-- /rail -->
 
 <div class="work">
@@ -63,6 +64,10 @@
       <p class="lk-kicker" id="lk-kicker">这个板块属于会员内容</p>
       <h2 id="lk-name">会员板块</h2>
       <p class="lk-desc" id="lk-desc">开通会员后就能用。</p>
+      <div class="lk-signup" data-lk-guest hidden>
+        <button type="button" class="btn btn-primary" data-signup>免费注册，先用 7 天</button>
+        <p class="lk-help">不用付款。已有账号就<button type="button" class="lk-login" data-login>登录</button>。</p>
+      </div>
       <h3 class="lk-ways-title">怎么开通会员</h3>
       <div class="lk-ways">
         <div class="lk-way">
@@ -76,8 +81,8 @@
             <p class="lk-help">一个码只能用一次，从填上那天起算一年会员。</p>
           </div>
           <div data-lk-guest hidden>
-            <p>先登录或注册一个免费账号，再回到这页填邀请码。</p>
-            <button type="button" class="btn" data-login>登录 / 注册</button>
+            <p>注册时填上邀请码就行，从那天起算一年会员。</p>
+            <button type="button" class="btn" data-signup>注册，填邀请码</button>
           </div>
         </div>
         <!-- 付费开通（2026-11-28，Waffo）：中间层写的 __SUMSUM_PAY.on 为真时显示这块、藏起下面的「开通时通知我」 -->
@@ -98,8 +103,8 @@
       </div>
       <figure class="lk-sample" data-lk-sample="shizi" hidden><img src="img/samples/shizi.jpg?v=b484ff15fc" alt="识字每日一卷样张" width="600" height="848" loading="lazy"><figcaption>样张：打印出来就是这样</figcaption></figure>
       <figure class="lk-sample" data-lk-sample="pinyin" hidden><img src="img/samples/pinyin.jpg?v=aad09ce7ec" alt="拼音练习样张" width="600" height="848" loading="lazy"><figcaption>样张：打印出来就是这样</figcaption></figure>
-      <p class="lk-now" data-lk-free>你现在是<b>免费版</b>：口算、数独、四个纸笔游戏、奥数前五课、「数独」和二年级上前三课、识字每日一卷、写字、复习卷、拼音今日卷都能用，换设备同步也有。会员另外还有扫码打分、错题复习和错题本，全部奥数课（带讲解视频）、识字错字卷、拼音课程和专题，<a href="/huiyuan">两者的区别看这里</a>。</p>
-      <p class="lk-now" data-lk-guest hidden>还没有账号也没关系：<a href="/kousuan">口算题</a>、<a href="/aoshu">奥数前五课、「数独」和二年级上前三课</a>、<a href="/shudu">儿童数独</a>和四个纸笔游戏不用登录就能出题、打印。</p>
+      <p class="lk-now" data-lk-free>你现在是<b>免费版</b>：口算、数独、五个纸笔游戏、奥数前五课、「数独」和二年级上前三课、识字每日一卷、写字、复习卷、拼音今日卷都能用，换设备同步也有。会员另外还有扫码打分、错题复习和错题本，全部奥数课（多数有讲解视频）、识字错字卷、拼音课程和专题，<a href="/huiyuan">两者的区别看这里</a>。</p>
+      <p class="lk-now" data-lk-guest hidden>还没有账号也没关系：<a href="/kousuan">口算题</a>、<a href="/aoshu">奥数前五课、「数独」和二年级上前三课</a>、<a href="/shudu">儿童数独</a>和五个纸笔游戏不用登录就能出题、打印。</p>
       <p class="lk-back">先去用：<a href="/kousuan">口算题</a> · <a href="/aoshu">奥数前五课</a> · <a href="/shudu">儿童数独</a> · <a href="/">首页</a></p>
     </section>
   </main>
@@ -110,13 +115,15 @@
 /* 按网址填板块名、介绍，并让侧栏里对应的板块亮起来 */
 (function () {
   var BOARDS = {
-    aoshu: ['奥数', '一、二年级思维课，一天一课：先看讲解视频，再做练习，最后家长对着分步解析讲题。'],
+    aoshu: ['奥数', '一、二年级思维课，一天一课：有讲解视频的先看视频，再做练习，最后家长对着分步解析讲题。'],
     shizi: ['识字', '每日一卷 20 个字，没认出的字自动安排复习；还能出田字格练字纸，带笔顺和描红。'],
     pinyin: ['拼音', '易混字母、声调、拼读，按孩子读错的音节安排下一组；卡住时有家长教学卡。'],
     huochai: ['火柴', '拿走、添上或移动一根火柴，让算式变对。四档难度由易到难，每道题只有一个答案。'],
     mima: ['密码', '看几条线索，一步步排除，推出密码。练的是推理。'],
     migong: ['迷宫', '普通方格迷宫，拿笔从起点画到出口，四种大小，只有一条通路。'],
     zhizhi: ['数织', '按数字线索涂格子，涂完揭晓一幅小图。'],
+    xiezi: ['写字', '田字格练字纸，带笔顺和描红，按课本的课来选字；还有词语和古诗。'],
+    'yuwen/zhishi': ['语文知识点', '一张卡片讲清一个知识点，打印出来剪下、对折就能用。'],
     fuxi: ['复习卷', '快考试时照近两年各地一年级真卷的题型出期中、期末复习卷，每种都有基础、提高两套：直接写得数、填一填、比大小、看图列式、解决问题……数学北师大版、人教版按考到的单元出；语文按统编课本出拼音、写字、背诵、读短文。满分 100 分、带答案页。扫码打分后，做错的题记进错题本。'],
     cuoti: ['错题本', '孩子做错的题都记在这里，数学、语文各一本：错了几次、过关没有一眼看清，还能印成错题卷。错了第二天再出，做对两次才算过关。']
   }
@@ -129,16 +136,26 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-lk-free]'), function (n) { n.hidden = g })
     /* 没登录点了是弹注册框：按钮直接说清楚（2026-11-25） */
     var w = document.querySelector('[data-want]')
+    /* 没登录时最上面的「免费注册」是主按钮，付费按钮退成普通样式（2026-12-25） */
+    var buy = document.querySelector('[data-lk-pay] [data-pay-buy]')
+    if (buy) buy.classList.toggle('btn-primary', !g)
+    if (w) w.classList.toggle('btn-primary', !g)
     if (w && !w.disabled) w.textContent = g ? '注册，开通时通知我' : '开通时通知我'
   }
   setGuest(!(me && me.ok))
   var key = location.pathname.replace(/\/+$/, '').replace(/\.html$/, '').replace(/^\//, '')
   var b = BOARDS[key]
-  /* 2026-11-27 起识字、拼音对免费账号开放（每日一卷 / 今日卷），没登录的人看到的是「注册就能用」 */
-  var OPEN_TO_FREE = ['shizi', 'pinyin']
-  if (b && OPEN_TO_FREE.indexOf(key) >= 0) {
+  /* 免费账号也能打开的板块（server/gate.js FREE_PAGES）：没登录的人看到的是「注册就能用」，后面写体验到期后还剩什么 */
+  var OPEN_TO_FREE = {
+    shizi: '每日一卷一直免费，打分和错题复习是会员功能。',
+    pinyin: '今日卷一直免费，打分和错题复习是会员功能。',
+    xiezi: '写字一直免费。',
+    fuxi: '复习卷照样能出、能打印，扫码打分是会员功能。',
+    'yuwen/zhishi': '拼音前两课、二年级每册第一单元一直免费。'
+  }
+  if (b && OPEN_TO_FREE[key]) {
     document.getElementById('lk-kicker').textContent = '注册免费账号就能用'
-    b = [b[0], b[1] + '注册就送 7 天会员；到期后' + (key === 'shizi' ? '每日一卷' : '今日卷') + '一直免费，打分和错题复习是会员功能。']
+    b = [b[0], b[1] + '注册就送 7 天会员；到期后' + OPEN_TO_FREE[key]]
   }
   if (b) {
     document.title = b[0] + ' · 会员 · 纸和笔'
@@ -210,7 +227,7 @@
     if (!A || !A.onChange) return
     A.onChange(function () {
       if (!guest || !A.state.loggedIn) return
-      if (A.state.plan === 'full' || OPEN_TO_FREE.indexOf(key) >= 0) {
+      if (A.state.plan === 'full' || OPEN_TO_FREE[key]) {
         guest = false
         var pending = false
         try { pending = sessionStorage.getItem(PENDING) === '1'; sessionStorage.removeItem(PENDING) } catch (e) {}
@@ -227,7 +244,7 @@
 <script src="js/sheets-core.js?v=6c3e30eee3"></script>
 <script src="js/backup.js?v=dffaccd4e3"></script>
 <script src="js/changelog.js?v=eb9c9de51a"></script>
-<script src="js/help.js?v=17ba40aa42"></script>
+<script src="js/help.js?v=024f77da7b"></script>
 <script src="js/account.js?v=a154a3d095"></script>
 <script src="js/pay.js?v=2892c9c41f"></script>
 <script src="js/account-ui.js?v=e49f974848"></script>

@@ -324,6 +324,10 @@ a {
   border-radius: 50%;
 }
 
+.rail-avatar span {
+  display: none;
+}
+
 .rail-who {
   flex: 1;
   min-width: 0;
@@ -1486,6 +1490,22 @@ select.input {
     padding: 4px;
   }
 
+  /* 没登录：右上角写「登录」，不留一个空圆圈 */
+  .rail-user.is-guest .rail-avatar {
+    width: auto;
+    padding: 0 10px;
+    white-space: nowrap;
+    border-radius: 15px;
+  }
+
+  .rail-user.is-guest .rail-avatar svg {
+    display: none;
+  }
+
+  .rail-user.is-guest .rail-avatar span {
+    display: inline;
+  }
+
   .rail-menu,
   .rail-folded .rail-menu {
     position: fixed;
@@ -2185,6 +2205,13 @@ select.input {
   margin: 0;
 }
 .rail-folded .rail-lock svg { width: 11px; height: 11px; }
+@media (max-width: 1279px) { /* 图标窄栏、手机顶栏：锁贴在图标右上角，不占一行 */
+  .rail-lock { position: absolute; right: 8px; top: 6px; margin: 0; }
+  .rail-lock svg { width: 11px; height: 11px; }
+}
+@media (max-width: 900px) {
+  .rail-link .rail-lock { right: 3px; top: 5px; }
+}
 
 /* 账号弹窗：版本 + 补填邀请码 */
 .account-plan {
@@ -2312,6 +2339,10 @@ select.input {
   box-shadow: 0 1px 2px rgba(20, 24, 32, 0.1), 0 10px 26px rgba(20, 24, 32, 0.14);
 }
 .lk-sample figcaption { margin-top: 10px; font-size: 13px; color: var(--ink-soft); text-align: center; }
+.lk-signup, .hy-signup { margin: 4px 0 18px; }
+.lk-signup > .btn { min-width: 220px; }
+.lk-card .lk-signup .lk-help, .lk-card .hy-signup .hy-note { margin: 8px 0 0; font-size: 14px; }
+.lk-login { padding: 4px 2px; font: inherit; color: var(--blue); text-decoration: underline; background: none; border: 0; cursor: pointer; }
 .lk-ways-title { margin: 22px 0 10px; font-size: 16px; color: var(--ink); }
 .lk-ways {
   display: grid;
@@ -2573,7 +2604,7 @@ select.input {
 .lk-card .hy-faq p { margin: 0 0 6px; font-size: 14px; line-height: 1.75; }
 .hy-faq a { color: var(--blue); }
 @media (max-width: 900px) {
-  .hy-buy { width: 100%; min-width: 0; }
+  .hy-buy, .lk-signup > .btn { width: 100%; min-width: 0; }
   .hy-table tbody th { width: 30%; }
 }
 
