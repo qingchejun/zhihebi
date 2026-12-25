@@ -328,7 +328,7 @@ function build(sceneIdx, timing) {
   SCENE = SCENES[sceneIdx]; TIMING = timing
   stage.innerHTML = ''; ELS = []; FILLS = {}
   if (SCENE.tag) {
-    var parts = SCENE.tag.split(' | ').map(function (x) { return x.replace(/\d+|[A-Z]+/g, '<span style="font-family:Num;font-weight:600">$&</span>').replace(/^[a-zü]( [a-zü])*$|[a-zü](?= 和)|(?<=和 )[a-zü]/g, '<span style="font-family:PK;font-size:44px">$&</span>') }) /* 手写体的 0 像方块，数字换成 Num */
+    var parts = SCENE.tag.split(' | ').map(function (x) { return x.replace(/\d+|[A-Z]+/g, '<span style="font-family:Num;font-weight:600">$&</span>').replace(/^[a-zü]+( [a-zü]+)*$|[a-zü]+(?= 和)|(?<=和 )[a-zü]+/g, '<span style="font-family:PK;font-size:44px">$&</span>') }) /* 手写体的 0 像方块，数字换成 Num */
     var t = document.createElement('div'); t.className = 'tag'
     t.innerHTML = parts.length > 1 ? parts[0] + ' <span style="color:#b9ad9c">|</span> <b>' + parts[1] + '</b>' : parts[0]
     stage.appendChild(t)
@@ -515,6 +515,11 @@ function build(sceneIdx, timing) {
         n.style.width = e.w + 'px'; n.style.height = e.h + 'px'
         anim = e.draw ? 'draw' : (e.anim || 'fade')
         break
+      case 'lip':
+        /* 拼音：会动的嘴（pinyin.js 的 lip()）。from 起始嘴形，keys [[锚点, 嘴形, 秒], …] */
+        n = mk('', '<svg width="' + e.w + '" height="' + e.h + '" viewBox="0 0 ' + e.w + ' ' + e.h + '" style="display:block;overflow:visible"></svg>')
+        n.style.width = e.w + 'px'; n.style.height = e.h + 'px'
+        break
       case 'clock':
         /* B03 起：钟面。size 直径；time:[时,分]（null = 只有钟面）；turn:[[锚点,时,分],…] 指针顺时针转过去；
            mAt / hAt：分针 / 时针到这个锚点才从中心「长」出来（画钟用）；时针红、分针蓝；nums:false 不写数 */
@@ -666,6 +671,11 @@ function render(t) {
       n.querySelector('.n').style.transform = 'scale(' + (1 + 0.18 * Math.max(0, 1 - tick / 0.25)) + ')'
       n.querySelectorAll('.d').forEach(function (d, i) { d.classList.toggle('off', i < from - k) })
       if (r.pulseRec && el < from) r.pulseRec.pulse = Math.max(0, 1 - tick / 0.7)
+    }
+    if (r.e.t === 'lip') {
+      var la = r.e.from, lb = la, lp = 1
+      r.e.keys.map(function (k) { return [beatTime(k[0]), k[1], k[2]] }).sort(function (x, y) { return x[0] - y[0] }).forEach(function (k) { if (t >= k[0]) { la = lb; lb = k[1]; lp = easeInOut(clamp((t - k[0]) / k[2])) } })
+      n.firstChild.innerHTML = PINYIN.lipHTML(la, lb, lp)
     }
     if (r.e.t === 'clock') {
       var C2 = r.e.size / 2, mins = null
