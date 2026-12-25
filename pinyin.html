@@ -8,10 +8,11 @@
   <meta name="theme-color" content="#f6f7f9" />
   <script>try{if(localStorage.getItem("lianxizhi:rail")==="fold")document.documentElement.classList.add("rail-folded")}catch(e){}</script>
   <title>拼音 · 纸和笔</title>
-  <meta name="description" content="一年级拼音巩固练习。每天约五分钟，从易混字母、声调和拼读到词句，支持 A4 打印和纸卷补登记。">
+  <meta name="description" content="拼音练习纸：从 a o e 学起，每天一张、约十分钟，认字母、拼读、声调、听写都有，错的换题再考。支持 A4 打印。">
   <link rel="stylesheet" href="css/app.css?v=62eae8458c">
   <link rel="stylesheet" href="css/sheet.css?v=7040ab0612">
-  <link rel="stylesheet" href="css/pinyin.css?v=355632c625">
+  <link rel="stylesheet" href="css/pinyin.css?v=5074e0496e">
+  <link rel="stylesheet" href="css/pinyin-paper.css?v=c8c1dba208">
   <link rel="stylesheet" href="css/flash.css?v=484451c06e">
   <link rel="stylesheet" href="css/rate.css?v=cc8a8807d0">
 </head>
@@ -65,20 +66,20 @@
   </header>
 
   <div class="work-body">
-    <!-- 中间：纸卷预览（卷面由 js/pinyin-render.js 的 print() 画，已定稿，不改） -->
+    <!-- 中间：纸卷预览（新课的纸由 js/pinyin-paper.js 画；专题和老卷子由 js/pinyin-render.js 画） -->
     <main class="preview" id="preview-wrap">
       <div id="preview"><p class="hint" role="status">正在准备练习卷…</p></div>
       <noscript><p class="notice">请启用 JavaScript 后打开拼音练习。</p></noscript>
     </main>
 
-    <!-- 右边：今日 / 专题 / 课程 / 历史。内容由 js/pinyin-main.js 画。
+    <!-- 右边：今日 / 课程 / 专题 / 历史。内容由 js/pinyin-main.js 画。
          闪卡 2026-11-28 搬到语文知识点（/yuwen/zhishi，yuwen-zhishi.html 由 tools/derive_pages.py 从本页生成） -->
     <aside class="panel py-panel" id="panel" aria-label="登记与选卷">
       <section class="group bare">
         <nav class="stage-tabs" id="py-tabs" aria-label="拼音练习方式">
           <a class="stage-tab" href="/pinyin" data-tab="today">今日</a>
-          <a class="stage-tab" href="pinyin.html?view=topics" data-tab="topics">专题</a>
           <a class="stage-tab" href="pinyin.html?view=lessons" data-tab="lessons">课程</a>
+          <a class="stage-tab" href="pinyin.html?view=topics" data-tab="topics">专题</a>
           <a class="stage-tab" href="pinyin.html?view=history" data-tab="history">历史</a>
         </nav>
       </section>
@@ -100,15 +101,19 @@
 <script src="js/rate-drawer.js?v=1185c25989"></script>
 <script src="js/shell.js?v=bbac61f4ae"></script>
 <script src="js/pinyin-syllables.js?v=4ccdb56e4e"></script>
-<script src="js/pinyin-words.js?v=06f79f4bcc"></script>
-<script src="js/pinyin-data.js?v=4cc5b50032"></script>
-<script src="js/pinyin-core.js?v=ac89a6edde"></script>
-<script src="js/pinyin-storage.js?v=b54636775a"></script>
+<script src="js/pinyin-words.js?v=45445a8e0e"></script>
+<script src="js/pinyin-data.js?v=779f964d68"></script>
+<script src="js/pinyin-core.js?v=29b7e082f0"></script>
+<script src="js/pinyin-letters.js?v=b7f3914bc4"></script>
+<script src="js/pinyin-zi.js?v=b0f2bf8311"></script>
+<script src="js/pinyin-course.js?v=a5868bc217"></script>
+<script src="js/pinyin-paper.js?v=a2d06a6c47"></script>
+<script src="js/pinyin-storage.js?v=21294434d4"></script>
 <script src="js/pinyin-render.js?v=3aba85160e"></script>
-<script src="js/pinyin-cards.js?v=9a11084a4f"></script>
-<script src="js/pinyin-flash.js?v=e078906470"></script>
+<script src="js/pinyin-cards.js?v=ff9f2e8a1a"></script>
+<script src="js/pinyin-flash.js?v=b1455b937a"></script>
 <script src="js/backup.js?v=dffaccd4e3"></script>
-<script src="js/help.js?v=024f77da7b"></script>
+<script src="js/help.js?v=a9370fd1ea"></script>
 <script src="js/account.js?v=a154a3d095"></script>
 <script src="js/pay.js?v=2892c9c41f"></script>
 <script src="js/account-ui.js?v=e49f974848"></script>
@@ -117,6 +122,6 @@
 <script src="js/full-lock.js?v=5494459b81"></script>
 <script src="js/profile.js?v=3756ec238b"></script>
 <script src="js/yuwen-cards.js?v=331f0372a4"></script>
-<script src="js/pinyin-main.js?v=be7ffcd421"></script>
+<script src="js/pinyin-main.js?v=91cf8bb497"></script>
 </body>
 </html>

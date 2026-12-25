@@ -1,0 +1,166 @@
+/**
+ * 拼音新课的纸（2026-12-25）：照站长看过的第 1、2 课样张画。题在 js/pinyin-course.js 里出，这里只管画。
+ *   sheets(sheet) → [题目页, 给家长页]（一课一页给家长：字母表、怎么用、听力念什么、答案、错了怎么办）
+ * 给家长页的类名带 -ans：打印多份只印一张，「今天」页不勾答案就不印（js/print-copies.js）。
+ * 题目页上写拼音都在四线格里，一格 5mm。样式 css/pinyin-paper.css。
+ */
+;(function (root) {
+  'use strict'
+
+  const S = root.SumSum
+  const C = S.pinyinCourse
+  const L = S.pinyinLetters
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+  const T = s => '<span class="pk">' + esc(s) + '</span>'
+  /* 汉字里夹着的字母换成拼音字体（单层 a、g） */
+  const LATIN = /[A-Za-zÀ-ʯ\u0300-\u036f]+/g
+  const mix = s => { let at = 0; let out = ''; for (const m of String(s).matchAll(LATIN)) { out += esc(s.slice(at, m.index)) + T(m[0]); at = m.index + m[0].length } return out + esc(String(s).slice(at)) }
+
+  const G = 5
+  /* 四线三格；marks：[字, 横向位置, 颜色] */
+  function grid(w, marks) {
+    let s = '<svg class="pys-grid" style="width:' + w + 'mm" viewBox="0 -5 ' + w * 10 + ' ' + (G * 3 + 1) * 10 + '" aria-hidden="true">'
+    for (let i = 0; i < 4; i++) s += '<line x1="0" x2="' + w * 10 + '" y1="' + i * G * 10 + '" y2="' + i * G * 10 + '" stroke="' + (i === 2 ? '#333' : '#888') + '" stroke-width="' + (i === 2 ? 3 : 2) + '"/>'
+    s += '<path d="M1 0V' + G * 30 + 'M' + (w * 10 - 1) + ' 0V' + G * 30 + '" stroke="#888" stroke-width="2"/>'
+    ;(marks || []).forEach(m => { s += '<text x="' + m[1] * 10 + '" y="' + 2 * G * 10 + '" font-size="' + (G * 10 / 0.498).toFixed(1) + '" text-anchor="middle" fill="' + (m[2] || '#000') + '">' + esc(m[0]) + '</text>' })
+    return s + '</svg>'
+  }
+  const ARC = '<svg class="pys-arc" viewBox="0 0 60 14" aria-hidden="true"><path d="M3 2Q30 20 57 2" fill="none" stroke="#999" stroke-width="2"/></svg>'
+  const HAND = ['M4 10H37', 'M4 16L37 4', 'M4 6L18 17L37 4', 'M4 4L37 16']
+  const HEADS = ['M36 6l7 4-7 4z', 'M34 1l9 1-6 7z', 'M34 1l9 1-6 7z', 'M34 19l9-1-6-7z']
+  const hand = i => '<svg class="pys-hand" viewBox="0 0 46 20" aria-hidden="true"><path d="' + HAND[i] + '" fill="none" stroke="#777" stroke-width="2"/><path d="' + HEADS[i] + '" fill="#777"/></svg>'
+  const BOX = '<b class="pys-box"></b>'
+  const TONE = ['一声', '二声', '三声', '四声']
+
+  function join(parts) { return '<span class="pys-join">' + parts.map(T).join(ARC) + '</span>' }
+
+  /* 一道题里面画什么。tag：和别的题型混在一栏时，前面写清楚要做什么 */
+  function inner(it, tag) {
+    const no = '<i class="pys-no">' + esc(it.id) + '</i>'
+    const say = t => tag ? '<span class="pys-tx">' + t + '</span>' : ''
+    const all = () => it.text.split(' ').map(T).join('')
+    switch (it.t) {
+      case 'trace': {
+        const wide = it.text.length > 1
+        return no + '<span class="pk pys-big">' + esc(it.text) + '</span>' + grid(it.text.length > 2 ? 56 : wide ? 52 : 33, it.text.length > 2 ? [[it.text, 10, '#b5b5b5'], [it.text, 29, '#b5b5b5']] : wide ? [[it.text, 10, '#b5b5b5'], [it.text, 27, '#b5b5b5']] : [[it.text, 6, '#b5b5b5'], [it.text, 16.5, '#b5b5b5']])
+      }
+      case 'tone4': return no + '<span class="pys-four">' + it.text.split(' ').map((x, i) => '<span>' + T(x) + hand(i) + '</span>').join('') + '</span>' + BOX
+      case 'join': return no + join(it.parts) + BOX
+      case 'drop': return no + join([it.ini, 'ü']) + '<span class="pys-ar">→</span>' + grid(24) + BOX
+      case 'pair': case 'word': return no + T(it.text) + BOX
+      case 'row': case 'mix': return no + '<span class="pys-row">' + all() + '</span>' + BOX
+      case 'pick': return no + say('圈对的') + '<span class="pys-han">' + esc(it.han) + '</span><span class="pys-opt">' + it.opts.map(T).join('') + '</span>' + BOX
+      case 'uvp': return no + T(it.text) + '<span class="pys-tx">读</span><span class="pys-opt">' + T('u') + T('ü') + '</span>' + BOX
+      case 'ear': return no + say('听，圈') + '<span class="pys-opt">' + it.opts.map(T).join('') + '</span>' + BOX
+      case 'dict': return no + say('听写') + grid(tag ? 40 : 50) + BOX
+      case 'mark': return no + '<span class="pys-tone">' + T(it.show) + '<em>' + TONE[it.tone - 1] + '</em></span>' + grid(27) + BOX
+      case 'fill': return no + say('补上') + '<span class="pys-fill"><span class="pk">' + it.syl.map(x => Array.isArray(x) ? esc(x[0]) + '<u class="is-' + (x[1] ? 's' : 'l') + '"></u>' + esc(x[1]) : esc(x)).join(' ') + '</span><em>' + esc(it.han) + '</em></span>' + BOX
+      case 'home': return no + '<span class="pys-row">' + all() + '</span>' + BOX + '<div class="pys-home">' + TONE.map((x, i) => '<div><b>' + x + '</b>' + hand(i) + '</div>').join('') + '</div>'
+      case 'uv': return no + '<span class="pys-row">' + all() + '</span>' + BOX + '<div class="pys-home is-two">' + ['u', 'ü'].map(x => '<div><b>读 ' + T(x) + '</b></div>').join('') + '</div>'
+      default: return no + T(it.text) + BOX
+    }
+  }
+  /* 12 列里占几列 */
+  function span(it, group) {
+    const t = it.t
+    if (['row', 'mix', 'home', 'uv', 'tone4'].includes(t)) return 12
+    if (t === 'trace') return it.text.length > 1 || group.items.length === 4 || group.items.length === 2 ? 6 : 4
+    if (t === 'letter') return 3
+    if (t === 'syl' || t === 'whole') return group.items.length === 3 || group.items.length === 6 || group.items.some(x => x.t !== 'word' && x.text.length > 4) ? 4 : 3
+    if (t === 'word') return it.text.length > 9 ? 6 : 4
+    if (t === 'ear') return !group.mixed && it.text.length < 4 ? 3 : 6
+    if (t === 'mark') return 4
+    return 6
+  }
+
+  /* 字多的一格缩小一号 */
+  const wide = it => (it.opts && it.opts.join('').length > 8) || (it.t === 'word' && it.text.length === 9) ? ' is-wide' : ''
+
+  function section(g) {
+    const mixed = g.mixed
+    let cells = ''
+    if (g.demo) cells += '<li class="pys-s6 pys-demo"><em>示范</em>' + (g.demo.length > 1 ? join(g.demo) + '<span class="pys-ar">→</span>' + T(C.joined(g.demo)) : join([g.demo[0], 'ü']) + '<span class="pys-ar">→</span>' + T(g.demo[0] + 'u')) + '</li>'
+    const items = g.items
+    if (g.role === 'quiz') {
+      /* 小测：前 4 题一行，后两题一行（样张的排法） */
+      cells += items.map((it, i) => '<li class="pys-s' + (it.t === 'dict' || it.t === 'word' || (i === 4) ? 6 : 3) + ' is-' + it.t + '">' + inner(it, true) + '</li>').join('')
+    } else {
+      cells += items.map(it => '<li class="pys-s' + span(it, g) + ' is-' + it.t + wide(it) + '">' + inner(it, mixed) + '</li>').join('')
+    }
+    return (g.half ? '<div class="pys-half"><span>' + mix(g.half) + '</span></div>' : '') +
+      (g.role === 'quiz' ? '<div class="pys-half"><span>小测 · ' + mix(g.tip) + '</span></div>' : '') +
+      '<section>' + (g.role === 'quiz' ? '' : '<h3><span>' + mix(g.label) + '</span>' + (g.tip ? '<small>' + mix(g.tip) + '</small>' : '') + '</h3>') + '<ol>' + cells + '</ol></section>'
+  }
+
+  const TAG = { first: '第一次学', known: '已经学过', start: '今天', practice: '今天', redo: '今天', keep: '今天' }
+  function page(sheet, cls, tag, body, right) {
+    return '<article class="sheet pys ' + cls + (sheet.title.length > 24 ? ' is-long' : '') + '"><header class="sheet-head"><div class="sheet-title">' + mix(sheet.title) + '<span class="pys-tag">' + tag + '</span></div>' +
+      '<div class="sheet-meta">' + right + '</div></header><div class="pys-body">' + body + '</div><div class="sheet-foot"><small>卷号 ' + esc(sheet.id) + '</small></div></article>'
+  }
+
+  /* ---------- 给家长 ---------- */
+
+  function range(list) { return list.length > 1 && Number(list[list.length - 1]) - Number(list[0]) === list.length - 1 ? '第 ' + list[0] + (list.length > 2 ? '～' : '、') + list[list.length - 1] + ' 题' : '第 ' + list.join('、') + ' 题' }
+  const line = (a, b) => '<p><b>' + mix(a) + '</b>' + b + '</p>'
+
+  function answerOf(it) {
+    if (it.t === 'pick') return esc(it.han) + ' ' + T(it.ans)
+    if (it.t === 'word') return T(it.text) + ' ' + esc(it.han)
+    if (it.t === 'fill') return T(it.syl.map(x => Array.isArray(x) ? x[0] + it.ans + x[1] : x).join(' ')) + ' ' + esc(it.han)
+    if (it.t === 'mark') return T(it.ans)
+    if (it.t === 'uvp') return T(it.text) + ' 读 ' + T(it.ans)
+    if (it.t === 'drop') return T(it.ans)
+    if (it.t === 'home') return TONE.map((x, i) => x + ' ' + it.text.split(' ').filter(s => C.toneOf(s) === i + 1).map(T).join(' ')).join('　')
+    if (it.t === 'uv') return ['u', 'ü'].map(u => '读 ' + T(u) + '：' + it.text.split(' ').filter(s => C.parse(s).fin === u).map(T).join(' ')).join('　')
+    return ''
+  }
+  /* 一组一行；听写和听一听的单独放，是要念的 */
+  function lists(sheet) {
+    const says = []
+    const keys = []
+    sheet.groups.forEach(g => {
+      const by = []
+      g.items.forEach(it => {
+        if (it.say) { const last = says[says.length - 1]; if (last && last.g === g && last.t === it.t) { last.ids.push(it.id); last.out.push(mix(it.say)) } else says.push({ g, t: it.t, ids: [it.id], out: [mix(it.say)] }) }
+        const a = answerOf(it)
+        if (a) { const last = by[by.length - 1]; if (last && last.t === it.t) { last.ids.push(it.id); last.out.push(a) } else by.push({ t: it.t, ids: [it.id], out: [a] }) }
+      })
+      keys.push(...by)
+    })
+    return { says: says.map(x => line(range(x.ids), x.out.join('，'))).join(''), keys: keys.map(x => line(range(x.ids), x.out.join('　'))).join('') }
+  }
+
+  function parent(sheet) {
+    const plan = sheet.plan
+    const l = C.LESSONS[plan.lesson - 1]
+    const isFirst = plan.stage === 'first'
+    const letters = plan.stage === 'keep' ? [] : isFirst && l.pages.length > 1 ? l.pages[plan.page].flatMap(p => p.letters.split(' ')) : l.letters
+    const w = letters.length > 8 ? 9 : letters.length > 6 ? 10.5 : 14
+    const table = !letters.length ? '' : '<table class="' + (letters.length > 6 ? 'is-tight' : '') + '"><tr><th></th><th>像什么</th><th>嘴巴怎么摆</th><th>怎么写</th></tr>' + letters.map(id => {
+      const x = L.byId[id]
+      return '<tr><td>' + grid(id.length > 2 ? 20 : 16, [[id, id.length > 2 ? 10 : 8]]).replace(/width:\d+mm/, 'width:' + (id.length > 2 ? w * 1.25 : w) + 'mm') + '</td><td><b>' + esc(x.look) + '</b></td><td>' + mix(x.mouth) + '</td><td>' + mix(x.write) + '</td></tr>'
+    }).join('') + '</table>'
+    const whole = plan.stage === 'keep' ? [] : L.WHOLE.filter(x => x.lesson === l.n && (!isFirst || l.pages.length === 1 || l.pages[plan.page].some(p => (p.whole || '').split(' ').some(s => C.bare(s) === x.id))))
+    const x = lists(sheet)
+    const use = plan.stage === 'first' ? [['怎么教', '照上面的表，一个字母说三句：像什么、嘴怎么摆、跟我读。再做题。'], ['打分', '读不出、要提示的画 ×，别的不用标。']]
+      : plan.stage === 'known' ? [['先做小测', '最上面 6 题全对，下面就不用做。没全对，照表讲一讲，再接着做。'], ['打分', '读不出、要提示的画 ×，别的不用标。']]
+        : plan.stage === 'start' ? [['先做小测', '6 题全对，这课就过了。没全对，照表讲一讲，再接着做。'], ['一点没学过', '在网页上点「没学过」，换成从头学的那张。'], ['打分', '读不出、要提示的画 ×。']]
+          : [['打分', '孩子自己做，读不出、要提示的画 ×，别的不用标。']]
+    /* 每日一张：表和听力、答案必有；怎么讲只在开课那天印，后面几天只留「错了怎么办」 */
+    const again = plan.stage === 'practice' || plan.stage === 'redo'
+    const dense = sheet.mode === 'daily' && plan.stage !== 'first' && letters.length > 3
+    const text = '<div class="pys-par' + (dense ? ' is-dense' : '') + '">' + '<h4>怎么用</h4>' + use.map(r => line(r[0], mix(r[1]))).join('') +
+      (whole.length && !again ? '<h4>整个读，不拼</h4><p>' + whole.map(q => T(q.say) + ' ' + esc(q.look)).join('　') + '</p>' : '') +
+      (x.says ? '<h4>听力念什么（每个念两遍）</h4>' + x.says : '') + (x.keys ? '<h4>答案</h4>' + x.keys : '') +
+      (plan.stage === 'keep' ? '' : (again ? '' : '<h4>这一课怎么讲</h4>' + l.teach.map(r => line(r[0], mix(r[1]))).join('')) + '<h4>错了怎么办</h4>' + l.wrong.map(r => line(r[0], mix(r[1]))).join('')) + '</div>'
+    return page(sheet, 'pys-ans', '给家长', table + text, '一次约 10 分钟')
+  }
+
+  function sheets(sheet) {
+    const kid = '日期 <span class="line w-m"></span><span class="gap"></span>姓名 <span class="line w-l"></span>'
+    const tag = TAG[sheet.plan.stage] + (sheet.plan.stage === 'first' && C.LESSONS[sheet.plan.lesson - 1].pages.length > 1 ? ' ' + (sheet.plan.page + 1) : '')
+    return [page(sheet, 'is-' + sheet.plan.stage, tag, sheet.groups.map(g => section(g)).join(''), kid), parent(sheet)]
+  }
+
+  S.pinyinPaper = { sheets, mix, grid, T }
+})(typeof window !== 'undefined' ? window : globalThis)

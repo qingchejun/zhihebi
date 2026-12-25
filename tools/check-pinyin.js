@@ -111,10 +111,10 @@ for (let i = 1; i <= 14; i++) if (i !== 6 && i < 9 || i === 12 || i === 13 || i 
 assert.equal(P.makeSheet(d, { 'lesson-13': { observed: true, due: d } }).focus, 'lesson-13')
 assert.equal(D.topics.length, 10)
 assert.equal(new Set(D.vocabulary.map(word => word.hanzi)).size, D.vocabulary.length)
-assert.ok(D.vocabulary.length >= 200 && D.vocabulary.length <= 300)
+assert.ok(D.vocabulary.length >= 510)
 assert.equal(S.split('lüè').final, 'üe')
 assert.equal(S.split('biang'), null)
-for (const direction of Object.values(D.directions)) {
+for (const direction of Object.values(D.directions).filter(entry => !entry.course)) {
   assert.ok(direction.samples.length >= 3, direction.id)
   if (!direction.id.startsWith('lesson-') && ['sound', 'tone', 'word', 'whole', 'blend'].includes(direction.kind)) {
     for (const syllable of direction.samples.flat().join(' ').replaceAll('.', '').split(' ')) {
@@ -181,132 +181,20 @@ assert.deepEqual(imported, restored)
 assert.deepEqual(P.derive(imported.sheets, imported.marks, d), P.derive(restored.sheets, restored.marks, d))
 console.log('备份恢复保持原卷、题号和复核状态')
 
-// 每日一张（2026-12-08 站长定）：摸底 → 重学 → 难点 → 保持，错题池换题再考；起因是原来 18 天只碰到 49 项里的 14 项
+// 老 14 课的课号和进度：出卷已经换成 25 课（tools/check-pinyin-course.js），这里只留读老卷子要用的
+assert.equal(P.syllableLesson('dú'), 4)
+assert.equal(P.syllableLesson('shū'), 8)
+assert.equal(P.syllableLesson('xué'), 12)
+assert.equal(P.syllableLesson('yuán'), 13)
+assert.equal(P.syllableLesson('ér'), 12)
+assert.equal(P.WORDS.length, D.vocabulary.length, '词表每个词都能算出第几课能读')
 {
-  const day0 = '2026-12-09'
-  const count = sheet => sheet.groups.reduce((n, g) => n + g.items.length, 0)
-  const sheets = []
-  const marks = {}
-  // 孩子把 wrong 里的题读错，其余全对；每张都打分
-  function play(date, wrong = () => false, opts = {}) {
-    const sheet = P.daily(date, sheets, marks, { id: 'T' + sheets.length, ...opts })
-    if (!sheet) return null
-    sheets.push(sheet)
-    marks[sheet.id] = Object.fromEntries(sheet.groups.flatMap(g => g.items.map(it => [it.id, { result: wrong(it, g) ? 'miss' : 'ok' }])))
-    return sheet
-  }
-
-  assert.equal(P.syllableLesson('dú'), 4)
-  assert.equal(P.syllableLesson('shū'), 8)
-  assert.equal(P.syllableLesson('xué'), 12)
-  assert.equal(P.syllableLesson('yuán'), 13)
-  assert.equal(P.syllableLesson('ér'), 12)
-  assert.equal(P.WORDS.length, D.vocabulary.length, '词表每个词都能算出第几课能读')
-  for (let k = 3; k <= 14; k++) assert.ok(P.WORDS.filter(w => w.lesson === k).length >= 5, '第 ' + k + ' 课的词不少于 5 个')
-
-  // 摸底：三张盖住 14 课，每课两道，卷上每组都是必做
-  const p1 = play(day0, it => it.lesson === 3 && it.kind === 'letter')
-  assert.equal(p1.plan.stage, 'placement')
-  assert.deepEqual(p1.plan.lessons, [1, 2, 3, 4, 5])
-  assert.equal(count(p1), 10)
-  assert.ok(p1.groups.every(g => g.phase === 'independent' && g.items.length === 2))
-  // 没打分的卷不算：同一天再出一张还是这一段
-  assert.deepEqual(P.daily(P.addDays(day0, 1), sheets.concat({ ...p1, id: 'unrated', date: P.addDays(day0, 1) }), marks).plan.lessons, [6, 7, 8, 9, 10])
-  const p2 = play(P.addDays(day0, 1), it => it.lesson === 8 && it.kind === 'word')
-  assert.deepEqual(p2.plan.lessons, [6, 7, 8, 9, 10])
-  const p3 = play(P.addDays(day0, 2))
-  assert.deepEqual(p3.plan.lessons, [11, 12, 13, 14])
-
-  // 重学：只学摸底卡住的第 3、8 课，一天一课；词只用学过的字母；错题第二天换题再考
-  const l3 = play(P.addDays(day0, 3))
-  assert.equal(l3.plan.stage, 'lesson')
-  assert.equal(l3.plan.lesson, 3)
-  assert.deepEqual(l3.groups[0].items.map(it => it.text).sort(), ['b', 'f', 'm', 'p'])
-  assert.ok(l3.groups[1].items.every(it => it.kind === 'word' && it.lesson <= 3 && it.answer))
-  assert.ok(count(l3) <= 10)
-  const review = l3.groups.find(g => g.label === '回头再练')
-  assert.ok(review, '摸底的错题第二天回头再练')
-  const missedWord = p2.groups.flatMap(g => g.items).find(it => it.lesson === 8 && it.kind === 'word')
-  const retested = review.items.find(it => it.pool === missedWord.pool)
-  assert.ok(retested && retested.text !== missedWord.text, '词换一个同一课的再考：' + retested?.text)
-  const l8 = play(P.addDays(day0, 4))
-  assert.equal(l8.plan.lesson, 8)
-
-  // 难点：第一遍错过的课各一张，带对照组和教学卡
-  const h3 = play(P.addDays(day0, 5))
-  assert.equal(h3.plan.stage, 'hard')
-  assert.equal(h3.plan.lesson, 3)
-  assert.ok(h3.groups.some(g => g.label.startsWith('分一分')))
-  assert.ok(h3.cards.length >= 2 && h3.cards.every(card => h3.groups.some(g => g.id === card.group)))
-  assert.equal(play(P.addDays(day0, 6)).plan.lesson, 8)
-
-  // 两组对照的难点卷不带错题（一张 A4 放不下），到期的错题等下一张
-  assert.ok(P.course(sheets, marks, P.addDays(day0, 7)).due.some(entry => entry.key === 'L:b'))
-
-  // 保持：都过了。有到期的错题就出一张（不歇），错题带在前面
-  const k1 = play(P.addDays(day0, 7))
-  assert.equal(k1.plan.stage, 'keep')
-  assert.equal(count(k1), 8)
-  assert.ok(k1.groups[0].label === '回头再练' && k1.groups[0].items.some(it => it.text === 'b'))
-  // 错题池：b 摸底错（12-09）→ 重学卷上对了（12-12，到期了，算第一次）→ 隔 3 天到期，保持卷上再对 → 出池
-  assert.equal(P.course(sheets, marks, P.addDays(day0, 8)).open.length, 0)
-  // 昨天做过、没有到期的错题：歇一天；隔天再出
-  assert.equal(P.daily(P.addDays(day0, 8), sheets, marks), null)
-  assert.equal(play(P.addDays(day0, 9)).plan.stage, 'keep')
-
-  // 2026-12-13 词语按字点：只错了词里学得早的那个音，难点记在那个音的课上，错题池也按它出
-  {
-    const s3 = []
-    const m3 = {}
-    const q1 = P.daily(day0, s3, m3, { id: 'Q1' })
-    s3.push(q1)
-    m3[q1.id] = Object.fromEntries(q1.groups.flatMap(g => g.items.map(it => [it.id, { result: 'ok' }])))
-    const q2 = P.daily(P.addDays(day0, 1), s3, m3, { id: 'Q2' })
-    s3.push(q2)
-    const words = q2.groups.flatMap(g => g.items).filter(it => it.kind === 'word')
-    const mixed = words.map(it => ({ it, levels: it.text.split(' ').map(P.syllableLesson) }))
-      .find(x => Math.min(...x.levels) < x.it.lesson && Math.min(...x.levels) >= 3)
-    assert.ok(mixed, '第二张摸底卷里有一个词的几个音不在同一课')
-    const low = mixed.levels.indexOf(Math.min(...mixed.levels))
-    m3[q2.id] = Object.fromEntries(q2.groups.flatMap(g => g.items.map(it => [it.id, it === mixed.it ? { result: 'miss', syl: [low] } : { result: 'ok' }])))
-    const c3 = P.course(s3, m3, P.addDays(day0, 2))
-    assert.deepEqual([...c3.wrongLessons], [mixed.levels[low]], '难点记在错的那个音的课上：' + mixed.it.text)
-    assert.ok(c3.pool['W:' + mixed.levels[low]], '错题池按错的那个音的课出词')
-    // 老记录没有 syl：照旧按整个词算
-    m3[q2.id][mixed.it.id] = { result: 'miss' }
-    assert.deepEqual([...P.course(s3, m3, P.addDays(day0, 2)).wrongLessons], [mixed.it.lesson])
-  }
-
-  // 进度一行
-  assert.match(P.progressText(sheets, marks, P.addDays(day0, 10)), /摸底已做完 · 重学 2 \/ 2 课 · 难点 2 \/ 2 课/)
-
-  // 全对的孩子：摸底三天就进保持；任何时候一张卷不超过 10 道
-  {
-    const s2 = []
-    const m2 = {}
-    let date = day0
-    for (let i = 0; i < 30; i++, date = P.addDays(date, 1)) {
-      const sheet = P.daily(date, s2, m2, { id: 'A' + i })
-      if (!sheet) continue
-      assert.ok(count(sheet) <= 10)
-      s2.push(sheet)
-      m2[sheet.id] = Object.fromEntries(sheet.groups.flatMap(g => g.items.map(it => [it.id, { result: (i * 7 + Number(it.id)) % 9 === 0 ? 'miss' : 'ok' }])))
-    }
-    assert.ok(s2.length >= 12)
-  }
-
-  // 免费版：不打分，按课本顺序一天一课
-  const f1 = P.daily(day0, [], {}, { free: true, id: 'F1' })
-  assert.equal(f1.plan.lesson, 1)
-  assert.equal(P.daily(P.addDays(day0, 1), [f1], {}, { free: true }).plan.lesson, 2)
-  assert.equal(P.daily(P.addDays(day0, 1), [{ ...f1, plan: { stage: 'lesson', lesson: 14 } }], {}, { free: true }).plan.lesson, 1)
-
-  // 今天页预览（不带卷号）和点开后建的卷（带随机卷号）题目一样
-  const texts = sheet => sheet.groups.flatMap(g => g.items.map(it => it.text)).join('/')
-  assert.equal(texts(P.daily(day0, sheets.slice(0, 3), marks)), texts(P.daily(day0, sheets.slice(0, 3), marks, { id: '1209-ABCD' })))
-  assert.equal(texts(P.daily(day0, [], {})), texts(P.daily(day0, [], {}, { id: '1209-WXYZ' })))
-
-  // 专题里点开一项：不再塞「试一试」
-  assert.ok(D.order.every(focus => P.makeSheet(day0, {}, { focus, mode: 'topic' }).groups.every(g => g.phase !== 'observe')))
-  console.log('每日一张：摸底、重学、难点、保持、错题池通过')
+  const { sheets, marks } = require('./fixtures/pinyin-v1-history.json')
+  const c = P.course(sheets, marks, '2026-12-07')
+  assert.deepEqual(Object.keys(c.tested).filter(k => c.tested[k] === 'weak'), ['3', '8'])
+  assert.deepEqual([...c.taught], [3, 8])
+  const again = P.redraw(sheets[3], 9, 'NEW')
+  assert.equal(again.id, 'NEW')
+  assert.notDeepEqual(again.groups[1].items.map(it => it.text), sheets[3].groups[1].items.map(it => it.text))
+  console.log('老卷子的进度、换一批词通过')
 }

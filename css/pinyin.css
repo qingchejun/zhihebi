@@ -641,3 +641,13 @@
   font-family: "Pinyin Kids", system-ui, sans-serif;
   font-weight: inherit;
 }
+
+/* 新课目录（2026-12-25）：四部分，做好的课给两张纸 */
+.py-part { margin: 24px 0 10px; font-size: 16px; font-weight: 600; }
+.py-part:first-of-type { margin-top: 0; }
+.py-soon { margin: 0; font-size: 14px; line-height: 2; color: var(--ink-faint); }
+.py-card h3 .py-state { margin-left: auto; font-weight: 400; }
+.py-card h3 small + .py-state { margin-left: 8px; }
+.py-papers { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 6px; }
+.py-hear svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.py-hear { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }

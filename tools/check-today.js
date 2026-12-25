@@ -30,6 +30,9 @@ require('../js/pinyin-syllables.js')
 require('../js/pinyin-words.js')
 require('../js/pinyin-data.js')
 require('../js/pinyin-core.js')
+require('../js/pinyin-letters.js')
+require('../js/pinyin-zi.js')
+require('../js/pinyin-course.js')
 require('../js/pinyin-storage.js')
 require('../js/today-core.js')
 
@@ -544,7 +547,7 @@ Object.keys(V.list).forEach(function (id) {
 ;(function () {
   var d = T.build(fakeStorage({}), NOW)
   var all = [d.aoshu, d.shizi, d.kousuan, d.shudu, d.pinyin].concat(d.games)
-  check(all.every(function (c) { return c.minutes === 5 }), '默认设置每张纸都该约 5 分钟：' + all.map(function (c) { return c.minutes }).join(','))
+  check(d.pinyin.minutes === 10 && all.filter(function (c) { return c !== d.pinyin }).every(function (c) { return c.minutes === 5 }), '默认设置每张纸约 5 分钟、拼音 10 分钟：' + all.map(function (c) { return c.minutes }).join(','))
   var big = T.build(fakeStorage({
     'sumsum:settings:v1': JSON.stringify({ count: 100 }),
     'sumsum:shudu:v1': JSON.stringify({ shape: 's9', count: 2 }),

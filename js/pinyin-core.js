@@ -226,23 +226,14 @@
 
 
   /* ======================================================================
-   * 每日一张（2026-12-08 站长定，取代原来按方向「隔两天对两次才算过」的出法）
-   * 原来的问题：每个方向要两次全对才往前走、复习永远排在新内容前面、新内容只靠末尾「试一试」带进来，
-   * 实测 18 天只碰到 49 项里的 14 项，停在第 3 课 b p m f。现在照识字的路子「先往前推，错的回头补」：
-   *   1. 摸底：14 课分 3 张，每课抽 1 个字母 + 1 个词。全对的课跳过。
-   *   2. 重学：摸底卡住的课，一天一课：认本课字母，再读只用学过字母的真实词语（dú shū 这种，不拆成单个声母韵母）。
-   *   3. 难点：错过的课各一张，本课容易混的对照（b/d、平翘舌、前后鼻音）+ 词语直接读。
-   *   4. 保持：都过了，隔一天一张，词语直接读。
-   * 卷子上每道题都算数（没有「有余量再做」「卡住才做」）。错的题进错题池：第二天换题再考，
-   * 隔 3 天再考一次，两次都对就出池（同口算）；错题每张最多带几道，不挡住往前走。
-   * 只认带 plan 的每日卷；之前的老卷不算进度（老卷照样能打开、补打分，专题 / 课程页的状态照旧用 derive）。
+   * 改版前（2026-12-08～12-25）的每日一张：按课本 14 课 摸底 → 重学 → 难点 → 保持。
+   * 出卷已经换成 js/pinyin-course.js（25 课）。这里只留三样：读懂老卷子的进度（course，新课接着用）、
+   * 老卷子换一批词（redraw）、音节算第几课（syllableLesson，老 14 课的课号）。
    * ====================================================================== */
   const SY = root.SumSum.pinyinSyllables
   const LESSON_OF = { a: 1, o: 1, e: 1, i: 2, u: 2, 'ü': 2, b: 3, p: 3, m: 3, f: 3, d: 4, t: 4, n: 4, l: 4, g: 5, k: 5, h: 5,
     j: 6, q: 6, x: 6, z: 7, c: 7, s: 7, zh: 8, ch: 8, sh: 8, r: 8, y: 9, w: 9, ai: 10, ei: 10, ui: 10, ao: 11, ou: 11, iu: 11,
     ie: 12, 'üe': 12, er: 12, an: 13, en: 13, in: 13, un: 13, 'ün': 13, ang: 14, eng: 14, ing: 14, ong: 14 }
-  const CHUNKS = [[1, 2, 3, 4, 5], [6, 7, 8, 9, 10], [11, 12, 13, 14]]
-  const MAX = 10
 
   /* 一个音节要学到第几课才认得全：声母、韵母各查一课；ia / uan 这类拆成介音 + 学过的韵母；j q x y 后的 u 是 ü */
   function syllableLesson(text) {
@@ -283,21 +274,9 @@
     return order.filter(x => !avoid.includes(x)).concat(order.filter(x => avoid.includes(x))).slice(0, n)
   }
 
-  function wordsOf(k, n, seed, avoid = []) {
-    const texts = level => WORDS.filter(word => word.lesson === level).map(word => word.text)
-    let out = pick(texts(k), n, seed, avoid)
-    /* 这课的词不够：用前面一课的补（越近越好） */
-    for (let level = k - 1; out.length < n && level >= 3; level--) {
-      out = out.concat(pick(texts(level).filter(text => !out.includes(text)), n - out.length, seed, avoid))
-    }
-    return out
-  }
   function wordItem(text) {
     const word = WORDS.find(entry => entry.text === text)
     return { text, kind: 'word', answer: word?.answer, lesson: word?.lesson, pool: 'W:' + word?.lesson }
-  }
-  function letterItem(text, k) {
-    return { text, kind: 'letter', lesson: k, pool: 'L:' + text }
   }
   function toneItem(text, k) {
     return { text, kind: 'tone', lesson: k, pool: 'T:' + k }
@@ -321,9 +300,9 @@
     return levels.length ? Math.max(...levels) : item.lesson
   }
 
-  /* 进度：只看 date 之前带 plan 的每日卷（今天这张不算，免得做完再打开卷子自己变了） */
+  /* 进度：只看 date 之前带 plan、没有 v 的老每日卷 */
   function course(sheets, marks, date) {
-    const list = sheets.filter(sheet => sheet.plan && sheet.mode === 'daily' && sheet.date < date)
+    const list = sheets.filter(sheet => sheet.plan && !sheet.plan.v && sheet.mode === 'daily' && sheet.date < date)
       .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
     const tested = Object.create(null)
     const taught = new Set()
@@ -369,124 +348,6 @@
     return { tested, taught, hard, pool, due, open, wrongLessons, recent, last }
   }
 
-  /* 错题池里到期的题换成今天考的题：词换一个同一课的词；带调韵母换一个同课的；字母、对照音节考原题 */
-  function retest(entry, seed, avoid) {
-    if (entry.kind === 'word') return wordItem(wordsOf(entry.lesson || 14, 1, seed + entry.key, avoid.concat(entry.text))[0] || entry.text)
-    if (entry.kind === 'tone') return toneItem(pick(toned(entry.lesson), 1, seed, avoid.concat(entry.text))[0], entry.lesson)
-    return { text: entry.text, kind: entry.kind, lesson: entry.lesson, pool: entry.key }
-  }
-
-  /* 难点卷的「分一分」：本课容易混的对照（字形、送气、平翘舌、前后鼻音、声调）；整体认读和书写规则不算 */
-  function contrasts(k) {
-    return D.lessons[k - 1].directions.slice(1).filter(id =>
-      !['blend', 'triple', 'words'].includes(id) && !['write', 'whole'].includes(D.directions[id].kind))
-  }
-
-  function teachCard(directionId, groupId) {
-    const dir = D.directions[directionId]
-    return { group: groupId, label: dir.teach?.label || dir.label, tip: dir.tip, demo: dir.demo, guide: dir.guide,
-      ...(dir.teach ? { teach: dir.teach } : {}) }
-  }
-
-  function daily(date, sheets, marks, options = {}) {
-    const state = course(sheets, marks, date)
-    const seed = date /* 只用日期：今天页预览和点开后建的卷、两台设备同一天建的卷，题目都一样（卷号是随机的，不能进种子） */
-    const groups = []
-    let number = 0
-    function add(label, direction, items, extra = {}) {
-      if (!items.length) return null
-      const entry = { id: 'g' + (groups.length + 1), direction, label, phase: 'independent', pass: true, ...extra,
-        items: items.map(item => ({ id: String(++number), ...item })) }
-      groups.push(entry)
-      return entry
-    }
-    const total = () => groups.reduce((n, g) => n + g.items.length, 0)
-    function review(room) {
-      const used = groups.flatMap(g => g.items.map(item => item.text))
-      const items = []
-      for (const entry of state.due) {
-        if (items.length >= room) break
-        const item = retest(entry, seed, state.recent.concat(used, items.map(x => x.text)))
-        if (item.text && !used.includes(item.text) && !items.some(x => x.text === item.text)) items.push(item)
-      }
-      add('回头再练', 'words', items, { review: true })
-    }
-    function lessonSheet(k, free) {
-      const letters = lessonLetters(k)
-      const g1 = add('认一认 · ' + letters.join(' '), mainDirection(k), pick(letters, letters.length, seed).map(t => letterItem(t, k)))
-      if (k <= 2) add('读带调的韵母', mainDirection(k), pick(toned(k), 4, seed, state.recent).map(t => toneItem(t, k)))
-      else add('拼读词语 · 可以先拼再读', 'words', wordsOf(k, Math.max(3, 8 - letters.length), seed, state.recent).map(wordItem))
-      if (!free) review(MAX - total())
-      return [teachCard(mainDirection(k), g1.id)]
-    }
-
-    const sheet = { id: options.id || date + '-daily', date, mode: 'daily', version: D.version }
-    let cards = []
-
-    if (options.free) {
-      /* 免费版不能打分：按课本顺序一天一课往后走（接着最近一张带 plan 的每日卷） */
-      const prev = sheets.filter(entry => entry.plan?.stage === 'lesson' && entry.date < date)
-        .sort((a, b) => a.date.localeCompare(b.date)).pop()
-      const k = prev ? prev.plan.lesson % D.lessons.length + 1 : 1
-      cards = lessonSheet(k, true)
-      return finish({ stage: 'lesson', lesson: k }, '第 ' + k + ' 课 · ' + D.lessons[k - 1].label,
-        '按课本顺序，今天练第 ' + k + ' 课：先认字母，再读词语。')
-    }
-
-    const chunk = CHUNKS.find(list => list.some(k => !state.tested[k]))
-    if (chunk) {
-      const lessons = chunk.filter(k => !state.tested[k])
-      for (const k of lessons) {
-        /* 第 1、2 课没有词：抽两个带调的单韵母 */
-        const items = k <= 2 ? pick(toned(k), 2, seed).map(t => toneItem(t, k))
-          : [letterItem(pick(lessonLetters(k), 1, seed)[0], k), wordItem(wordsOf(k, 1, seed)[0])]
-        add('第 ' + k + ' 课 · ' + D.lessons[k - 1].label, mainDirection(k), items, { lesson: k })
-      }
-      const from = lessons[0]
-      const to = lessons[lessons.length - 1]
-      return finish({ stage: 'placement', lessons }, '摸底 · 第 ' + from + '–' + to + ' 课',
-        '先摸个底：每课抽一个字母、一个词。全对的课直接跳过，卡住的课后面一天重学一课。')
-    }
-
-    const relearn = D.lessons.map((_, i) => i + 1).find(k => state.tested[k] === 'weak' && !state.taught.has(k))
-    if (relearn) {
-      cards = lessonSheet(relearn)
-      return finish({ stage: 'lesson', lesson: relearn }, '第 ' + relearn + ' 课 · ' + D.lessons[relearn - 1].label,
-        '摸底时这一课有卡住的，今天重学：先认本课字母，再读只用学过字母的词语。')
-    }
-
-    const harder = D.lessons.map((_, i) => i + 1).find(k => state.wrongLessons.has(k) && !state.hard.has(k))
-    if (harder) {
-      const k = harder
-      for (const id of pick(contrasts(k), 2, seed)) {
-        const items = pick(D.directions[id].samples.flat().filter((t, i, all) => all.indexOf(t) === i), 2, seed + id, state.recent)
-        const g = add('分一分 · ' + D.directions[id].label, id, items.map(text => ({ text, kind: D.directions[id].kind, lesson: k, pool: 'L:' + text })))
-        cards.push(teachCard(id, g.id))
-      }
-      if (k <= 2) add('读带调的韵母', mainDirection(k), pick(toned(k), 4, seed, state.recent).map(t => toneItem(t, k)))
-      else add('直接读词语 · 不拆开拼', 'words', wordsOf(k, Math.max(4, 8 - total()), seed, state.recent).map(wordItem))
-      /* 两组对照 + 两张教学卡已经占满一张 A4（第 14 课实测再加错题就挤到第二页）：这时错题留到下一张 */
-      if (cards.length < 2) review(MAX - total())
-      /* 有对照组就只印对照的教学卡（整课的卡太长，一张 A4 放不下）；没有对照组的课印整课的卡，跟着词语那组 */
-      if (!cards.length) cards.push(teachCard(mainDirection(k), groups[0].id))
-      return finish({ stage: 'hard', lesson: k }, '难点 · ' + D.lessons[k - 1].label,
-        '这一课错过，今天专门练容易混的地方；词语看到就直接读，不拆开拼。')
-    }
-
-    /* 保持：各课都过了。昨天做过、也没有到期的错题，今天就歇一天 */
-    if (!state.due.length && state.last && state.last >= addDays(date, -1)) return null
-    review(4)
-    const used = groups.flatMap(g => g.items.map(item => item.text))
-    const all = WORDS.map(word => word.text).filter(text => !used.includes(text))
-    add('直接读词语 · 不拆开拼', 'words', pick(all, 8 - total(), seed, state.recent).map(wordItem))
-    return finish({ stage: 'keep' }, '直接读词语', '各课都过了，隔一天读几个词保持手感；错的题会回头再练。')
-
-    function finish(plan, title, reason) {
-      const focus = plan.lesson ? mainDirection(plan.lesson) : plan.lessons ? mainDirection(plan.lessons[0]) : 'words'
-      return { ...sheet, focus, title, reason, plan, groups, cards }
-    }
-  }
-
   /* 今天页「重新生成」（2026-12-23 站长定：只换题，不换知识点）：同一张卷换一批词。
      词换同一课的词，带调韵母、对照的音节换同一课同一组的；没别的可换就留原题；错题复习里的字母要考原题，不换。
      seed 每次不同，newId 是新卷号（打印过的旧卷和新卷不能共用一个号） */
@@ -510,17 +371,5 @@
     return { ...sheet, id: newId, groups: sheet.groups.map(group => ({ ...group, items: group.items.map(item => swap(group, item)) })) }
   }
 
-  /* 右栏一行进度：摸底几课、重学几课、难点几课、错题池还有几道 */
-  function progressText(sheets, marks, date) {
-    const c = course(sheets, marks, date)
-    const tested = Object.keys(c.tested).length
-    const weak = Object.keys(c.tested).filter(k => c.tested[k] === 'weak').length
-    const parts = [tested < D.lessons.length ? '摸底 ' + tested + ' / ' + D.lessons.length + ' 课' : '摸底已做完']
-    if (weak) parts.push('重学 ' + c.taught.size + ' / ' + weak + ' 课')
-    if (c.wrongLessons.size) parts.push('难点 ' + c.hard.size + ' / ' + c.wrongLessons.size + ' 课')
-    parts.push(c.open.length ? '错题还有 ' + c.open.length + ' 道' : '没有待练的错题')
-    return parts.join(' · ')
-  }
-
-  root.SumSum.pinyin = { dateKey, addDays, makeSheet, derive, confirmRange, makeId, daily, redraw, course, progressText, syllableLesson, WORDS }
+  root.SumSum.pinyin = { dateKey, addDays, makeSheet, derive, confirmRange, makeId, redraw, course, syllableLesson, WORDS }
 })(typeof window !== 'undefined' ? window : globalThis)

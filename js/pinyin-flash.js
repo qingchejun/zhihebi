@@ -31,22 +31,24 @@
   function hash(text) {
     var h = 0
     for (var i = 0; i < text.length; i++) h = (Math.imul(h, 31) + text.charCodeAt(i)) >>> 0
-    return h
+    return (h ^ (h >>> 13)) >>> 0 /* 再搅一下：前面正好 31 张卡时，不搅的话天天一样 */
   }
 
   /*
-   * cards：全部卡；lesson：第几课（1–14）；state：pinyin.derive 的结果（可以是 {}）；today 'YYYY-MM-DD'；per 一页几张。
-   * 返回 [{ card, why: 'lesson' | 'due' | 'review' }]，最多 per 张；这一课的卡比 per 多时只取前 per 张。
+   * cards：全部卡；lesson：第几课（1–7）；state：pinyin.derive 的结果（可以是 {}）；today 'YYYY-MM-DD'；per 一页几张。
+   * 返回 [{ card, why: 'lesson' | 'due' | 'review' }]，这一课的卡全要，不满整页的用后两样补满。
    */
   function pick(cards, lesson, state, today, per) {
     var out = []
     var used = Object.create(null)
+    var mine = cards.filter(function (c) { return c.lesson === lesson })
+    var room = Math.max(1, Math.ceil(mine.length / per)) * per
     function add(card, why) {
-      if (out.length >= per || used[card.id]) return
+      if (out.length >= room || used[card.id]) return
       used[card.id] = true
       out.push({ card: card, why: why })
     }
-    cards.filter(function (c) { return c.lesson === lesson }).forEach(function (c) { add(c, 'lesson') })
+    mine.forEach(function (c) { add(c, 'lesson') })
     var before = cards.filter(function (c) { return c.lesson < lesson })
     before.filter(function (c) { return c.direction && isDue((state || {})[c.direction], today) })
       .forEach(function (c) { add(c, 'due') })
@@ -57,15 +59,6 @@
       rest.slice(start).concat(rest.slice(0, start)).forEach(function (c) { add(c, 'review') })
     }
     return out
-  }
-
-  /* 孩子正在学哪一课：拼音进度里练过的最后一课（课程顺序），一课没练过就是第 1 课 */
-  function currentLesson(lessons, state) {
-    var at = 1
-    lessons.forEach(function (l, i) {
-      if (l.directions.some(function (d) { return state && state[d] && state[d].observed })) at = i + 1
-    })
-    return at
   }
 
   /* ---------- 纸样 ---------- */
@@ -128,5 +121,5 @@
   }
 
   root.SumSum = root.SumSum || {}
-  root.SumSum.pinyinFlash = { sheets: sheets, pick: pick, currentLesson: currentLesson, isDue: isDue, HOW: HOW }
+  root.SumSum.pinyinFlash = { sheets: sheets, pick: pick, isDue: isDue, HOW: HOW }
 })(typeof window !== 'undefined' ? window : globalThis)

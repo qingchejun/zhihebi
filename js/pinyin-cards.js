@@ -1,7 +1,7 @@
 /**
  * 拼音知识点闪卡（2026-11-28 方案 docs/superpowers/specs/2026-11-28-pinyin-flashcards.md）。
  * 一张卡一个知识点：正面给孩子认读的大号拼音 + 家长念的问题，背面大号答案 + 口诀、例词、易错。
- *   lesson：第几课（1–14，照 2024 统编一上）；direction：对上 pinyin-data 的进度方向号（只读，用来挑「该练了」的卡），
+ *   lesson：第几课（新课 1–7；from 是课本 14 课的课号）；direction：对上 pinyin-data 的进度方向号（只读，用来挑「该练了」的卡），
  *   总结卡没有 direction。
  *   back.list：总结卡的「全部」一行（声母表、韵母表）。
  * 例词只用这一课为止学过的声母韵母（不超纲），tools/check-pinyin-cards.js 逐个音节核对。
@@ -10,8 +10,11 @@
 ;(function (root) {
   'use strict'
 
+  /* 2026-12-25 跟着新课归成 7 课：下面写的还是课本 14 课的课号（例词按它核对），印出来的是新课号 */
+  var OLD_TO_NEW = [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5, 5, 6, 7]
+
   function card(id, lesson, direction, title, front, back) {
-    return { id: id, lesson: lesson, direction: direction, title: title, front: front, back: back }
+    return { id: id, lesson: OLD_TO_NEW[lesson], from: lesson, direction: direction, title: title, front: front, back: back }
   }
 
   var CARDS = [
@@ -85,7 +88,7 @@
     card('k04-dt', 4, 'dt', 'd 和 t',
       { big: 'dā　tā', ask: '手放在嘴前读一读，哪个有一股气？' },
       { big: 't 有气，d 没有',
-        rhyme: '左下半圆 d d d，一把雨伞 t t t。',
+        rhyme: '左下半圆 d d d，十字带钩 t t t。',
         words: 'dà 大　tā 他',
         pitfall: 'd 和 b 别认反：d 的半圆在左边。' }),
 
@@ -93,7 +96,7 @@
     card('k05-g', 5, 'lesson-5', 'g 怎么写',
       { big: 'g　9', ask: 'g 和数字 9 哪里不一样？' },
       { big: 'g 只有一个圈，尾巴向左弯',
-        rhyme: '鸽子 g g g，蝌蚪 k k k，喝水 h h h。',
+        rhyme: '鸽子 g g g，小兵踢腿 k k k，喝水 h h h。',
         words: 'gē ge 哥哥　hé 河　kū 哭',
         pitfall: '别写成印刷体那种上下两个圈。' }),
     card('k05-aspirate', 5, 'gk', '哪些有气',
@@ -113,7 +116,7 @@
     card('k06-jqx', 6, 'jqx', 'ju qu xu',
       { big: 'ju　qu　xu', ask: '这里的 u，读什么？' },
       { big: '读 ü',
-        rhyme: 'j q x，真淘气，从来不和 u 在一起。',
+        rhyme: 'ü 见 j q x，两点摘下来，样子像个 u，还要读成 ü。',
         words: 'jǔ 举　qù 去　xǔ 许',
         pitfall: '看到 ju、qu、xu，要读成 ü，别读成 u。' }),
     card('k06-vdot', 6, 'v-dot', '小 ü 摘帽',

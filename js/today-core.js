@@ -232,7 +232,7 @@
     var data = DB.read(storage)
     var saved = DB.current(data, date)
     var free = root.__SUMSUM_PLAN === 'free'
-    var sheet = saved || P.daily(date, data.sheets, data.marks, { free: free }) /* 2026-12-08 每日一张改走 P.daily */
+    var sheet = saved || root.SumSum.pinyinCourse.daily(date, data.sheets, data.marks, { free: free }) /* 2026-12-25 改走 25 课 */
     if (!sheet) return { title: '今天可以休息', href: 'pinyin.html?view=topics' } /* 休息日不标分钟 */
     var count = sheet.groups.reduce(function (total, group) {
       return total + group.items.filter(function (item) {
@@ -245,7 +245,7 @@
       items: sheet.groups[0].items.slice(0, 4).map(function (item) { return item.text }),
       groups: sheet.groups.filter(function (group) { return group.phase !== 'check' }).length,
       count: count,
-      minutes: 5, /* 拼音每日一页按「约五分钟」设计（见使用说明） */
+      minutes: sheet.plan && sheet.plan.v === 2 ? 10 : 5, /* 新课每天约 16 题、10 分钟；老卷子 5 分钟 */
       href: 'pinyin.html',
       printHref: 'pinyin.html#print'
     }

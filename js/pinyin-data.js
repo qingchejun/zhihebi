@@ -115,6 +115,11 @@
   letters('lesson-an', 3, 'an en in un ün', 'an/en/in/un/ün|un/ün/an/in/en|in/an/ün/en/un', '读完舌尖抵住上牙床，是前鼻音。', '家长依次示范 an、en、in、un、ün。')
   letters('lesson-14', 3, 'ang eng ing ong', 'ang/eng/ing/ong|ong/ing/eng/ang|ing/ang/ong/eng', '读完舌根往上抬，是后鼻音。', '家长依次示范 ang、eng、ing、ong。')
 
+  /* 新课（25 课）的方向号，2026-12-25 起。题在 js/pinyin-course.js 里出，这里只登记名字，老代码按方向号认得出来 */
+  ;['a o e i u ü', 'b p m f d t n l', 'g k h j q x', 'z c s zh ch sh r y w', 'ai ei ui ao ou iu ie üe er', 'an en in un ün', 'ang eng ing ong'].forEach((label, i) => {
+    directions['py-' + (i + 1)] = { id: 'py-' + (i + 1), topic: 0, label: '第 ' + (i + 1) + ' 课 ' + label, kind: 'course', samples: [], tip: '', demo: '', guide: [], course: true }
+  })
+
   const W = list => list.split('，').map(pair => pair.split(' = '))
   const curriculum = [
     ['a o e', ['lesson-1', 'tones'], {
@@ -133,28 +138,28 @@
     }],
     ['b p m f', ['lesson-3', 'bd', 'bp', 'bp-sound', 'blend'], {
       sound: '声母要读得轻、读得短。b：双唇闭紧，突然张开，气流弱。p：口形同 b，但气流强，手放嘴前能感到一股气。m：双唇闭住，气从鼻子出来。f：上牙轻轻咬住下唇，气从缝里挤出来。',
-      rhyme: '听广播 b b b，爬山坡 p p p，两扇门 m m m，一根拐棍 f f f。拼音节：前音轻短后音重，两音相连猛一碰。',
+      rhyme: '听广播 b b b，爬山坡 p p p，两座拱桥 m m m，弯头路灯 f f f。拼音节：前音轻短后音重，两音相连猛一碰。',
       pitfall: 'b 和 d、p 和 q 左右、上下认反。b 和 p 读混：手放嘴前试一试，p 有气、b 没有。声母读得太重太长：b 不是拖长的「波——」。',
-      write: 'b：竖从上格写到中格底，半圆在中格右边。p：竖从中格顶写到下格，半圆在中格右边。m：在中格，两个门洞一样宽。f：弯头在上格，竖写到中格底，横贴着中格上线。',
+      write: 'b：竖从上格写到中格底，半圆在中格右边。p：竖从中格顶写到下格，半圆在中格右边。m：在中格，两座拱桥一样宽。f：弯头在上格，竖写到中格底，横贴着中格上线。',
       words: W('bà ba = 爸爸，mā ma = 妈妈，pá pō = 爬坡，mù mǎ = 木马')
     }],
     ['d t n l', ['lesson-4', 'dt', 'nl'], {
       sound: '舌尖抵住上牙床。d：舌尖抵住后突然弹开，气流弱。t：同 d，但气流强。n：舌尖抵住不放，气从鼻子出来。l：舌尖抵住，气从舌头两边出来。',
-      rhyme: '左下半圆 d d d，一把雨伞 t t t，一个门洞 n n n，一根小棍 l l l。',
+      rhyme: '左下半圆 d d d，十字带钩 t t t，一座拱桥 n n n，一根小棍 l l l。',
       pitfall: 'n 和 l 分不清（四川话里很常见）：捏住鼻子读一读，n 读不出来，l 照样能读。d 和 t 读混：手放嘴前，t 有气。d 和 b 认反：d 的半圆在左边。',
-      write: 'd：半圆在中格左边，竖从上格写到中格底。t：竖从上格起笔，到中格底向右弯，横贴着中格上线。n：在中格，一个门洞。l：从上格写到中格底，一竖。',
+      write: 'd：半圆在中格左边，竖从上格写到中格底。t：竖从上格起笔，到中格底向右弯，横贴着中格上线。n：在中格，一座拱桥。l：从上格写到中格底，一竖。',
       words: W('tǔ dì = 土地，mǎ lù = 马路，dì di = 弟弟，lǜ = 绿')
     }],
     ['g k h', ['lesson-5', 'gk', 'triple'], {
       sound: '舌根往上抬，抵住口腔后上方。g：抵住后突然放开，气流弱。k：同 g，但气流强。h：舌根靠近但不抵住，气从缝里摩擦出来，像冬天哈气。',
-      rhyme: '鸽子 g g g，蝌蚪 k k k，喝水 h h h。三拼音节：声轻介快韵母响，三音连读很顺当。',
+      rhyme: '鸽子 g g g，小兵踢腿 k k k，喝水 h h h。三拼音节：声轻介快韵母响，三音连读很顺当。',
       pitfall: 'g 和数字 9、q 认混。三拼音节漏了中间的 u：guā 读成 gā。g 和 k 读混：手放嘴前，k 有气。',
-      write: 'g：圆在中格，竖从中格写到下格再向左弯，只有一个圈（不要写成印刷体那种上下两个圈）。k：竖从上格写到中格底，右边两笔在中格。h：竖从上格起笔，右边门洞在中格。',
+      write: 'g：圆在中格，竖从中格写到下格再向左弯，只有一个圈（不要写成印刷体那种上下两个圈）。k：竖从上格写到中格底，右边两笔在中格。h：竖从上格起笔，右边拱桥在中格。',
       words: W('gē ge = 哥哥，kū = 哭，hé = 河，guā = 瓜，huā = 花')
     }],
     ['j q x', ['jqx', 'v-dot'], {
       sound: '舌面前部往上抬，贴住上牙后面那块硬地方。j：贴住后突然放开，气流弱。q：同 j，但气流强。x：舌面靠近但不贴住，气从缝里摩擦出来。',
-      rhyme: 'j q x，真淘气，从来不和 u 在一起。小 ü 小 ü 有礼貌，见到 j q x 就脱帽（去掉两点）。',
+      rhyme: 'ü 见 j q x，两点摘下来，样子像个 u，还要读成 ü。',
       pitfall: 'ju、qu、xu 里的 u 其实读 ü，孩子常按 u 读。q 和 p、g 认混：q 的半圆在左边。j 的点忘写。',
       write: 'j：点在上格，竖从中格写到下格再向左弯。q：半圆在中格左边，竖从中格顶写到下格。x：在中格，先写左上到右下的一笔，再写右上到左下的一笔。',
       words: W('jī = 鸡，qí = 骑，qù = 去，xī guā = 西瓜')
@@ -224,7 +229,7 @@
   const order = Array.from(new Set([
     'letters', 'blend', 'tones', 'triple', 'whole1', 'words',
     ...lessons.flatMap(lesson => lesson.directions), ...Object.keys(directions)
-  ])).filter(id => !directions[id].legacy)
+  ])).filter(id => !directions[id].legacy && !directions[id].course)
 
   root.SumSum = root.SumSum || {}
   root.SumSum.pinyinData = { version: 1, directions, topics, lessons, order, legacy, shapes, vocabulary, writtenAnswers }

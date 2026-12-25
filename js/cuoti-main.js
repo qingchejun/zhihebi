@@ -164,7 +164,8 @@
     var state = P.derive(data.sheets, data.marks, today)
     var dirs = {}
     data.sheets.forEach(function (sheet) {
-      if (sheet.date > today) return
+      /* 每日卷的错题都归到新的 25 课里按类考（pinyin-course book）；这里只剩专题、老课程的卷 */
+      if (sheet.date > today || (sheet.plan && (sheet.plan.v === 2 || sheet.mode === 'daily'))) return
       sheet.groups.forEach(function (g) {
         g.items.forEach(function (it) {
           var m = data.marks[sheet.id] && data.marks[sheet.id][it.id]
@@ -188,7 +189,8 @@
       d.due = st.due || today
       d.reason = st.reason || ''
       return d
-    }).sort(function (a, b) { return a.stage === 0 && b.stage !== 0 ? 1 : b.stage === 0 && a.stage !== 0 ? -1 : b.n - a.n })
+    }).concat(S.pinyinCourse.book(data.sheets, data.marks, today))
+      .sort(function (a, b) { return a.stage === 0 && b.stage !== 0 ? 1 : b.stage === 0 && a.stage !== 0 ? -1 : b.n - a.n })
     return { book: book }
   }
 
@@ -354,7 +356,7 @@
         '<span class="ct-st ' + STAGE[e.stage][0] + '">' + STAGE[e.stage][1] + '</span>' +
         (isOpen(e) ? '<span class="ct-due">' + (e.due <= today ? '今天的卷会练' : esc(md(e.due)) + '再练') + '</span>' : '') +
         '</div><p class="ct-py">读错过：' + e.texts.slice(0, 12).map(esc).join('　') + '</p></li>'
-    }).join('') + '</ul><p class="ct-note">拼音按知识点复习：读错的那一类第二天换几个音节再练，连着两次读对就过关。</p>'
+    }).join('') + '</ul><p class="ct-note">拼音按课和类别复习：第二天换题考一次，隔三天再考一次，两次都对就过关。</p>'
     return out
   }
 

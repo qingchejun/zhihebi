@@ -181,48 +181,35 @@ require('../js/aoshu-settings.js')
   check('奥数：题真的换了（题库只有一两道的除外）', changed / total > 0.95, changed + '/' + total)
 })()
 
-/* ---------- 拼音：同一课换词 ---------- */
-require('../js/pinyin-syllables.js')
-require('../js/pinyin-words.js')
-require('../js/pinyin-data.js')
-require('../js/pinyin-core.js')
+/* ---------- 拼音：换一批题，知识点不变（25 课，2026-12-25） ---------- */
+;['syllables', 'words', 'data', 'core', 'letters', 'zi', 'course'].forEach(function (f) { require('../js/pinyin-' + f + '.js') })
 ;(function () {
   var P = globalThis.SumSum.pinyin
-  var first = P.daily('2026-12-01', [], {}, { id: '1201-AAAA' })
-  var sheets = [first]
-  var marks = {}
-  var kinds = {}
-  var swapped = 0
-  var words = 0
-  for (var i = 1; i < 45; i++) {
-    var prev = sheets[sheets.length - 1]
-    if (prev) {
-      marks[prev.id] = {}
-      prev.groups.forEach(function (g) { g.items.forEach(function (it, j) { marks[prev.id][it.id] = { result: (i + j) % 4 ? 'ok' : 'miss' } }) })
-    }
+  var C = globalThis.SumSum.pinyinCourse
+  var sheets = [], marks = {}, kinds = {}, swapped = 0, total = 0
+  for (var i = 0; i < 45; i++) {
     var date = P.addDays('2026-12-01', i)
-    var sheet = P.daily(date, sheets, marks, { id: 'S' + i })
+    var sheet = C.daily(date, sheets, marks, { id: 'S' + i, first: i === 0 })
     if (!sheet) continue
     sheets.push(sheet)
     kinds[sheet.plan.stage] = 1
     var before = JSON.stringify(sheet)
-    var now = P.redraw(sheet, i, 'N' + i)
+    var now = C.redraw(sheet, i, 'N' + i)
     check('拼音：不改原卷、换了卷号', JSON.stringify(sheet) === before && now.id === 'N' + i && now.date === sheet.date)
-    same('拼音：安排、分组、教学卡不变', [now.plan, now.title, now.cards, now.groups.map(function (g) { return [g.id, g.label, g.items.length, g.review] })],
-      [sheet.plan, sheet.title, sheet.cards, sheet.groups.map(function (g) { return [g.id, g.label, g.items.length, g.review] })])
+    same('拼音：安排、分组不变', [now.plan, now.title, now.groups.map(function (g) { return [g.id, g.label, g.items.length, g.role] })],
+      [sheet.plan, sheet.title, sheet.groups.map(function (g) { return [g.id, g.label, g.items.length, g.role] })])
     now.groups.forEach(function (g, gi) {
       g.items.forEach(function (it, j) {
         var o = sheet.groups[gi].items[j]
-        check('拼音：题号、类型、课不变', it.id === o.id && it.kind === o.kind && it.lesson === o.lesson, [o, it])
-        if (o.kind === 'word') { words++; if (it.text !== o.text) swapped++; check('拼音：换的是有答案的真词', !!it.answer && it.pool === o.pool) }
-        if (g.review && o.kind !== 'word' && o.kind !== 'tone') check('拼音：该复习的字母原样保留', it.text === o.text)
+        check('拼音：题号、题型、课不变', it.id === o.id && it.t === o.t && it.lesson === o.lesson, [o, it])
+        if (['syl', 'word', 'pick', 'ear', 'dict'].indexOf(o.t) >= 0) { total++; if (it.text !== o.text) swapped++ }
       })
     })
-    var texts = now.groups.flatMap(function (g) { return g.items.map(function (it) { return it.text }) })
-    check('拼音：一张卷里不重复', new Set(texts).size === new Set(sheet.groups.flatMap(function (g) { return g.items.map(function (it) { return it.text }) })).size, texts)
+    marks[sheet.id] = {}
+    sheet.groups.forEach(function (g) { g.items.forEach(function (it, j) { marks[sheet.id][it.id] = { result: (i + j) % 4 ? 'ok' : 'miss' } }) })
   }
-  check('拼音：走过了摸底、重学、难点', kinds.placement && kinds.lesson && kinds.hard, kinds)
-  check('拼音：词大多换得掉', swapped / words > 0.8, swapped + '/' + words)
+  check('拼音：走过了几种安排', kinds.first && kinds.practice && kinds.start && kinds.redo, kinds)
+  check('拼音：题大多换得掉', swapped / total > 0.9, swapped + '/' + total)
 })()
 
 /* ---------- 识字：该复习的字留着，其余换新 ---------- */

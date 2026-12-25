@@ -43,12 +43,10 @@
     return { sheets, marks }
   }
 
+  /* 今天的每日卷。课程、专题里点开的不算（2026-12-25：以前没出每日卷时会拿它们顶上） */
   function current(data, date) {
-    const candidates = data.sheets.filter(sheet => sheet.date === date)
-    const daily = candidates.find(sheet => sheet.mode === 'daily')
-    const played = sheet => Object.values(data.marks[sheet.id] || {}).some(mark => mark.result !== 'unpracticed')
-    if (daily && played(daily)) return daily
-    return candidates.find(played) || daily || candidates[0]
+    const list = data.sheets.filter(sheet => sheet.date === date && sheet.mode === 'daily')
+    return list.find(sheet => Object.values(data.marks[sheet.id] || {}).some(mark => mark.result !== 'unpracticed')) || list[0]
   }
 
   function saveSheet(sheet) {

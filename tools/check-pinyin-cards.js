@@ -60,7 +60,7 @@ const ids = new Set()
 for (const c of CARDS) {
   ok(c.id + '：id 不重', !ids.has(c.id))
   ids.add(c.id)
-  ok(c.id + '：课号 1–14', c.lesson >= 1 && c.lesson <= 14, c.lesson)
+  ok(c.id + '：新课号 1–7、老课号 1–14', c.lesson >= 1 && c.lesson <= 7 && c.from >= 1 && c.from <= 14, c.lesson)
   ok(c.id + '：direction 存在', c.direction === null || !!D.directions[c.direction], c.direction)
   ok(c.id + '：正面有大字和问题', !!(c.front.big && c.front.ask))
   ok(c.id + '：背面有答案', !!c.back.big)
@@ -68,14 +68,14 @@ for (const c of CARDS) {
   ok(c.id + '：问题以问号结尾', /[？?。]$/.test(c.front.ask), c.front.ask)
 }
 ok('一共 38 张', CARDS.length === 38, CARDS.length)
-for (let n = 1; n <= 14; n++) ok('第 ' + n + ' 课至少 2 张', CARDS.filter(c => c.lesson === n).length >= 2)
+for (let n = 1; n <= 7; n++) ok('第 ' + n + ' 课至少 2 张', CARDS.filter(c => c.lesson === n).length >= 2)
 
 // 2. 例词不超纲、音节合法
 for (const c of CARDS) {
   for (const s of syllables(c.back.words || '')) {
     const at = lessonOf(s)
     ok(c.id + '：例词「' + s + '」是合法音节', at !== null)
-    if (at !== null) ok(c.id + '：例词「' + s + '」第 ' + at + ' 课才学，超纲了', at <= c.lesson)
+    if (at !== null) ok(c.id + '：例词「' + s + '」第 ' + at + ' 课才学，超纲了', at <= c.from)
   }
 }
 ok('自测：zhǐ 第 8 课', lessonOf('zhǐ') === 8)
@@ -88,18 +88,18 @@ ok('自测：nǎi 第 10 课（第 4 课用就超纲）', lessonOf('nǎi') === 1
 // 3. 挑卡
 const today = '2026-11-28'
 const p6 = F.pick(CARDS, 6, {}, today, 6)
-ok('第 6 课：先放这一课的 3 张', p6.slice(0, 3).every(x => x.card.lesson === 6 && x.why === 'lesson'), p6.map(x => x.card.id))
-ok('第 6 课：补满 6 张、都是前面的课', p6.length === 6 && p6.slice(3).every(x => x.card.lesson < 6 && x.why === 'review'))
+ok('第 6 课：先放这一课的 2 张', p6.slice(0, 2).every(x => x.card.lesson === 6 && x.why === 'lesson'), p6.map(x => x.card.id))
+ok('第 6 课：补满 6 张、都是前面的课', p6.length === 6 && p6.slice(2).every(x => x.card.lesson < 6 && x.why === 'review'))
 ok('不重复', new Set(p6.map(x => x.card.id)).size === p6.length)
 const state = { nl: { observed: true, streak: 0, due: '2026-11-27' }, bd: { observed: true, streak: 2, due: null }, tones: { observed: true, streak: 1, due: '2026-12-01' } }
 const pd = F.pick(CARDS, 6, state, today, 6)
-ok('该练了的（n/l 到日子）排在复习前面', pd[3].card.id === 'k04-nl' && pd[3].why === 'due', pd.map(x => x.card.id + ':' + x.why))
+ok('该练了的（n/l 到日子）排在复习前面', pd[2].card.id === 'k04-nl' && pd[2].why === 'due', pd.map(x => x.card.id + ':' + x.why))
 ok('已掌握的、没到日子的不算该练了', !pd.some(x => x.why === 'due' && (x.card.id === 'k03-bd' || x.card.id === 'k01-tones')))
-ok('第 1 课：只有本课 2 张（前面没课）', F.pick(CARDS, 1, {}, today, 6).length === 2)
-ok('一页 4 张：最多 4 张', F.pick(CARDS, 14, {}, today, 4).length === 4)
-ok('隔天补的卡会换', F.pick(CARDS, 10, {}, '2026-11-28', 6).map(x => x.card.id).join() !== F.pick(CARDS, 10, {}, '2026-11-29', 6).map(x => x.card.id).join())
-ok('当前课：一课没练过 → 第 1 课', F.currentLesson(D.lessons, {}) === 1)
-ok('当前课：练过第 6 课的方向 → 第 6 课', F.currentLesson(D.lessons, { 'v-dot': { observed: true } }) === 6)
+ok('第 1 课：只有本课 5 张（前面没课）', F.pick(CARDS, 1, {}, today, 6).length === 5)
+const p5 = F.pick(CARDS, 5, {}, today, 6)
+ok('第 5 课：本课 7 张一张不少，补满两页', p5.filter(x => x.why === 'lesson').length === 7 && p5.length === 12, p5.length)
+ok('一页 4 张：第 6 课一页', F.pick(CARDS, 6, {}, today, 4).length === 4)
+ok('隔天补的卡会换', new Set([1, 2, 3, 4, 5, 6, 7].map(d => F.pick(CARDS, 6, {}, '2026-12-0' + d, 6).map(x => x.card.id).join())).size >= 3)
 
 // 4. 纸样
 ok('38 张一页 6 张 = 7 页', F.sheets(CARDS, {}).length === 7)
