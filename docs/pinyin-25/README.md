@@ -55,6 +55,10 @@
 - 做好的：第 1～4 课（py01、py02a、py02b、py03a）。下一条是第 5 课 j q x，编号从这里起用新课号：`py05`、`py06`……
 - 三拼：`blend3()` 看一遍、`turn3()` 自己拼，手点一下亮一个点；中间的音绿色。`{g!}` 是念得快、后面不留空，用在「越点越快」
 - 嘴形：d t n l 用正面嘴加舌尖（tip / drop / dropair / nose / sides）；g k h 舌根看不见，用侧面剖开的脸（back / backopen / backair / breath）
+- 两个字母合成一个音（第 9 课起，`lessons/py09/`）：`slide()` 认一认整场，画从两边凑到一起 → 嘴形滑过去（`lip()`，`render.html` 的 `lip` 元素逐帧画）→ 小球同步走；`two()` 两张嘴并排比从谁开始；`lipQuiz()` 看嘴形猜。er 用 `b2: 'r'`（舌尖卷起来）、`k: 'er2'`（er 没有一声）
+- 声调标在哪：声调是「小帽子」。`hats()` 三张卡讲规矩，`hatTurn()` 自己想。三句话固定：有 a 戴 a；没有 a 找 o、e；i u 在一起戴后面
+- ie、üe 里的 e 不读「鹅」，讲嘴形那句别单念 {e1}，用 `a2` 指定锚点
+- ye、yue 直接读在 `lessons/py11/` 的 `whole()`：两张卡扣成一张「不拆开」→ 配画 → 跟读
 - 讲解里的多音字和奥数共用 `tts.py` 的 POLY 表；声调只量带声的部分，t k h 开头的气流不会再误报
 - 上线：先从 origin/main 建 `publish/<id>`，只加一个素材提交（`_publish/<id>.mp4`、`.jpg`），workflow 只传素材、不动 main；传完再推登记的提交
 - 首页样张、更新记录已经改好
