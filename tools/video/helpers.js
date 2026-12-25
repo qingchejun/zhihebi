@@ -12,6 +12,8 @@
  * 算式     expr 一条算式每个数和符号单独一个元素（'_' 是待填框），返回数组带 .xs 各记号的中心、.x0 .x1 两头
  *          circ 带圆圈的填符号算式：'12 ○ 3 ○ 5 = 9'，o.ops / o.ats 逐个揭晓符号，圆圈 id 是 o.id + 0、1…，.cs 圆圈中心，其余同 expr
  * 题目     para 一行字拆成几段（数字单独一个元素），可以只亮、只划掉其中一段，带 .xs .ws（配 slash()、under()）
+ * 连线图   graph(点, 边, {x, y, s}) 一笔画、过桥这类点和线的图：lines 线、dots 点、labels 字母、degs 每点几条线（单数红双数蓝）、
+ *          walk 一条一条描过去、pen 铅笔（或小人）跟着走、edge 单独一条（虚线 = 要添的）、cut 去掉的叉；odds() / euler() 核对用，走法写错会报错
  * 整场     map / mapScene 知识地图（2 枝、3 枝；4 枝时改成四行，左边情况、右边招）、chant 口诀、opening 开场、ending 结尾、cover 封面
  */
 var HELPERS = (function () {
@@ -36,8 +38,8 @@ var HELPERS = (function () {
 
   function cat() { return Array.prototype.concat.apply([], arguments) }
   function rep(n, f) { var a = []; for (var i = 0; i < n; i++) a.push(f(i)); return a }
-  /* 手写体里的阿拉伯数字换成 Num 字体（0 不会看成方块） */
-  function N(s) { return String(s).replace(/<[^>]*>|\d+/g, function (m) { return m.charAt(0) === '<' ? m : '<span style="font-family:Num;font-weight:600">' + m + '</span>' }) }
+  /* 手写体里的阿拉伯数字、大写字母换成 Num 字体（0 不会看成方块，C、D 不会变形） */
+  function N(s) { return String(s).replace(/<[^>]*>|\d+|[A-Z]+/g, function (m) { return m.charAt(0) === '<' ? m : '<span style="font-family:Num;font-weight:600">' + m + '</span>' }) }
   /* 锚点往后挪 dt 秒 */
   function add(at, dt) {
     if (!Array.isArray(at)) return [at, dt]
@@ -60,7 +62,7 @@ var HELPERS = (function () {
     o = o || {}
     var fs = o.size || 40, h = fs + 34
     var html = '<rect x="3" y="3" width="' + (w - 6) + '" height="' + (h - 6) + '" rx="14" fill="#fffaf0" stroke="' + color + '" stroke-width="4"/>' +
-      '<text x="' + w / 2 + '" y="' + (h / 2 + fs * 0.36) + '" font-family="KL" font-size="' + fs + '" text-anchor="middle" fill="' + INK + '">' + text.replace(/\d+/g, '<tspan font-family="Num" font-weight="600">$&</tspan>') + '</text>'
+      '<text x="' + w / 2 + '" y="' + (h / 2 + fs * 0.36) + '" font-family="KL" font-size="' + fs + '" text-anchor="middle" fill="' + INK + '">' + text.replace(/\d+|[A-Z]+/g, '<tspan font-family="Num" font-weight="600">$&</tspan>') + '</text>'
     return svg(cx - w / 2, cy - h / 2, w, h, html, at, { out: o.out, glow: o.glow, anim: 'pop', dim: o.dim, overlapOk: !!o.overlapOk })
   }
   function flowArrow(x, y1, y2, at, o) { return { t: 'varrow', x: x, y1: y1, y2: y2, color: (o && o.color) || GREY, at: at, out: o && o.out } }
@@ -188,11 +190,72 @@ var HELPERS = (function () {
     return e
   }
 
+  /* ---------- 点和线连成的图（一笔画、过桥）---------- */
+  /* pts = [[列, 行], …]，edges = [[a, b, 弯多少 px?], …]；o = { x, y 第 (0,0) 点的位置, s 一格多宽, sy 一格多高, names, lab: { 点: [dx, dy] } }
+   * 走法 vs 写点的编号 [0, 1, 4, …]，一条边只能用一次，写错报错。step 每条几秒 */
+  var PEN = '<path d="M4 76 L14 48 L58 4 L76 22 L32 66 Z" fill="#f3d27a" stroke="#2b2420" stroke-width="4.5" stroke-linejoin="round"/><path d="M4 76 L14 48 L32 66 Z" fill="#f7e8c8" stroke="#2b2420" stroke-width="4" stroke-linejoin="round"/><path d="M4 76 L8 65 L15 72 Z" fill="#2b2420"/><path d="M48 14 L66 32" stroke="#2b2420" stroke-width="4"/>'
+  function graph(pts, edges, o) {
+    o = o || {}
+    var P = pts.map(function (p) { return [o.x + p[0] * o.s, o.y + p[1] * (o.sy || o.s)] }), names = o.names || 'ABCDEFGHIJKLMNOP'.split(''), G = { P: P, edges: edges }
+    var mx = P.reduce(function (a, p) { return a + p[0] / P.length }, 0), my = P.reduce(function (a, p) { return a + p[1] / P.length }, 0)
+    function ctl(e) { var a = P[e[0]], b = P[e[1]], L = Math.sqrt(Math.pow(b[0] - a[0], 2) + Math.pow(b[1] - a[1], 2)) || 1, c = 2 * (e[2] || 0); return [(a[0] + b[0]) / 2 - (b[1] - a[1]) / L * c, (a[1] + b[1]) / 2 + (b[0] - a[0]) / L * c] }
+    function dOf(e, from, X, Y) { var a = P[from === e[1] ? e[1] : e[0]], b = P[from === e[1] ? e[0] : e[1]], c = ctl(e); return 'M' + (a[0] - X) + ' ' + (a[1] - Y) + ' Q' + (c[0] - X) + ' ' + (c[1] - Y) + ' ' + (b[0] - X) + ' ' + (b[1] - Y) }
+    function bb(es) { var xs = [], ys = []; es.forEach(function (e) { [P[e[0]], P[e[1]], ctl(e)].forEach(function (p) { xs.push(p[0]); ys.push(p[1]) }) }); var x = Math.min.apply(null, xs) - 14, y = Math.min.apply(null, ys) - 14; return [x, y, Math.max.apply(null, xs) + 14 - x, Math.max.apply(null, ys) + 14 - y] }
+    /* 所有的线一个元素；q.skip = [边的编号] 不画 */
+    G.lines = function (at, q) { q = q || {}; var es = edges.filter(function (e, k) { return (q.skip || []).indexOf(k) < 0 }), b = bb(es); return svg(b[0], b[1], b[2], b[3], es.map(function (e) { return '<path d="' + dOf(e, e[0], b[0], b[1]) + '" fill="none" stroke="' + (q.color || INK) + '" stroke-width="' + (q.sw || 8) + '" stroke-linecap="round"/>' }).join(''), at, { anim: 'fade', out: q.out, dim: q.dim }) }
+    /* 单独一条：e 是边的编号，或者 [a, b, 弯]；q.dash 虚线（要添的），默认一笔画出 */
+    G.edge = function (e, color, at, q) {
+      q = q || {}; e = typeof e === 'number' ? edges[e] : e
+      var b = bb([e])
+      return svg(b[0], b[1], b[2], b[3], '<path ' + (q.dash ? 'stroke-dasharray="16 13"' : AP) + ' d="' + dOf(e, q.from === undefined ? e[0] : q.from, b[0], b[1]) + '" fill="none" stroke="' + color + '" stroke-width="' + (q.sw || 13) + '" stroke-linecap="round"/>', at, q.dash ? { anim: 'fade', out: q.out, glow: q.glow } : { draw: true, dur: q.dur || 0.45, out: q.out, dim: q.dim, outDur: q.outDur })
+    }
+    /* 自己画每条线（桥、马路）：f(d, 边的编号) 返回 html，pad 留多宽的边 */
+    G.paths = function (es, pad, f, at, q) { es = es || edges.map(function (e, k) { return k }); var b = bb(es.map(function (k) { return edges[k] })), X = b[0] - pad, Y = b[1] - pad; return svg(X, Y, b[2] + 2 * pad, b[3] + 2 * pad, es.map(function (k) { return f(dOf(edges[k], edges[k][0], X, Y), k) }).join(''), at, q || { anim: 'fade' }) }
+    G.dots = function (at, q) { q = q || {}; var r = q.r || 12; return P.map(function (p) { return svg(p[0] - r, p[1] - r, 2 * r, 2 * r, '<circle cx="' + r + '" cy="' + r + '" r="' + r + '" fill="' + INK + '"/>', at, { anim: 'fade', out: q.out }) }) }
+    G.labels = function (at, q) { q = q || {}; return P.map(function (p, i) { var d = (o.lab || {})[i] || [p[0] > mx + 1 ? 48 : p[0] < mx - 1 ? -48 : 44, p[1] > my + 1 ? 44 : -44]; return num(p[0] + d[0], p[1] + d[1], names[i], GREY, at, q.size || 44, { out: q.out }) }) }
+    G.deg = P.map(function (p, i) { return edges.reduce(function (a, e) { return a + (e[0] === i) + (e[1] === i) }, 0) })
+    G.odds = function () { return G.deg.map(function (d, i) { return d % 2 ? i : -1 }).filter(function (i) { return i >= 0 }) }
+    /* 点上写它连着几条线；q.n 换个数（添、去以后） */
+    G.badge = function (i, at, q) {
+      q = q || {}; var n = q.n === undefined ? G.deg[i] : q.n, c = q.color || (n % 2 ? RED : BLUE), r = q.r || 31
+      return svg(P[i][0] - r - 3, P[i][1] - r - 3, 2 * r + 6, 2 * r + 6, '<circle cx="' + (r + 3) + '" cy="' + (r + 3) + '" r="' + r + '" fill="' + (n % 2 ? '#fde3df' : '#e2edf8') + '" stroke="' + c + '" stroke-width="5"/><text x="' + (r + 3) + '" y="' + (r + 3 + r * 0.46) + '" font-family="Num" font-weight="700" font-size="' + r * 1.3 + '" text-anchor="middle" fill="' + c + '">' + n + '</text>', at, { anim: 'pop', out: q.out, glow: q.glow, glow2: q.glow2, dim: q.dim })
+    }
+    /* 每个点依次写数；q.step 间隔秒，q.odd 单数点再亮一次的时刻，q.only 只写这几个点 */
+    G.degs = function (at, q) { q = q || {}; var k = 0; return P.map(function (p, i) { return q.only && q.only.indexOf(i) < 0 ? null : G.badge(i, add(at, (k++) * (q.step === undefined ? 0.2 : q.step)), { out: q.out, r: q.r, glow: q.odd && G.deg[i] % 2 ? q.odd : undefined }) }).filter(Boolean) }
+    function trail(vs) { var used = {}; return vs.slice(1).map(function (b, k) { var a = vs[k], hit = -1; edges.forEach(function (e, j) { if (hit < 0 && !used[j] && ((e[0] === a && e[1] === b) || (e[1] === a && e[0] === b))) hit = j }); if (hit < 0) throw new Error('走法第 ' + (k + 1) + ' 步没有线：' + names[a] + names[b]); used[hit] = 1; return hit }) }
+    G.trail = trail
+    G.walk = function (vs, at, step, color, q) { q = q || {}; return trail(vs).map(function (j, k) { return G.edge(j, color, add(at, k * step), { from: vs[k], dur: step, sw: q.sw, out: q.out }) }) }
+    /* 铅笔跟着走；q.k 换成物品（kid0、自己的 q.html），q.show 走之前先在起点出现的时刻，q.out 最后退场 */
+    G.pen = function (vs, at, step, q) {
+      q = q || {}; var sz = q.size || (q.k ? 96 : 80)
+      function one(i, t, end, mv) {
+        var p = P[i], ox = q.k || q.html ? 0 : sz / 2, oy = q.k ? -sz * 0.35 : q.html ? 0 : -sz / 2, m = { out: end, outDur: 0.01, anim: 'none', move: mv }
+        return q.k ? item(q.k, p[0] + ox, p[1] + oy, sz, t, m) : svg(p[0] + ox - sz / 2, p[1] + oy - sz / 2, sz, sz, q.html || PEN, t, m)
+      }
+      var e = q.show === undefined ? [] : [one(vs[0], q.show, at)]
+      vs.slice(1).forEach(function (b, k) { var a = vs[k]; e.push(one(b, add(at, k * step), k === vs.length - 2 ? q.out : add(at, (k + 1) * step), [add(at, k * step), P[a][0] - P[b][0], P[a][1] - P[b][1]])) })
+      return e
+    }
+    /* 一笔画的走法（点的编号）；画不成返回 null */
+    G.euler = function (from) {
+      var od = G.odds(), used = {}, path = [], st = [from !== undefined ? from : od.length ? od[0] : 0]
+      if (od.length > 2) return null
+      while (st.length) { var v = st[st.length - 1], hit = -1; edges.forEach(function (e, j) { if (hit < 0 && !used[j] && (e[0] === v || e[1] === v)) hit = j }); if (hit < 0) path.push(st.pop()); else { used[hit] = 1; st.push(edges[hit][0] === v ? edges[hit][1] : edges[hit][0]) } }
+      path.reverse(); if (path.length !== edges.length + 1) return null
+      trail(path); return path
+    }
+    G.all = function (at, q) { return [G.lines(at, q)].concat(G.dots(at, q), G.labels(at, q)) }
+    G.mid = function (e) { e = typeof e === 'number' ? edges[e] : e; var a = P[e[0]], b = P[e[1]], c = ctl(e); return [(a[0] + b[0] + 2 * c[0]) / 4, (a[1] + b[1] + 2 * c[1]) / 4] }
+    G.cut = function (e, at, q) { var m = G.mid(e); return cross(m[0], m[1], at, (q && q.s) || 70, q) }
+    return G
+  }
+
   /* ---------- 整场 ---------- */
   /* M = { name 课名, w 课名框宽, sit [情况…], mov ['① …', …], kw [情况出现的锚点], kw2 [招出现的锚点] }，2 枝或 3 枝 */
   var MC = [BLUE, RED, GREEN], MC4 = [BLUE, RED, GREEN, ORANGE]
   function mapX(M) { return M.sit.length === 2 ? [540, 1380] : [355, 960, 1565] }
-  /* 4 枝：四行，左边情况、右边招 */
+  /* 4 枝：四行，左边情况、右边招。M.rows = true 时 3 枝也这样排（招名太长用）；M.fs 招名字号、M.bw 两枝时的框宽 */
+  function isRows(M) { return M.rows || M.sit.length === 4 }
   function rowY(i) { return 350 + i * 108 }
   function map4(M, at, lit) {
     var e = [node(960, 230, M.w || 420, M.name, INK, at, { size: 52 })], sits = [], movs = []
@@ -200,22 +263,22 @@ var HELPERS = (function () {
       var a = lit ? at : M.kw[i], b = lit ? at : M.kw2[i]
       var sn = node(490, rowY(i), 600, s, MC4[i], a, { size: 44 }); sits.push(sn); e.push(sn)
       e.push(harrow(800, 900, rowY(i), GREY, b))
-      var mn = node(1290, rowY(i), 760, M.mov[i], MC4[i], b, { size: 46 }); movs.push(mn); e.push(mn)
+      var mn = node(1290, rowY(i), 760, M.mov[i], MC4[i], b, { size: M.fs || 46 }); movs.push(mn); e.push(mn)
     })
     e.sits = sits; e.movs = movs
     return e
   }
   /* 打勾的位置 */
-  function ckAt(M, i) { return M.sit.length === 4 ? [1730, rowY(i)] : [mapX(M)[i] + (M.sit.length === 2 ? 215 : 0), 710] }
+  function ckAt(M, i) { return isRows(M) ? [1730, rowY(i)] : [mapX(M)[i] + (M.sit.length === 2 ? 215 : 0), 710] }
   function map(M, at, lit) {
-    if (M.sit.length === 4) return map4(M, at, lit)
-    var X = mapX(M), two = X.length === 2, bw = two ? 720 : 570, fs = two ? 50 : 42, e = [node(960, 230, M.w || 420, M.name, INK, at, { size: 52 })], sits = [], movs = []
+    if (isRows(M)) return map4(M, at, lit)
+    var X = mapX(M), two = X.length === 2, bw = two ? M.bw || 720 : 570, fs = two ? 50 : 42, e = [node(960, 230, M.w || 420, M.name, INK, at, { size: 52 })], sits = [], movs = []
     X.forEach(function (x, i) {
       var a = lit ? at : M.kw[i], b = lit ? at : M.kw2[i]
       e.push(line2(960 + (x - 960) * 0.1, 275, x, 377, a))
       var sn = node(x, 422, bw, M.sit[i], MC[i], a, { size: fs }); sits.push(sn); e.push(sn)
       e.push(flowArrow(x, 470, 560, b))
-      var mn = node(x, 612, bw, M.mov[i], MC[i], b, { size: fs + 2 }); movs.push(mn); e.push(mn)
+      var mn = node(x, 612, bw, M.mov[i], MC[i], b, { size: M.fs || fs + 2 }); movs.push(mn); e.push(mn)
     })
     e.sits = sits; e.movs = movs
     return e
@@ -258,7 +321,7 @@ var HELPERS = (function () {
   }
 
   var all = { cat: cat, rep: rep, N: N, add: add, lbl: lbl, num: num, fill: fill, svg: svg, AP: AP, node: node, flowArrow: flowArrow, line2: line2, harrow: harrow, cross: cross, stamp: stamp, check: check, brace: brace, slot: slot, think: think, ask: ask,
-    item: item, many: many, dish: dish, spots: spots, plateOf: plateOf, pill: pill, rings: rings, rest: rest, dots: dots, ghost: ghost, expr: expr, circ: circ, para: para, under: under, slash: slash, map: map, mapScene: mapScene, mapDone: mapDone, opening: opening, chant: chant, ending: ending, cover: cover }
+    item: item, many: many, dish: dish, spots: spots, plateOf: plateOf, pill: pill, rings: rings, rest: rest, dots: dots, ghost: ghost, expr: expr, circ: circ, para: para, under: under, slash: slash, graph: graph, map: map, mapScene: mapScene, mapDone: mapDone, opening: opening, chant: chant, ending: ending, cover: cover }
   for (var k in all) H[k] = all[k]
   return H
 })()

@@ -460,6 +460,22 @@ check(V.of('fanbei').src === '/v/aoshu/fanbei.mp4' && V.of('fanbei').dur === '6:
   V.of('fanbei').poster === 'https://video.zhihebi.com/aoshu/fanbei.jpg', '数列找规律：翻倍和兔子数列视频：' + JSON.stringify(V.of('fanbei')))
 check(V.of('dengshi').src === '/v/aoshu/dengshi.mp4' && V.of('dengshi').dur === '6:42' &&
   V.of('dengshi').poster === 'https://video.zhihebi.com/aoshu/dengshi.jpg', '等式加减视频：' + JSON.stringify(V.of('dengshi')))
+check(V.of('shutucf').src === '/v/aoshu/shutucf.mp4' && V.of('shutucf').dur === '6:37' &&
+  V.of('shutucf').poster === 'https://video.zhihebi.com/aoshu/shutucf.jpg', '图形计数：用乘法数视频：' + JSON.stringify(V.of('shutucf')))
+check(V.of('yibihua').src === '/v/aoshu/yibihua.mp4' && V.of('yibihua').dur === '4:53' &&
+  V.of('yibihua').poster === 'https://video.zhihebi.com/aoshu/yibihua.jpg', '一笔画视频：' + JSON.stringify(V.of('yibihua')))
+check(V.of('yibihua2').src === '/v/aoshu/yibihua2.mp4' && V.of('yibihua2').dur === '5:40' &&
+  V.of('yibihua2').poster === 'https://video.zhihebi.com/aoshu/yibihua2.jpg', '一笔画：添线和过桥视频：' + JSON.stringify(V.of('yibihua2')))
+check(V.of('yibihuajj').src === '/v/aoshu/yibihuajj.mp4' && V.of('yibihuajj').dur === '5:57' &&
+  V.of('yibihuajj').poster === 'https://video.zhihebi.com/aoshu/yibihuajj.jpg', '一笔画（进阶）视频：' + JSON.stringify(V.of('yibihuajj')))
+check(V.of('huochaigy').src === '/v/aoshu/huochaigy.mp4' && V.of('huochaigy').dur === '6:06' &&
+  V.of('huochaigy').poster === 'https://video.zhihebi.com/aoshu/huochaigy.jpg', '火柴棒：共用一条边视频：' + JSON.stringify(V.of('huochaigy')))
+check(V.of('jianpinzf').src === '/v/aoshu/jianpinzf.mp4' && V.of('jianpinzf').dur === '5:27' &&
+  V.of('jianpinzf').poster === 'https://video.zhihebi.com/aoshu/jianpinzf.jpg', '剪拼成正方形视频：' + JSON.stringify(V.of('jianpinzf')))
+check(V.of('zhezhijj').src === '/v/aoshu/zhezhijj.mp4' && V.of('zhezhijj').dur === '6:26' &&
+  V.of('zhezhijj').poster === 'https://video.zhihebi.com/aoshu/zhezhijj.jpg', '折纸和剪纸（进阶）视频：' + JSON.stringify(V.of('zhezhijj')))
+check(V.of('shuwei').src === '/v/aoshu/shuwei.mp4' && V.of('shuwei').dur === '6:27' &&
+  V.of('shuwei').poster === 'https://video.zhihebi.com/aoshu/shuwei.jpg', '数位里的枚举视频：' + JSON.stringify(V.of('shuwei')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]

@@ -296,6 +296,9 @@ function kwTime(b, kw) {
       for (var k = 0; k < nth; k++) { pos = cat.indexOf(cands[c], pos + 1); if (pos < 0) break }
       if (pos >= 0) return B.start + 0.1 + B.words[idx[pos]].t
     }
+    /* 换过同音字（单数点 → 单树点）找不到时：换字是一个换一个，按原句里第几个字去取，比按比例估准 */
+    var raw = (B.say || '').replace(PUNCT, ''), p3 = -1
+    if (raw.length === cat.length) { for (var k3 = 0; k3 < nth; k3++) { p3 = raw.indexOf(kw, p3 + 1); if (p3 < 0) break } if (p3 >= 0) return B.start + 0.1 + B.words[idx[p3]].t }
   }
   var say = (B.say || '').replace(PUNCT, ''), p2 = -1
   for (var k2 = 0; k2 < nth; k2++) { p2 = say.indexOf(kw, p2 + 1); if (p2 < 0) break }
@@ -322,7 +325,7 @@ function build(sceneIdx, timing) {
   SCENE = SCENES[sceneIdx]; TIMING = timing
   stage.innerHTML = ''; ELS = []; FILLS = {}
   if (SCENE.tag) {
-    var parts = SCENE.tag.split(' | ')
+    var parts = SCENE.tag.split(' | ').map(function (x) { return x.replace(/\d+|[A-Z]+/g, '<span style="font-family:Num;font-weight:600">$&</span>') }) /* 手写体的 0 像方块，数字换成 Num */
     var t = document.createElement('div'); t.className = 'tag'
     t.innerHTML = parts.length > 1 ? parts[0] + ' <span style="color:#b9ad9c">|</span> <b>' + parts[1] + '</b>' : parts[0]
     stage.appendChild(t)
