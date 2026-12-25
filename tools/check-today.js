@@ -536,6 +536,12 @@ check(V.of('cipin').src === '/v/aoshu/cipin.mp4' && V.of('cipin').dur === '6:39'
   V.of('cipin').poster === 'https://video.zhihebi.com/aoshu/cipin.jpg', '找次品视频：' + JSON.stringify(V.of('cipin')))
 check(V.of('cipinjj').src === '/v/aoshu/cipinjj.mp4' && V.of('cipinjj').dur === '7:02' &&
   V.of('cipinjj').poster === 'https://video.zhihebi.com/aoshu/cipinjj.jpg', '找次品（进阶）视频：' + JSON.stringify(V.of('cipinjj')))
+check(V.of('zhouchang').src === '/v/aoshu/zhouchang.mp4' && V.of('zhouchang').dur === '6:37' &&
+  V.of('zhouchang').poster === 'https://video.zhihebi.com/aoshu/zhouchang.jpg', '周长：一圈有多长视频：' + JSON.stringify(V.of('zhouchang')))
+check(V.of('zhouchang2').src === '/v/aoshu/zhouchang2.mp4' && V.of('zhouchang2').dur === '7:01' &&
+  V.of('zhouchang2').poster === 'https://video.zhihebi.com/aoshu/zhouchang2.jpg', '巧求周长视频：' + JSON.stringify(V.of('zhouchang2')))
+check(V.of('zhouchangjj').src === '/v/aoshu/zhouchangjj.mp4' && V.of('zhouchangjj').dur === '7:29' &&
+  V.of('zhouchangjj').poster === 'https://video.zhihebi.com/aoshu/zhouchangjj.jpg', '巧求周长（进阶）视频：' + JSON.stringify(V.of('zhouchangjj')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
