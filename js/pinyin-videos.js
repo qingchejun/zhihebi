@@ -38,7 +38,15 @@
     { id: 'py10', ke: 10, name: 'ao ou iu', dur: '3:40', chapters: [
       [7, 'ao', ['ao']], [35, 'ou', ['ou']], [64, 'iu', ['iu']], [94, '拼一拼', []], [133, '声调标在哪', []], [153, 'iu 和 ui', ['iu']], [178, '考考你', []]] },
     { id: 'py11', ke: 11, name: 'ie üe er', dur: '3:56', chapters: [
-      [6, 'ie', ['ie']], [34, 'üe', ['üe']], [63, 'er', ['er']], [92, '拼一拼', []], [115, 'ye yue 直接读', ['ye', 'yue']], [144, '声调标在哪', []], [170, 'ei 和 ie', ['ie']], [194, '考考你', []]] }
+      [6, 'ie', ['ie']], [34, 'üe', ['üe']], [63, 'er', ['er']], [92, '拼一拼', []], [115, 'ye yue 直接读', ['ye', 'yue']], [144, '声调标在哪', []], [170, 'ei 和 ie', ['ie']], [194, '考考你', []]] },
+    { id: 'py16', ke: 16, name: '平舌和翘舌', dur: '2:44', chapters: [
+      [6, 'z 和 zh', ['zzh']], [61, 'c 和 ch', ['cch']], [98, 's 和 sh', ['ssh']], [136, '考考你', []]] },
+    { id: 'py17', ke: 17, name: '前后鼻音', dur: '2:42', chapters: [
+      [6, 'an 和 ang', ['anang']], [62, 'en 和 eng', ['eneng']], [97, 'in 和 ing', ['ining']], [136, '考考你', []]] },
+    { id: 'py18', ke: 18, name: '韵母双胞胎', dur: '3:17', chapters: [
+      [6, 'ai 和 ei', ['aiei']], [68, 'ie 和 ei', ['ieei']], [98, 'iu 和 ui', ['iuui']], [128, 'ao 和 ou', ['aoou']], [157, 'er 和 ei', ['erei']]] },
+    { id: 'py19', ke: 19, name: '四个声调', dur: '2:58', chapters: [
+      [7, '二声和三声', ['t23']], [62, '四个声调', ['t4']], [113, '两个字连起来', ['two']]] }
   ]
   const all = LIST.map(v => ({ ...v, file: v.file || v.id, src: '/v/aoshu/' + (v.file || v.id) + '.mp4', poster: 'https://video.zhihebi.com/aoshu/' + (v.file || v.id) + '.jpg' }))
   /* 这一课的视频：一课一条 */

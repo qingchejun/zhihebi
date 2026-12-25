@@ -53,6 +53,10 @@
 - 登记在 `js/pinyin-videos.js`，页面右栏自动出现；免费的（第 1、2 课）同时加进 `functions/v/[[path]].js` 的 FREE_VIDEO_IDS，`tools/check-video.js` 核对
 - 一课一条视频，视频编号是 25 课时起的（py02b = 新第 3 课），只当文件名用；登记里的 `ke` 写新课号
 - 做好的：第 1～11 课（第 5～11 课 2026-12-26 上线；py01、py02a、py02b、py03a、py05～py11，从第 5 课起编号就是新课号）。下一条是第 12 课 an en in un ün：`py12`
+- 第 16～19 课做好、等上线（2026-12-26，分支 `feat/pinyin-video-16-19`，接在第 12～15 课那条分支后面）。每组一章，考考你跟在每组后面，打分错了直接跳到那一章
+- 分清楚的零件（`lessons/py16`～`py19`）：`how2()` 加 `how: 'fin'` 分韵母（卡红色）、`lip` 会动的侧面嘴；`two()` 可以不要开场和规矩两句（`b0`、`b3`），`ends` + `second` 给 er 用；`ring()` 圈出舌尖；`lane()` 声调的路和小汽车；`tangs()` 一个音四个调四样东西；`picQuiz()` 左边放画；`endGrid()` / `coverGrid()` 六到八个的收尾、封面；画在 `DRAW`
+- er 和 ei 前面一样，「谁在前面从谁开始」用不上，讲的是「前面一样，就看后面，舌头卷不卷」
+- 两个三声连着会变调，第 19 课的词都避开；只有「水饺」当没选中的选项，不念
 - ü 摘两点：`drop()`（第 5、8 课）；都写 u、读 u 还是读 ü：`uOrV()`。第 26 课「ü 的写法」接着用
 - 整体认读「直接读，不拼」：`whole1()` 说规矩 → `whole2()` 一个一个认 → `whole3()` 看到就读；画在 `WPIC`，zi ci si zhi chi shi ri yi wu yu ye yue 都有了，第 12、13 课（yuan yin yun、ying）往里加
 - 嘴形：j q x y 用正面嘴（smile…），w 用 round；z c s 用侧脸舌尖平（flat…），zh ch sh r 用侧脸舌尖翘（up…）
