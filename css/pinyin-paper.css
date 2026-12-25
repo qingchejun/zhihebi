@@ -116,7 +116,7 @@
 .pys li.is-riddle .pys-sent .pk { font-size: 18pt; }
 .pys-story { flex: 1; }
 .pys-story h4 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 1mm; font-size: 17pt; font-weight: 400; }
-.pys-story p { margin: 0; font-size: 20pt; line-height: 1.55; white-space: normal; text-indent: 2em; }
+.pys-story p { margin: 0; font-size: 20pt; line-height: 1.5; white-space: normal; text-indent: 2em; }
 .pys-story.is-ruby p { line-height: 1; text-indent: 0; }
 .pys-story.is-ruby p::before { content: ""; display: inline-block; width: 17mm; }
 .pys-rb { display: inline-flex; flex-direction: column; align-items: center; min-width: 8.6mm; margin-bottom: 1.6mm; text-indent: 0; vertical-align: bottom; }

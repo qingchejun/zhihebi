@@ -1,0 +1,354 @@
+/* 左边的课程目录（奥数、拼音共用，2026-12-25 从 aoshu.css 搬出来）：主题折叠、圆点、摄像头图标，手机上收成一行。
+   放在 aoshu.css / pinyin.css 前面引入。打印时整块隐藏，见 sheet.css。 */
+
+.topic-nav {
+  flex: none;
+  width: 264px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border-right: 1px solid var(--card-edge);
+}
+
+.topic-nav-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid #e4e7ec;
+}
+
+.topic-nav-head .group-title {
+  font-size: 15px;
+}
+
+.topic-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px;
+  scrollbar-width: thin;
+}
+
+.tp {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 6px;
+}
+
+.tp-theme {
+  margin: 10px 0 2px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  letter-spacing: 0.04em;
+}
+
+.tp-theme:first-child {
+  margin-top: 2px;
+}
+
+.tp:hover {
+  background: #f1f3f6;
+}
+
+.tp.cur {
+  background: var(--blue-tint);
+}
+
+/* 「已学」圆点：空心 = 没学，绿底白勾 = 学过；点它只改已学，不切课 */
+.tp-dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 32px;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.tp-dot::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #b4bac4;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.tp-dot svg {
+  grid-area: 1 / 1;
+  position: relative;
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+.tp-dot:hover::before {
+  border-color: var(--green);
+}
+
+.tp.done .tp-dot::before {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+.tp.done .tp-dot svg {
+  opacity: 1;
+}
+
+.tp-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px 0 2px;
+  font-size: 13px;
+  text-align: left;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.tp.cur .tp-name {
+  color: var(--blue-deep);
+  font-weight: 600;
+}
+
+.tp-name .no {
+  flex: none;
+  width: 20px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.tp-name .nm {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tp-name:disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.cam {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* 没登录、免费版：前三课以外的课挂锁（js/aoshu-main.js isOpen），点了弹出开通说明 */
+.tp.shut .tp-name {
+  color: var(--ink-soft);
+}
+
+.tp-name .lock {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--ink-faint);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.topic-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  border-top: 1px solid #e4e7ec;
+}
+
+/* 「接着学」：按大纲顺序指向第一个还没标已学的知识点 */
+.next-topic {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  color: var(--green);
+  background: var(--green-tint);
+  border: 1px solid #b9dcc6;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.next-topic:hover {
+  background: #dcefe3;
+}
+
+/* 选册：一排按钮（2026-12-24，原来是下拉），下面一行小字写学了几课，二年级旧课是小链接 */
+.book-tabs {
+  display: flex;
+}
+
+
+
+.stage-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.stage-line .linkish {
+  padding: 0;
+  font: inherit;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.stage-line .linkish[aria-pressed="true"] {
+  color: var(--blue-deep);
+  font-weight: 600;
+}
+
+/* 主题折叠 */
+.tp-fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tp-fold:hover {
+  background: #f1f3f6;
+}
+
+.tp-fold .nm {
+  flex: 1;
+}
+
+.tp-fold .n {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.tp-fold .fold {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tp-fold[aria-expanded="true"] .fold {
+  transform: rotate(90deg);
+}
+
+.tp-group {
+  padding-bottom: 6px;
+}
+
+.tp-group[hidden] {
+  display: none;
+}
+
+/* 手机上目录平时只有这一行 */
+.nav-bar {
+  display: none;
+}
+
+/* 搜课名 */
+.topic-q {
+  width: 100%;
+  height: 32px;
+  font-size: 13px;
+}
+
+.tp-none {
+  margin: 12px 8px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.topic-legend .lock {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--ink-faint);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 900px) {
+  .topic-nav {
+    width: 100%;
+    border-right: 0;
+    border-bottom: 1px solid var(--card-edge);
+  }
+
+  .topic-list {
+    max-height: 50vh;
+  }
+
+  .nav-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+  }
+
+  .nav-bar .nm {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .topic-nav:not(.open) > :not(.nav-bar) {
+    display: none;
+  }
+
+  .topic-nav-head {
+    padding-top: 4px;
+  }
+}

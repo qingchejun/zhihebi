@@ -35,7 +35,7 @@
   }
 
   /*
-   * cards：全部卡；lesson：第几课（1–7）；state：pinyin.derive 的结果（可以是 {}）；today 'YYYY-MM-DD'；per 一页几张。
+   * cards：全部卡；lesson：第几课（1–13）；state：pinyin.derive 的结果（可以是 {}）；today 'YYYY-MM-DD'；per 一页几张。
    * 返回 [{ card, why: 'lesson' | 'due' | 'review' }]，这一课的卡全要，不满整页的用后两样补满。
    */
   function pick(cards, lesson, state, today, per) {

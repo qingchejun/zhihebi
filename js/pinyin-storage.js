@@ -29,7 +29,7 @@
         let value
         try { value = JSON.parse(storage.getItem(key)) } catch (error) { continue }
         if (key.startsWith(SHEET)) {
-          if (validSheet(value, key)) sheets.push(value)
+          if (validSheet(value, key)) sheets.push(S.pinyinCourse ? S.pinyinCourse.up(value) : value) /* 25 课时出的卷换成 31 课的课号 */
         } else if (value && ['ok', 'miss', 'hint', 'unpracticed'].includes(value.result)) {
           const [id, item] = key.slice(MARK.length).split(':')
           marks[id] ||= Object.create(null)

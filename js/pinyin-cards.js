@@ -1,7 +1,7 @@
 /**
  * 拼音知识点闪卡（2026-11-28 方案 docs/superpowers/specs/2026-11-28-pinyin-flashcards.md）。
  * 一张卡一个知识点：正面给孩子认读的大号拼音 + 家长念的问题，背面大号答案 + 口诀、例词、易错。
- *   lesson：第几课（新课 1–7；from 是课本 14 课的课号）；direction：对上 pinyin-data 的进度方向号（只读，用来挑「该练了」的卡），
+ *   lesson：第几课（新课 1–13；from 是课本 14 课的课号）；direction：对上 pinyin-data 的进度方向号（只读，用来挑「该练了」的卡），
  *   总结卡没有 direction。
  *   back.list：总结卡的「全部」一行（声母表、韵母表）。
  * 例词只用这一课为止学过的声母韵母（不超纲），tools/check-pinyin-cards.js 逐个音节核对。
@@ -10,8 +10,8 @@
 ;(function (root) {
   'use strict'
 
-  /* 2026-12-25 跟着新课归成 7 课：下面写的还是课本 14 课的课号（例词按它核对），印出来的是新课号 */
-  var OLD_TO_NEW = [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5, 5, 6, 7]
+  /* 2026-12-25 跟着新课归成 13 课：下面写的还是课本 14 课的课号（例词按它核对），印出来的是新课号 */
+  var OLD_TO_NEW = [0, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 
   function card(id, lesson, direction, title, front, back) {
     return { id: id, lesson: OLD_TO_NEW[lesson], from: lesson, direction: direction, title: title, front: front, back: back }

@@ -60,7 +60,7 @@ const ids = new Set()
 for (const c of CARDS) {
   ok(c.id + '：id 不重', !ids.has(c.id))
   ids.add(c.id)
-  ok(c.id + '：新课号 1–7、老课号 1–14', c.lesson >= 1 && c.lesson <= 7 && c.from >= 1 && c.from <= 14, c.lesson)
+  ok(c.id + '：新课号 1–13、老课号 1–14', c.lesson >= 1 && c.lesson <= 13 && c.from >= 1 && c.from <= 14, c.lesson)
   ok(c.id + '：direction 存在', c.direction === null || !!D.directions[c.direction], c.direction)
   ok(c.id + '：正面有大字和问题', !!(c.front.big && c.front.ask))
   ok(c.id + '：背面有答案', !!c.back.big)
@@ -68,7 +68,7 @@ for (const c of CARDS) {
   ok(c.id + '：问题以问号结尾', /[？?。]$/.test(c.front.ask), c.front.ask)
 }
 ok('一共 38 张', CARDS.length === 38, CARDS.length)
-for (let n = 1; n <= 7; n++) ok('第 ' + n + ' 课至少 2 张', CARDS.filter(c => c.lesson === n).length >= 2)
+for (let n = 1; n <= 13; n++) ok('第 ' + n + ' 课至少 2 张', CARDS.filter(c => c.lesson === n).length >= 2)
 
 // 2. 例词不超纲、音节合法
 for (const c of CARDS) {
@@ -96,8 +96,7 @@ const pd = F.pick(CARDS, 6, state, today, 6)
 ok('该练了的（n/l 到日子）排在复习前面', pd[2].card.id === 'k04-nl' && pd[2].why === 'due', pd.map(x => x.card.id + ':' + x.why))
 ok('已掌握的、没到日子的不算该练了', !pd.some(x => x.why === 'due' && (x.card.id === 'k03-bd' || x.card.id === 'k01-tones')))
 ok('第 1 课：只有本课 5 张（前面没课）', F.pick(CARDS, 1, {}, today, 6).length === 5)
-const p5 = F.pick(CARDS, 5, {}, today, 6)
-ok('第 5 课：本课 7 张一张不少，补满两页', p5.filter(x => x.why === 'lesson').length === 7 && p5.length === 12, p5.length)
+for (let n = 2; n <= 13; n++) { const p = F.pick(CARDS, n, {}, today, 6); const mine = CARDS.filter(c => c.lesson === n).length; ok('第 ' + n + ' 课：本课 ' + mine + ' 张一张不少，补满整页', p.filter(x => x.why === 'lesson').length === mine && p.length === Math.min(Math.ceil(mine / 6) * 6, CARDS.filter(c => c.lesson <= n).length), p.length) }
 ok('一页 4 张：第 6 课一页', F.pick(CARDS, 6, {}, today, 4).length === 4)
 ok('隔天补的卡会换', new Set([1, 2, 3, 4, 5, 6, 7].map(d => F.pick(CARDS, 6, {}, '2026-12-0' + d, 6).map(x => x.card.id).join())).size >= 3)
 

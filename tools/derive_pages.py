@@ -44,7 +44,9 @@ DERIVED = {
         (re.compile(r'<meta name="description" content="[^"]*">'),
          '<meta name="description" content="一年级语文知识点闪卡：一张卡一个知识点，按课挑卡，剪下对折就能用。">'),
         ('<!-- rail:拼音 -->', '<!-- rail:语文知识点 -->'),
-        ('<h1 class="work-title">拼音</h1>', '<h1 class="work-title">语文知识点</h1>'),
+        ('<h1 class="work-title" id="py-head">拼音</h1>', '<h1 class="work-title">语文知识点</h1>'),
+        (re.compile(r'<!-- 课程目录（2026-12-25 照奥数页排）.*?</aside>\n\n', re.S), ''),
+        (re.compile(r'  <link rel="stylesheet" href="css/topic-nav\.css[^>]*>\n'), ''),
         (PY_TABS, ''),
     ]),
 }

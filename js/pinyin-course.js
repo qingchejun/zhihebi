@@ -1,5 +1,5 @@
 /**
- * 拼音新课：认拼音 7 课（25 课里的第 1～7 课）的内容、出题和每日练习机制（2026-12-25，细目见「拼音25课细目」）。
+ * 拼音新课：认拼音 13 课（31 课里的第 1～13 课，一组字母一课，2026-12-25 站长定）的内容、出题和每日练习机制（2026-12-25，细目见「拼音25课细目」，课号对照见 docs/pinyin-25/README.md）。
  *
  * 一课怎么走：
  *   先做 6 题小测，全对就过；没全对接着做这课的题。第二天换一张新题，错 2 题以内算过；错得多，只练错的那一类。
@@ -23,23 +23,23 @@
   const NB = '\u00a0'
   const F = S.pinyinFen
   const U = S.pinyinDu
-  const LAST = 25
+  const LAST = 31
 
-  /* ---------- 25 课目录 ---------- */
+  /* ---------- 31 课目录 ---------- */
 
   const PARTS = [
-    { name: '认拼音', from: 1, to: 7 }, { name: '分清楚', from: 8, to: 13 },
-    { name: '读熟练', from: 14, to: 19 }, { name: '写得对、用得上', from: 20, to: 25 }
+    { name: '认拼音', from: 1, to: 13 }, { name: '分清楚', from: 14, to: 19 },
+    { name: '读熟练', from: 20, to: 25 }, { name: '写得对、用得上', from: 26, to: 31 }
   ]
-  const NAMES = ['a o e i u ü', 'b p m f d t n l', 'g k h j q x', 'z c s zh ch sh r y w', 'ai ei ui ao ou iu ie üe er',
+  const NAMES = ['a o e i u ü', 'b p m f', 'd t n l', 'g k h', 'j q x', 'z c s', 'zh ch sh r', 'y w', 'ai ei ui', 'ao ou iu', 'ie üe er',
     'an en in un ün', 'ang eng ing ong', '长得像的字母', 'n 和 l', '平舌翘舌', '前后鼻音', '韵母双胞胎', '四个声调',
     '两拼三拼直接读', '整体认读音节', '词语连着读', '轻声、儿化和变调', '读句子', '读短文',
     '标调和 ü 的写法', '听音写拼音', '看词语写拼音', '隔音符号和大写', '查字典', '拼音打字']
 
-  /* ---------- 前 7 课 ----------
+  /* ---------- 前 13 课 ----------
    * pages：「第一次学」印几张，每张上有哪几段。段：letters 认和写；demo 示范怎么拼；join 拼一拼（抽几个）；
    *   whole 整个读（只放 16 个整体认读）；extra 单独要记的读法；drop ü 摘两点；mark 标声调；pair 成对读
-   * known：「已经学过」小测以外的题；today：每日一张里「今天这课」；start：小测当天接着做的
+   * known：「已经学过」小测以外的题（back 前面课学过的音，这课音太少时用它补）；today：每日一张里「今天这课」；start：小测当天接着做的
    * old：对应改版前 14 课里的哪几课（接旧进度）
    */
   const LESSONS = [
@@ -52,49 +52,90 @@
       teach: [['四声用手画', '一声平平走，二声往上扬，三声先下再上，四声往下降。每次读都用手画一遍。']],
       wrong: [['u 和 ü 混', '两个都把嘴撮起来，读 ü 时舌头像在读 i。'], ['二声三声混', '二声一路往上；三声先往下，再上来。用手画着读。'],
         ['o 和 e 混', 'o 的嘴是圆的，e 的嘴是扁的。照着镜子读。']] },
-    { n: 2, old: [3, 4], free: true,
-      pages: [[{ letters: 'b p m f', demo: 'm ā', join: 3, pool: 'b à|p á|f ú|b ǐ|p í|f ǎ|b ā|p à|f ù', by: 'b p f' },
-        { letters: 'd t n l', demo: 'd ì', join: 3, pool: 't ǔ|n ǐ|l ù|t ā|n ǚ|l ǐ|t í|n á|l ǜ', by: 't n l' }]],
+    { n: 2, old: [3], free: true,
+      pages: [[{ letters: 'b p m f', demo: 'm ā', join: 5, pool: 'b à|p á|f ú|b ǐ|p í|f ǎ|b ā|p à|f ù|m ǐ|m ù|m á', by: 'b p m f 2' }]],
+      quiz: { letter: 2, syl: 3, dict: 1 },
+      known: { row: 1, syl: 6, word: 2, pick: 3, ear: 3, dict: 2 },
+      today: { row: 1, syl: 3, pick: 2, ear: 2, dict: 1 }, start: { row: 1, syl: 2, pick: 1, ear: 2 },
+      teach: [['两个音怎么拼成一个', '前面的音读得又轻又短，后面的音读得响，中间不停。先慢慢说 m、ā，再越说越快，就成了 mā。'],
+        ['有气没气', '撕一条薄纸放在嘴前。读 p，纸会飘起来；读 b，纸几乎不动。']],
+      wrong: [['b 和 p 混', '半圆在下面是 b，在上面是 p。读的时候用小纸条试：飘起来的是 p。'], ['拼起来不会', '回到「第一次学」的「拼一拼」，两只手碰一下再读。']] },
+    { n: 3, old: [4], free: true,
+      pages: [[{ letters: 'd t n l', demo: 'd ì', join: 5, pool: 't ǔ|n ǐ|l ù|t ā|n ǚ|l ǐ|t í|n á|l ǜ|d ǎ|d ú', by: 'd t n l 2' }]],
       quiz: { letter: 2, syl: 2, word: 1, dict: 1 },
       known: { row: 1, syl: 6, word: 3, pick: 4, fill: 2, dict: 2 },
       today: { row: 1, syl: 2, word: 2, pick: 1, ear: 2, fill: 1, dict: 1 }, start: { row: 1, word: 1, pick: 2, ear: 2 },
-      teach: [['两个音怎么拼成一个', '前面的音读得又轻又短，后面的音读得响，中间不停。先慢慢说 m、ā，再越说越快，就成了 mā。'],
-        ['有气没气', '撕一条薄纸放在嘴前。读 p、t，纸会飘起来；读 b、d，纸几乎不动。']],
-      wrong: [['b 和 d 认反', '看圆肚子在竖线哪一边：b 在右边，d 在左边。'], ['拼起来不会', '回到「第一次学」的「拼一拼」，两只手碰一下再读。'],
-        ['n 和 l 混', '捏住鼻子试：n 读不出来，l 照样能读。现在分不清不要紧，第 9 课专门练。']] },
-    { n: 3, old: [5, 6],
-      pages: [[{ letters: 'g k h', demo: 'g u ā', join: 3, pool: 'h é|k ǔ|g ē|h u à|g u ó|h u ǒ|h ǔ|k ě|d u ō|t u ō|h u ā', by: '2 3 3', tip: '手指点三下，中间的音不能丢' },
-        { letters: 'j q x', join: 3, demo: 'j i ā', pool: 'j ī|q í|x ǐ|x i à|x ī|q ì|j ǐ|x i ā', by: '2 2 3', drop: 'j q x', tip: 'ia 也是三拼，手指点三下' }]],
+      teach: [['b 和 d 怎么分', '两只手都竖起大拇指，手心对着自己：左手像 b，右手像 d。分不清就伸手比一比。'],
+        ['有气没气', '把薄纸放在嘴前。读 t，纸会飘起来；读 d，纸几乎不动。']],
+      wrong: [['b 和 d 认反', '看圆肚子在竖线哪一边：b 在右边，d 在左边。'],
+        ['n 和 l 混', '捏住鼻子试：n 读不出来，l 照样能读。现在分不清不要紧，第 15 课专门练。']] },
+    { n: 4, old: [5],
+      pages: [[{ letters: 'g k h', demo: 'g u ā', join: 5, pool: 'h é|k ǔ|g ē|h u à|g u ó|h u ǒ|h ǔ|k ě|d u ō|t u ō|h u ā', by: '2 2 3 3 3', tip: '两个音碰一下；三个音手指点三下，中间的不能丢' }]],
       quiz: { letter: 2, syl: 2, word: 1, dict: 1 },
-      known: { row: 1, syl: 6, word: 3, pick: 2, fill: 2, uv: 1, dict: 2 },
-      today: { row: 1, syl: 2, word: 1, pick: 1, ear: 1, fill: 1, uv: 1, dict: 1 }, start: { row: 1, word: 1, fill: 1, uv: 1, ear: 2 },
+      known: { row: 1, syl: 6, word: 3, pick: 3, fill: 3, dict: 2 },
+      today: { row: 1, syl: 2, word: 2, pick: 1, ear: 2, fill: 1, dict: 1 }, start: { row: 1, word: 1, fill: 1, pick: 1, ear: 2 },
       teach: [['三个音怎么拼', '手指点三下：g、u、ā，越点越快，连成 guā。中间的 u 一丢，就成了 gā。'],
-        ['两点什么时候摘', 'ü 见 j q x，两点摘下来，样子像个 u，还要读成 ü。']],
-      wrong: [['guā 读成 gā', '丢了中间的音。手指点三下，慢慢读，一个也不能少。'], ['ju 读成「猪」', '心里先读 ü，再接 j。看到 j q x 后面的 u，都读 ü。'],
+        ['g 和 k', '嘴里一样，差在有没有气。读 k，嘴前的薄纸会飘；读 g，纸几乎不动。']],
+      wrong: [['guā 读成 gā', '丢了中间的音。手指点三下，慢慢读，一个也不能少。'], ['h 和 n 认混', 'h 的竖长，伸到最上面；n 的竖短。']] },
+    { n: 5, old: [6],
+      pages: [[{ letters: 'j q x', join: 5, demo: 'j i ā', pool: 'j ī|q í|x ǐ|x i à|x ī|q ì|j ǐ|x i ā', by: '2 2 2 3 3', drop: 'j q x', tip: 'ia 也是三拼，手指点三下' }]],
+      quiz: { letter: 2, syl: 2, word: 1, dict: 1 },
+      known: { row: 1, syl: 4, word: 3, pick: 2, uv: 1, fill: 2, dict: 2 },
+      today: { row: 1, syl: 2, word: 2, pick: 1, ear: 1, uv: 1, dict: 1 }, start: { row: 1, word: 1, uv: 1, ear: 2 },
+      teach: [['两点什么时候摘', 'ü 见 j q x，两点摘下来，样子像个 u，还要读成 ü。'],
+        ['jiā 怎么拼', '也是三个音：j、i、ā，手指点三下，中间的 i 不能丢。']],
+      wrong: [['ju 读成「猪」', '心里先读 ü，再接 j。看到 j q x 后面的 u，都读 ü。'],
         ['q 和 p、g 认混', 'q 的半圆在左边，竖直直的；g 的竖有弯钩；p 的半圆在右边。']] },
-    { n: 4, old: [7, 8, 9],
-      pages: [[{ letters: 'z c s', demo: 'z ú', join: 3, pool: 'c ā|s ù|z u ò|z ǔ|c u ò|s è|c ū', by: '2 2 3', whole: 'zǐ cì sì zì cí sī', wn: 3 }],
-        [{ letters: 'zh ch sh r', demo: 'zh ú', join: 5, pool: 'ch ē|sh ū|r è|zh ù|ch á|sh ù|zh u ō|sh u ō|ch ū|sh ā|r ù', by: '2 2 2 2 3', whole: 'zhǐ chī shí rì zhī chǐ shì', wn: 4 }],
-        [{ letters: 'y w', demo: 'y á', join: 3, pool: 'w ǒ|y ā|w á|w à|y ǎ|w ā', by: '2 2 2', whole: 'yī wǔ yú yǐ wū yǔ', wn: 3 }]],
+    { n: 6, old: [7],
+      pages: [[{ letters: 'z c s', demo: 'z ú', join: 5, pool: 'c ā|s ù|z u ò|z ǔ|c u ò|s è|c ū|c ù|z á|s ǎ', by: '2 2 2 2 3', whole: 'zǐ cì sì zì cí sī', wn: 3 }]],
+      quiz: { letter: 2, syl: 2, word: 1, dict: 1 },
+      known: { row: 1, whole: 2, word: 4, back: 6, pick: 2, ear: 1 },
+      today: { row: 1, whole: 1, syl: 1, word: 2, pick: 1, ear: 2, dict: 1 }, start: { row: 1, whole: 1, word: 1, pick: 1, ear: 2 },
+      teach: [['舌头放哪', 'z c s 舌尖放平，顶在牙齿背后。c 有气，z 没有气，用薄纸试一试。'],
+        ['整个读，不拼', 'zi ci si 看到就直接读，不拆开。']],
+      wrong: [['把 zi 拿去拼', '告诉孩子这是一家人，不分开。指着整个 zi，一口读出来。'], ['z 和 c 混', '嘴前放薄纸：飘起来的是 c。']] },
+    { n: 7, old: [8],
+      pages: [[{ letters: 'zh ch sh r', demo: 'zh ú', join: 5, pool: 'ch ē|sh ū|r è|zh ù|ch á|sh ù|zh u ō|sh u ō|ch ū|sh ā|r ù', by: '2 2 2 2 3', whole: 'zhǐ chī shí rì zhī chǐ shì', wn: 4 }]],
       quiz: { letter: 2, syl: 2, word: 1, dict: 1 },
       known: { row: 1, whole: 4, syl: 3, word: 3, pick: 4, dict: 2 },
       today: { row: 1, whole: 2, syl: 1, word: 2, pick: 1, ear: 2, dict: 1 }, start: { row: 1, whole: 2, word: 1, pick: 1, ear: 1 },
-      teach: [['舌头放哪', 'z c s 舌尖放平，zh ch sh r 舌尖往上翘。现在知道不一样就行，第 10 课专门练。'],
-        ['整个读，不拼', 'zi ci si　zhi chi shi ri　yi wu yu，这 10 个看到就直接读，不拆开。yu 里的 u 读 ü。']],
-      wrong: [['把 zi 拿去拼', '告诉孩子这是一家人，不分开。指着整个 zi，一口读出来。'], ['yu 读成「衣乌」', 'yu 就是 ü 穿了件 y 的外衣，还读 ü。'],
-        ['平舌翘舌分不清', '先不纠正，以后做第 10 课。']] },
-    { n: 5, old: [10, 11, 12],
-      pages: [[{ letters: 'ai ei ui', demo: 'b ái', join: 3, pool: 'm èi|h ēi|sh uǐ|k āi|d uì|f ēi|l ái|z uì|h ǎi', by: 'ai ei ui', mark: 'ai ei ui' }],
-        [{ letters: 'ao ou iu', demo: 'm āo', join: 5, pool: 'g ǒu|l iù|h ǎo|sh ǒu|n iú|x i ǎo|t óu|q iú|n i ǎo|d āo|t i ào', by: 'ao ou iu ou iao', mark: 'ao ou iu' }],
-        [{ letters: 'ie üe er', demo: 'x ié', join: 3, pool: 'j iě|x ué|q iè|j ié|t iě|x uě|x iě|q uè', by: 'ie üe ie', whole: 'yè yuè yé yě', wn: 3, extra: ['er 自己读', '前面不加别的字母，舌尖卷起来', 'èr ěr ér', 2], mark: 'ie üe' }]],
+      teach: [['舌头放哪', 'zh ch sh r 舌尖往上翘，z c s 舌尖放平。现在知道不一样就行，第 16 课专门练。'],
+        ['整个读，不拼', 'zhi chi shi ri 看到就直接读，不拆开。']],
+      wrong: [['把 zhi 拿去拼', '指着整个 zhi，家长读一遍，孩子跟一遍，不拆开。'], ['平舌翘舌分不清', '先不纠正，以后做第 16 课。']] },
+    { n: 8, old: [9],
+      pages: [[{ letters: 'y w', demo: 'y á', join: 5, pool: 'w ǒ|y ā|w á|w à|y ǎ|w ā', by: '2 2 2 2 2', whole: 'yī wǔ yú yǐ wū yǔ', wn: 6 }]],
+      quiz: { letter: 2, whole: 2, word: 1, dict: 1 },
+      known: { row: 1, whole: 4, syl: 1, word: 5, back: 5, pick: 2, dict: 2 },
+      today: { row: 1, whole: 2, syl: 1, word: 3, pick: 1, ear: 1, dict: 1 }, start: { row: 1, whole: 2, word: 2, pick: 1 },
+      teach: [['y 和 w', 'y 读得和 i 差不多，w 读得和 u 差不多，都要轻短。'],
+        ['整个读，不拼', 'yi wu yu 看到就直接读，不拆开。yu 里的 u 读 ü。']],
+      wrong: [['yu 读成「衣乌」', 'yu 就是 ü 穿了件 y 的外衣，还读 ü。'], ['yi 拿去拼', '指着整个 yi，一口读出来，就是「衣」。']] },
+    { n: 9, old: [10],
+      pages: [[{ letters: 'ai ei ui', demo: 'b ái', join: 5, pool: 'm èi|h ēi|sh uǐ|k āi|d uì|f ēi|l ái|z uì|h ǎi', by: 'ai ei ui ai ei', mark: 'ai ei ui' }]],
       quiz: { letter: 2, syl: 2, word: 1, dict: 1 },
       known: { row: 1, syl: 6, word: 3, mark: 3, pick: 4, dict: 2 },
       today: { row: 1, syl: 2, word: 2, mark: 2, pick: 1, ear: 1, dict: 1 }, start: { row: 1, word: 1, mark: 2, pick: 1, ear: 1 },
       teach: [['两个音滑过去', '从前一个音滑到后一个音，中间不断。a 到 i，嘴慢慢合上，就是 ai。'],
-        ['声调标在哪', '先找 a；没有 a，找 o 和 e；i 和 u 在一起，标在后面那个。所以是 liù、shuǐ。']],
-      wrong: [['iu 和 ui 标错', '都标在后面那个字母上：iu 标 u，ui 标 i。'], ['ei 和 ie 认反', '谁在前面，嘴就从谁开始。ei 从 e 开始，ie 从 i 开始。'],
+        ['声调标在哪', '先找 a；没有 a，找 o 和 e；ui 标在后面的 i 上。所以是 bái、fēi、shuǐ。']],
+      wrong: [['ui 标错', '标在后面那个字母上：shuǐ 标 i。'], ['ai 和 ei 混', 'ai 从 a 开始，嘴先张大；ei 从 e 开始，嘴只张一半。']] },
+    { n: 10, old: [11],
+      pages: [[{ letters: 'ao ou iu', demo: 'm āo', join: 5, pool: 'g ǒu|l iù|h ǎo|sh ǒu|n iú|x i ǎo|t óu|q iú|n i ǎo|d āo|t i ào', by: 'ao ou iu ou iao', mark: 'ao ou iu' }]],
+      quiz: { letter: 2, syl: 2, word: 1, dict: 1 },
+      known: { row: 1, syl: 6, word: 3, mark: 3, pick: 4, dict: 2 },
+      today: { row: 1, syl: 2, word: 2, mark: 2, pick: 1, ear: 1, dict: 1 }, start: { row: 1, word: 1, mark: 2, pick: 1, ear: 1 },
+      teach: [['两个音滑过去', '从前一个音滑到后一个音，中间不断。a 到 o，嘴从大慢慢拢圆，就是 ao。'],
+        ['iu 和 ui 标在哪', '都标在后面那个字母上：liù 标 u，shuǐ 标 i。']],
+      wrong: [['iu 和 ui 标错', '都标在后面那个字母上：iu 标 u，ui 标 i。'], ['ao 和 ou 混', 'ao 开头嘴张大，ou 开头嘴是圆的。']] },
+    { n: 11, old: [12],
+      pages: [[{ letters: 'ie üe er', demo: 'x ié', join: 5, pool: 'j iě|x ué|q iè|j ié|t iě|x uě|x iě|q uè', by: 'ie üe ie üe ie', whole: 'yè yuè yé yě', wn: 3, extra: ['er 自己读', '前面不加别的字母，舌尖卷起来', 'èr ěr ér', 2], mark: 'ie üe' }]],
+      quiz: { letter: 2, syl: 2, word: 1, dict: 1 },
+      known: { row: 1, syl: 4, word: 3, back: 4, mark: 3, pick: 2, dict: 2 },
+      today: { row: 1, syl: 2, word: 2, mark: 2, pick: 1, ear: 1, dict: 1 }, start: { row: 1, word: 1, mark: 2, pick: 1, ear: 1 },
+      teach: [['谁在前面，嘴从谁开始', 'ie 从 i 滑到 e，üe 从 ü 滑到 e，中间不断。'],
+        ['ye 和 yue', '看到就直接读，不拆开。yue 里的 u 读 ü。']],
+      wrong: [['ei 和 ie 认反', '谁在前面，嘴就从谁开始。ei 从 e 开始，ie 从 i 开始。'],
         ['er 读成 ei', 'er 读的时候舌尖要卷起来，ei 不卷。']] },
-    { n: 6, old: [13],
+    { n: 12, old: [13],
       pages: [[{ letters: 'an en in un ün', demo: 'sh ān', join: 5, pool: 'm én|l ín|ch ūn|q ún|k àn|x īn|b ěn|l ún|t i ān|q ín|s ǎn|j ūn|g u ān|n i án', by: 'en in un ün 3', whole: 'yuán yīn yún yǐn yuǎn yùn', wn: 3, extra: ['yan 要记住', '写的是 a，读起来像「烟」，别拆开拼', 'yān yǎn yàn', 2] }]],
       quiz: { letter: 2, syl: 2, word: 1, dict: 1 },
       known: { row: 1, syl: 6, word: 3, fill: 4, ear: 2, dict: 2 },
@@ -104,13 +145,13 @@
         ['un 有时是 ün', 'un 跟在 j q x y 后面，其实是 ün：jun、qun、xun、yun。']],
       wrong: [['yan 读成「衣安」', '别拆开拼。读「烟、眼、燕」，都是它。'], ['jun 读成 zhun', '心里先读 ün，再接 j。'],
         ['un 和 ün 混', '看前面是谁：j q x y 后面的都读 ün，别的读 un。']] },
-    { n: 7, old: [14],
+    { n: 13, old: [14],
       pages: [[{ letters: 'ang eng ing ong', demo: 'f ēng', join: 5, pool: 'b āng|d ēng|x īng|h óng|l óng|t áng|q īng|j i āng|h u áng|x i óng|m íng|l ěng|ch u áng|x i ǎng', by: 'ang ing ong 3 3', whole: 'yīng yǐng yíng', wn: 2, pair: 'lán láng|shān shāng|fàn fàng|tán táng' }]],
       quiz: { letter: 2, syl: 2, word: 1, dict: 1 },
       known: { row: 1, syl: 6, word: 3, mix: 1, fill: 4, dict: 2 },
       today: { row: 1, syl: 1, word: 2, mix: 1, pick: 1, fill: 1, ear: 2, dict: 1 }, start: { row: 1, word: 1, pick: 2, ear: 2 },
       teach: [['最后舌根往后抬', '先读前面的音，舌根往后抬，嘴不闭，声音从鼻子出来。'],
-        ['an 和 ang', '读完 an，舌尖顶在前面；读完 ang，舌头在后面，嘴还张着。现在只比这一组，第 11 课再细练。']],
+        ['an 和 ang', '读完 an，舌尖顶在前面；读完 ang，舌头在后面，嘴还张着。现在只比这一组，第 17 课再细练。']],
       wrong: [['ing 读成 in', '最后别把舌尖顶上去，嘴张着，舌根往后抬。'], ['ong 写成 eng', '嘴是圆的写 ong，嘴是扁的写 eng。'],
         ['黄 huáng 读成 háng', '丢了中间的音。手指点三下：h、u、áng。']] }
   ]
@@ -119,9 +160,9 @@
     /* 标题里一段一段隔开：b p m f　d t n l */
     l.title = '第 ' + l.n + ' 课　' + l.pages.flat().map(p => p.letters).join('　')
   })
-  const FEN = 8 /* 从第 8 课起是「分清楚」：先测，混哪组练哪组 */
+  const FEN = 14 /* 从第 14 课起是「分清楚」：先测，混哪组练哪组 */
   F.LESSONS.forEach(l => LESSONS.push({ ...l, fen: true, dir: 'py-' + l.n, label: l.name, letters: [], title: '第 ' + l.n + ' 课　' + l.name }))
-  const DU = 14 /* 第 14 课起是读熟练、写得对：一课一张练习纸，错 2 题以内就过（js/pinyin-du.js） */
+  const DU = 20 /* 第 20 课起是读熟练、写得对：一课一张练习纸，错 2 题以内就过（js/pinyin-du.js） */
   U.LESSONS.forEach(l => LESSONS.push({ ...l, du: true, dir: 'py-' + l.n, label: l.name, letters: [], title: '第 ' + l.n + ' 课　' + l.name }))
   const groupOf = (k, key) => LESSONS[k - 1].groups.find(g => g.key === key)
 
@@ -167,9 +208,9 @@
         let med = ''
         if (!LEVEL[fin] && LEVEL[fin.slice(1)] && 'iuü'.includes(fin[0])) { med = fin[0]; fin = fin.slice(1) }
         if (LEVEL[fin]) {
-          const levels = [ini ? LEVEL[ini] : 0, LEVEL[fin], med ? 3 : 0]
+          const levels = [ini ? LEVEL[ini] : 0, LEVEL[fin], med ? 4 : 0]
           let lesson = Math.max(...levels)
-          if (b === 'ye') lesson = 5 /* ye 和 ie 一起学 */
+          if (b === 'ye') lesson = 11 /* ye 和 ie 一起学 */
           const pt = WHOLE.has(b) ? b : LEVEL[fin] === lesson ? fin : ini && LEVEL[ini] === lesson ? ini : '3'
           out = { ini, med, fin, tone, lesson, pt }
         }
@@ -209,7 +250,7 @@
   const PRINT = new Set(Z.list.flatMap(e => e.zi.filter(z => z.print).map(z => z.z)))
   const SYL = Z.list.map(e => ({ s: e.s, zi: e.zi, hard: e.hard ? 3 : 0, ...parse(e.s) })).filter(e => e.lesson > 1)
 
-  /* 容易听错、看错的：只放这一课已经学过的，平翘舌、n l、前后鼻音留给第 9～11 课 */
+  /* 容易听错、看错的：只放这一课已经学过的，平翘舌、n l、前后鼻音留给第 15～17 课 */
   const MIX_INI = { b: 'p d', p: 'b', m: 'n b', d: 't b', t: 'd', n: 'm', l: 'd t', f: 'p b', g: 'k', k: 'g', h: 'k g', j: 'q x', q: 'j x', x: 'q j',
     z: 'c', c: 'z', s: 'c z', zh: 'ch', ch: 'zh sh', sh: 'ch', r: 'sh', y: 'w', w: 'y' }
   const MIX_FIN = { ai: 'ei ao', ei: 'ai', ui: 'iu', ao: 'ou ai', ou: 'ao', iu: 'ui ie', ie: 'üe iu', 'üe': 'ie', an: 'en', en: 'an', in: 'an en', un: 'en an', 'ün': 'in',
@@ -245,7 +286,7 @@
     const mk = (text, pt, more) => ({ t, text, lesson: k, pt, cat: k === 1 && t === 'syl' ? 'diao' : CAT[t], ...more })
     const list = SYL.filter(e => e.lesson === k)
     if (t === 'letter' || t === 'trace') out = l.letters.map(x => mk(x, x))
-    else if (t === 'syl') out = k === 1 ? VOWELS.map(v => mk(v, bare(v))) : list.filter(e => k !== 4 || !WHOLE.has(bare(e.s))).map(e => mk(e.s, e.pt, { far: e.hard }))
+    else if (t === 'syl') out = k === 1 ? VOWELS.map(v => mk(v, bare(v))) : list.filter(e => !l.pages.flat().some(p => p.whole) || k > 8 || !WHOLE.has(bare(e.s))).map(e => mk(e.s, e.pt, { far: e.hard }))
     else if (t === 'whole') out = list.filter(e => WHOLE.has(bare(e.s))).map(e => mk(e.s, e.pt, { far: e.hard }))
     else if (t === 'word') {
       const mine = WORDS.filter(w => w.lesson === k)
@@ -270,7 +311,7 @@
     } else if (t === 'mark') {
       out = list.filter(e => Array.from(bare(e.s)).filter(c => MARKS[c]).length > 1).map(e => mk(e.s, e.pt, { show: bare(e.s), tone: e.tone, ans: e.s, far: e.hard }))
     } else if (t === 'uvp') {
-      out = list.concat(SYL.filter(e => e.lesson === 2)).filter(e => !e.med && (e.fin === 'u' || (e.fin === 'ü' && 'jqx'.includes(e.ini)))).map(e => mk(e.s, e.fin, { ans: e.fin }))
+      out = list.concat(SYL.filter(e => e.lesson > 1 && e.lesson < 5)).filter(e => !e.med && (e.fin === 'u' || (e.fin === 'ü' && 'jqx'.includes(e.ini)))).map(e => mk(e.s, e.fin, { ans: e.fin }))
     } else if (t === 'fill') {
       WORDS.filter(w => w.lesson === k && w.han.length < 3 && Array.from(w.han).every(c => PRINT.has(c))).forEach(w => {
         const syl = w.py.split(' ')
@@ -278,8 +319,8 @@
           const x = parse(s)
           if (x.lesson !== k || !x.tone || WHOLE.has(bare(s))) return
           let a, z, ans
-          if (k === 3) { if (!x.med) return; a = x.ini; ans = x.med; z = s.slice(x.ini.length + 1) } /* 补中间的音 */
-          else if (k < 5) { if (!x.ini) return; a = ''; ans = x.ini; z = s.slice(x.ini.length) } /* 补声母 */
+          if (k === 4) { if (!x.med) return; a = x.ini; ans = x.med; z = s.slice(x.ini.length + 1) } /* 补中间的音 */
+          else if (k < 9) { if (!x.ini) return; a = ''; ans = x.ini; z = s.slice(x.ini.length) } /* 补声母 */
           else { if (!x.ini) return; a = s.slice(0, x.ini.length + x.med.length); ans = s.slice(a.length); z = '' } /* 补韵母，声调一起写 */
           out.push(mk(w.han + NB + ans, x.pt, { han: w.han, ans, syl: syl.map((y, j) => j === i ? [a, z] : y) }))
         })
@@ -288,7 +329,7 @@
     return (banks[key] = out)
   }
 
-  /* ---------- 第 8～13 课的题库：一组一组出 ---------- */
+  /* ---------- 第 14～19 课的题库：一组一组出 ---------- */
 
   const SHAPE_ASK = { b: '右下', d: '左下', p: '右上', q: '左上' }
   /* 一个音换到对面去：nà → là。对面没有这个音就不要 */
@@ -373,7 +414,7 @@
             const v = sideOf(g, s)
             if (!x || !v || !x.tone) return null
             let a, z, ans
-            if (g.lesson === 11) { ans = v.endsWith('ng') ? 'ng' : 'n'; a = s.slice(0, -ans.length); z = '' }
+            if (g.lesson === 17) { ans = v.endsWith('ng') ? 'ng' : 'n'; a = s.slice(0, -ans.length); z = '' }
             else if (g.side === 'fin') { if (!x.ini) return null; a = s.slice(0, x.ini.length + x.med.length); ans = s.slice(a.length); z = '' }
             else { ans = x.ini; a = ''; z = s.slice(ans.length) }
             return mk(w.han + NB + ans, { han: w.han, ans, syl: syl.map((y, j) => j === i ? [a, z] : y), sub: v })
@@ -443,18 +484,25 @@
     const g = k >= FEN && !du ? groupOf(k, pt) : null
     const seed = ctx.seed + t + k + (g ? pt : '')
     if (g && MADE.includes(t)) return fenMake(t, g, n, seed)
-    if (t === 'row') return [{ t, text: shuffle(LESSONS[k - 1].letters, seed).join(' '), lesson: k, pt: '', cat: 'zi' }]
+    if (t === 'row') {
+      /* 字母少的课来两三遍，读满一行 */
+      const own = LESSONS[k - 1].letters
+      const all = own.length > 4 ? [own] : own.length > 2 ? [own, own] : [own, own, own]
+      let out = []
+      all.forEach((x, i) => { const one = shuffle(x, seed + i); out = out.concat(out.length && out[out.length - 1] === one[0] ? one.reverse() : one) })
+      return [{ t, text: out.join(' '), lesson: k, pt: '', cat: 'zi' }]
+    }
     if (t === 'home') {
       const out = [1, 2, 3, 4].flatMap(tone => shuffle(VOWELS.filter(v => toneOf(v) === tone), seed).slice(0, 2))
       return [{ t, text: shuffle(out, seed + 'x').join(' '), lesson: k, pt: '', cat: 'diao' }]
     }
     if (t === 'uv') {
-      const all = shuffle(bank('uvp', 3), seed)
+      const all = shuffle(bank('uvp', 5), seed)
       const half = u => all.filter(x => x.pt === u).filter((x, i, a) => a.findIndex(y => bare(y.text) === bare(x.text)) === i).slice(0, 3)
       return [{ t, text: shuffle(half('u').concat(half('ü')), seed + 'x').map(x => x.text).join(' '), lesson: k, pt: '', cat: 'pin' }]
     }
     if (t === 'mix') {
-      const out = [2, 3, 4, 5, 6, 7].map(j => pick('syl', j, 1, ctx)[0].text)
+      const out = [[2, 3], [4, 5], [6, 7, 8], [9, 10, 11], [12], [13]].map(a => pick('syl', a[hash(seed + a) % a.length], 1, ctx)[0].text) /* 六部分各来一个 */
       return [{ t, text: shuffle(out, seed + 'x').join(' '), lesson: k, pt: '', cat: 'pin' }]
     }
     const rank = x => (ctx.recent && ctx.recent.has(x.text) ? 4 : 0) + (x.far || 0)
@@ -493,12 +541,12 @@
   /* ---------- 一种题一栏：标题、提示 ---------- */
 
   const HEAD = {
-    row: ['一口气读', k => k === 1 ? '卡住的圈出来' : k < 5 ? '读得又轻又短，卡住的圈出来' : '读得又快又准，卡住的圈出来'],
-    syl: ['直接读', k => k === 1 ? '看准声调再读' : k === 3 ? '有两个音的，也有三个音的，先在心里拼' : '先在心里拼，再一口读出来'],
+    row: ['一口气读', k => k === 1 ? '卡住的圈出来' : k < 9 ? '读得又轻又短，卡住的圈出来' : '读得又快又准，卡住的圈出来'],
+    syl: ['直接读', k => k === 1 ? '看准声调再读' : k === 4 ? '有两个音的，也有三个音的，先在心里拼' : '先在心里拼，再一口读出来'],
     whole: ['整个读', () => '不拼，看到就读'], word: ['读词语', () => '读完说一说意思'], mix: ['大混读', () => '前面学过的都在里面，一口气读完'],
     pick: ['分一分', () => '选对的读音，圈出来'], ear: ['听一听', () => '听到哪个，圈哪个'], home: ['送回家', () => '按声调写到格子里，每格两个'],
     uv: ['分一分', () => '里面的 u 读 u 还是读 ü？写到格子里'], uvp: ['读 u 还是读 ü', () => '圈出来'],
-    fill: ['', k => k === 3 ? '看着汉字，填上少的那个字母' : k < 5 ? '看着汉字，填上少的那个字母' : '看着汉字，填上后半边，声调也要标'],
+    fill: ['', k => k < 9 ? '看着汉字，填上少的那个字母' : '看着汉字，填上后半边，声调也要标'],
     mark: ['戴声调帽', () => '按写的声调标上去'], dict: ['听写', () => '听一个，写一个，声调也要标'], letter: ['认一认', () => '看到就读'],
     trace: ['认一认，写一写', () => '指着读三遍，描两个，自己写一个'], tone4: ['跟着手势读', () => ''], join: ['拼一拼', () => '两只手碰一下，两个音连成一个'],
     drop: ['摘掉两点', () => 'ü 见到 j q x，两点摘下来，写成 u，还读 ü'], pair: ['成对读', () => '舌尖顶住的是前一个，舌头在后面的是后一个']
@@ -512,10 +560,10 @@
   }
   function head(t, k) {
     if (k >= DU) return { label: U.HEAD[t][0], tip: U.HEAD[t][1] }
-    if (k >= FEN && t === 'fill') return { label: k === 11 ? '补上 n 还是 ng' : k === 12 ? '补韵母' : '补声母', tip: k === 12 ? '看着汉字，填上后半边，声调也要标' : '看着汉字，填上少的那一点' }
+    if (k >= FEN && t === 'fill') return { label: k === 17 ? '补上 n 还是 ng' : k === 18 ? '补韵母' : '补声母', tip: k === 18 ? '看着汉字，填上后半边，声调也要标' : '看着汉字，填上少的那一点' }
     if (k >= FEN && HEAD2[t]) return { label: HEAD2[t][0], tip: HEAD2[t][1](k) }
     const h = HEAD[t]
-    return { label: t === 'fill' ? (k === 3 ? '补中间的音' : k < 5 ? '补声母' : '补韵母') : h[0], tip: h[1](k) }
+    return { label: t === 'fill' ? (k === 4 ? '补中间的音' : k < 9 ? '补声母' : '补韵母') : h[0], tip: h[1](k) }
   }
 
   /* 题装进一张卷：一种题一组 */
@@ -538,8 +586,8 @@
           half = null
         }
         Object.keys(spec).forEach(t => {
-          const h = head(t, k)
-          const items = pick(t, k, spec[t], ctx, more.pt)
+          const h = t === 'back' ? { label: '再读一遍', tip: '前面几课学过的' } : head(t, k)
+          const items = t === 'back' ? backItems(k, spec[t], ctx) : pick(t, k, spec[t], ctx, more.pt)
           /* 每日一张：只有一两道的题型合成一栏，每题前面写清楚做什么，省出地方 */
           if (more.merge && ['pick', 'fill', 'dict', 'uvp', 'dletter'].includes(t) && spec[t] < 3) rest.push(...items)
           else put(h.label, h.tip, items)
@@ -565,17 +613,17 @@
     if (g.key === 't4') return [['单独读准', { srow: 3 }], ['分一分', { sort: 1 }], ['放进词里', { word: 3, mean: 6 }], ['混在一起', { hmark: 6 }]]
     if (g.key === 'two') return [['连着读', { word: 6 }], ['选意思', { mean: 4 }], ['听着写', { hmark: 6 }]]
     const mid = { word: 3, pick: 4 }
-    if (g.side === 'fin') return [['单独读准', { srow: 2 }], ['成对读', { pair: 3, ear: 4 }], ['放进词里', mid], ['混在一起', { mixed: 3, fill: 2, ...(g.lesson === 12 ? { link: 1 } : { sort: 1 }) }]]
-    return [['单独读准', { srow: 2 }], ['成对读', { pair: 3, ear: 4 }], ['放进词里', { word: 3, pick: 2 }], ['混在一起', { mixed: 3, fill: 2, ...(g.lesson === 10 ? { sort: 1 } : {}), twist: g.lesson === 10 ? 1 : 2 }]]
+    if (g.side === 'fin') return [['单独读准', { srow: 2 }], ['成对读', { pair: 3, ear: 4 }], ['放进词里', mid], ['混在一起', { mixed: 3, fill: 2, ...(g.lesson === 18 ? { link: 1 } : { sort: 1 }) }]]
+    return [['单独读准', { srow: 2 }], ['成对读', { pair: 3, ear: 4 }], ['放进词里', { word: 3, pick: 2 }], ['混在一起', { mixed: 3, fill: 2, ...(g.lesson === 16 ? { sort: 1 } : {}), twist: g.lesson === 16 ? 1 : 2 }]]
   }
   const STEP = ['①', '②', '③', '④']
-  /* 第 14～25 课：一整张 */
+  /* 第 20～31 课：一整张 */
   function duGroups(l, seed, recent, only) {
     if (l.days) return storyGroups(l, seed, only)
     const ctx = newCtx(seed, recent)
     const p = paper(l)
     l.steps.forEach(([name, spec], i) => p.spec(l.n, spec, ctx, { role: 'today', half: STEP[i] + ' ' + name }))
-    if (l.n === 18) p.groups.forEach(byLength)
+    if (l.n === 24) p.groups.forEach(byLength)
     return p.groups
   }
   /* 句子从短到长 */
@@ -611,7 +659,12 @@
     return l.groups.flatMap(g => Object.keys(g.quiz).flatMap(t => pick(t, l.n, g.quiz[t], ctx, g.key)))
   }
 
-  const READ = ['row', 'syl', 'whole', 'word', 'mix']
+  /* 前面课学过的音，来几个（一课一个，轮着来） */
+  function backItems(k, n, ctx) {
+    const from = shuffle(Array.from({ length: k - 2 }, (_, i) => String(i + 2)), ctx.seed + 'back')
+    return Array.from({ length: n }, (_, i) => pick('syl', Number(from[i % from.length]), 1, { ...ctx, seed: ctx.seed + i }, undefined)[0])
+  }
+  const READ = ['row', 'syl', 'whole', 'word', 'mix', 'back']
   function split(spec) {
     const a = {}
     const b = {}
@@ -621,7 +674,7 @@
   function quizItems(l, ctx) { return l.fen ? fenQuiz(l, ctx) : Object.keys(l.quiz).flatMap(t => pick(t, l.n, l.quiz[t], ctx)) }
   function newCtx(seed, recent) { return { seed: String(seed), used: new Set(), recent } }
   function lower(l) { return l.known.ear ? '听和写' : l.known.pick || l.known.uv ? '分和写' : '写' }
-  function nextName(l) { return l.n < LESSONS.length ? '就去第 ' + (l.n + 1) + ' 课' : '前 ' + LAST + ' 课就学完了' }
+  function nextName(l) { return l.n < LESSONS.length ? '就去第 ' + (l.n + 1) + ' 课' : '这 ' + LAST + ' 课就学完了' }
 
   /* 「已经学过」一整张：小测 6 题 + 读 + 分和写 */
   function known(k, seed, recent) {
@@ -638,7 +691,7 @@
   /* 「第一次学」第 page 张 */
   function first(k, page, seed) {
     const l = LESSONS[k - 1]
-    const segs = l.pages[page]
+    const segs = l.pages[page] || l.pages[0]
     const p = paper(l)
     const mk = (t, s, more) => { const x = parse(s); return { t, text: s, lesson: k, pt: x ? (x.lesson === k ? x.pt : '3') : s, cat: CAT[t], ...more } }
     segs.forEach((g, i) => {
@@ -679,6 +732,13 @@
         }), { role: 'first' })
       }
     })
+    /* 一组字母一张纸，下面还空着：打乱再认一遍，读几个词 */
+    if (k > 1 && p.groups.reduce((n, g) => n + g.items.length, 0) < 11) {
+      const ctx = newCtx(seed + 'more')
+      p.add('打乱再认', '卡住的圈出来', pick('row', k, 1, ctx), { role: 'first' })
+      const words = pick('word', k, 3, ctx)
+      p.add(head('word', k).label, '先拼一拼，再连起来读', words, { role: 'first' })
+    }
     return p.groups
   }
   /* 拼到一起的写法：j + ǘ → jú */
@@ -703,7 +763,7 @@
     const cut = item.text.split(' ')
     if (item.lesson >= DU) {
       const t = item.t in U.DOWN ? U.DOWN[item.t] : item.t
-      return t ? [{ t, lesson: t === 'sent' ? 18 : item.lesson, pt: t, text: (idx && idx.length ? idx.map(i => cut[i]).filter(Boolean).join(' ') : item.han && item.t !== 'ruby' && item.t !== 'story' ? item.han : item.name || item.text) }] : []
+      return t ? [{ t, lesson: t === 'sent' ? 24 : item.lesson, pt: t, text: (idx && idx.length ? idx.map(i => cut[i]).filter(Boolean).join(' ') : item.han && item.t !== 'ruby' && item.t !== 'story' ? item.han : item.name || item.text) }] : []
     }
     if (item.lesson >= FEN) {
       /* 整行的题错了，换成小题再考 */
@@ -714,12 +774,12 @@
     const at = idx && idx.length ? idx : cut.map((_, i) => i)
     const one = (t, s) => { const x = parse(s); return x && { t: x.lesson === 1 && t === 'word' ? 'syl' : t, lesson: x.lesson, pt: x.pt, text: s } }
     const map = fn => at.map(i => cut[i]).filter(Boolean).map(fn).filter(Boolean)
-    if (item.t === 'row' || item.t === 'trace') return map(x => ({ t: 'letter', lesson: item.lesson, pt: x, text: x }))
+    if (item.t === 'row' || item.t === 'trace') return map(x => ({ t: 'letter', lesson: LEVEL[x] || item.lesson, pt: x, text: x }))
     if (item.t === 'word') return map(s => toneOf(s) ? one('word', s) : null).concat(at.every(i => !toneOf(cut[i] || '')) ? [{ t: 'word', lesson: item.lesson, pt: item.pt, text: item.text }] : [])
     if (['mix', 'home', 'tone4', 'pair'].includes(item.t)) return map(s => one('syl', s))
-    if (item.t === 'uv') return map(s => ({ t: 'uvp', lesson: 3, pt: parse(s).fin, text: s }))
-    if (item.t === 'join' || item.t === 'whole') { const e = one('syl', item.text); return e ? [e.lesson === 4 && WHOLE.has(bare(item.text)) ? { ...e, t: 'whole' } : e] : [] }
-    if (item.t === 'drop') return [{ t: 'uvp', lesson: 3, pt: 'ü', text: item.text }]
+    if (item.t === 'uv') return map(s => ({ t: 'uvp', lesson: 5, pt: parse(s).fin, text: s }))
+    if (item.t === 'join' || item.t === 'whole') { const e = one('syl', item.text); return e ? [e.lesson >= 6 && e.lesson <= 8 && WHOLE.has(bare(item.text)) ? { ...e, t: 'whole' } : e] : [] }
+    if (item.t === 'drop') return [{ t: 'uvp', lesson: 5, pt: 'ü', text: item.text }]
     return [{ t: item.t, lesson: item.lesson, pt: item.pt, text: item.text }]
   }
 
@@ -731,6 +791,46 @@
     if (!all.length) return null
     const top = all.reduce((a, b) => b.lesson > a.lesson ? b : a)
     return { t: all.length > 1 && top.lesson > 1 ? 'word' : 'syl', lesson: top.lesson, pt: top.pt }
+  }
+
+  /* ---------- 25 课改成 31 课（2026-12-25）：以前出的卷换成新课号 ----------
+   * 存着的卷不改，读的时候换（pinyin-storage read）；新卷的 plan 带 of: 31，不用换。
+   * 原来第 2～5 课一课两三组字母，一张卷对着两三课：plan.lesson 是头一课，also 是后面的。 */
+  const SPLIT = { 1: [1], 2: [2, 3], 3: [4, 5], 4: [6, 7, 8], 5: [9, 10, 11], 6: [12], 7: [13] }
+  const newOf = n => SPLIT[n] || [n + 6]
+  const upMemo = new WeakMap()
+  function up(sheet) {
+    if (!sheet || !sheet.plan || sheet.plan.v !== 2 || sheet.plan.of) return sheet
+    if (upMemo.has(sheet)) return upMemo.get(sheet)
+    const text = s => typeof s === 'string' ? s.replace(/第 (\d+) 课/g, (m, n) => n < 26 ? '第 ' + newOf(Number(n)).join('、') + ' 课' : m).replace(/前 25 课/g, '这 31 课') : s
+    const dir = d => { const m = /^py-(\d+)$/.exec(d || ''); return m ? 'py-' + newOf(Number(m[1]))[0] : d }
+    const itemAt = it => {
+      if (!it.lesson) return it.lesson
+      if (it.lesson > 7) return it.lesson + 6
+      if (['uvp', 'uv', 'drop'].includes(it.t)) return 5
+      const whole = S.pinyinLetters.WHOLE.find(w => w.id === it.pt)
+      return LEVEL[it.pt] && newOf(it.lesson).includes(LEVEL[it.pt]) ? LEVEL[it.pt] : it.pt === '3' ? 4 : whole ? whole.lesson : newOf(it.lesson)[0]
+    }
+    const { lesson, page, ...rest } = sheet.plan
+    let to = newOf(lesson)
+    /* 第 4、5 课「第一次学」原来就是一组一张 */
+    if (rest.stage === 'first' && (lesson === 4 || lesson === 5)) to = [to[page || 0]]
+    const plan = { ...rest, of: LAST, lesson: to[0], ...(to.length > 1 ? { also: to.slice(1) } : {}) }
+    if (page !== undefined) plan.page = lesson < 8 ? 0 : page
+    const out = { ...sheet, plan, focus: dir(sheet.focus), title: text(sheet.title), reason: text(sheet.reason),
+      groups: sheet.groups.map(g => ({ ...g, direction: dir(g.direction), label: text(g.label), tip: text(g.tip), items: g.items.map(it => ({ ...it, lesson: itemAt(it) })) })) }
+    if (rest.stage === 'first' && lesson !== to[0] && to.length === 1) out.title = LESSONS[to[0] - 1].title
+    upMemo.set(sheet, out)
+    return out
+  }
+  /* 这张卷是哪一课；管两三课的老卷把几课的字母、讲法合在一起，重印出来和原来一样 */
+  function lessonFor(sheet) {
+    const plan = sheet.plan
+    const l = LESSONS[plan.lesson - 1]
+    if (!plan.also) return l
+    const all = [l].concat(plan.also.map(n => LESSONS[n - 1]))
+    const flat = k => all.flatMap(x => x[k]).filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i)
+    return { ...l, ns: all.map(x => x.n), letters: all.flatMap(x => x.letters), teach: flat('teach'), wrong: flat('wrong') }
   }
 
   function course(sheets, marks, date) {
@@ -756,11 +856,10 @@
     old.open.forEach(e => { const x = fromOld(e); if (x) pool[keyOf(x)] = { ...x, stage: e.stage, due: e.due, n: e.n, text: e.text, first: null, last: null } })
     if (old.last) last = old.last
 
-    const list = sheets.filter(s => s.plan && s.plan.v === 2 && s.date < date && rated(s, marks))
+    const list = sheets.map(up).filter(s => s.plan && s.plan.v === 2 && s.date < date && rated(s, marks))
       .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
     for (const sheet of list) {
       if (!last || sheet.date > last) last = sheet.date
-      const now = lessons[sheet.plan.lesson - 1]
       const hits = []
       const misses = []
       let quizMiss = 0
@@ -790,53 +889,56 @@
         const texts = (x && x.texts || []).concat(same.map(e => e.text)).filter((t, i, a) => a.indexOf(t) === i)
         pool[key] = { ...same[0], stage: 1, due: P.addDays(sheet.date, 1), n: (x ? x.n : 0) + 1, texts, first: x && x.first || sheet.date, last: sheet.date }
       })
-      if (!now || now.passed) continue
-      const stage = sheet.plan.stage
-      if (now.n >= DU) {
-        const days = LESSONS[now.n - 1].days
-        now.stage = 'practice'
-        now.days++
-        /* 第 19 课两篇短文：哪篇错 2 题以内，哪篇就算读过 */
-        if (days) sheet.groups.filter(g => g.role === 'today').forEach(g => { if (g.items.some(it => resultOf(marks, sheet, it)) && g.items.filter(it => resultOf(marks, sheet, it) === 'miss').length <= 2) now.pages.add(g.items[0].t === 'ruby' ? 1 : 0) })
-        if (days ? now.pages.size === days : todayMiss <= 2) now.passed = 'ok'
-        else if (now.days >= (days ? 4 : 3)) now.passed = 'moved'
-        continue
-      }
-      if (now.n >= FEN) {
-        /* 分清楚：小测错在哪组就练哪组；一组一张，错 2 题以内算分清了；最多练 3 天 */
-        const bad = new Set()
-        for (const g of sheet.groups) for (const it of g.items) if (g.role === 'quiz' && resultOf(marks, sheet, it) === 'miss') bad.add(it.pt)
-        if (stage === 'start' || stage === 'quiz') {
-          now.tested = true
-          now.stage = 'start'
-          now.weak = LESSONS[now.n - 1].groups.map(g => g.key).filter(x => bad.has(x))
-          now.weak.forEach(x => now.done.delete(x))
-        } else if (stage === 'practice' || stage === 'group') {
-          const key = sheet.plan.group
-          now.tries[key] = (now.tries[key] || 0) + 1
-          if (todayMiss <= 2) now.done.add(key)
-          if (now.tested) { now.days++; now.stage = 'practice' }
-        }
-        if (now.tested) {
-          if (now.weak.every(x => now.done.has(x))) now.passed = now.weak.length ? 'ok' : 'quiz'
-          else if (now.days >= 3) now.passed = 'moved'
-        }
-        continue
-      }
-      if (stage === 'first') {
-        now.need = true
-        now.pages.add(sheet.plan.page)
-        now.days = 0
-        now.stage = 'first'
-      } else if (['start', 'known', 'practice', 'redo'].includes(stage)) {
-        const quiz = stage === 'start' || stage === 'known'
-        now.cats = Object.keys(cats).sort((a, b) => cats[b] - cats[a])
-        if (quiz ? quizDone && !quizMiss : todayMiss <= 2) now.passed = quiz ? 'quiz' : 'ok'
-        else {
+      /* 拆课以前的一张卷管两三课（also），一起算 */
+      for (const now of [sheet.plan.lesson].concat(sheet.plan.also || []).map(n => lessons[n - 1])) {
+        if (!now || now.passed) continue
+        const stage = sheet.plan.stage
+        if (now.n >= DU) {
+          const days = LESSONS[now.n - 1].days
+          now.stage = 'practice'
           now.days++
-          now.stage = stage
-          if (stage === 'start' && quizMiss >= 4 && !now.pages.size) now.need = true
-          if (now.days >= 3) now.passed = 'moved'
+          /* 第 25 课两篇短文：哪篇错 2 题以内，哪篇就算读过 */
+          if (days) sheet.groups.filter(g => g.role === 'today').forEach(g => { if (g.items.some(it => resultOf(marks, sheet, it)) && g.items.filter(it => resultOf(marks, sheet, it) === 'miss').length <= 2) now.pages.add(g.items[0].t === 'ruby' ? 1 : 0) })
+          if (days ? now.pages.size === days : todayMiss <= 2) now.passed = 'ok'
+          else if (now.days >= (days ? 4 : 3)) now.passed = 'moved'
+          continue
+        }
+        if (now.n >= FEN) {
+          /* 分清楚：小测错在哪组就练哪组；一组一张，错 2 题以内算分清了；最多练 3 天 */
+          const bad = new Set()
+          for (const g of sheet.groups) for (const it of g.items) if (g.role === 'quiz' && resultOf(marks, sheet, it) === 'miss') bad.add(it.pt)
+          if (stage === 'start' || stage === 'quiz') {
+            now.tested = true
+            now.stage = 'start'
+            now.weak = LESSONS[now.n - 1].groups.map(g => g.key).filter(x => bad.has(x))
+            now.weak.forEach(x => now.done.delete(x))
+          } else if (stage === 'practice' || stage === 'group') {
+            const key = sheet.plan.group
+            now.tries[key] = (now.tries[key] || 0) + 1
+            if (todayMiss <= 2) now.done.add(key)
+            if (now.tested) { now.days++; now.stage = 'practice' }
+          }
+          if (now.tested) {
+            if (now.weak.every(x => now.done.has(x))) now.passed = now.weak.length ? 'ok' : 'quiz'
+            else if (now.days >= 3) now.passed = 'moved'
+          }
+          continue
+        }
+        if (stage === 'first') {
+          now.need = true
+          now.pages.add(sheet.plan.page)
+          now.days = 0
+          now.stage = 'first'
+        } else if (['start', 'known', 'practice', 'redo'].includes(stage)) {
+          const quiz = stage === 'start' || stage === 'known'
+          now.cats = Object.keys(cats).sort((a, b) => cats[b] - cats[a])
+          if (quiz ? quizDone && !quizMiss : todayMiss <= 2) now.passed = quiz ? 'quiz' : 'ok'
+          else {
+            now.days++
+            now.stage = stage
+            if (stage === 'start' && quizMiss >= 4 && !now.pages.size) now.need = true
+            if (now.days >= 3) now.passed = 'moved'
+          }
         }
       }
     }
@@ -875,7 +977,7 @@
     all.forEach(c => {
       let s = c === 'diao' ? (l.n === 1 ? { home: 1, syl: 4 } : { mark: 4 }) : REDO[c]
       if (l.n === 1 && c === 'pin') s = { syl: 4 }
-      if (l.n === 3 && c === 'pin') s = { syl: 3, word: 2, uv: 1 }
+      if (l.n === 5 && c === 'pin') s = { syl: 3, word: 2, uv: 1 }
       Object.keys(s).forEach(t => {
         if (t === 'fill' && !bank('fill', l.n).length) return
         spec[t] = Math.max(spec[t] || 0, all.length === 1 ? s[t] : Math.max(1, Math.round(s[t] / all.length * 1.2)))
@@ -894,8 +996,8 @@
       const l = pass[i % pass.length].n
       const du = l >= DU ? U.KEEP[l] : null
       const gs = l >= FEN && !du ? shuffle(LESSONS[l - 1].groups.filter(g => !g.extra).map(g => g.key), ctx.seed + 'old' + i) : null
-      const t = du ? du[i % du.length] : l === 1 ? 'syl' : gs ? (l === 13 ? 'word' : ['word', 'pair', 'pick'][i % 3]) : turn[i % 4]
-      const got = pick(t, t === 'sent' ? 18 : l, 1, ctx, gs && (l === 13 ? 'two' : gs[0]))[0]
+      const t = du ? du[i % du.length] : l === 1 ? 'syl' : gs ? (l === 19 ? 'word' : ['word', 'pair', 'pick'][i % 3]) : turn[i % 4]
+      const got = pick(t, t === 'sent' ? 24 : l, 1, ctx, gs && (l === 19 ? 'two' : gs[0]))[0]
       if (got && !out.some(x => x.text === got.text)) out.push(got)
     }
     return out
@@ -907,8 +1009,8 @@
     const id = o.id || date + '-daily'
     if (o.free) {
       /* 免费版不能打分：按顺序一天一课往后走 */
-      const prev = sheets.filter(s => s.plan && s.plan.v === 2 && s.mode === 'daily' && s.date < date).sort((a, b) => a.date.localeCompare(b.date)).pop()
-      const k = prev ? prev.plan.lesson % LAST + 1 : 1
+      const prev = sheets.map(up).filter(s => s.plan && s.plan.v === 2 && s.mode === 'daily' && s.date < date).sort((a, b) => a.date.localeCompare(b.date)).pop()
+      const k = prev ? [prev.plan.lesson].concat(prev.plan.also || []).pop() % LAST + 1 : 1
       const l = LESSONS[k - 1]
       if (l.du) return wrap({ stage: 'paper', lesson: k }, duGroups(l, seed), '按顺序，今天练第 ' + k + ' 课。' + l.one)
       if (l.fen) {
@@ -946,7 +1048,7 @@
       if (l.days) storyGroups(l, seed, plan.page).forEach(g => { p.add(g.label, g.tip, g.items.map(({ id, ...it }) => it), { role: 'today' }) })
       else {
         p.spec(k, l.small, ctx, { merge: true, role: 'today', half: '今天这课' })
-        if (k === 18) p.groups.forEach(byLength)
+        if (k === 24) p.groups.forEach(byLength)
       }
       reason = l.one + (l.days ? '今天读一篇，明天读另一篇。' : plan.stage === 'start' ? '错 2 题以内，这课就过了。' : '上次错得多，换一张新题再练。这课最多连练 3 天。')
     } else if (l.fen && plan.stage === 'start') {
@@ -974,7 +1076,7 @@
 
     function wrap(pl, groups, why) {
       const ll = LESSONS[pl.lesson - 1]
-      return { id, date, mode: 'daily', version: D.version, focus: ll.dir, plan: { v: 2, ...pl },
+      return { id, date, mode: 'daily', version: D.version, focus: ll.dir, plan: { v: 2, of: LAST, ...pl },
         title: pl.stage === 'keep' ? '学过的混着练' : pl.group ? '第 ' + ll.n + ' 课　' + groupOf(ll.n, pl.group).name : pl.stage === 'first' ? firstTitle(ll, pl.page) : ll.title, reason: why, groups, cards: [] }
     }
   }
@@ -988,7 +1090,7 @@
     const l = LESSONS[k - 1]
     const seed = o.seed || date + kind + (page || 0)
     if (l.du) {
-      return { id: o.id || date + '-course', date, mode: 'lesson', version: D.version, focus: l.dir, plan: { v: 2, stage: 'paper', lesson: k },
+      return { id: o.id || date + '-course', date, mode: 'lesson', version: D.version, focus: l.dir, plan: { v: 2, of: LAST, stage: 'paper', lesson: k },
         title: l.title, reason: l.one + '错 2 题以内，这课就过了。', groups: duGroups(l, seed), cards: [] }
     }
     if (l.fen) {
@@ -996,12 +1098,12 @@
       const p = paper(l)
       if (!g) p.add('小测', '8 题全对，这课就过了；混哪组，就印哪组的纸', quizItems(l, newCtx(seed)), { role: 'quiz' })
       return { id: o.id || date + '-course', date, mode: 'lesson', version: D.version, focus: l.dir,
-        plan: { v: 2, stage: g ? 'group' : 'quiz', lesson: k, ...(g ? { group: g.key } : {}) },
+        plan: { v: 2, of: LAST, stage: g ? 'group' : 'quiz', lesson: k, ...(g ? { group: g.key } : {}) },
         title: g ? '第 ' + k + ' 课　' + g.name : l.title, reason: g ? '四步走：单独读准，成对读，放进词里，再混在一起。' : '先测 8 题。全对就跳过这课；混哪组，就印哪组的纸。',
         groups: g ? fenGroups(k, g.key, seed) : p.groups, cards: [] }
     }
     return { id: o.id || date + '-course', date, mode: 'lesson', version: D.version, focus: l.dir,
-      plan: { v: 2, stage: kind, lesson: k, ...(kind === 'first' ? { page: page || 0 } : {}) },
+      plan: { v: 2, of: LAST, stage: kind, lesson: k, ...(kind === 'first' ? { page: page || 0 } : {}) },
       title: kind === 'first' ? firstTitle(l, page || 0) : l.title, reason: kind === 'first' ? '没学过的从这张开始。' : '学过一点的直接做这张。最上面 6 题全对，这课就过了。',
       groups: kind === 'first' ? first(k, page || 0, seed) : known(k, seed), cards: [] }
   }
@@ -1009,13 +1111,14 @@
   /* 换一批题：知识点、题型、题数都不变 */
   function redraw(sheet, seed, id) {
     if (!sheet.plan || sheet.plan.v !== 2) return P.redraw(sheet, seed, id)
+    sheet = up(sheet)
     if (sheet.plan.stage === 'paper') return { ...sheet, id, groups: duGroups(LESSONS[sheet.plan.lesson - 1], seed) }
-    if (sheet.plan.lesson === 19 && ['start', 'practice'].includes(sheet.plan.stage)) {
-      const now = storyGroups(LESSONS[18], seed, sheet.plan.page)[0]
+    if (sheet.plan.lesson === 25 && ['start', 'practice'].includes(sheet.plan.stage)) {
+      const now = storyGroups(LESSONS[24], seed, sheet.plan.page)[0]
       return { ...sheet, id, groups: sheet.groups.map(g => g.role === 'today' ? { ...g, items: now.items.map((it, i) => ({ ...it, id: g.items[i].id })) } : g) }
     }
     if (sheet.plan.stage === 'group') return { ...sheet, id, groups: fenGroups(sheet.plan.lesson, sheet.plan.group, seed) }
-    if (sheet.plan.stage === 'first') return { ...sheet, id, groups: first(sheet.plan.lesson, sheet.plan.page, seed) }
+    if (sheet.plan.stage === 'first') { const { also, ...plan } = sheet.plan; return { ...sheet, id, plan, title: LESSONS[plan.lesson - 1].title, groups: first(plan.lesson, plan.page, seed) } }
     const old = sheet.groups.flatMap(g => g.items.flatMap(it => [it.text, it.ans, it.han].filter(Boolean)))
     const ctx = newCtx('redraw' + seed, new Set(sheet.groups.flatMap(g => g.items.map(it => it.text))))
     ctx.used = new Set(old)
@@ -1088,11 +1191,11 @@
   /* 第 k 课所有要听的 [文件名, 词] */
   function audioOf(k) {
     const l = LESSONS[k - 1]
-    if (l.du) return ['dsyl', 'dword2'].flatMap(t => k === 21 ? bank(t, k) : []).map(it => [audioKey(it.ans), it.han || ''])
+    if (l.du) return ['dsyl', 'dword2'].flatMap(t => k === 27 ? bank(t, k) : []).map(it => [audioKey(it.ans), it.han || ''])
     const all = l.fen ? l.groups.flatMap(g => ['ear', 'dict', 'dletter', 'hmark'].flatMap(t => t === 'dletter' && g.side !== 'shape' || t === 'hmark' && g.side !== 'tone' ? [] : fenBank(t, g))) : bank('ear', k).concat(bank('dict', k))
     return all.map(it => [audioKey(it.ans), it.han || ''])
   }
 
-  S.pinyinCourse = { FEN, DU, groupOf, sideOf, fenBank, fenGroups, fenSpec, audioKey, audioOf, LAST, PARTS, NAMES, LESSONS, CATS, CAT, WORDS, PRINT, parse, lessonOf, bare, toneOf, withTone, joined, real, bank, confuse, points, known, first,
+  S.pinyinCourse = { up, lessonFor, FEN, DU, groupOf, sideOf, fenBank, fenGroups, fenSpec, audioKey, audioOf, LAST, PARTS, NAMES, LESSONS, CATS, CAT, WORDS, PRINT, parse, lessonOf, bare, toneOf, withTone, joined, real, bank, confuse, points, known, first,
     course, next, daily, lessonSheet, redraw, stateText, progressText, book, advice, rated }
 })(typeof window !== 'undefined' ? window : globalThis)

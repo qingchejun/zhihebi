@@ -164,7 +164,7 @@
     var state = P.derive(data.sheets, data.marks, today)
     var dirs = {}
     data.sheets.forEach(function (sheet) {
-      /* 每日卷的错题都归到新的 25 课里按类考（pinyin-course book）；这里只剩专题、老课程的卷 */
+      /* 每日卷的错题都归到新课里按类考（pinyin-course book）；这里只剩专题、老课程的卷 */
       if (sheet.date > today || (sheet.plan && (sheet.plan.v === 2 || sheet.mode === 'daily'))) return
       sheet.groups.forEach(function (g) {
         g.items.forEach(function (it) {

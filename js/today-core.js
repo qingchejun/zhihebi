@@ -232,7 +232,7 @@
     var data = DB.read(storage)
     var saved = DB.current(data, date)
     var free = root.__SUMSUM_PLAN === 'free'
-    var sheet = saved || root.SumSum.pinyinCourse.daily(date, data.sheets, data.marks, { free: free }) /* 2026-12-25 改走 25 课 */
+    var sheet = saved || root.SumSum.pinyinCourse.daily(date, data.sheets, data.marks, { free: free }) /* 2026-12-25 改走新课 */
     if (!sheet) return { title: '今天可以休息', href: 'pinyin.html?view=lessons' } /* 休息日不标分钟 */
     var count = sheet.groups.reduce(function (total, group) {
       return total + group.items.filter(function (item) {

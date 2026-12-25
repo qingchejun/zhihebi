@@ -11,8 +11,9 @@
   <meta name="description" content="拼音练习纸：从 a o e 学起，每天一张、约十分钟，认字母、拼读、声调、听写都有，错的换题再考。支持 A4 打印。">
   <link rel="stylesheet" href="css/app.css?v=62eae8458c">
   <link rel="stylesheet" href="css/sheet.css?v=7040ab0612">
+  <link rel="stylesheet" href="css/topic-nav.css?v=1f2c6cc298">
   <link rel="stylesheet" href="css/pinyin.css?v=4f34da6dec">
-  <link rel="stylesheet" href="css/pinyin-paper.css?v=73dcd34979">
+  <link rel="stylesheet" href="css/pinyin-paper.css?v=cdce88a56e">
   <link rel="stylesheet" href="css/video.css?v=114a5a8b19" />
   <link rel="stylesheet" href="css/flash.css?v=484451c06e">
   <link rel="stylesheet" href="css/rate.css?v=cc8a8807d0">
@@ -58,9 +59,21 @@
 <script src="js/sidebar.js?v=c33bcb026e" defer></script>
 <script src="js/report.js?v=708fa8670c" defer></script>
 <!-- /rail -->
+<!-- 课程目录（2026-12-25 照奥数页排）：左边 31 课，中间练习纸，右边视频。由 js/pinyin-main.js 画 -->
+<aside class="topic-nav" id="py-nav" aria-label="拼音课程目录">
+  <div class="nav-bar"><span class="nm" id="nav-cur"></span><button type="button" class="btn btn-sm" id="btn-nav" aria-expanded="false">换课</button></div>
+  <div class="topic-nav-head">
+    <div class="stage-line"><span id="stage-sum"></span></div>
+    <div class="progress" aria-hidden="true"><i id="learned-bar"></i></div>
+    <a class="next-topic" id="py-next" hidden></a>
+  </div>
+  <div class="topic-list" id="topic-list"></div>
+  <p class="topic-legend"><svg class="cam" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>= 有讲解视频　·　绿点 = 过了</p>
+</aside>
+
 <div class="work">
   <header class="work-head">
-    <h1 class="work-title">拼音</h1>
+    <h1 class="work-title" id="py-head">拼音</h1>
     <span class="work-sum" id="work-sum"></span>
     <span class="work-grow"></span>
     <button type="button" id="btn-print" class="btn btn-primary btn-lg" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z"/></svg><span class="txt">打印练习卷</span></button>
@@ -102,21 +115,21 @@
 <script src="js/shell.js?v=bbac61f4ae"></script>
 <script src="js/pinyin-syllables.js?v=4ccdb56e4e"></script>
 <script src="js/pinyin-words.js?v=45445a8e0e"></script>
-<script src="js/pinyin-data.js?v=714d989200"></script>
-<script src="js/pinyin-core.js?v=29b7e082f0"></script>
-<script src="js/pinyin-letters.js?v=bc6f74f6f8"></script>
+<script src="js/pinyin-data.js?v=a16cbc7ff2"></script>
+<script src="js/pinyin-core.js?v=f3aa6acb79"></script>
+<script src="js/pinyin-letters.js?v=cce0bb87c6"></script>
 <script src="js/pinyin-zi.js?v=c812f205dc"></script>
-<script src="js/pinyin-fen.js?v=30bcad212c"></script>
+<script src="js/pinyin-fen.js?v=be7e389c02"></script>
 <script src="js/pinyin-du-data.js?v=68f0490aea"></script>
-<script src="js/pinyin-du.js?v=968da36411"></script>
-<script src="js/pinyin-course.js?v=fdf13f048a"></script>
-<script src="js/pinyin-paper.js?v=b9cfdb75f8"></script>
-<script src="js/pinyin-storage.js?v=21294434d4"></script>
+<script src="js/pinyin-du.js?v=f392fb50ec"></script>
+<script src="js/pinyin-course.js?v=fe1b798f9b"></script>
+<script src="js/pinyin-paper.js?v=5a50733e94"></script>
+<script src="js/pinyin-storage.js?v=f7f616c99b"></script>
 <script src="js/pinyin-render.js?v=3aba85160e"></script>
-<script src="js/pinyin-cards.js?v=ff9f2e8a1a"></script>
-<script src="js/pinyin-flash.js?v=b1455b937a"></script>
+<script src="js/pinyin-cards.js?v=5c92ec06d6"></script>
+<script src="js/pinyin-flash.js?v=1acc1293a7"></script>
 <script src="js/backup.js?v=dffaccd4e3"></script>
-<script src="js/help.js?v=3d560aea27"></script>
+<script src="js/help.js?v=23d50f7327"></script>
 <script src="js/account.js?v=a154a3d095"></script>
 <script src="js/pay.js?v=2892c9c41f"></script>
 <script src="js/account-ui.js?v=3634dd5553"></script>
@@ -125,9 +138,9 @@
 <script src="js/full-lock.js?v=5494459b81"></script>
 <script src="js/profile.js?v=3756ec238b"></script>
 <script src="js/yuwen-cards.js?v=331f0372a4"></script>
-<script src="js/pinyin-videos.js?v=d9eda7c072"></script>
+<script src="js/pinyin-videos.js?v=d6559a1774"></script>
 <script src="js/video-log.js?v=32cc2cc1a6"></script>
 <script src="js/video-player.js?v=76ff3317c3"></script>
-<script src="js/pinyin-main.js?v=c3f24517c8"></script>
+<script src="js/pinyin-main.js?v=0ac475f2a8"></script>
 </body>
 </html>

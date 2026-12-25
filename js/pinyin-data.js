@@ -115,8 +115,8 @@
   letters('lesson-an', 3, 'an en in un ün', 'an/en/in/un/ün|un/ün/an/in/en|in/an/ün/en/un', '读完舌尖抵住上牙床，是前鼻音。', '家长依次示范 an、en、in、un、ün。')
   letters('lesson-14', 3, 'ang eng ing ong', 'ang/eng/ing/ong|ong/ing/eng/ang|ing/ang/ong/eng', '读完舌根往上抬，是后鼻音。', '家长依次示范 ang、eng、ing、ong。')
 
-  /* 新课（25 课）的方向号，2026-12-25 起。题在 js/pinyin-course.js 里出，这里只登记名字，老代码按方向号认得出来 */
-  ;['a o e i u ü', 'b p m f d t n l', 'g k h j q x', 'z c s zh ch sh r y w', 'ai ei ui ao ou iu ie üe er', 'an en in un ün', 'ang eng ing ong',
+  /* 新课（31 课）的方向号，2026-12-25 起。题在 js/pinyin-course.js 里出，这里只登记名字，老代码按方向号认得出来 */
+  ;['a o e i u ü', 'b p m f', 'd t n l', 'g k h', 'j q x', 'z c s', 'zh ch sh r', 'y w', 'ai ei ui', 'ao ou iu', 'ie üe er', 'an en in un ün', 'ang eng ing ong',
     '长得像的字母', 'n 和 l', '平舌翘舌', '前后鼻音', '韵母双胞胎', '四个声调', '两拼三拼直接读', '整体认读音节', '词语连着读', '轻声、儿化和变调', '读句子', '读短文',
     '标调和 ü 的写法', '听音写拼音', '看词语写拼音', '隔音符号和大写', '查字典', '拼音打字'].forEach((label, i) => {
     directions['py-' + (i + 1)] = { id: 'py-' + (i + 1), topic: 0, label: '第 ' + (i + 1) + ' 课 ' + label, kind: 'course', samples: [], tip: '', demo: '', guide: [], course: true }

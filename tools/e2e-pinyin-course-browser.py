@@ -36,11 +36,17 @@ with sync_playwright() as p:
     br = p.chromium.launch()
     ctx, pg, errs = open_ctx(br, 'full')
     go(pg, '/pinyin?view=lessons')
-    check('目录：25 课都能点', pg.locator('.py-card').count() == 25 and pg.locator('.py-soon').count() == 0, [pg.locator('.py-card').count(), pg.locator('.py-soon').count()])
+    rows = pg.locator('#py-nav .tp-name')
+    check('左边目录：31 课，和奥数一样；直接打开接着学的第 1 课', rows.count() == 31 and pg.locator('#py-nav .tp.cur .no').inner_text() == '01' and '第一次学' in pg.inner_text('#preview .sheet-title >> nth=0'), rows.count())
+    check('  有视频的课带摄像头图标', pg.locator('#py-nav .cam').count() == 5, pg.locator('#py-nav .cam').count())  # 4 课 + 图例
+    pg.click('#py-nav .tp-name >> nth=2'); pg.wait_for_url('**ke=3**'); pg.wait_for_function("document.documentElement.getAttribute('data-sumsum-ready') === '1'")
+    check('  点第 3 课：标题、纸、视频都是 d t n l', 'd t n l' in pg.inner_text('#py-head').replace('\xa0', ' ') and pg.get_attribute('#py-video', 'data-v') == 'py02b' and pg.locator('#preview .is-trace').count() == 4, pg.inner_text('#py-head'))
+    pg.click('#py-nav [data-part="1"]'); check('  主题能展开', pg.is_visible('#py-g1 .tp >> nth=0'))
     pg.screenshot(path=SHOT + '/py-catalog.png')
-    go(pg, '/pinyin?ke=4&paper=first&page=1')
-    check('第 4 课第一次学第 2 张', 'zh' in pg.inner_text('#preview .sheet-title') and '第一次学 2' in pg.inner_text('#preview .sheet-title'))
-    for k in range(1, 8):
+    for k in range(1, 14):
+        go(pg, '/pinyin?ke=%d&paper=first' % k)
+        check('第 %d 课第一次学：两页、不溢出' % k, pg.locator('#preview .pys').count() == 2 and not pg.evaluate(FIT), pg.evaluate(FIT))
+    for k in range(1, 14):
         go(pg, '/pinyin?ke=%d&paper=known' % k)
         check('第 %d 课：题目一页、给家长一页，都没溢出，有二维码' % k, pg.locator('#preview .pys').count() == 2 and not pg.evaluate(FIT) and pg.locator('#preview .sheet-qr').count() == 1, pg.evaluate(FIT))
         pg.emulate_media(media='print')
@@ -52,23 +58,35 @@ with sync_playwright() as p:
     pg.click('[data-act="another"]')
     check('换一张新题', pg.inner_text('#preview .pys-body >> nth=0') != before)
     n0 = pg.evaluate("Object.keys(localStorage).filter(k => k.startsWith('sumsum:pinyin:sheet') && localStorage.getItem(k) !== 'null').length")
-    check('没打印过的旧卷收回去了', n0 == 8, n0)
+    check('只翻过去的「第一次学」都收掉了，打印过的 13 张留着', n0 == 13, n0)
     go(pg, '/pinyin?lesson=k05&focus=gk')
-    check('老课程的网址转到新课', '第 3 课' in pg.inner_text('#preview .sheet-title >> nth=0'))
+    check('老课程的网址转到新课', '第 4 课' in pg.inner_text('#preview .sheet-title >> nth=0'))
+
+    # 换很多次题，纸都装得下（字少的课、词长的课最容易溢出）
+    bad_fit = pg.evaluate("""async () => {
+      const C = SumSum.pinyinCourse, box = document.getElementById('preview'), old = box.innerHTML, bad = []
+      await document.fonts.ready
+      for (const l of C.LESSONS.filter(l => l.pages)) for (const kind of ['first', 'known']) for (let i = 0; i < 12; i++) {
+        box.innerHTML = SumSum.pinyinPaper.sheets(C.lessonSheet('2026-12-25', l.n, kind, 0, { id: '1225-AAAA', seed: 'fit' + i })).join('')
+        box.querySelectorAll('.pys-body').forEach((b, j) => { const d = b.scrollHeight - b.clientHeight; if (d > 1) bad.push([l.n, kind, i, j, d]) })
+      }
+      box.innerHTML = old
+      return bad }""")
+    check('第 1～13 课每张换 12 次题都不溢出', not bad_fit, bad_fit)
 
     # 讲解视频
-    go(pg, '/pinyin?ke=1&paper=first&page=0&v=py01&t=31')
+    go(pg, '/pinyin?ke=1&paper=first&t=31')
     check('第 1 课右栏有讲解视频和章节', pg.locator('#py-video video').count() == 1 and pg.locator('#py-video .video-ch-btn[data-t]').count() == 9 and '4 分 46 秒' in pg.inner_text('#py-video'))
     pg.screenshot(path=SHOT + '/py-video.png')
     pg.click('#py-video [data-big="1"]')
     check('  能放大、Esc 收起', pg.locator('#video-box.is-big').count() == 1); pg.keyboard.press('Escape'); check('  收起了', pg.locator('#video-box.is-big').count() == 0)
     go(pg, '/pinyin?ke=6&paper=first')
     check('没有视频的课不显示视频', pg.locator('#py-video').count() == 0)
-    go(pg, '/pinyin?ke=2&paper=first&page=0&v=py02b')
-    check('第 2 课两条视频，按钮写字母，点哪条放哪条', pg.inner_text('#py-video .btn-primary').split() == ['d', 't', 'n', 'l'] and '段' not in pg.inner_text('#py-video .py-actions') and pg.locator('#py-video').get_attribute('data-v') == 'py02b')
-    pg.screenshot(path=SHOT + '/py-video2.png')
+    for k, v in ((2, 'py02a'), (3, 'py02b'), (4, 'py03a')):
+        go(pg, '/pinyin?ke=%d&paper=known' % k)
+        check('第 %d 课的视频是 %s，一课一条' % (k, v), pg.locator('#py-video').get_attribute('data-v') == v and pg.locator('#py-video video').count() == 1)
 
-    # 第 8～13 课：小测 + 一组一张
+    # 第 14～19 课：小测 + 一组一张
     n = pg.evaluate("SumSum.pinyinCourse.LESSONS.filter(l => l.fen).map(l => [l.n, l.groups.map(g => g.key)])")
     for k, keys in n:
         for url in ['paper=quiz'] + ['paper=group&g=' + x for x in keys]:
@@ -76,43 +94,43 @@ with sync_playwright() as p:
             check('第 %d 课 %s：两页、不溢出' % (k, url), pg.locator('#preview .pys').count() == 2 and not pg.evaluate(FIT) and ('小测' if url == 'paper=quiz' else '练习纸') in pg.inner_text('#preview .sheet-title >> nth=0'), pg.evaluate(FIT))
             miss = [u for u in pg.evaluate("Array.from(document.querySelectorAll('[data-hear]')).map(b => '/img/pinyin/audio/' + b.dataset.hear + '.mp3')") if ctx.request.get(BASE + u).status != 200]
             if miss: check('  录音', False, miss)
-    go(pg, '/pinyin?ke=9&paper=group&g=nl')
+    go(pg, '/pinyin?ke=15&paper=group&g=nl')
     pg.screenshot(path=SHOT + '/py-fen.png')
     before = pg.inner_text('#preview .pys-body >> nth=0')
     pg.click('[data-act="another"]')
     check('分组卷换一张', pg.inner_text('#preview .pys-body >> nth=0') != before and pg.locator('#preview .pys').count() == 2)
     now = pg.inner_text('#preview .pys-body >> nth=0')
-    go(pg, '/pinyin?ke=9&paper=group&g=nl')
+    go(pg, '/pinyin?ke=15&paper=group&g=nl')
     check('刷新还是换过的那张', pg.inner_text('#preview .pys-body >> nth=0') == now)
     go(pg, '/pinyin?view=topics')
-    check('老的专题网址打开课程目录，页签里没有专题', pg.locator('.py-card').count() == 25 and '专题' not in pg.inner_text('#py-tabs'))
+    check('老的专题网址打开课程，页签里没有专题', pg.locator('#py-nav .tp-name').count() == 31 and '专题' not in pg.inner_text('#py-tabs'))
     go(pg, '/pinyin?topic=nl')
     check('老的单项专题网址还能打开', pg.locator('#preview .sheet').count() >= 1)
 
-    # 第 14～25 课
-    for k in range(14, 26):
+    # 第 20～31 课
+    for k in range(20, 32):
         go(pg, '/pinyin?ke=%d&paper=sheet' % k)
         pg.evaluate('document.fonts.ready')
         check('第 %d 课：两页、不溢出' % k, pg.locator('#preview .pys').count() == 2 and not pg.evaluate(FIT) and '练习纸' in pg.inner_text('#preview .sheet-title >> nth=0'), pg.evaluate(FIT))
         miss = [u for u in pg.evaluate("Array.from(document.querySelectorAll('[data-hear]')).map(b => '/img/pinyin/audio/' + b.dataset.hear + '.mp3')") if ctx.request.get(BASE + u).status != 200]
         if miss: check('  录音', False, miss)
-        if k == 18: check('  每句有示范喇叭', pg.locator('[data-hear]').count() == 8, pg.locator('[data-hear]').count())
-        if k == 19:
+        if k == 24: check('  每句有示范喇叭', pg.locator('[data-hear]').count() == 8, pg.locator('[data-hear]').count())
+        if k == 25:
             pg.screenshot(path=SHOT + '/py-story.png')
             pg.fill('[data-sec="0"]', '75'); pg.press('[data-sec="0"]', 'Tab'); pg.fill('[data-sec="1"]', '60'); pg.press('[data-sec="1"]', 'Tab')
             check('  记了秒数，还算没打分', '还没打分' in pg.inner_text('#py-rate'))
-            go(pg, '/pinyin?ke=19&paper=sheet')
+            go(pg, '/pinyin?ke=25&paper=sheet')
             check('  刷新秒数还在', pg.input_value('[data-sec="0"]') == '75' and pg.input_value('[data-sec="1"]') == '60')
-    go(pg, '/pinyin?ke=14&paper=sheet')
+    go(pg, '/pinyin?ke=20&paper=sheet')
     pg.fill('[data-sec="0"]', '50'); pg.press('[data-sec="0"]', 'Tab')
     pg.evaluate("SumSum.rateDrawer.open()"); pg.wait_for_selector('[data-rate-all]'); pg.click('[data-rate-item] >> nth=1'); pg.click('[data-rate-submit]'); pg.wait_for_timeout(300)
-    check('第 14 课能打分', '已打分' in pg.inner_text('#py-rate'))
-    go(pg, '/pinyin?ke=14&paper=sheet')
+    check('第 20 课能打分', '已打分' in pg.inner_text('#py-rate'))
+    go(pg, '/pinyin?ke=20&paper=sheet')
     pg.fill('[data-sec="0"]', '42'); pg.press('[data-sec="0"]', 'Tab')
     check('和自己上一次比', '快了 8 秒' in pg.inner_text('.py-sec'), pg.inner_text('.py-sec'))
     pg.screenshot(path=SHOT + '/py-du.png')
 
-    # 每日一张（上面打过第 14 课的分，不影响从第 1 课开始）
+    # 每日一张（上面打过第 20 课的分，不影响从第 1 课开始）
     go(pg, '/pinyin')
     check('今日：第 1 课小测', '小测' in pg.inner_text('#preview') and '第 1 课' in pg.inner_text('.py-title'), pg.inner_text('.py-title'))
     pg.screenshot(path=SHOT + '/py-today.png')
@@ -163,16 +181,16 @@ with sync_playwright() as p:
     check('  没溢出', not pg.evaluate(FIT))
     pg.goto(BASE + '/yuwen-zhishi?k=5')
     pg.wait_for_selector('#preview .pfc-cell[data-card]')
-    check('闪卡归成 7 课，第 5 课 7 张不少', pg.locator('#pfc-k option').count() == 8 and pg.locator('.pfc-list .is-lesson').count() == 7)
+    check('闪卡 13 课', pg.locator('#pfc-k option').count() == 14 and pg.locator('.pfc-list .is-lesson').count() >= 2)
 
     # 免费版
     ctx3, pg, errs3 = open_ctx(br, 'free')
-    go(pg, '/pinyin?ke=2&paper=known')
-    check('免费版：第 2 课能用', pg.locator('#preview .pys').count() == 2)
     go(pg, '/pinyin?ke=3&paper=known')
-    check('免费版：第 3 课锁住', pg.locator('#preview .pys').count() == 0 and '会员' in pg.inner_text('#preview'))
-    go(pg, '/pinyin?ke=9&paper=quiz')
-    check('免费版：第 9 课锁住', pg.locator('#preview .pys').count() == 0 and '会员' in pg.inner_text('#preview'))
+    check('免费版：第 3 课能用', pg.locator('#preview .pys').count() == 2)
+    go(pg, '/pinyin?ke=4&paper=known')
+    check('免费版：第 4 课锁住', pg.locator('#preview .pys').count() == 0 and '会员' in pg.inner_text('#preview'))
+    go(pg, '/pinyin?ke=15&paper=quiz')
+    check('免费版：第 15 课锁住', pg.locator('#preview .pys').count() == 0 and '会员' in pg.inner_text('#preview'))
     go(pg, '/pinyin')
     check('免费版今日卷', pg.locator('#preview .pys').count() == 2 and '已经学过' in pg.inner_text('#preview'))
     check('免费版没有脚本报错', not errs3, errs3)

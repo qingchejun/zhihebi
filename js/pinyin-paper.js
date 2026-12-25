@@ -48,7 +48,7 @@
   const blank = w => '<u class="pys-u" style="width:' + w + 'mm"></u>'
   const dots = (a, b) => '<div class="pys-link is-du"><div>' + a.map(x => '<span>' + x + '<i></i></span>').join('') + '</div><div>' + b.map(x => '<span><i></i>' + x + '</span>').join('') + '</div></div>'
 
-  /* 第 14～25 课的题 */
+  /* 第 20～31 课的题 */
   function duInner(it, no, say, tag) {
     const all = () => it.text.split(' ').map(T).join('')
     const opts = list => '<span class="pys-opt">' + list.join('') + '</span>'
@@ -259,7 +259,7 @@
     const plan = sheet.plan
     if (plan.lesson >= C.DU && plan.stage !== 'keep') return duParent(sheet)
     if (plan.lesson >= C.FEN && plan.stage !== 'keep') return fenParent(sheet)
-    const l = C.LESSONS[plan.lesson - 1]
+    const l = C.lessonFor(sheet)
     const isFirst = plan.stage === 'first'
     const letters = plan.stage === 'keep' ? [] : isFirst && l.pages.length > 1 ? l.pages[plan.page].flatMap(p => p.letters.split(' ')) : l.letters
     const w = letters.length > 8 ? 9 : letters.length > 6 ? 10.5 : 14
@@ -267,7 +267,7 @@
       const x = L.byId[id]
       return '<tr><td>' + grid(id.length > 2 ? 20 : 16, [[id, id.length > 2 ? 10 : 8]]).replace(/width:\d+mm/, 'width:' + (id.length > 2 ? w * 1.25 : w) + 'mm') + '</td><td><b>' + esc(x.look) + '</b></td><td>' + mix(x.mouth) + '</td><td>' + mix(x.write) + '</td></tr>'
     }).join('') + '</table>'
-    const whole = plan.stage === 'keep' ? [] : L.WHOLE.filter(x => x.lesson === l.n && (!isFirst || l.pages.length === 1 || l.pages[plan.page].some(p => (p.whole || '').split(' ').some(s => C.bare(s) === x.id))))
+    const whole = plan.stage === 'keep' ? [] : L.WHOLE.filter(x => (l.ns || [l.n]).includes(x.lesson) && (!isFirst || l.pages.length === 1 || l.pages[plan.page].some(p => (p.whole || '').split(' ').some(s => C.bare(s) === x.id))))
     const x = lists(sheet)
     const use = plan.stage === 'first' ? [['怎么教', '照上面的表，一个字母说三句：像什么、嘴怎么摆、跟我读。再做题。'], ['打分', '读不出、要提示的画 ×，别的不用标。']]
       : plan.stage === 'known' ? [['先做小测', '最上面 6 题全对，下面就不用做。没全对，照表讲一讲，再接着做。'], ['打分', '读不出、要提示的画 ×，别的不用标。']]
@@ -283,7 +283,7 @@
     return page(sheet, 'pys-ans', '给家长', table + text, '一次约 10 分钟')
   }
 
-  /* 第 14～25 课 */
+  /* 第 20～31 课 */
   function duParent(sheet) {
     const l = C.LESSONS[sheet.plan.lesson - 1]
     const x = lists(sheet)
@@ -292,7 +292,7 @@
     const use = [['这一课', l.one], ['打分', '读不出、写错、要提示的画 ×。错 2 题以内，这课就过了。']]
     if (l.time) use.push(['记时间', '读两遍，每遍用了几秒，记在纸的最下面。只和自己上一次比。网页上也能记。'])
     if (all.some(it => it.t === 'sent' || it.t === 'riddle')) use.push(['问答', '孩子读完，自己读下面的小问题，用嘴回答。'])
-    if (l.n === 21) use.push(['怎么念', '点网页上的喇叭，或照下面的词念，每个念两遍。'])
+    if (l.n === 27) use.push(['怎么念', '点网页上的喇叭，或照下面的词念，每个念两遍。'])
     const body = '<div class="pys-par' + (sheet.mode === 'daily' ? ' is-dense' : '') + '"><h4>怎么用</h4>' + use.map(r => line(r[0], mix(r[1]))).join('') +
       (x.says ? '<h4>听力念什么（每个念两遍）</h4>' + x.says : '') +
       (story ? '<h4>短文写的是</h4><p><b>' + esc(story.name) + '</b>' + esc(story.han) + '</p>' : '') +
@@ -302,7 +302,7 @@
   }
   const TIME = '<div class="pys-time">' + ['第一遍', '第二遍'].map(x => '<span><b>' + x + '</b>' + blank(16) + ' 秒　读错 ' + blank(12) + ' 个</span>').join('') + '</div>'
 
-  /* 第 8～13 课：每组怎么分、怎么试；小测那张列全部组，一组的纸只列这一组 */
+  /* 第 14～19 课：每组怎么分、怎么试；小测那张列全部组，一组的纸只列这一组 */
   function fenParent(sheet) {
     const plan = sheet.plan
     const l = C.LESSONS[plan.lesson - 1]
