@@ -9,6 +9,7 @@ LONG={1:.62,2:.62,3:.74,4:.58}
 def tone(k,stretch=True):
     f=f'snd/L_{k}.wav'.replace(':','_')
     if not os.path.exists(f):
+        if k in P.FU: k={'w':'u1','wu1':'u1'}[k]; y=tone(k); sf.write(f,y,SR); return y
         if k in P.INI or k.startswith('w:') or re.fullmatch(r'([a-zü]+)[0-4]',k).group(1) not in P.FIN:   # 声母、整个音节、词：直接念，不拉长
             t,r=(P.INI[k],'-35%') if k in P.INI else (k[2:],'-28%') if k.startswith('w:') else (P.tone(k[:-1],int(k[-1])),'-42%')
             z=P.tail(k,P.raw(t,r)); z=z/rms(z)*.15; f=f.replace(':','_'); sf.write(f,np.clip(z,-.97,.97),SR)
