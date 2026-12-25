@@ -52,14 +52,18 @@
 规划在站长电脑「拼音改版/拼音视频规划.md」：19 课 25 条，分段的课一段一条。
 - 登记在 `js/pinyin-videos.js`，页面右栏自动出现；免费的（第 1、2 课）同时加进 `functions/v/[[path]].js` 的 FREE_VIDEO_IDS，`tools/check-video.js` 核对
 - 一课一条视频，视频编号是 25 课时起的（py02b = 新第 3 课），只当文件名用；登记里的 `ke` 写新课号
-- 做好的：第 1～8 课（第 5～8 课 2026-12-26 上线；py01、py02a、py02b、py03a、py05～py08，从第 5 课起编号就是新课号）。下一条是第 9 课 ai ei ui：`py09`
+- 做好的：第 1～11 课（第 5～11 课 2026-12-26 上线；py01、py02a、py02b、py03a、py05～py11，从第 5 课起编号就是新课号）。下一条是第 12 课 an en in un ün：`py12`
 - ü 摘两点：`drop()`（第 5、8 课）；都写 u、读 u 还是读 ü：`uOrV()`。第 26 课「ü 的写法」接着用
-- 整体认读「直接读，不拼」：`whole1()` 说规矩 → `whole2()` 一个一个认 → `whole3()` 看到就读；画在 `WPIC`，zi ci si zhi chi shi ri yi wu yu 都有了，第 11～13 课（ye yue、yuan yin yun、ying）往里加
+- 整体认读「直接读，不拼」：`whole1()` 说规矩 → `whole2()` 一个一个认 → `whole3()` 看到就读；画在 `WPIC`，zi ci si zhi chi shi ri yi wu yu ye yue 都有了，第 12、13 课（yuan yin yun、ying）往里加
 - 嘴形：j q x y 用正面嘴（smile…），w 用 round；z c s 用侧脸舌尖平（flat…），zh ch sh r 用侧脸舌尖翘（up…）
 - zh ch sh 的画和笔画是 z c s 加 h 拼出来的，整体缩小到 0.8（`SZ`）
 - 读音：「屋」单念永远往下掉，w、wū 改用 fū 剪掉 f；「我」单念是平的，不像三声，拼一拼里换成 wá
 - 三拼：`blend3()` 看一遍、`turn3()` 自己拼，手点一下亮一个点；中间的音绿色。`{g!}` 是念得快、后面不留空，用在「越点越快」
 - 嘴形：d t n l 用正面嘴加舌尖（tip / drop / dropair / nose / sides）；g k h 舌根看不见，用侧面剖开的脸（back / backopen / backair / breath）
+- 两个字母合成一个音（第 9 课起，`lessons/py09/`）：`slide()` 认一认整场，画从两边凑到一起 → 嘴形滑过去（`lip()`，`render.html` 的 `lip` 元素逐帧画）→ 小球同步走；`two()` 两张嘴并排比从谁开始；`lipQuiz()` 看嘴形猜。er 用 `b2: 'r'`（舌尖卷起来）、`k: 'er2'`（er 没有一声）
+- 声调标在哪：声调是「小帽子」。`hats()` 三张卡讲规矩，`hatTurn()` 自己想。三句话固定：有 a 戴 a；没有 a 找 o、e；i u 在一起戴后面
+- ie、üe 里的 e 不读「鹅」，讲嘴形那句别单念 {e1}，用 `a2` 指定锚点
+- ye、yue 直接读在第 11 课，用 `whole1()`～`whole3()`，画已加进 `WPIC`
 - 讲解里的多音字和奥数共用 `tts.py` 的 POLY 表；声调只量带声的部分，t k h 开头的气流不会再误报
 - 上线：先从 origin/main 建 `publish/<id>`，只加一个素材提交（`_publish/<id>.mp4`、`.jpg`），workflow 只传素材、不动 main；传完再推登记的提交
 - 首页样张、更新记录已经改好
