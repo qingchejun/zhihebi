@@ -1,7 +1,7 @@
 /* 拼音 第 11 课 ie üe er：嘴形滑过去、舌尖卷起来；ye yue 直接读；ei 和 ie 谁在前。零件在 tools/video/pinyin.js */
 var SCENES = (function () {
   var Y = typeof PINYIN !== 'undefined' ? PINYIN : require('./pinyin.js')
-  var P = Y.P, INK = Y.H.INK, RED = Y.H.RED, lbl = Y.H.lbl, ST = Y.ST, S = Y.S, out = []
+  var P = Y.P, INK = Y.H.INK, ST = Y.ST, out = []
   var L = ['ie', 'üe', 'er']
   out.push(Y.opening(L, '今天，我们认识三个音', '今天，我们来认识，三个音。', '拼音 · 认字母'))
   /* ie、üe 里的 e 不读「鹅」，嘴形那句不单念 e */
@@ -14,21 +14,12 @@ var SCENES = (function () {
   t.beats[1] = P('ü 见了 x，两点摘掉：xué', '{ü1}见了，{x}两点摘掉。{xue2}{_0.35}{xue2}{_0.5}', { pause: 0.3 })
   out.push(t)
 
-  /* 直接读 */
-  var LEAF = '<path d="M60 340 Q120 300 150 262" fill="none" stroke="' + INK + '" stroke-width="22" stroke-linecap="round"/><path d="M60 340 Q120 300 150 262" fill="none" stroke="#8a5a2b" stroke-width="10" stroke-linecap="round"/><path d="M140 272 Q96 120 236 62 Q340 26 420 40 Q430 150 366 236 Q290 326 140 272Z" fill="#7cbf7a"' + ST + '/><path d="M148 264 Q270 190 392 70 M214 222 Q220 160 206 116 M276 178 Q286 126 280 84 M232 212 Q290 226 334 222 M296 160 Q344 170 384 160" fill="none" stroke="#3f7f4a" stroke-width="7" stroke-linecap="round"/>'
-  var MOON = '<circle cx="240" cy="190" r="150" fill="#ffe08a"' + ST + '/><circle cx="190" cy="140" r="26" fill="#f2c95a"/><circle cx="290" cy="220" r="34" fill="#f2c95a"/><circle cx="200" cy="260" r="18" fill="#f2c95a"/><path d="M20 312 Q24 270 66 274 Q84 236 124 256 Q160 250 162 288 Q186 292 182 316 Z" fill="#fff"' + ST + '/><path d="M420 40l8 18 20 2-15 13 5 20-18-11-17 11 5-20-15-13 20-2z" fill="#ffe27a" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>'
-  /* 两个字母先分开，再扣进一个框里：不拆开。s 音节，k 读音，w 画旁边的话 */
-  function whole(s, k, w, html, b0, b1) {
-    var T = Y.tag(k), parts = [s[0], s.slice(1)], xs = [330, 790]
-    return { tag: '直接读 | ' + s, beats: [b0, b1, P('跟我读：' + Y.toned(k), '跟我读。{' + k + '}{_1.6}{' + k + '}{_1.6}', { pause: 0.3 })],
-      els: parts.map(function (p, i) { return Y.card(xs[i], 460, 300, 340, p, 220, INK, [0, 0.2], { track: [[[0, '不拆开', -0.1], i ? -80 : 80, 0, 0.45]], out: [0, '不拆开', 0.4], outDur: 0.08 }) }).concat([
-        Y.burst(560, 460, [0, '不拆开', 0.4]),
-        Y.card(560, 460, 640, 340, s, 240, INK, [0, '不拆开', 0.4], { glow: [0, T], out: [1, T], outDur: 0.08 }),
-        Y.card(560, 460, 640, 340, Y.toned(k), 240, RED, [1, T], { anim: 'fade', glow: [1, T], glow2: [2, T] }),
-        S(1390, 430, 480, 400, html, [1, 0.1]), lbl(1390, 690, w, INK, [1, 0.1], { size: 56 }), Y.you(2, 560, 780, 1, 1.6), Y.you(2, 560, 780, 2, 1.6)]) }
-  }
-  out.push(whole('ye', 'ye4', '一片叶子', LEAF, P('它不拆开，看到就直接读：ye', '它们是一家人，不拆开，看到，就直接读。{ye4}'), P('一片叶子，yè', '一片叶子，{ye4}')))
-  out.push(whole('yue', 'yue4', '圆圆的月', MOON, P('它也不拆开，直接读：yue', '它也不拆开，直接读。{yue4}'), P('圆圆的月，yuè', '圆圆的月，{yue4}')))
+  /* 直接读，不拼：和第 6～8 课同一套画面 */
+  var wh = Y.whole1('y', 'e', 'ye1', ['ye', 'yue'])
+  wh.beats[0] = P('这两个，也很特别', '这两个，也很特别。')
+  out.push(wh)
+  out.push(Y.whole2([{ k: 'ye4', s: '一片叶子' }, { k: 'yue4', s: '圆圆的月' }]))
+  out.push(Y.whole3(['ye3', 'yue4']))
 
   out.push(Y.hats('声调标在哪', [
     P('小帽子，戴在谁头上？', '声调这顶小帽子，戴在谁头上？'),

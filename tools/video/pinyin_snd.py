@@ -8,7 +8,8 @@ if os.environ.get('SSL_CERT_FILE') or os.path.exists('/root/.ccr/ca-bundle.crt')
     import edge_tts.communicate as _c
     _c._SSL_CTX = _c.SSL_CTX = ssl.create_default_context(cafile=os.environ.get('SSL_CERT_FILE') or '/root/.ccr/ca-bundle.crt')
 SR, VOICE, RMS = 24000, 'zh-CN-XiaoxiaoNeural', 0.15
-INI = dict(zip('b p m f d t n l g k h j q x z c s zh ch sh r'.split(), '玻 坡 摸 fō dē tē nē lē 哥 科 喝 基 欺 西 资 cī 思 知 吃 诗 rī'.split()))
+INI = dict(zip('b p m f d t n l g k h j q x z c s zh ch sh r'.split(), '玻 坡 摸 fō dē tē nē lē 哥 科 喝 基 欺 西 资 cī 思 知 吃 诗 rī'.split()), y='衣')
+FU = ('w', 'wu1')   # 「屋」单念永远是降调：拿 fū 剪掉 f 来用（和 u 的一声同一个音）
 FIN = {  # 韵母：'cut' 剪掉声母，'raw' 直接念；一、二、三、四声
     'a': ('cut', 'hā há hǎ hà'), 'o': ('cut', 'bō bó bǒ bò'), 'e': ('cut', 'gē gé gě gè'), 'i': ('raw', '衣 姨 椅 意'),
     'u': ('cut', 'fū hú gǔ gù'), 'ü': ('raw', '迂 鱼 雨 玉'), 'ai': ('cut', 'hāi hái hǎi hài'), 'ei': ('cut', 'fēi féi fěi fèi'),
@@ -56,6 +57,7 @@ def tail(key, y):
 def source(key):
     """→ (声音, 应该是几声；None 不查)"""
     if key.startswith('w:'): return raw(key[2:], '-12%'), None
+    if key in FU: return cut(raw('fū', '-45%'), .07), 1
     if key in INI: return raw(INI[key], '-25%'), 1
     m = re.fullmatch(r'([a-zü]+)([0-4])', key)
     if not m: sys.exit(f'✗ 读音库里没有 {key}')

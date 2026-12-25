@@ -10,6 +10,8 @@
  *   blend3(ini, med, fin, syl)  三拼整场：三张卡，手点三下，越点越快，碰成一个
  *   turn(...) / turn3(...)      自己拼一拼（两拼 / 三拼）：空 3 秒再出答案
  *   quiz / look / word          考考你：三选一 / 看字母 / 读一个词出画
+ *   drop(声母表, 音节, 句子)     ü 见了 j q x y 摘掉两点；uOrV(A, B, 句子) 都写着 u，读 u 还是读 ü
+ *   whole1 / whole2 / whole3    整体认读「直接读，不拼」：说规矩 → 一个一个认 → 看到就读（画在 WPIC）
  *   ending(list) cover(...)     收尾、封面
  * 画和口诀跟 js/pinyin-letters.js（网站教学卡）一致。坐标：字母按 393.8 号字、x=20、基线 y=300 画，所有画和笔画都用这个坐标。
  */
@@ -57,6 +59,24 @@ var PINYIN = (function () {
     f: '<path d="M78 299H100" stroke="' + INK + '" stroke-width="16" stroke-linecap="round"/><path d="M89 294 V70 Q89 8 140 8 Q162 8 176 24" fill="none" stroke="' + INK + '" stroke-width="36" stroke-linecap="round"/><path d="M89 294 V70 Q89 8 140 8 Q162 8 176 24" fill="none" stroke="#6b8f9c" stroke-width="24" stroke-linecap="round"/><path d="M150 44 Q152 16 178 16 Q206 16 208 44 Z" fill="#6b8f9c"' + ST + '/><path d="M158 46 H200 Q196 66 179 66 Q162 66 158 46Z" fill="#ffe27a"' + ST + '/><rect x="28" y="102" width="124" height="40" rx="8" fill="#8cc78a"' + ST + '/>'
   }
   PICS.d = '<g transform="translate(264,0) scale(-1,1)">' + PICS.b + '</g>' /* 左右手各竖一个大拇指 */
+  PICS.q = '<g transform="translate(253,0) scale(-1,1)">' + PICS.p + '</g>' /* 小旗往左飘 */
+  PICS.j = '<path d="M80 66V104" stroke="' + INK + '" stroke-width="5"/>' + thick('M79 122 V302 C79 350 58 374 28 374 C12 374 0 368 -6 358', 24, '#9fb0bd') + '<path d="M-8 318 Q-26 338 -20 362 L18 352 Q-2 342 -8 318Z" fill="#9fb0bd"' + ST + '/><circle cx="79" cy="116" r="17" fill="#fffaf0"' + ST + '/><path d="M80 -14V12" stroke="' + INK + '" stroke-width="12" stroke-linecap="round"/><circle cx="80" cy="41" r="29" fill="#fffdf6"' + ST + '/><path d="M51 41A29 29 0 0 1 109 41Z" fill="#d9443a"' + ST + '/><path d="M-40 74q16-12 32 0t32 0M124 74q16-12 32 0t32 0" fill="none" stroke="#5aa7d6" stroke-width="7" stroke-linecap="round"/>'
+  function ski(a, col) { return '<g transform="translate(125,202) rotate(' + a + ')">' + '<path d="M-20 122 V-96 Q-20 -138 0 -138 Q20 -138 20 -96 V122 Q0 132 -20 122Z" fill="' + col + '"' + ST + '/><path d="M0 -92V-40M0 44V96" stroke="#fff" stroke-width="7" stroke-linecap="round"/>' + '</g>' }
+  PICS.x = ski(36.5, '#3f7fc4') + ski(-36.5, '#d9443a') + '<path d="M125 46v34M110 54l30 18M140 54l-30 18M14 190v34M-1 198l30 18M29 198l-30 18M236 190v34M221 198l30 18M251 198l-30 18" stroke="#8fc3e6" stroke-width="6" stroke-linecap="round"/>'
+  var ROAD = thick('M58 119 H178 L62 285 H184', 34, '#e8d3a0') + '<path d="M58 119 H178 L62 285 H184" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="16 14"/><path d="M36 60 L70 30 L104 60 V96 H36Z" fill="#fffdf6"' + ST + '/><path d="M26 64 L70 24 L114 64" fill="none" stroke="#d9443a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><rect x="60" y="68" width="20" height="28" fill="#8a5a2b"/>'
+  PICS.z = '<path d="M-14 300 Q-30 200 24 196 Q34 78 120 74 Q222 70 232 150 Q292 208 250 300 Q240 324 120 324 Q0 324 -14 300Z" fill="#bfe0a8"' + ST + '/>' + ROAD + '<circle cx="210" cy="212" r="26" fill="#5a9e5a"' + ST + '/><path d="M210 238V262" stroke="#8a5a2b" stroke-width="11"/><circle cx="50" cy="184" r="18" fill="#5a9e5a"' + ST + '/><path d="M50 202V220" stroke="#8a5a2b" stroke-width="9"/>'
+  var MOON = '<path d="M200 106 A109.4 109.4 0 1 0 200 298 A98.4 98.4 0 1 1 200 106Z" fill="#f7cf55"' + ST + '/><path d="M50 186q9 9 18 0" fill="none"' + ST + '/><path d="M60 230q10 6 18 -4" fill="none"' + ST + '/><circle cx="55" cy="210" r="6" fill="#f0a08c"/>'
+  PICS.c = MOON + '<path d="M176 172l8 17 19 2-14 13 4 19-17-9-17 9 4-19-14-13 19-2zM246 96l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#f7cf55" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>'
+  PICS.s = '<path d="M166 108 L214 94 L196 128 L206 158 L166 146Z" fill="#c9566a"' + ST + '/><path d="M70 262 L24 252 L36 286 L18 312 L66 300Z" fill="#c9566a"' + ST + '/>' + thick('M174 126 C158 120 140 116 120 116 C84 116 64 134 64 160 C64 190 90 194 120 202 C152 210 172 218 172 246 C172 274 146 288 114 288 C92 288 74 284 58 274', 34, '#f08a9a') + '<path d="M160 112 C124 100 78 108 70 140 M80 184 C104 196 150 198 172 226 M150 284 C126 294 96 292 72 280" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/>'
+  PICS.r = '<path d="M-10 304 Q10 262 68 264 Q128 262 148 304Z" fill="#a8703a"' + ST + '/>' + thick('M59 126 C64 152 68 182 68 272', 26, '#7cbf7a') + thick('M68 212 C84 162 112 118 143 118 C160 118 168 130 171 150', 26, '#7cbf7a') + '<path d="M171 140 Q200 150 192 196 Q160 186 158 150Z" fill="#5a9e5a"' + ST + '/><path d="M58 132 Q30 122 30 84 Q66 88 68 122Z" fill="#5a9e5a"' + ST + '/><path d="M176 154L184 180M54 118L42 98" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round"/>'
+  /* 两根木头接在一起：先画粗边，再盖颜色，接缝处没有黑线 */
+  function wood(ds, w, col) { return ds.map(function (d) { return '<path d="' + d + '" fill="none" stroke="' + INK + '" stroke-width="' + (w + 12) + '" stroke-linecap="round"/>' }).join('') + ds.map(function (d) { return '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>' }).join('') }
+  PICS.y = wood(['M47 116 L122 286', 'M199 116 L128 284 C106 344 88 374 58 374 C44 374 34 370 28 364'], 28, '#c98d4b') + '<path d="M46 126 Q60 176 104 178 M200 126 Q188 176 144 178" fill="none" stroke="#d9443a" stroke-width="10" stroke-linecap="round"/><rect x="98" y="160" width="52" height="34" rx="12" fill="#7a5230"' + ST + '/><path d="M36 122l24-10M188 112l24 10" stroke="#d9443a" stroke-width="10" stroke-linecap="round"/>'
+  function cone(x, ice) { return '<path d="M' + (x - 66) + ' 112 H' + (x + 66) + ' L' + (x + 8) + ' 296 Q' + x + ' 308 ' + (x - 8) + ' 296Z" fill="#e8b25e"' + ST + '/><path d="M' + (x - 30) + ' 118L' + (x + 24) + ' 232M' + (x + 14) + ' 118L' + (x + 40) + ' 176M' + (x + 30) + ' 118L' + (x - 24) + ' 232M' + (x - 14) + ' 118L' + (x - 40) + ' 176" stroke="#b9803a" stroke-width="5" stroke-linecap="round"/><path d="M' + (x - 70) + ' 114 Q' + (x - 72) + ' 34 ' + x + ' 32 Q' + (x + 72) + ' 34 ' + (x + 70) + ' 114 Q' + (x + 50) + ' 136 ' + (x + 34) + ' 114 Q' + (x + 16) + ' 138 ' + x + ' 114 Q' + (x - 18) + ' 138 ' + (x - 34) + ' 114 Q' + (x - 52) + ' 136 ' + (x - 70) + ' 114Z" fill="' + ice + '"' + ST + '/><path d="M' + (x - 40) + ' 74q8-20 28-22" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>' }
+  PICS.w = cone(103, '#f5a3b5') + cone(235, '#fff3cf')
+  /* zh ch sh：左边一样、右边长颈鹿；h 往右挪左边那个字母的宽度 */
+  var ADV = { a: 221.1, o: 219.2, e: 210.6, i: 108.6, u: 227.9, 'ü': 227.9, r: 171.1, b: 222.1, m: 324, p: 225, f: 144.2, d: 228.8, t: 160.6, n: 227.9, l: 108.6, g: 216.3, k: 199, h: 225.9, j: 114.4, q: 217.3, x: 208.6, z: 200, c: 196.1, s: 185.6, y: 203.8, w: 298 } /* 字体里每个字母多宽 */
+  ;['z', 'c', 's'].forEach(function (c) { PICS[c + 'h'] = { z: ROAD, c: MOON, s: PICS.s }[c] + '<g transform="translate(' + ADV[c] + ',0)">' + PICS.h + '</g>' })
   /* 笔画：一笔一条中线，粗 36 */
   var STROKES = {
     b: ['M66 10 V282', 'M66 190 C84 132 112 119 143 119 C186 119 206 150 206 200 C206 250 181 287 138 287 C108 287 84 280 66 262'],
@@ -69,12 +89,27 @@ var PINYIN = (function () {
     l: ['M74 10 V240 L76 282'],
     g: ['M190 134 C170 124 155 118 138 118 C88 118 58 158 58 214 C58 258 76 284 110 284 C142 284 172 258 192 228', 'M192 134 V310 C192 350 162 374 124 374 C104 374 86 367 74 359'],
     k: ['M66 10 V282', 'M172 117 L100 188 L178 284'],
-    h: ['M66 10 V282', 'M66 196 C80 150 116 118 148 118 C184 118 202 144 202 200 V282']
+    h: ['M66 10 V282', 'M66 196 C80 150 116 118 148 118 C184 118 202 144 202 200 V282'],
+    j: ['M79 122 V300 C79 350 60 374 28 374 C14 374 4 371 -4 367', 'M80 33 a8 8 0 1 1 -0.1 0'],
+    q: ['M190 134 C172 124 156 118 138 118 C88 118 58 156 58 212 C58 260 82 287 118 287 C150 287 176 262 191 236', 'M191 124 V376'],
+    x: ['M62 118 L187 286', 'M187 118 L62 286'],
+    z: ['M56 119 H180 L60 285 H184'],
+    c: ['M180 126 C166 120 152 116 136 116 C88 116 56 152 56 204 C56 256 88 289 134 289 C152 289 168 284 182 276'],
+    s: ['M170 126 C156 120 140 116 120 116 C84 116 64 134 64 160 C64 190 90 194 120 202 C152 210 172 218 172 246 C172 274 146 288 114 288 C92 288 74 284 58 274'],
+    r: ['M59 122 C64 150 68 180 68 282', 'M68 212 C84 162 112 118 143 118 C163 118 170 134 172 150'],
+    y: ['M50 120 L124 290', 'M196 120 L131 286 C110 344 92 373 62 374 C48 374 38 371 30 367'],
+    w: ['M50 120 L101 284 L168 128 L235 284 L286 120']
   }
-  var CX = { b: 135, p: 134, m: 180, f: 105, d: 136, t: 96, n: 131, l: 75, g: 125, k: 130, h: 132, a: 132, o: 129, e: 135, i: 74, u: 138, 'ü': 138 }
+  function shift(d, dx) { return '<g transform="translate(' + dx + ',0)">' + d + '</g>' }
+  /* 一笔也可以是 [线, 往右挪多少] */
+  ;['z', 'c', 's'].forEach(function (c) { STROKES[c + 'h'] = STROKES[c].concat(STROKES.h.map(function (d) { return [d, ADV[c]] })) })
+  var CX = { b: 135, p: 134, m: 180, f: 105, d: 136, t: 96, n: 131, l: 75, g: 125, k: 130, h: 132, a: 132, o: 129, e: 135, i: 74, u: 138, 'ü': 138, j: 46, q: 127, x: 125, z: 121, c: 119, s: 116, r: 114, y: 118, w: 169, zh: 230, ch: 227, sh: 222 }
+  var SZ = { zh: 0.8, ch: 0.8, sh: 0.8 } /* 两个字母的宽，缩小一点才放得下 */
   var W0 = 380, H0 = 420, K = 1.35
-  function box(c, inner) { return '<g transform="translate(' + (190 - (CX[c] || 135)) + ',16)">' + inner + '</g>' }
-  function gl(c, col) { if (c.length > 1) return split(c).map(function (p) { return '<g transform="translate(' + p.off + ',0)">' + gl(p.c, col) + '</g>' }).join('')
+  /* 两个韵母字母合成的（ai、üe…）；zh ch sh 另有自己的画法（SZ） */
+  function dbl(c) { return c.length > 1 && !SZ[c] }
+  function box(c, inner) { var z = SZ[c] || 1; return '<g transform="translate(' + (190 - (CX[c] || 135) * z) + ',' + (z === 1 ? 16 : 54) + ') scale(' + z + ')">' + inner + '</g>' }
+  function gl(c, col) { if (dbl(c)) return split(c).map(function (p) { return '<g transform="translate(' + p.off + ',0)">' + gl(p.c, col) + '</g>' }).join('')
     return '<text x="20" y="300" font-family="PK" font-size="393.8" fill="' + (col || RED) + '" stroke="#fffaf0" stroke-width="12" paint-order="stroke" stroke-linejoin="round">' + c + '</text>' }
   function big(html) { return '<g transform="scale(' + K + ')">' + html + '</g>' }
   function pic(c, x, y, at, o) { return S(x, y, W0 * K, H0 * K, big(box(c, PICS[c])), at, o) }
@@ -111,6 +146,21 @@ var PINYIN = (function () {
     back: side('shut'), backopen: side('open'), backair: side('open') + AIR,
     breath: side('near') + '<path d="M284 118q14-22 32-8q22-8 26 12q18 8 4 24q-6 18-26 8q-22 10-30-10q-18-10-6-26z" fill="#eef6fb" stroke="' + BLUE + '" stroke-width="5"/><path d="M128 104Q190 104 244 146" fill="none" stroke="#a9d4ee" stroke-width="7" stroke-dasharray="14 12" stroke-linecap="round"/>'
   })
+  /* 正面嘴：嘴角向两边（j q x，i y）、拢圆（u w） */
+  function grin(gap) {
+    return '<path d="M60 112 Q180 84 300 112 Q290 190 180 194 Q70 190 60 112Z" fill="' + LIP + '"' + ST + '/><path d="M86 122 Q180 102 274 122 Q258 172 180 174 Q102 172 86 122Z" fill="' + (gap ? IN : '#fff') + '"' + ST + '/>' +
+      (gap ? '<path d="M94 120 Q180 104 266 120 L262 132 Q180 122 98 132Z M112 158 Q180 146 248 158 Q220 172 180 173 Q140 172 112 158Z" fill="#fff" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>' : '<path d="M94 144 Q180 132 266 144M128 112L132 168M160 108V173M200 108V173M232 112L228 168" fill="none" stroke="' + INK + '" stroke-width="4"/>')
+  }
+  var HISS = '<path d="M312 132h44M308 150q24 8 46 6M308 114q24-8 46-6" fill="none" stroke="' + BLUE + '" stroke-width="6" stroke-linecap="round"/>'
+  Object.assign(MOUTH, { smile: grin(0), smileopen: grin(1), smileair: shift(grin(1), -14) + AIR, smilehiss: shift(grin(0), -14) + shift(HISS, -6), round: oval([58, 54, 26, 24]) })
+  /* 侧面剖开看舌尖：flat 平着顶在牙齿背后（z c s），up 翘起来（zh ch sh r）；touch 顶住、不写就是松开一条缝 */
+  function tip2(up, touch) {
+    var T = up ? (touch ? 'M104 262 Q92 200 120 178 Q152 162 170 128 Q178 90 200 92 Q218 98 208 134 Q198 170 178 188 Q166 210 160 262Z' : 'M104 262 Q92 204 120 184 Q154 170 172 140 Q180 110 202 112 Q218 118 210 146 Q200 176 180 192 Q166 214 160 262Z')
+      : (touch ? 'M104 262 Q92 194 122 168 Q156 146 214 124 Q230 120 230 136 Q228 154 202 166 Q176 186 160 262Z' : 'M104 262 Q92 200 122 176 Q158 160 212 144 Q228 142 228 154 Q226 168 202 176 Q176 192 160 262Z')
+    return side('open').replace(/<path d="M104 262[^>]*>/, '<path d="' + T + '" fill="#f2959b"' + ST + '/>')
+  }
+  Object.assign(MOUTH, { flat: tip2(0, 1), flatopen: tip2(0, 0), flatair: tip2(0, 0) + AIR, flathiss: tip2(0, 0) + shift(HISS, -18), up: tip2(1, 1), upopen: tip2(1, 0), upair: tip2(1, 0) + AIR, uphiss: tip2(1, 0) + shift(HISS, -18),
+    upvoice: tip2(1, 0) + '<path d="M66 196q-12 12 0 24t0 24M48 196q-12 12 0 24t0 24" fill="none" stroke="' + BLUE + '" stroke-width="7" stroke-linecap="round"/>' })
   function mouth(m, x, y, at, o) { return S(x, y, 360, 270, MOUTH[m], at, Object.assign({ scale: 1.3 }, o || {})) }
 
   /* 小纸条：没气垂着，有气飘起来。220×260 */
@@ -126,12 +176,16 @@ var PINYIN = (function () {
     for (var i = 0; i < 4; i++) s += '<path d="M0 ' + (4 + i * 100) + 'H480" stroke="' + (i === 1 || i === 2 ? BLUE : '#9db8d0') + '" stroke-width="' + (i === 1 || i === 2 ? 5 : 4) + '"/>'
     return S(GX, GY, 480, 308, '<rect x="0" y="4" width="480" height="300" fill="#fffdf6"/><rect x="0" y="104" width="480" height="100" fill="rgba(232,190,95,0.28)"/>' + s, at, { anim: 'fade', scale: 1.3 })
   }
+  function line(d, w, cap) {
+    var dx = 0; if (Array.isArray(d)) { dx = d[1]; d = d[0] }
+    return shift('<path class="ap" d="' + d + '" fill="none" stroke="' + RED + '" stroke-width="' + w + '"' + (cap ? ' stroke-linecap="' + cap + '"' : '') + ' stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>', dx)
+  }
   function stroke(c, k, at) {
-    return S(GX, GY, 480, 308, '<g transform="translate(' + (240 - CX[c] / 2) + ',54) scale(0.5)"><path class="ap" d="' + STROKES[c][k] + '" fill="none" stroke="' + RED + '" stroke-width="36" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></g>', at, { scale: 1.3, draw: true, dur: 0.9 })
+    return S(GX, GY, 480, 308, '<g transform="translate(' + (240 - CX[c] / 2) + ',54) scale(0.5)">' + line(STROKES[c][k], 36, 'round') + '</g>', at, { scale: 1.3, draw: true, dur: 0.9 })
   }
   function you(b, x, y, n, dur) { return S(x, y, 330, 96, '<rect x="3" y="3" width="324" height="90" rx="45" fill="' + GREEN + '"' + ST + '/><rect x="46" y="20" width="22" height="36" rx="11" fill="#fff"/><path d="M36 42q0 26 21 26t21-26M57 68v12" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><text x="200" y="63" font-family="KL" font-size="46" text-anchor="middle" fill="#fff">轮到你了</text>', [b, '☆#' + n], { out: [b, '☆#' + n, dur] }) }
   function trace(c, d, at, out) {
-    return S(560, 500, W0 * K, H0 * K, big(box(c, '<path class="ap" d="' + d + '" fill="none" stroke="' + RED + '" stroke-width="37" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>')), at, { out: out, draw: true, dur: 0.7, anim: 'fade', track: SL })
+    return S(560, 500, W0 * K, H0 * K, big(box(c, line(d, 37))), at, { out: out, draw: true, dur: 0.7, anim: 'fade', track: SL })
   }
   var SL = [[[0, 0], 400, 0, 0.01], [[2, -0.25], 0, 0, 0.55]]
 
@@ -233,7 +287,6 @@ var PINYIN = (function () {
    * two(c1, c2, D)        别弄混：两张嘴并排，看从谁开始
    * lipQuiz(L, right, …)  看嘴形滑，猜是哪一个
    */
-  var ADV = { a: 221.1, o: 219.2, e: 210.6, i: 108.6, u: 227.9, 'ü': 227.9, r: 171.1, b: 222.1, m: 324, p: 225, f: 144.2, d: 228.8, t: 160.6, n: 227.9, l: 108.6, g: 216.3, k: 199, h: 225.9, j: 114.4, q: 217.3, x: 208.6, z: 200, c: 196.1, s: 185.6, y: 203.8, w: 298 }
   var CUP = 'M48 104 V218 Q50 302 124 302 Q206 302 208 218 V104 Z'
   var CUPS = '<path d="M206 130 Q250 128 250 172 Q250 214 200 216" fill="none"' + ST + '/><path d="' + CUP + '" fill="#fffaf0"' + ST + '/><path d="M52 150 Q90 138 128 150 T205 150 V218 Q203 299 124 299 Q53 299 51 218 Z" fill="#9fcbea"/><path d="' + CUP + '" fill="none"' + ST + '/>'
   /* 六个单韵母的画，和第 1 课 lessons/py01 一样 */
@@ -252,10 +305,8 @@ var PINYIN = (function () {
     i: ['M75 108 V296', '.75'], u: ['M66 108 V215 C66 265 80 288 110 288 C145 288 185 245 198 225', 'M199 108 V215 C200 255 207 282 213 296'],
     'ü': ['M66 108 V215 C66 265 80 288 110 288 C145 288 185 245 198 225', 'M199 108 V215 C200 255 207 282 213 296', '.92', '.173']
   })
-  if (!STROKES.r) STROKES.r = ['M59 122 C61 160 67 200 67 282', 'M67 206 C80 150 106 118 138 118 C162 118 172 134 173 156']
-  /* er 的 r：怪兽耳朵边长出的小芽 */
-  var STEM = 'M67 288 C67 200 61 160 59 118 M67 206 C80 150 106 118 138 118 C162 118 172 134 173 150'
-  var SPROUT = '<path d="' + STEM + '" fill="none" stroke="' + INK + '" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/><path d="' + STEM + '" fill="none" stroke="#6fb36c" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><path d="M172 148 Q180 88 232 92 Q236 146 176 156Z" fill="#8cc78a"' + ST + '/><path d="M186 138 Q200 118 218 108" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="round"/><path d="M58 118 Q20 108 18 70 Q58 70 62 114Z" fill="#8cc78a"' + ST + '/>'
+  /* er 的 r：怪兽耳朵边长出的小芽，就是第 7 课 r 那株，不要土堆 */
+  var SPROUT = PICS.r.slice(PICS.r.indexOf('/>') + 2)
   var LG = 26
   /* 'ai' → [{ c, off }]，两个字母之间比字体多让 LG */
   function split(c) { var x = 0; return c.split('').map(function (k) { var r = { c: k, off: x }; x += ADV[k] + LG; return r }) }
@@ -403,15 +454,75 @@ var PINYIN = (function () {
       els: ks.map(function (k, i) { return card(960 + (i - (n - 1) / 2) * g, 400, 470, 300, toned(k), 190, INK, [0, 0.2 + i * 0.15], { glow: read ? first : [1, tag(k)] }) }).concat([think(0, 3), S(960, 730, 480, 400, html, [1, w + (read ? '#2' : '')], { scale: 0.7, sfx: 'ding' })]) }
   }
 
+  /* ---- ü 见了 j q x y，摘掉两点（第 5、8 课）----
+   * L 声母表；D：s1 头上有两点、s2 见了谁就摘掉（say 里要有「摘掉」）、s3 样子像 u 还是读 ü；ks 最后跟读的音节 ['ju1','qu1','xu1'] */
+  function drop(L, ks, D) {
+    var g = 270, x = function (i) { return 640 + (i - (L.length - 1) / 2) * g }, UX = 960, GO = 430, UY = 430, z = 260 / 393.8, off = [1, '摘掉', 0.25]
+    var dots = [-1, 1].map(function (d, i) {
+      return S(UX + d * 40.5 * z - 0.5, UY + 0.4 * 260 - 259 * z, 44, 44, '<circle cx="22" cy="22" r="' + 26 * z + '" fill="' + RED + '"/>', [0, 0.2], { glow: [0, '两点'], track: [[[1, 0], GO, 0, 0.4], [off, GO, -70, 0.25], [[1, '摘掉', 0.55], GO + 275 + i * 45, 150, 0.45]], out: [3, 0] })
+    })
+    return { tag: '拼一拼 | ü 摘两点', beats: [P(D.s1[0], D.s1[1]), P(D.s2[0], D.s2[1]), P(D.s3[0], D.s3[1]), P('跟我读：' + ks.map(toned).join('，'), '跟我读。' + ks.map(function (k) { return '{' + k + '}{_1.5}' }).join(''), { pause: 0.3 })],
+      els: L.map(function (c, i) { return card(x(i), 430, 240, 340, c, 200, INIC, [1, '见了', i * 0.12 - 0.1], { glow: [1, '[' + c + ']'], out: [3, 0], outDur: 0.15 }) }).concat(
+        [card(UX, UY, 340, 340, 'u', 260, RED, [0, 0.2], { low: true, glow: [0, '[ǖ]'], glow2: [2, '[ǖ]'], track: [[[1, 0], GO, 0, 0.4]], out: [3, 0], outDur: 0.15 })], dots,
+        [lbl(UX + GO, 680, '样子像 u，读 ü', INK, [2, 0.1], { size: 54, font: 'kai', out: [3, 0] })],
+        ks.map(function (k, i) { return card(960 + (i - (ks.length - 1) / 2) * 540, 430, 460, 340, toned(k), 220, INK, [3, 0.15 + i * 0.1], { glow: [3, tag(k)] }) }),
+        ks.map(function (k, i) { return you(3, 960 + (i - (ks.length - 1) / 2) * 540, 720, i + 1, 1.5) })) }
+  }
+  /* 都写着 u：前一个读 u，后一个读 ü。A、B 是音节（gu3、ju3），b0 b1 b2 b3 四句 [字幕, 念的] */
+  function uOrV(A, B, D) {
+    var t = A.slice(-1), two = function (k, x, b) { return card(x, 400, 520, 320, toned(k), 220, INK, [0, 0.2], { glow: [b, tag(k)], glow2: [D.length, tag(k)] }) }
+    var chip = function (x, v, at) { return card(x, 680, 340, 190, v, 130, RED, at, { low: v === 'ü' }) }
+    return { tag: '别弄混 | 读 u 还是读 ü', beats: D.map(function (d) { return P(d[0], d[1]) }).concat([P('跟我读：' + toned(A) + '，' + toned(B), '跟我读。{' + A + '}{_1.5}{' + B + '}{_1.5}', { pause: 0.3 })]),
+      els: [two(A, 560, 1), two(B, 1360, 2), chip(560, 'u', [1, tag('u' + t)]), chip(1360, 'ü', [2, tag('ü' + t)]), you(D.length, 960, 680, 1, 1.5), you(D.length, 960, 680, 2, 1.5)] }
+  }
+
+  /* ---- 整体认读：直接读，不拼（第 6、7、8 课）---- */
+  /* 先说规矩：一张卡，不拆开（拆开的打叉），看到就读 */
+  function whole1(ini, vow, k, all) {
+    var T = tag(k), s = ini + vow
+    return { tag: '直接读，不拼', beats: [P('这几个，很特别', '这几个，很特别。'), P('不拆开，也不拼', '不拆开，也不拼。'), P('看到它，就直接读：' + toned(k), '看到它，就直接读。{' + k + '}{_0.4}{' + k + '}', { pause: 0.4 })],
+      els: all.map(function (c, i) { return card(960 + (i - (all.length - 1) / 2) * 400, 440, 350, 300, c, 170, INK, [0, 0.2 + i * 0.15], { out: [1, 0], outDur: 0.15 }) }).concat([
+        card(700, 440, 280, 320, ini, 200, INIC, [1, 0.1], { out: [2, 0], outDur: 0.15 }), card(1220, 440, 280, 320, vow, 200, RED, [1, 0.1], { out: [2, 0], outDur: 0.15 }), lbl(960, 440, '+', INK, [1, 0.1], { size: 150, font: 'num', out: [2, 0], outDur: 0.15 }),
+        S(960, 440, 760, 440, '<path class="ap" d="M50 40L710 400M710 40L50 400" fill="none" stroke="' + RED + '" stroke-width="30" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>', [1, '也不拼'], { draw: true, dur: 0.4, out: [2, 0], outDur: 0.15 }),
+        card(960, 440, 620, 360, toned(k), 260, INK, [2, 0.1], { glow: [2, T], glow2: [2, T + '#2'] }), lbl(960, 740, '直接读', GREEN, [2, '直接读'], { size: 76 })]) }
+  }
+  /* 一个一个认：L [{ k:'zi4', s:'写字的字', html }]，念完留 1.5 秒跟读 */
+  function whole2(L) {
+    var g = L.length > 3 ? 440 : 560, x = function (i) { return 960 + (i - (L.length - 1) / 2) * g }
+    return { tag: '直接读，不拼', beats: L.map(function (o) { return P(o.s + '，' + toned(o.k), o.s + '，{' + o.k + '}{_1.5}', { pause: 0.2 }) }),
+      els: [].concat.apply([], L.map(function (o, i) { return [card(x(i), 340, g - 60, 250, toned(o.k), 170, INK, i ? [i, 0] : [0, 0.2], { glow: [i, tag(o.k)] }), S(x(i), 620, 300, 260, WPIC[o.k.slice(0, -1)], i ? [i, 0.15] : [0, 0.35], { scale: 1.05 }), you(i, x(i), 830, 1, 1.5)] })) }
+  }
+  /* 看到就读：一张一张翻，每张空 2 秒，再念两遍 */
+  function whole3(ks) {
+    return { tag: '直接读，不拼', beats: ks.map(function (k, i) { return P('看到就读', (i ? '' : '看到，就直接读。') + '{_2}{' + k + '}{_0.3}{' + k + '}{_0.4}', { rate: '-8%' }) }),
+      els: [].concat.apply([], ks.map(function (k, i) { return [card(960, 430, 620, 380, toned(k), 270, INK, i ? [i, 0] : [0, 0.2], { glow: [i, tag(k)], glow2: [i, tag(k) + '#2'], out: i < ks.length - 1 ? [i + 1, 0] : undefined, outDur: 0.1 }), think(i, 2)] })) }
+  }
+  /* 16 个整体认读的画（js/pinyin-letters.js WHOLE 的 look），300×260，用到一个加一个 */
+  var SKIN = '#f6c9a0'
+  var WPIC = {
+    zi: '<rect x="40" y="30" width="190" height="190" rx="8" fill="#fffdf6" stroke="#d9443a" stroke-width="7"/><path d="M135 30V220M40 125H230" stroke="#d9443a" stroke-width="3" stroke-dasharray="10 9"/><text x="135" y="183" font-family="Kai" font-size="160" text-anchor="middle" fill="' + INK + '">大</text><g transform="translate(232,150) rotate(35)"><path d="M-14 -110H14V20L0 52L-14 20Z" fill="#f2b632"' + ST + '/><path d="M-14 -110H14V-88H-14Z" fill="#e5727a"' + ST + '/><path d="M-6 38L0 52L6 38Z" fill="' + INK + '"/></g>',
+    ci: thick('M150 118 V246', 14, '#5a9e5a') + '<path d="M156 150L186 140L158 170ZM144 178L112 170L142 198ZM156 206L188 198L158 226Z" fill="#c98d4b"' + ST + '/><circle cx="150" cy="66" r="54" fill="#d9443a"' + ST + '/><path d="M150 66q-6-20 14-20t20 24t-34 28t-38-34t44-40" fill="none"' + ST + '/><path d="M102 92Q110 128 150 128Q190 128 198 92" fill="none" stroke="#5a9e5a" stroke-width="12" stroke-linecap="round"/><path d="M212 116l26-14M216 134h30M210 152l24 14" stroke="#e09a2b" stroke-width="7" stroke-linecap="round"/>',
+    si: ['M108 140 L92 50', 'M138 130 L134 26', 'M168 130 L176 28', 'M196 142 L216 56'].map(function (d) { return thick(d, 26, SKIN) }).join('') + '<path d="M92 132 Q88 236 130 250 H180 Q214 234 212 136 Q150 112 92 132Z" fill="' + SKIN + '"' + ST + '/>' + ['M108 144 L92 50', 'M138 140 L134 26', 'M168 140 L176 28', 'M196 146 L216 56'].map(function (d) { return '<path d="' + d + '" stroke="' + SKIN + '" stroke-width="26" stroke-linecap="round"/>' }).join('') + '<path d="M96 200 Q130 160 168 186 Q178 200 164 208 Q140 204 122 224" fill="' + SKIN + '"' + ST + '/>',
+    zhi: '<path d="M70 20 H190 L232 62 V240 H70Z" fill="#fffdf6"' + ST + '/><path d="M190 20V62H232Z" fill="#dfe8ee"' + ST + '/>',
+    chi: '<g transform="rotate(-18 150 130)"><rect x="14" y="92" width="272" height="78" rx="8" fill="#f2c14e"' + ST + '/><path d="' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (i) { return 'M' + (30 + i * 24) + ' 94v' + (i % 5 ? 20 : 34) }).join('') + '" stroke="' + INK + '" stroke-width="5"/><circle cx="264" cy="148" r="8" fill="#fffaf0" stroke="' + INK + '" stroke-width="4"/></g>',
+    shi: '<path d="M24 224 Q12 160 66 132 Q86 70 150 76 Q214 66 236 128 Q292 160 276 224 Q150 244 24 224Z" fill="#b3aca2"' + ST + '/><path d="M86 140q22-30 56-30M186 116l22 34-14 26M70 196l30-12" fill="none"' + ST + '/><path d="M10 236h280" stroke="#7cbf7a" stroke-width="12" stroke-linecap="round"/>',
+    ri: '<path d="M150 14V-2M62 44L50 32M238 44L250 32M28 118H10M272 118H290" stroke="#e09a2b" stroke-width="10" stroke-linecap="round"/><circle cx="150" cy="118" r="80" fill="#e8543f"' + ST + '/><path d="M8 176 Q32 158 56 176 T104 176 T152 176 T200 176 T248 176 T294 176 V250 H8Z" fill="#7fb9dc"' + ST + '/><path d="M50 214q14-10 28 0t28 0M180 222q14-10 28 0t28 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>',
+    yi: '<path d="M106 28 L40 66 L62 124 L92 110 V238 H208 V110 L238 124 L260 66 L194 28 Q150 66 106 28Z" fill="#6fb1dc"' + ST + '/><path d="M106 28 Q150 66 194 28" fill="none"' + ST + '/><path d="M150 100l12 26 28 3-21 19 6 28-25-14-25 14 6-28-21-19 28-3z" fill="#ffe27a"' + ST + '/>',
+    wu: '<rect x="60" y="112" width="180" height="130" fill="#fffdf6"' + ST + '/><path d="M206 50V22H232V72" fill="#b9b2a8"' + ST + '/><path d="M30 122 L150 20 L270 122Z" fill="#d9443a"' + ST + '/><path d="M128 242V172H174V242Z" fill="#8a5a2b"' + ST + '/><rect x="76" y="146" width="38" height="36" fill="#9fd0ea"' + ST + '/><rect x="188" y="146" width="38" height="36" fill="#9fd0ea"' + ST + '/>',
+    yu: '<path d="M206 134 L280 78 Q264 134 280 190Z" fill="#f29a4a"' + ST + '/><path d="M18 134 Q70 56 150 62 Q206 74 232 134 Q206 194 150 206 Q70 212 18 134Z" fill="#f29a4a"' + ST + '/><path d="M96 84Q124 134 96 184" fill="none"' + ST + '/><circle cx="66" cy="118" r="11" fill="#fff" stroke="' + INK + '" stroke-width="4"/><circle cx="64" cy="118" r="5" fill="' + INK + '"/><path d="M130 112q16 12 0 24M168 112q16 12 0 24M148 146q16 12 0 24M140 62Q160 30 186 34L184 78" fill="none"' + ST + '/><circle cx="16" cy="76" r="9" fill="none" stroke="#5aa7d6" stroke-width="5"/><circle cx="34" cy="48" r="13" fill="none" stroke="#5aa7d6" stroke-width="5"/>',
+    ye: '<path d="M30 236 Q70 212 88 188" fill="none" stroke="' + INK + '" stroke-width="17" stroke-linecap="round"/><path d="M30 236 Q70 212 88 188" fill="none" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round"/><path d="M82 194 Q54 88 146 44 Q210 18 270 26 Q278 106 234 168 Q182 232 82 194Z" fill="#7cbf7a"' + ST + '/><path d="M88 188 Q170 134 250 48 M132 160 Q138 116 128 84 M172 130 Q180 92 176 62 M142 154 Q184 164 214 160 M186 118 Q218 126 246 118" fill="none" stroke="#3f7f4a" stroke-width="5" stroke-linecap="round"/>',
+    yue: '<circle cx="150" cy="128" r="104" fill="#ffe08a"' + ST + '/><circle cx="114" cy="94" r="18" fill="#f2c95a"/><circle cx="186" cy="150" r="24" fill="#f2c95a"/><circle cx="124" cy="178" r="13" fill="#f2c95a"/><path d="M4 220 Q8 190 38 194 Q52 166 80 182 Q106 178 108 206 Q124 208 122 224Z" fill="#fff"' + ST + '/><path d="M270 20l7 14 15 2-11 10 3 15-14-8-13 8 3-15-11-10 15-2z" fill="#ffe27a" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>'
+  }
+
   function opening(list, sub, say, title) {
-    var g = 1500 / list.length, x = function (i) { return 960 + (i - (list.length - 1) / 2) * g }, sc = list[0].length > 1 ? 0.6 : Math.min(0.8, g / 480) /* 两个字母的缩小一点，组和组之间才分得开 */
+    var g = 1500 / list.length, x = function (i) { return 960 + (i - (list.length - 1) / 2) * g }, sc = dbl(list[0]) ? 0.6 : Math.min(0.8, g / (list.some(function (c) { return SZ[c] }) ? 560 : 480)) /* 两个字母的缩小一点，组和组之间才分得开 */
     return { tag: null, beats: [P('小朋友，你好！', '小朋友，你好！', H.UP), P(sub, say)],
       els: [{ t: 'txt', x: 960, y: 215, s: title, size: 44, color: GREY, font: 'kai', at: 0, anim: 'fade' }]
         .concat(list.map(function (c, i) { return pic(c, x(i), 540, [0, 0.2 + i * 0.2], { scale: sc, out: [1, 1.0 + i * 0.25] }) }), list.map(function (c, i) { return glyph(c, x(i), 540, [1, 1.0 + i * 0.25], { scale: sc }) })) }
   }
   function ending(list, sub, say) {
     var two = list.length <= 4 && list.length !== 3, F = list.map(function (_, i) { var col = two ? 2 : 3; return [two ? 520 + (i % 2) * 880 : 380 + (i % 3) * 580, (list.length <= 3 ? 480 : 330) + Math.floor(i / col) * 310] })
-    var long = list.some(function (c) { return c.length > 1 }), key = function (c) { return c === 'er' ? 'er2' : c + '1' }, g3 = 560
+    var long = list.some(dbl), key = function (c) { return c === 'er' ? 'er2' : c + '1' }, g3 = 560
     if (long) return { tag: '今天学会了', beats: [P(sub, say + list.map(function (c) { return '{' + key(c) + '}{_0.9}' }).join(''), { pause: 0.2 }), P('快去练习纸上试试吧！', '快去练习纸上，试试吧！', H.UP)],
       els: [].concat.apply([], list.map(function (c, i) { var x = 960 + (i - (list.length - 1) / 2) * g3; return [pic(c, x, 330, [0, 0.2 + i * 0.1], { scale: 0.6 }), glyph(c, x, 640, [0, 0.3 + i * 0.1], { scale: 0.6, glow: [0, tag(key(c))] })] })).concat([{ t: 'tape', x: 960, y: 848, s: '快去练习纸上试试吧！', size: 50, at: [1, 0.1] }]) }
     return { tag: '今天学会了', beats: [P(sub, say + list.map(function (c) { return '{' + c + '}{_0.9}' }).join(''), { pause: 0.2 }), P('快去练习纸上试试吧！', '快去练习纸上，试试吧！', H.UP)],
@@ -421,8 +532,8 @@ var PINYIN = (function () {
     var low = /[gqjy]/.test(list.join('')) /* 尾巴往下伸的，画再往下让一点 */
     var g = 1560 / list.length, x = function (i) { return 960 + (i - (list.length - 1) / 2) * g }
     return { tag: null, els: [{ t: 'txt', x: 960, y: 100, s: title, size: 44, color: GREY, font: 'kai', at: 0 }, { t: 'txt', x: 960, y: 900, s: line, size: 60, color: RED, font: 'kl', at: 0 }]
-      .concat(list.map(function (c, i) { return pic(c, x(i), low ? 700 : 660, 0, { scale: low ? 0.55 : 0.62 }) }), list.map(function (c, i) { return glyph(c, x(i), 330, 0, { scale: list[0].length > 1 ? 0.62 : 0.7 }) })) }
+      .concat(list.map(function (c, i) { return pic(c, x(i), low ? 690 : 660, 0, { scale: low ? 0.5 : 0.62 }) }), list.map(function (c, i) { return glyph(c, x(i), 330, 0, { scale: dbl(list[0]) ? 0.62 : 0.7 }) })) }
   }
-  return { slide: slide, lip: lip, lipHTML: lipHTML, glide: glide, rail: rail, hatCard: hatCard, hats: hats, hatTurn: hatTurn, two: two, lipQuiz: lipQuiz, split: split, wide: wide, ADV: ADV, pkIn: pkIn, P: P, S: S, pk: pk, toned: toned, tag: tag, pic: pic, glyph: glyph, mouth: mouth, strip: strip, letter: letter, meet: meet, turn: turn, quiz: quiz, look: look, think: think, you: you, taps: taps, blend3: blend3, turn3: turn3, three: three, word: word, X3: X3, Y3: Y3, DOT: DOT, HAND: HAND, card: card, ok: ok, burst: burst, opening: opening, ending: ending, cover: cover, CX: CX, PICS: PICS, STROKES: STROKES, MOUTH: MOUTH, INIC: INIC, ST: ST, H: H }
+  return { slide: slide, lip: lip, lipHTML: lipHTML, glide: glide, rail: rail, hatCard: hatCard, hats: hats, hatTurn: hatTurn, two: two, lipQuiz: lipQuiz, split: split, wide: wide, ADV: ADV, pkIn: pkIn, P: P, S: S, pk: pk, toned: toned, tag: tag, pic: pic, glyph: glyph, mouth: mouth, strip: strip, letter: letter, meet: meet, turn: turn, quiz: quiz, look: look, think: think, you: you, taps: taps, blend3: blend3, turn3: turn3, three: three, word: word, X3: X3, Y3: Y3, DOT: DOT, HAND: HAND, card: card, ok: ok, drop: drop, uOrV: uOrV, whole1: whole1, whole2: whole2, whole3: whole3, WPIC: WPIC, burst: burst, opening: opening, ending: ending, cover: cover, CX: CX, PICS: PICS, STROKES: STROKES, MOUTH: MOUTH, INIC: INIC, ST: ST, H: H, box: box, gl: gl, line: line, SZ: SZ }
 })()
 if (typeof module !== 'undefined') module.exports = PINYIN
