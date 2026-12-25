@@ -599,7 +599,12 @@ var PINYIN = (function () {
   /* 字太宽就缩小到放得下：k 音节，size 想要的字号，w 卡宽，pad 两边一共留多少 */
   function fit(k, size, w, pad) { var n = bareOf(k).split('').reduce(function (a, c) { return a + (ADV[c] || 100) }, 0); return Math.min(size, Math.floor((w - pad) * 393.8 / n)) }
   function bareOf(k) { return k.replace(/[0-4]$/, '') }
-  function paint(k, how) { return how === 'fin' ? finCol(k) : how === 'no' ? toned(k) : twoCol(k) }
+  /* 声母蓝、中间的音绿、后面红；两拼的没有绿 */
+  function midCol(k) {
+    var t = toned(k), n = /^[zcs]h/.test(t) ? 2 : 1, m = /^[iuü][aoeāáǎàōóǒòēéěè]/.test(t.slice(n)) ? 1 : 0
+    return '<tspan fill="' + INIC + '">' + t.slice(0, n) + '</tspan>' + (m ? '<tspan fill="' + GREEN + '">' + t[n] + '</tspan>' : '') + '<tspan fill="' + RED + '">' + t.slice(n + m) + '</tspan>'
+  }
+  function paint(k, how) { return how === 'fin' ? finCol(k) : how === 'mid' ? midCol(k) : how === 'no' ? toned(k) : twoCol(k) }
   var XP = [540, 1380]
   /* D.how 上色（fin / no）；D.show 卡上写什么（两个字的词），D.size 字号 */
   function hear2(tagName, ks, pics, D) {
@@ -762,6 +767,54 @@ var PINYIN = (function () {
     return { tag: null, els: [{ t: 'txt', x: 960, y: 100, s: title, size: 44, color: GREY, font: 'kai', at: 0 }, { t: 'txt', x: 960, y: 900, s: line, size: 60, color: RED, font: 'kl', at: 0 }]
       .concat(list.map(function (c, i) { return pic(c, x(i), low ? 690 : 660, 0, { scale: low ? 0.5 : 0.62 }) }), list.map(function (c, i) { return glyph(c, x(i), 330, 0, { scale: dbl(list[0]) ? 0.62 : 0.7 }) })) }
   }
-  return { ring: ring, picQuiz: picQuiz, endGrid: endGrid, coverGrid: coverGrid, lane: lane, tangs: tangs, DRAW: DRAW, paint: paint, hear2: hear2, how2: how2, pairs: pairs, kid: kid, mid: mid, slide: slide, nasal: nasal, tailOf: tailOf, on: on, LATE: LATE, lip: lip, lipHTML: lipHTML, glide: glide, rail: rail, hatCard: hatCard, hats: hats, hatTurn: hatTurn, two: two, lipQuiz: lipQuiz, split: split, wide: wide, ADV: ADV, pkIn: pkIn, P: P, S: S, pk: pk, toned: toned, tag: tag, pic: pic, glyph: glyph, mouth: mouth, strip: strip, letter: letter, meet: meet, turn: turn, quiz: quiz, look: look, think: think, you: you, taps: taps, blend3: blend3, turn3: turn3, three: three, word: word, X3: X3, Y3: Y3, DOT: DOT, HAND: HAND, card: card, ok: ok, drop: drop, uOrV: uOrV, whole1: whole1, whole2: whole2, whole3: whole3, WPIC: WPIC, burst: burst, opening: opening, ending: ending, cover: cover, CX: CX, PICS: PICS, STROKES: STROKES, MOUTH: MOUTH, INIC: INIC, ST: ST, H: H, box: box, gl: gl, line: line, SZ: SZ }
+  /* ================= 讲方法（第 20 课起，2026-12-26） =================
+   * arcCard(parts, x, y, size, at, arcAt, o)  带弧线的一张卡：字母分开写，弧线从一个连到下一个（练习纸第 20 课的样子）；arcAt 每条弧线什么时候亮
+   * arcTurn(parts, syl, first, d)   看着弧线心里拼：空 d 秒，再念出来
+   * flash(tagName, ks)              看一眼，盖住，读：卡亮 2 秒再盖上纸（站长定：1 秒太快），又过 2 秒揭开再念
+   * face(open) / bubble(kind, …)    嘴闭着、嘴张开的小朋友；想的泡泡、说的泡泡
+   */
+  function partW(c, f) { return c.split('').reduce(function (a, k) { return a + (ADV[bareCh(k)] || 200) }, 0) * f }
+  function bareCh(k) { for (var v in MK) if (MK[v].indexOf(k) >= 0) return v; return k }
+  function arcCard(parts, x, y, size, at, arcAt, o) {
+    o = o || {}
+    var f = size / 393.8, gap = size * 0.5, ws = parts.map(function (c) { return partW(c, f) }), tot = ws.reduce(function (a, b) { return a + b }, 0) + gap * (parts.length - 1)
+    var w = tot + size * 1.1, h = size * 1.95, x0 = x - tot / 2, base = y - size * 0.03, cs = [], e = []
+    var end = o.out ? { out: o.out, outDur: 0.12 } : {}
+    ws.forEach(function (v) { cs.push(x0 + v / 2); x0 += v + gap })
+    e.push(S(x, y, w, h, '<rect x="4" y="4" width="' + (w - 8) + '" height="' + (h - 8) + '" rx="30" fill="#fffdf6"' + ST + '/>', at, end))
+    parts.forEach(function (c, i) {
+      var col = i === 0 ? INIC : i === parts.length - 1 ? RED : GREEN
+      e.push(S(cs[i], base, ws[i] + 20, size * 1.3, '<text x="' + (ws[i] / 2 + 10) + '" y="' + size * 0.9 + '" font-family="PK" font-size="' + size + '" text-anchor="middle" fill="' + col + '">' + c + '</text>', at, Object.assign({ glow: o.glow && o.glow[i], pileOk: true }, end)))
+    })
+    for (var i = 0; i < parts.length - 1; i++) {
+      var aw = cs[i + 1] - cs[i], d = 'M8 8Q' + aw / 2 + ' ' + (size * 0.36) + ' ' + (aw - 8) + ' 8', p = function (col, s) { return '<path class="ap" d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + s + '" stroke-linecap="round" pathLength="1"' }
+      var ax = (cs[i] + cs[i + 1]) / 2, ay = base + size * 0.65, eo = o.arcOut ? { out: o.arcOut, outDur: 0.3 } : end
+      e.push(S(ax, ay, aw, size * 0.25, p('#cfc4b2', 10) + '/>', at, Object.assign({ anim: 'fade', pileOk: true }, eo)))
+      ;(arcAt || []).forEach(function (A) { e.push(S(ax, ay, aw, size * 0.25, p(GREEN, 15) + ' stroke-dasharray="1" stroke-dashoffset="1"/>', on(A, i * 0.5), Object.assign({ draw: true, dur: 0.45, sfx: false, pileOk: true }, eo))) })
+    }
+    return e
+  }
+  function arcTurn(tagName, parts, syl, first, sub, d) {
+    var T = tag(syl)
+    return { tag: tagName, beats: [P(sub, first + '{_' + d + '}', { rate: '-8%' }), P(toned(syl), '{' + syl + '}{_0.35}{' + syl + '}{_0.5}', { pause: 0.3 })],
+      els: arcCard(parts, 960, 420, 230, [0, 0.2], [[0, '☆', 0.2]], { out: [1, T, 0.05] }).concat([burst(960, 420, [1, T, 0.05]), card(960, 420, 720, 420, midCol(syl), 260, INK, [1, T, 0.05], { glow: [1, T], glow2: [1, T + '#2'] }), think(0, d)]) }
+  }
+  function lid(at, out) { return S(960, 420, 660, 410, '<path d="M8 20L40 6L660 14L652 396L20 404Z" fill="#f2c14e"' + ST + '/><path d="M250 190q30 34 60 0M370 190q30 34 60 0" fill="none"' + ST + '/><path d="M250 206l-12 12M280 216v14M310 206l12 12M370 206l-12 12M400 216v14M430 206l12 12" fill="none"' + ST + '/><path d="M318 268q22 16 44 0" fill="none"' + ST + '/>', at, { out: out, outDur: 0.15, anim: 'pop', sfx: false, pileOk: true }) }
+  function flash(tagName, ks, intro) {
+    var i0 = intro ? 1 : 0, L = 620, e = intro ? intro.els : []
+    ks.forEach(function (k, j) {
+      var b = j + i0, T = [b, tag(k)], end = j < ks.length - 1 ? { out: [b + 1, 0], outDur: 0.1 } : {}
+      e.push(card(960, 420, L, 380, toned(k), 260, INK, b ? [b, 0] : [0, 0.2], Object.assign({ glow: T, glow2: [b, tag(k) + '#2'] }, end)),
+        lid([b, '☆', 2], on(T, -0.25)), Object.assign(think(b, 2), { at: [b, '☆', 2], out: [b, '☆', 4] }))
+    })
+    return { tag: tagName, beats: (intro ? intro.beats : []).concat(ks.map(function (k) { return P('看一眼，盖住，读！', '{_4}{' + k + '}{_0.3}{' + k + '}{_0.5}') })), els: e }
+  }
+  function face(open) { /* 400×300 */
+    return DRAW.girl.replace(/<path d="M172 200[\s\S]*$/, '') + (open ? '<ellipse cx="200" cy="216" rx="30" ry="24" fill="#7c2f2b"' + ST + '/><path d="M180 228Q200 212 220 228Q200 246 180 228Z" fill="#f2959b"/>' : '<path d="M176 212H224" fill="none"' + ST + '/>')
+  }
+  function bubble(think, x, y, html, at, o) { /* 460×300，尾巴朝左下 */
+    return S(x, y, 460, 300, (think ? '<circle cx="34" cy="282" r="12" fill="#fffdf6"' + ST + '/><circle cx="74" cy="250" r="20" fill="#fffdf6"' + ST + '/><path d="M110 212Q50 206 58 150Q40 88 104 76Q130 20 206 40Q262 6 316 42Q400 30 404 96Q456 128 414 178Q396 226 328 208Q276 242 220 212Q160 240 110 212Z" fill="#fffdf6"' + ST + '/>' : '<path d="M90 30H400Q440 30 440 70V170Q440 210 400 210H150L40 276L84 206Q56 200 56 170V70Q56 30 90 30Z" fill="#fffdf6"' + ST + '/>') + html, at, o)
+  }
+  return { arcCard: arcCard, arcTurn: arcTurn, flash: flash, lid: lid, face: face, bubble: bubble, midCol: midCol, ring: ring, picQuiz: picQuiz, endGrid: endGrid, coverGrid: coverGrid, lane: lane, tangs: tangs, DRAW: DRAW, paint: paint, hear2: hear2, how2: how2, pairs: pairs, kid: kid, mid: mid, slide: slide, nasal: nasal, tailOf: tailOf, on: on, LATE: LATE, lip: lip, lipHTML: lipHTML, glide: glide, rail: rail, hatCard: hatCard, hats: hats, hatTurn: hatTurn, two: two, lipQuiz: lipQuiz, split: split, wide: wide, ADV: ADV, pkIn: pkIn, P: P, S: S, pk: pk, toned: toned, tag: tag, pic: pic, glyph: glyph, mouth: mouth, strip: strip, letter: letter, meet: meet, turn: turn, quiz: quiz, look: look, think: think, you: you, taps: taps, blend3: blend3, turn3: turn3, three: three, word: word, X3: X3, Y3: Y3, DOT: DOT, HAND: HAND, card: card, ok: ok, drop: drop, uOrV: uOrV, whole1: whole1, whole2: whole2, whole3: whole3, WPIC: WPIC, burst: burst, opening: opening, ending: ending, cover: cover, CX: CX, PICS: PICS, STROKES: STROKES, MOUTH: MOUTH, INIC: INIC, ST: ST, H: H, box: box, gl: gl, line: line, SZ: SZ }
 })()
 if (typeof module !== 'undefined') module.exports = PINYIN
