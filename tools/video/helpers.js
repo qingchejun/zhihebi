@@ -17,6 +17,7 @@
  *          walk 一条一条描过去、pen 铅笔（或小人）跟着走、edge 单独一条（虚线 = 要添的）、cut 去掉的叉；odds() / euler() 核对用，走法写错会报错
  * 短写法   T 右边一行字、E 右边一行算式（等号跟着前一个数出）、pic 自己画的 100×100 小图、flat 数组摊平
  * 二下加的 bars 线段图（一段一个元素）+ rbrace 右边大括号「一共」、remain 几个一圈带余下的、cyc 一轮一轮排下去、poly 图形一条边一条边描（周长）
+ * 二下 15～17 加的 tiles 字牌一排（能圈、能盖色、能划掉）、jump 跳一跳的弧线、circle 小朋友围成一圈、walkTo 一样东西一步一步走
  * 整场     map / mapScene 知识地图（2 枝、3 枝；4 枝时改成四行，左边情况、右边招）、chant 口诀、opening 开场、ending 结尾、cover 封面
  */
 var HELPERS = (function () {
@@ -353,6 +354,60 @@ var HELPERS = (function () {
     return G
   }
 
+  /* ---------- 二下 15～17 加的（2026-12-26）：字牌一排、跳一跳的弧线、围成一圈、传来传去 ---------- */
+  /* 字牌一排：L = 数或字的数组（'三四五' 也行），一张一个元素。o = { x, y 第一张中心, g 间距, per 一行几张, dy, at, st,
+   *   ats: { 第几张(从 0): 锚点 } 单独晚出, num(i) 下面写什么, nats 那行字单独的锚点, nd, ns, nc, fill(s, i) 底色, glow / dim / outs: { i: 锚点 }, out, more 后面写…… }
+   * 返回数组带 .pos(i)、.ring(i, j, 颜色, at, 虚线, {out}) 圈一段（同一行）、.over(i, 底色, at, {out}) 上面盖一张彩色的、.cut(i, at) 斜线划掉、.box(i, 颜色, at) 圈住一张 */
+  function tiles(L, o) {
+    L = typeof L === 'string' ? L.split('') : L
+    var g = o.g || 100, w = g * 0.88, per = o.per || L.length, dy = o.dy || g * 1.3, e = []
+    function pos(i) { return [o.x + (i % per) * g, o.y + Math.floor(i / per) * dy] }
+    function face(s, fl) {
+      s = String(s); var n = /^[\x00-\x7f]+$/.test(s), fs = n ? (s.length > 2 ? 40 : 54) : s.length > 1 ? 42 : 56
+      return '<rect x="5" y="5" width="90" height="90" rx="13" fill="' + fl + '" stroke="' + INK + '" stroke-width="4"/><text x="50" y="' + (50 + fs * 0.35) + '" text-anchor="middle" font-family="' + (n ? 'Num' : 'KL') + '" font-weight="' + (n ? 700 : 400) + '" font-size="' + fs + '" fill="' + INK + '">' + s + '</text>'
+    }
+    L.forEach(function (s, i) {
+      var p = pos(i), a = (o.ats && o.ats[i]) || add(o.at, i * (o.st === undefined ? 0.04 : o.st)), q = (o.outs && o.outs[i]) || o.out
+      e.push(pic(face(s, o.fill ? o.fill(s, i) : '#fffaf0'), p[0], p[1], w, a, { out: q, glow: o.glow && o.glow[i], dim: o.dim && o.dim[i] }))
+      if (o.num && o.num(i) !== undefined) { var t = String(o.num(i)); e.push(lbl(p[0], p[1] + w / 2 + (o.nd || 30), t, o.nc || GREY, (o.nats && o.nats[i]) || a, { font: /^[\x00-\x7f]+$/.test(t) ? 'num' : 'kl', size: o.ns || 38, out: q })) }
+    })
+    if (o.more) { var z = pos(L.length - 1); e.push(num(z[0] + g, z[1], '……', INK, add(o.at, L.length * 0.04), 60, { out: o.out })) }
+    e.pos = pos
+    e.ring = function (i, j, c, at, dash, q) { var A = pos(i), Z = pos(j); return pill((A[0] + Z[0]) / 2, A[1], Z[0] - A[0] + g * 0.99, g * (o.rh || 1.12), c, at, dash, q) }
+    e.over = function (i, fl, at, q) { var p = pos(i), r = { overlapOk: true }; for (var k in q || {}) r[k] = q[k]; return pic(face(L[i], fl), p[0], p[1], w, at, r) }
+    e.box = function (i, c, at, q) { return e.ring(i, i, c, at, false, q) }
+    e.cut = function (i, at, q) { var p = pos(i); return slash(p[0], p[1], w * 0.95, w * 0.95, at, q) }
+    return e
+  }
+  /* 从 x1 跳到 x2（往左往右都行）：y 起落的高度，h 弧顶多高，上面写 s */
+  function jump(x1, x2, y, s, color, at, o) {
+    o = o || {}
+    var h = o.h || 56, X = Math.min(x1, x2) - 20, W = Math.abs(x2 - x1) + 40, a = x1 - X, b = x2 - X, H0 = h + 26, d = x2 > x1 ? 1 : -1
+    var e = [svg(X, y - H0, W, H0 + 8, '<path ' + AP + ' d="M' + a + ' ' + H0 + ' Q' + (a + b) / 2 + ' ' + (H0 - 2 * h) + ' ' + b + ' ' + H0 + '" fill="none" stroke="' + color + '" stroke-width="6" stroke-linecap="round"/><path d="M' + (b - 16 * d) + ' ' + (H0 - 12) + ' L' + b + ' ' + H0 + ' L' + (b + 5 * d) + ' ' + (H0 - 20) + '" fill="none" stroke="' + color + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>', at, { draw: true, dur: o.dur || 0.45, out: o.out })]
+    return s === undefined || s === '' ? e : e.concat([lbl((x1 + x2) / 2, y - h - 28, s, color, at, { size: o.size || 42, out: o.out })])
+  }
+  /* n 个小朋友围成一圈，1 号在正上方，顺时针编号；号码写在外面。返回数组带 .p(号) 小朋友的位置、.inn(号, 半径) 圈里靠近他的位置、.cut(号, at) 退出（划掉）、.hi(号, at) 号码变红 */
+  function circle(n, cx, cy, r, at, o) {
+    o = o || {}
+    var sz = o.size || 104, e = [], R = r + sz * 0.5 + 34
+    function P(k, q) { var t = (k - 1) / n * Math.PI * 2 - Math.PI / 2; return [cx + q * Math.cos(t), cy + q * Math.sin(t)] }
+    function bad(k, c, fl, a, q) { var p = P(k, R); return pic('<circle cx="50" cy="50" r="42" fill="' + fl + '" stroke="' + c + '" stroke-width="7"/><text x="50" y="69" text-anchor="middle" font-family="Num" font-weight="700" font-size="52" fill="' + INK + '">' + k + '</text>', p[0], p[1], 62, a, q) }
+    for (var k = 1; k <= n; k++) { var p = P(k, r), t = add(at, (k - 1) * 0.06); e.push(item('kid' + (k - 1) % 6, p[0], p[1], sz, t, { dim: o.dim && o.dim[k] })); e.push(bad(k, INK, '#fffaf0', t, { dim: o.dim && o.dim[k] })) }
+    e.p = function (k) { return P(k, r) }
+    e.inn = function (k, q) { return P(k, q) }
+    e.hi = function (k, a, c, q) { return bad(k, c || RED, c === GREEN ? '#dff0de' : '#fde3df', a, q) }
+    e.cut = function (k, a) { var p = P(k, r); return cross(p[0], p[1], a, sz * 0.78) }
+    return e
+  }
+  /* 一样东西按 path = [[x, y], …] 一步一步走，ats[k] 是走第 k + 1 步的时刻（每步 0.7 秒内滑到，间隔别小于 0.5）；show 先在起点出现 */
+  function walkTo(html, sz, path, show, ats, o) {
+    return path.map(function (p, k) {
+      var m = { anim: k ? 'none' : 'pop', out: k < path.length - 1 ? ats[k] : (o || {}).out, outDur: k < path.length - 1 ? 0.01 : undefined }
+      if (k) m.move = [ats[k - 1], path[k - 1][0] - p[0], path[k - 1][1] - p[1]]
+      return pic(html, p[0], p[1], sz, k ? ats[k - 1] : show, m)
+    })
+  }
+
   /* ---------- 整场 ---------- */
   /* M = { name 课名, w 课名框宽, sit [情况…], mov ['① …', …], kw [情况出现的锚点], kw2 [招出现的锚点] }，2 枝或 3 枝 */
   var MC = [BLUE, RED, GREEN], MC4 = [BLUE, RED, GREEN, ORANGE]
@@ -423,7 +478,7 @@ var HELPERS = (function () {
     return c
   }
 
-  var all = { flat: flat, T: T, E: E, pic: pic, bars: bars, rbrace: rbrace, remain: remain, cyc: cyc, poly: poly, cat: cat, rep: rep, N: N, add: add, lbl: lbl, num: num, fill: fill, svg: svg, AP: AP, node: node, flowArrow: flowArrow, line2: line2, harrow: harrow, cross: cross, stamp: stamp, check: check, brace: brace, slot: slot, think: think, ask: ask,
+  var all = { tiles: tiles, jump: jump, circle: circle, walkTo: walkTo, flat: flat, T: T, E: E, pic: pic, bars: bars, rbrace: rbrace, remain: remain, cyc: cyc, poly: poly, cat: cat, rep: rep, N: N, add: add, lbl: lbl, num: num, fill: fill, svg: svg, AP: AP, node: node, flowArrow: flowArrow, line2: line2, harrow: harrow, cross: cross, stamp: stamp, check: check, brace: brace, slot: slot, think: think, ask: ask,
     item: item, many: many, dish: dish, spots: spots, plateOf: plateOf, pill: pill, rings: rings, rest: rest, dots: dots, ghost: ghost, expr: expr, circ: circ, para: para, under: under, slash: slash, graph: graph, map: map, mapScene: mapScene, mapDone: mapDone, opening: opening, chant: chant, ending: ending, cover: cover }
   for (var k in all) H[k] = all[k]
   return H
