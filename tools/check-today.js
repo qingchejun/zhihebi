@@ -460,6 +460,14 @@ check(V.of('fanbei').src === '/v/aoshu/fanbei.mp4' && V.of('fanbei').dur === '6:
   V.of('fanbei').poster === 'https://video.zhihebi.com/aoshu/fanbei.jpg', '数列找规律：翻倍和兔子数列视频：' + JSON.stringify(V.of('fanbei')))
 check(V.of('dengshi').src === '/v/aoshu/dengshi.mp4' && V.of('dengshi').dur === '6:42' &&
   V.of('dengshi').poster === 'https://video.zhihebi.com/aoshu/dengshi.jpg', '等式加减视频：' + JSON.stringify(V.of('dengshi')))
+check(V.of('shutucf').src === '/v/aoshu/shutucf.mp4' && V.of('shutucf').dur === '6:37' &&
+  V.of('shutucf').poster === 'https://video.zhihebi.com/aoshu/shutucf.jpg', '图形计数：用乘法数视频：' + JSON.stringify(V.of('shutucf')))
+check(V.of('yibihua').src === '/v/aoshu/yibihua.mp4' && V.of('yibihua').dur === '4:53' &&
+  V.of('yibihua').poster === 'https://video.zhihebi.com/aoshu/yibihua.jpg', '一笔画视频：' + JSON.stringify(V.of('yibihua')))
+check(V.of('yibihua2').src === '/v/aoshu/yibihua2.mp4' && V.of('yibihua2').dur === '5:40' &&
+  V.of('yibihua2').poster === 'https://video.zhihebi.com/aoshu/yibihua2.jpg', '一笔画：添线和过桥视频：' + JSON.stringify(V.of('yibihua2')))
+check(V.of('yibihuajj').src === '/v/aoshu/yibihuajj.mp4' && V.of('yibihuajj').dur === '5:57' &&
+  V.of('yibihuajj').poster === 'https://video.zhihebi.com/aoshu/yibihuajj.jpg', '一笔画（进阶）视频：' + JSON.stringify(V.of('yibihuajj')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
