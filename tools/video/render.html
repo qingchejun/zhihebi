@@ -775,7 +775,7 @@ function visibleCount(t) {
 }
 function layoutReport(t) {
   render(t)
-  var st = stage.getBoundingClientRect(), vis = [], out = []
+  var st = stage.getBoundingClientRect(), vis = [], txt = [], out = []
   ELS.forEach(function (r) {
     if (parseFloat(r.n.style.opacity || 1) < 0.4) return
     var b = r.n.getBoundingClientRect()
@@ -784,6 +784,8 @@ function layoutReport(t) {
     if (r.e.t === 'balance' && box.y1 - 120 > 905) out.push('天平压字幕区 底座 y≈' + Math.round(box.y1 - 120))
     if (box.x0 < -5 || box.x1 > 1925 || box.y0 < -5) out.push('出画 ' + box.name)
     if (SOLID[r.e.t] && !r.e.overlapOk) vis.push(box)
+    /* 字压字（2026-12-25）：帮手画的字都带 overlapOk，上面那条查不到；这里按字的墨迹算，上下左右各收一点 */
+    if ((r.e.t === 'txt' || r.e.t === 'stamp' || r.e.t === 'slot') && !r.e.pileOk) { var dy = r.e.t === 'txt' ? (box.y1 - box.y0) * 0.22 : 0; txt.push({ x0: box.x0 + 3, x1: box.x1 - 3, y0: box.y0 + dy, y1: box.y1 - dy, name: box.name.replace(/<[^>]*>/g, ''), s: String(r.e.s || ''), ok: !r.e.overlapOk }) }
   })
   for (var i = 0; i < vis.length; i++) for (var j = i + 1; j < vis.length; j++) {
     var a = vis[i], c = vis[j]
@@ -791,6 +793,14 @@ function layoutReport(t) {
     if (w <= 0 || h <= 0) continue
     var small = Math.min((a.x1 - a.x0) * (a.y1 - a.y0), (c.x1 - c.x0) * (c.y1 - c.y0))
     if (w * h > 0.15 * small) out.push('重叠 ' + a.name + ' × ' + c.name)
+  }
+  for (i = 0; i < txt.length; i++) for (j = i + 1; j < txt.length; j++) {
+    a = txt[i]; c = txt[j]
+    if (a.ok && c.ok) continue /* 上面查过了 */
+    w = Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0); h = Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0)
+    if (w <= 4 || h <= 4) continue
+    if (a.s === c.s && Math.abs(a.x0 - c.x0) < 4 && Math.abs(a.y0 - c.y0) < 4) continue /* 同一个字叠一份换颜色 */
+    out.push('字压字 ' + a.name + ' × ' + c.name)
   }
   return out
 }
