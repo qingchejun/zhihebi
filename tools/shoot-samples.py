@@ -19,7 +19,7 @@ SHOTS = {
     'kousuan': ('/kousuan?carryMode=carryonly', 0),   # 跟首页首屏按钮同一种题
     'aoshu': ('/aoshu?topic=yiduobushao', 2),         # 第 03 课（免费）的练习页；0、1 是方法讲解
     'shizi': ('/shizi', 0),
-    'pinyin': ('/pinyin', 0),
+    'pinyin': ('/pinyin?ke=2&paper=known', 0),
     'shudu': ('/shudu', 0),
     'huochai': ('/huochai', 0),
     'mima': ('/mima', 0),

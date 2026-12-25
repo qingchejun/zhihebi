@@ -18,6 +18,7 @@ Promise.all([import('../functions/v/[[path]].js'), import('fs')]).then(async fun
   global.window = globalThis
   require('../js/aoshu-topics.js')
   require('../js/aoshu-videos.js')
+  require('../js/pinyin-videos.js')
   var AV = globalThis.SumSum.aoshuVideos
   function file(id) { return AV.of(id).src.replace(/^\/v\//, '/v/') }
   var pub = await V.onRequestGet(ctx(file('yiduobushao')))
@@ -40,8 +41,12 @@ Promise.all([import('../functions/v/[[path]].js'), import('fs')]).then(async fun
   check('shudufa2 这种名字不会被误放行', odd2.status === 403, odd2.status)
   check('页面上能找到「数独」放开了', AV.free('shudufa') && AV.free('yiduobushao') && !AV.free('xulie'))
   /* 服务器放开的 = 公开的课里有视频的 + 单独放开的视频（两边对得上） */
-  var want = globalThis.SumSum.aoshu.FREE.filter(function (id) { return !!AV.of(id) }).concat(AV.freeIds).filter(function (id, i, a) { return a.indexOf(id) === i })
+  var want = globalThis.SumSum.aoshu.FREE.filter(function (id) { return !!AV.of(id) }).concat(AV.freeIds, globalThis.SumSum.pinyinVideos.ALL.filter(function (v) { return v.free }).map(function (v) { return v.id })).filter(function (id, i, a) { return a.indexOf(id) === i })
   check('服务器放开的视频 = 公开课里有视频的 + 单独放开的', JSON.stringify(want.slice().sort()) === JSON.stringify(V.FREE_VIDEO_IDS.slice().sort()), want)
+  globalThis.SumSum.pinyinVideos.ALL.forEach(function (v) {
+    var sec = v.dur.split(':').reduce(function (a, b) { return a * 60 + +b }, 0)
+    check('拼音视频 ' + v.id + '：章节从小到大、不超过总长；第 1、2 课免费', v.chapters.every(function (c, i) { return c[0] < sec && (!i || c[0] > v.chapters[i - 1][0]) }) && !!v.free === v.ke <= 2)
+  })
   console.log(bad ? '\n✗ 有 ' + bad + ' 项没通过' : '\n✓ 视频门槛全部通过（' + ok + ' 项）')
   process.exit(bad ? 1 : 0)
 }).catch(function (e) { console.error(e); process.exit(1) })

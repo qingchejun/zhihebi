@@ -125,8 +125,6 @@
   U.LESSONS.forEach(l => LESSONS.push({ ...l, du: true, dir: 'py-' + l.n, label: l.name, letters: [], title: '第 ' + l.n + ' 课　' + l.name }))
   const groupOf = (k, key) => LESSONS[k - 1].groups.find(g => g.key === key)
 
-  /* 视频：做好一课登记一课。segs 的 at 是从第几秒开始，打分错了哪个字母就跳到哪一小段 */
-  const VIDEOS = {}
 
   const CATS = { zi: '认字母', pin: '拼读', diao: '声调', ting: '听', xie: '写', dong: '读懂', yong: '用拼音' }
   const CAT = { circle: 'zi', frow: 'zi', dletter: 'xie', srow: 'pin', sort: 'pin', link: 'pin', twist: 'pin', mean: 'diao', hmark: 'diao', letter: 'zi', row: 'zi', trace: 'zi', syl: 'pin', word: 'pin', join: 'pin', whole: 'pin', mix: 'pin', pair: 'pin', pick: 'pin', uv: 'pin', uvp: 'pin',
@@ -1081,7 +1079,7 @@
       cats[it.cat] = (cats[it.cat] || 0) + 1
       points(it, Array.isArray(m.syl) ? m.syl : null).forEach(p => { if (!pts.some(x => x.pt === p.pt && x.lesson === p.lesson)) pts.push({ lesson: p.lesson, pt: p.pt }) })
     }
-    const segs = pts.flatMap(p => ((VIDEOS[p.lesson] || {}).segs || []).filter(s => s.pts.includes(p.pt)).map(s => ({ ...s, lesson: p.lesson, src: s.src || VIDEOS[p.lesson].src })))
+    const segs = pts.flatMap(p => S.pinyinVideos ? S.pinyinVideos.segs(p.lesson, p.pt) : [])
     return { cats: Object.keys(cats).sort((a, b) => cats[b] - cats[a]).map(c => ({ cat: c, name: CATS[c], n: cats[c] })), pts, segs: segs.filter((s, i, a) => a.findIndex(x => x.label === s.label) === i) }
   }
 
@@ -1095,6 +1093,6 @@
     return all.map(it => [audioKey(it.ans), it.han || ''])
   }
 
-  S.pinyinCourse = { FEN, DU, groupOf, sideOf, fenBank, fenGroups, fenSpec, audioKey, audioOf, LAST, PARTS, NAMES, LESSONS, VIDEOS, CATS, CAT, WORDS, PRINT, parse, lessonOf, bare, toneOf, withTone, joined, real, bank, confuse, points, known, first,
+  S.pinyinCourse = { FEN, DU, groupOf, sideOf, fenBank, fenGroups, fenSpec, audioKey, audioOf, LAST, PARTS, NAMES, LESSONS, CATS, CAT, WORDS, PRINT, parse, lessonOf, bare, toneOf, withTone, joined, real, bank, confuse, points, known, first,
     course, next, daily, lessonSheet, redraw, stateText, progressText, book, advice, rated }
 })(typeof window !== 'undefined' ? window : globalThis)

@@ -56,6 +56,15 @@ with sync_playwright() as p:
     go(pg, '/pinyin?lesson=k05&focus=gk')
     check('老课程的网址转到新课', '第 3 课' in pg.inner_text('#preview .sheet-title >> nth=0'))
 
+    # 讲解视频
+    go(pg, '/pinyin?ke=1&paper=first&page=0&v=py01&t=31')
+    check('第 1 课右栏有讲解视频和章节', pg.locator('#py-video video').count() == 1 and pg.locator('#py-video .video-ch-btn[data-t]').count() == 9 and '4 分 46 秒' in pg.inner_text('#py-video'))
+    pg.screenshot(path=SHOT + '/py-video.png')
+    pg.click('#py-video [data-big="1"]')
+    check('  能放大、Esc 收起', pg.locator('#video-box.is-big').count() == 1); pg.keyboard.press('Escape'); check('  收起了', pg.locator('#video-box.is-big').count() == 0)
+    go(pg, '/pinyin?ke=6&paper=first')
+    check('没有视频的课不显示视频', pg.locator('#py-video').count() == 0)
+
     # 第 8～13 课：小测 + 一组一张
     n = pg.evaluate("SumSum.pinyinCourse.LESSONS.filter(l => l.fen).map(l => [l.n, l.groups.map(g => g.key)])")
     for k, keys in n:

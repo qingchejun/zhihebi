@@ -28,9 +28,12 @@
 - 句子、谜语、短文、听写句有示范录音：`sen-N`、`rid-N`、`sto-p-N`、`sto-h-N`、`dic-N`。**N 是在表里排第几，往 txt 中间插句子会对错号，新的加在末尾，改了句子要删掉那个 mp3 重录**
 - 「专题」页签去掉了，老网址（?topic=）还能打开；会员页、使用说明里的「专题」字样也改了
 
-## 还没做
-- 视频统一规划：19 课做视频。登记在 pinyin-course.js 的 VIDEOS（`{ 2: { src, segs: [{ label, at, pts: ['b', 'd'] }] } }`），登记了，打分错了就会给出对应那一小段
-- 上线时：写更新记录、首页样张 `img/samples/pinyin.jpg` 换新纸、`welcome.html` 里的拼音样子
+## 视频（2026-12-25 起）
+
+规划在站长电脑「拼音改版/拼音视频规划.md」：19 课 25 条，分段的课一段一条。
+- 登记在 `js/pinyin-videos.js`，页面右栏自动出现；免费的（第 1、2 课）同时加进 `functions/v/[[path]].js` 的 FREE_VIDEO_IDS，`tools/check-video.js` 核对
+- 第 1 课 py01 已登记，成片还没传到 R2：上线时推 publish 分支带上 `_publish/py01.mp4`、`py01.jpg`
+- 首页样张、更新记录已经改好
 
 ## 加新课怎么加
 在 `LESSONS` 里加一项，`LAST` 加 1，题型写进 `known / today / start`；出题在 `bank()`，画在 pinyin-paper 的 `inner()`（第 14 课起是 `duInner()`）。

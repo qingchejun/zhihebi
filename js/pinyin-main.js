@@ -20,7 +20,7 @@
   const D = S.pinyinData
   const DB = S.pinyinStorage
   const R = S.pinyinRender
-  const C = S.pinyinCourse /* 25 课（2026-12-25）：现在做到第 7 课 */
+  const C = S.pinyinCourse /* 25 课（2026-12-25） */
   const doc = root.document
   const esc = R.escape
   const host = doc.getElementById('pinyin-view')
@@ -129,6 +129,45 @@
     courseCatalog()
   }
 
+  /* 讲解视频（2026-12-25）：右栏一个小窗，「放大播放」铺满屏幕，和奥数页一个样子（css/video.css、js/video-player.js）。
+     分段的课一段一条，默认放和这张纸对应的那一段；?v=哪一条&t=第几秒 是打分错了跳过来的 */
+  const PV = S.pinyinVideos
+  /* 视频放在哪张纸旁边 */
+  function watchAt(l) { return { paper: l.pages ? 'first' : l.fen ? 'quiz' : 'sheet' } }
+  function videoHTML(l) {
+    const films = PV.of(l.n)
+    if (!films.length) return ''
+    const want = films.find(v => v.id === query.get('v')) || films.find(v => v.page === (sheet.plan.stage === 'first' ? sheet.plan.page || 0 : 0)) || films[0]
+    const VP = S.videoPlayer
+    const [m, sec] = want.dur.split(':').map(Number)
+    return '<section class="group" id="py-video" data-v="' + want.id + '"><div class="row-between"><div class="group-title">讲解视频</div><span class="lbl">' + m + ' 分 ' + sec + ' 秒</span></div>' +
+      (films.length > 1 ? '<div class="py-actions">' + films.map((v, i) => '<a class="btn btn-sm' + (v === want ? ' btn-primary' : '') + '" href="' + href({ ke: l.n, ...watchAt(l), page: v.page, v: v.id }) + '">第 ' + (i + 1) + ' 段 ' + R.latin(v.name) + '</a>').join('') + '</div>' : '') +
+      '<div class="video-box" id="video-box"><div class="video-top"><span>第 ' + l.n + ' 课 · ' + R.latin(want.name) + ' · 讲解视频</span><button type="button" class="btn" data-big="0">收起（Esc）</button></div>' +
+      '<video controls preload="metadata" playsinline poster="' + want.poster + '" src="' + want.src + '"></video>' + VP.chaptersHTML(want.chapters) + VP.rateHTML() +
+      '<p class="video-foot">视频只在屏幕上播放，不会打印。</p></div><button type="button" class="btn btn-sm" data-big="1">放大播放（给孩子看）</button></section>'
+  }
+  function setBig(on) {
+    const box = doc.getElementById('video-box')
+    if (box) box.classList.toggle('is-big', on)
+    doc.body.classList.toggle('video-big', on)
+  }
+  /* 右栏每次重画都会换掉 <video>：正在放的那个留着，换回原处，进度不丢 */
+  function keepVideo(draw) {
+    const old = doc.getElementById('py-video')
+    draw()
+    const now = doc.getElementById('py-video')
+    if (!now) return
+    if (old && old.dataset.v === now.dataset.v) return now.replaceWith(old)
+    const video = now.querySelector('video')
+    S.videoPlayer.attachChapters(now)
+    S.videoPlayer.attachRate(now)
+    if (S.videoLog && root.__SUMSUM_PLAN) S.videoLog.attach(video, now.dataset.v)
+    const t = Number(query.get('t'))
+    if (t > 0) video.addEventListener('loadedmetadata', () => { video.currentTime = t }, { once: true })
+    if (query.get('v')) now.scrollIntoView({ block: 'nearest' })
+  }
+  doc.addEventListener('keydown', event => { if (event.key === 'Escape') setBig(false) })
+
   /* 新课目录：四部分 25 课。做好的课给两张纸，没做好的只列名字 */
   function courseCatalog() {
     const c = C.course(data.sheets, data.marks, P.addDays(today, 1))
@@ -157,10 +196,12 @@
               : l.pages.map((_, i) => '<a class="btn btn-sm" href="' + href({ ke: x.n, paper: 'first', page: i }) + '">第一次学' + (l.pages.length > 1 ? ' ' + (i + 1) : '') + '</a>').join('') +
                 '<a class="btn btn-sm btn-primary" href="' + href({ ke: x.n, paper: 'known' }) + '">已经学过</a>'
             const st = C.stateText(c, x.n)
+            const films = PV.of(x.n)
+            const watch = films.map((v, i) => '<a class="btn btn-sm" href="' + href({ ke: x.n, ...watchAt(l), page: v.page, v: v.id }) + '">▶ 视频' + (films.length > 1 ? ' ' + (i + 1) : '') + '</a>').join('')
             const lock = pyFree && !l.free ? '<small>会员</small>' : ''
             return '<li class="py-card"><h3><span class="py-lesson-no">' + x.n + '</span><span class="py-lesson-name">' + R.latin(name) + '</span>' + lock +
               (pyFree ? '' : '<span class="py-state is-' + st.cls + '">' + st.text + '</span>') + '</h3><div class="py-papers">' +
-              papers + '</div></li>'
+              watch + papers + '</div></li>'
           }).join('') + '</ol>')
       }).join(''))
   }
@@ -284,7 +325,7 @@
     const a = C.advice(sheet, data.marks)
     if (!a.cats.length) return ''
     return '<div class="py-next"><span>错在哪</span><b>' + a.cats.map(c => esc(c.name) + ' ' + c.n + ' 题').join(' · ') + '</b>' +
-      (a.segs.length ? '<p>看视频里这一小段：' + a.segs.map(g => '<a href="' + esc(g.src + '#t=' + g.at) + '">' + esc(g.label) + '</a>').join('、') + '</p>'
+      (a.segs.length ? '<p>看视频里这一小段：' + a.segs.map(g => '<a href="' + href({ ke: g.lesson, ...watchAt(C.LESSONS[g.lesson - 1]), page: g.page, v: g.id, t: g.at }) + '">' + R.latin(g.label) + '</a>').join('、') + '</p>'
         : '<p>照「给家长」那页的「错了怎么办」讲一讲，明天换题再考。</p>') + '</div>'
   }
 
@@ -321,13 +362,13 @@
         '<p>' + (next ? esc(next.reason) : '今天刚练过，也没有到期的错题，明天歇一天。') + '</p></div>'
     }
 
-    host.innerHTML =
+    keepVideo(() => { host.innerHTML =
       '<section class="group py-why">' + back +
         '<h2 class="py-title">' + esc(sheet.title) + '</h2>' +
         '<p class="py-reason"><span>为什么练这个</span>' + esc(sheet.reason) + '</p>' +
         '<p class="py-meta">' + esc(md(sheet.date)) + ' · 卷号 <b>' + esc(sheet.id) + '</b></p>' +
         (sheet.plan && !pyFree ? '<p class="py-meta">' + esc(C.progressText(data.sheets, data.marks, P.addDays(today, 1))) + '</p>' : '') +
-      '</section>' +
+      '</section>' + (fresh ? videoHTML(C.LESSONS[sheet.plan.lesson - 1]) : '') +
       '<section class="group py-rate" id="py-rate"><div class="group-title">这张卷<span class="sub">' +
         (done ? '已打分：' + esc(resultOf(sheet)) : '还没打分') + '</span></div>' +
         (done ? '' : pyFree
@@ -341,7 +382,7 @@
       (fresh ? '' : '<section class="group"><div class="row-between"><span class="lbl">题目字号</span>' +
         '<div class="seg-ctl py-size" role="group" aria-label="题目字号">' + [26, 32, 40].map(v =>
           '<button type="button" data-size="' + v + '" class="' + (v === size ? 'on' : '') + '">' + v + '</button>').join('') +
-        '</div></div></section>')
+        '</div></div></section>') })
     printButton.disabled = false
   }
 
@@ -665,6 +706,7 @@
   host.addEventListener('click', event => {
     const button = event.target.closest('button')
     if (!button || !sheet) return
+    if (button.dataset.big) return setBig(button.dataset.big === '1')
     if (button.dataset.size) {
       S.store.set(DB.SETTINGS, { size: Number(button.dataset.size) })
       render()
