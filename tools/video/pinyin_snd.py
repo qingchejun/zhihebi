@@ -44,6 +44,15 @@ def cut(y, skip):
     return z
 
 
+TAIL = {'ga1': .17}   # 单念时最后往下掉的，剪掉末尾这一段（占整个音的比例），不改音高
+
+
+def tail(key, y):
+    if key not in TAIL: return y
+    y = y[:int(len(y) * (1 - TAIL[key]))].copy(); m = int(.05 * SR); y[-m:] *= np.linspace(1, 0, m)
+    return y
+
+
 def source(key):
     """→ (声音, 应该是几声；None 不查)"""
     if key.startswith('w:'): return raw(key[2:], '-12%'), None
@@ -55,11 +64,12 @@ def source(key):
         kind, l = FIN[syl]; t = l.split()[n - 1]
         if t == '-': sys.exit(f'✗ {syl} 没有 {n} 声')
         return (cut(raw(t, '-45%'), .04 if t[0] in 'hx' else .07) if kind == 'cut' else raw(t, '-25%')), n
-    return raw(tone(syl, n), '-25%'), n or None
+    return tail(key, raw(tone(syl, n), '-25%')), n or None
 
 
 def contour(y):
-    f = librosa.yin(y, fmin=110, fmax=450, sr=SR, frame_length=1024)[2:-3]
+    f, v, _ = librosa.pyin(y, fmin=110, fmax=450, sr=SR, frame_length=1024)   # 只量带声的部分：t k h 开头的气流量不出音高
+    f = f[v] if v.sum() > 8 else librosa.yin(y, fmin=110, fmax=450, sr=SR, frame_length=1024)[2:-3]
     return [int(np.median(x)) for x in np.array_split(f, 5)]
 
 

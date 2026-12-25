@@ -1,4 +1,4 @@
-/* 拼音 第 2 课上段：b p m f，两拼「一碰就响」，b 和 p。零件在 tools/video/pinyin.js */
+/* 拼音 第 2 课 b p m f：b p m f，两拼「一碰就响」，b 和 p。零件在 tools/video/pinyin.js */
 var SCENES = (function () {
   var Y = typeof PINYIN !== 'undefined' ? PINYIN : require('./pinyin.js')
   var P = Y.P, H = Y.H, INK = H.INK, lbl = H.lbl, out = []

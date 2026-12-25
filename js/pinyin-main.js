@@ -141,7 +141,7 @@
     const VP = S.videoPlayer
     const [m, sec] = want.dur.split(':').map(Number)
     return '<section class="group" id="py-video" data-v="' + want.id + '"><div class="row-between"><div class="group-title">讲解视频</div><span class="lbl">' + m + ' 分 ' + sec + ' 秒</span></div>' +
-      (films.length > 1 ? '<div class="py-actions">' + films.map((v, i) => '<a class="btn btn-sm' + (v === want ? ' btn-primary' : '') + '" href="' + href({ ke: l.n, ...watchAt(l), page: v.page, v: v.id }) + '">第 ' + (i + 1) + ' 段 ' + R.latin(v.name) + '</a>').join('') + '</div>' : '') +
+      (films.length > 1 ? '<div class="py-actions">' + films.map(v => '<a class="btn btn-sm' + (v === want ? ' btn-primary' : '') + '" href="' + href({ ke: l.n, ...watchAt(l), page: v.page, v: v.id }) + '">' + R.latin(v.name) + '</a>').join('') + '</div>' : '') +
       '<div class="video-box" id="video-box"><div class="video-top"><span>第 ' + l.n + ' 课 · ' + R.latin(want.name) + ' · 讲解视频</span><button type="button" class="btn" data-big="0">收起（Esc）</button></div>' +
       '<video controls preload="metadata" playsinline poster="' + want.poster + '" src="' + want.src + '"></video>' + VP.chaptersHTML(want.chapters) + VP.rateHTML() +
       '<p class="video-foot">视频只在屏幕上播放，不会打印。</p></div><button type="button" class="btn btn-sm" data-big="1">放大播放（给孩子看）</button></section>'
@@ -197,7 +197,7 @@
                 '<a class="btn btn-sm btn-primary" href="' + href({ ke: x.n, paper: 'known' }) + '">已经学过</a>'
             const st = C.stateText(c, x.n)
             const films = PV.of(x.n)
-            const watch = films.map((v, i) => '<a class="btn btn-sm" href="' + href({ ke: x.n, ...watchAt(l), page: v.page, v: v.id }) + '">▶ 视频' + (films.length > 1 ? ' ' + (i + 1) : '') + '</a>').join('')
+            const watch = films.map(v => '<a class="btn btn-sm" href="' + href({ ke: x.n, ...watchAt(l), page: v.page, v: v.id }) + '">▶ ' + (films.length > 1 ? R.latin(v.name) : '视频') + '</a>').join('')
             const lock = pyFree && !l.free ? '<small>会员</small>' : ''
             return '<li class="py-card"><h3><span class="py-lesson-no">' + x.n + '</span><span class="py-lesson-name">' + R.latin(name) + '</span>' + lock +
               (pyFree ? '' : '<span class="py-state is-' + st.cls + '">' + st.text + '</span>') + '</h3><div class="py-papers">' +

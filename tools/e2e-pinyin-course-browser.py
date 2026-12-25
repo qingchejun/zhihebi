@@ -64,6 +64,9 @@ with sync_playwright() as p:
     check('  能放大、Esc 收起', pg.locator('#video-box.is-big').count() == 1); pg.keyboard.press('Escape'); check('  收起了', pg.locator('#video-box.is-big').count() == 0)
     go(pg, '/pinyin?ke=6&paper=first')
     check('没有视频的课不显示视频', pg.locator('#py-video').count() == 0)
+    go(pg, '/pinyin?ke=2&paper=first&page=0&v=py02b')
+    check('第 2 课两条视频，按钮写字母，点哪条放哪条', pg.inner_text('#py-video .btn-primary').split() == ['d', 't', 'n', 'l'] and '段' not in pg.inner_text('#py-video .py-actions') and pg.locator('#py-video').get_attribute('data-v') == 'py02b')
+    pg.screenshot(path=SHOT + '/py-video2.png')
 
     # 第 8～13 课：小测 + 一组一张
     n = pg.evaluate("SumSum.pinyinCourse.LESSONS.filter(l => l.fen).map(l => [l.n, l.groups.map(g => g.key)])")

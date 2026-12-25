@@ -1,5 +1,6 @@
 # 拼音课配音：一句里讲解、读音片段、空白接在一起。beats 的 parts：{'say':文字} | {'k':'a1','c':'ā'} | {'gap':秒}
 import json, os, re, asyncio, hashlib, subprocess, numpy as np, librosa, soundfile as sf
+import polylint; POLY=polylint.poly()
 import pinyin_snd as P   # 读音都从这里取
 from edge_tts import Communicate
 SR=24000; os.makedirs('audio',exist_ok=True); os.makedirs('snd/txt',exist_ok=True)
@@ -10,7 +11,7 @@ def tone(k,stretch=True):
     if not os.path.exists(f):
         if k in P.INI or k.startswith('w:') or re.fullmatch(r'([a-zü]+)[0-4]',k).group(1) not in P.FIN:   # 声母、整个音节、词：直接念，不拉长
             t,r=(P.INI[k],'-35%') if k in P.INI else (k[2:],'-28%') if k.startswith('w:') else (P.tone(k[:-1],int(k[-1])),'-42%')
-            z=P.raw(t,r); z=z/rms(z)*.15; f=f.replace(':','_'); sf.write(f,np.clip(z,-.97,.97),SR)
+            z=P.tail(k,P.raw(t,r)); z=z/rms(z)*.15; f=f.replace(':','_'); sf.write(f,np.clip(z,-.97,.97),SR)
             n=1 if k in P.INI else 0 if k.startswith('w:') else int(k[-1]); c=P.contour(z); print('读音',k,f'{len(z)/SR:.2f}秒',c,'' if not n else '✓' if P.right(c,n) else '✗ 声调可疑')
             return sf.read(f)[0]
         syl,n=re.fullmatch(r'([a-zü]+)([1-4])',k).groups(); n=int(n); kind,l=P.FIN[syl]; t='bā bá bǎ bà'.split()[n-1] if syl=='a' else l.split()[n-1]   # a 从 hā 剪只剩 0.26 秒，太短；bā 剪掉 0.11 秒后共振峰已稳
@@ -23,8 +24,15 @@ def tone(k,stretch=True):
         z,_=sf.read(f); z=librosa.effects.trim(z,top_db=30,frame_length=512,hop_length=64)[0]; m=int(.05*SR); z[-m:]*=np.linspace(1,0,m); z=z/rms(z)*.15; sf.write(f,np.clip(z,-.97,.97),SR)
         c=P.contour(z); print('读音',k,f'{len(y)/SR:.2f}→{len(z)/SR:.2f}秒',c,'✓' if P.right(c,n) else '✗ 声调可疑')
     return sf.read(f)[0]
+def quick(k):
+    # 三拼「越点越快」：用没拉长的那份，掐掉尾巴，后面不留空
+    f='snd/'+k.replace(':','_')+'.wav'
+    if not os.path.exists(f): P.make(k)
+    y=sf.read(f)[0]; y=y[:int(.3*SR)].copy(); m=int(.05*SR); y[-m:]*=np.linspace(1,0,m)
+    return y
 def fix(t):
-    return t.replace('圈','悛')
+    for a,r in POLY: t=t.replace(a,r)   # 多音字和奥数共用 tts.py 的表
+    return t
 def text(t,rate,pitch,tail):
     h='snd/txt/'+hashlib.md5((t+rate+pitch).encode()).hexdigest()[:12]
     if not os.path.exists(h+'.json'):
@@ -55,7 +63,7 @@ for si,sc in enumerate(B):
                 y,w=text(p['say'],b.get('rate','-6%'),b.get('pitch','+0Hz'),.16)
                 W+=[{'t':round(t0+x['t'],3),'d':round(x['d'],3),'w':x['w']} for x in w]
             elif 'k' in p:
-                y=np.concatenate([tone(p['k']),np.zeros(int(.22*SR))]); W.append({'t':round(t0,3),'d':.6,'w':p['c']}); q.append([t0,t0+len(y)/SR])
+                y=quick(p['k']) if p.get('fast') else np.concatenate([tone(p['k']),np.zeros(int(.22*SR))]); W.append({'t':round(t0,3),'d':.6,'w':p['c']}); q.append([t0,t0+len(y)/SR])
             else:
                 y=np.zeros(int(p['gap']*SR)); q.append([t0,t0+p['gap']])
                 if p['gap']>=1.2: W.append({'t':round(t0,3),'d':p['gap'],'w':'☆'})

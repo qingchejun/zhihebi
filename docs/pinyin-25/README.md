@@ -32,9 +32,11 @@
 
 规划在站长电脑「拼音改版/拼音视频规划.md」：19 课 25 条，分段的课一段一条。
 - 登记在 `js/pinyin-videos.js`，页面右栏自动出现；免费的（第 1、2 课）同时加进 `functions/v/[[path]].js` 的 FREE_VIDEO_IDS，`tools/check-video.js` 核对
-- 25 课练习纸和第 1 课 py01 已上线（2026-12-25）。第 2 课上 py02a 样片站长已通过，还没登记、没上线，和 py02b、py03a 一起上
-- py02a 登记用：成片在站长电脑「拼音改版/py02a-bpmf-样片v1.mp4」（封面 py02a-bpmf-封面.jpg），ke 2、page 0、free、3:32；章节秒数 6 b、30 p、54 m、79 f、104 拼一拼、148 b 和 p、171 考考你
-- `pinyin.js` 还没有三拼的零件（文件头写的 blend / med 没做），做 py03a 时补：三张卡，手点三下
+- **叫法（站长 2026-12-25 定）**：不说「第 2 课上 / 下」「第 1 段」。课号还是 25 课，一课有几条视频时直接用字母叫：「第 2 课 b p m f」「第 2 课 d t n l」。文件编号 py02a、py02b 只在代码里用
+- 做好的：py01、py02a（b p m f）、py02b（d t n l）、py03a（g k h）。下一条 py03b（j q x）
+- 三拼：`blend3()` 看一遍、`turn3()` 自己拼，手点一下亮一个点；中间的音绿色。`{g!}` 是念得快、后面不留空，用在「越点越快」
+- 嘴形：d t n l 用正面嘴加舌尖（tip / drop / dropair / nose / sides）；g k h 舌根看不见，用侧面剖开的脸（back / backopen / backair / breath）
+- 讲解里的多音字和奥数共用 `tts.py` 的 POLY 表；声调只量带声的部分，t k h 开头的气流不会再误报
 - 上线：先从 origin/main 建 `publish/<id>`，只加一个素材提交（`_publish/<id>.mp4`、`.jpg`），workflow 只传素材、不动 main；传完再推登记的提交
 - 首页样张、更新记录已经改好
 
