@@ -7863,6 +7863,28 @@ function checkYingkui2() {
   ;['yi', 'tong', 'huan'].forEach(function (v) { each('yingkui2', v, go) })
 }
 
+/* 三上 23 盈亏问题（进阶）：人数（井深）从 1 试起，两次分法的总数要一样，只能有一种 */
+function checkYingkuijj() {
+  function sg(t) { var m = t.match(/(多|少|差|多出) (\d+)/); return m ? (/多/.test(m[1]) ? 1 : -1) * m[2] : 0 }
+  function go(q) {
+    eqOK(q, '盈亏进阶')
+    var t = q.stem, m = t.split('；'), a = nums(m[0]), b = nums(m[1] || ''), S = [], n, v = q.key.split(':')[0], x, y, T
+    for (n = 1; n < 400; n++) {
+      if (/xiao|da/.test(q.theme)) { x = a[0] * n + sg(m[0]); y = b[0] * b[1] + (n - b[0]) * b[2] + sg(m[1]); if (n > b[0] && x === y && x > 0) S.push(/一共/.test(t) ? x : n) }
+      else if (v === 'zu' || q.theme === 'zu') { if (n % a[0] || n % b[0]) continue; x = n / a[0] * a[1] + sg(m[0]); y = n / b[0] * b[1] + sg(m[1].split('。')[0]); if (x === y) S.push(/一共/.test(t) ? x : n) }
+      else if (/^(bei|duo)$/.test(q.theme)) {
+        var p = t.split('。'), r = nums(p[0]), g = p[1].split('，'), h = nums(g[0])
+        T = h[0] * n + sg(g[1]); y = h[1] * n + sg(g[2]); if (y === T * r[0] + (r[1] || 0)) S.push(/多少个小朋友/.test(t) ? n : T)
+      } else {
+        x = /对折/.test(m[0]) ? 2 : +m[0].match(/(\d+) 股/)[1]; y = +m[1].match(/(\d+) 股/)[1]
+        T = x * (n + sg(m[0])); if (T === y * (n + sg(m[1])) && T > 0) S.push(/绳子长多少/.test(t) ? T : n)
+      }
+    }
+    if (S.length !== 1 || S[0] !== q.answer) bad('盈亏进阶 ' + t + q.answer + ' 应 ' + S)
+  }
+  ;['bu', 'zu', 'bei', 'jing'].forEach(function (v) { each('yingkuijj', v, go) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -8027,6 +8049,7 @@ run(checkBianbeijj)
 run(checkJitu3)
 run(checkJitujj)
 run(checkYingkui2)
+run(checkYingkuijj)
 checkSupply()
 
 if (problems.length) {
