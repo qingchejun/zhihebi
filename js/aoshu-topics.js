@@ -1029,7 +1029,9 @@
     { no: '21', stage: 'L3A', theme: '解决问题', id: 'jitujj', name: '鸡兔同笼（进阶）', adv: true },
     { no: '22', stage: 'L3A', theme: '解决问题', id: 'yingkui2', name: '盈亏问题：两次分法比一比' },
     { no: '23', stage: 'L3A', theme: '解决问题', id: 'yingkuijj', name: '盈亏问题（进阶）', adv: true },
-    { no: '24', stage: 'L3A', theme: '找规律', id: 'suanshigl', name: '算式找规律' }
+    { no: '24', stage: 'L3A', theme: '找规律', id: 'suanshigl', name: '算式找规律' },
+    { no: '25', stage: 'L3A', theme: '找规律', id: 'zhouqi3', name: '日历里的周期：跨月和跨年' },
+    { no: '26', stage: 'L3A', theme: '线与图形', id: 'zhouchang3', name: '巧求周长：找长和宽的关系' }
   ]
 
   /*

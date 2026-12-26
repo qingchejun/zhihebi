@@ -7909,6 +7909,65 @@ function checkSuanshigl() {
   ;['ta', 'kan', 'que', 'zhuan'].forEach(function (v) { each('suanshigl', v, go) })
 }
 
+/* 三上 25 跨月和跨年：用电脑自己的日历重算 */
+function checkZhouqi3() {
+  var W = '日一二三四五六', DAY = 86400000
+  function D(y, m, d) { return new Date(Date.UTC(y, m - 1, d)) }
+  function go(q) {
+    eqOK(q, '跨月跨年')
+    var t = q.stem, m, a, b, w
+    if (q.variant === 'tian') {
+      m = t.match(/今天是 (\d+) 年 (\d+) 月 (\d+) 日/); a = D(+m[1], +m[2], +m[3])
+      if (q.theme === 'guo') { b = new Date(+a + DAY * +t.match(/再过 (\d+) 天/)[1]); w = b.getUTCMonth() + 1 + ' 月 ' + b.getUTCDate() + ' 日' }
+      else {
+        var e = t.match(/（(\d+) 月 (\d+) 日）/), y = +m[1] + (/第二年/.test(t) ? 1 : 0); b = D(y, +e[1], +e[2])
+        w = Math.round((b - a) / DAY); if (w <= 0 || w > 366) bad('跨月跨年 先后反了 ' + t)
+        if (q.theme === 'xing') { if (W[a.getUTCDay()] !== t.match(/星期(.)。/)[1]) bad('跨月跨年 题里星期不对 ' + t); w = '星期' + W[b.getUTCDay()] }
+      }
+    } else {
+      m = t.match(/^(\d+) 年 (\d+) 月 (\d+) 日是星期(.)，(?:(\d+) 年 |这一年的 )(\d+) 月 (\d+) 日是星期几？$/)
+      if (!m) return bad('跨月跨年 读不懂 ' + t)
+      a = D(+m[1], +m[2], +m[3]); b = D(+(m[5] || m[1]), +m[6], +m[7])
+      if (W[a.getUTCDay()] !== m[4]) bad('跨月跨年 题里星期不对 ' + t)
+      w = '星期' + W[b.getUTCDay()]
+    }
+    if (w !== q.answer) bad('跨月跨年 ' + t + q.answer + ' 应 ' + w)
+  }
+  ;['yue', 'nian', 'tian'].forEach(function (v) { each('zhouqi3', v, go) })
+}
+
+/* 三上 26 找长和宽的关系：图是按比例画的，从图上量出每样多长，再按题里给的那个数换算 */
+function checkZhouchang3() {
+  function go(q) {
+    eqOK(q, '长宽关系')
+    var h = q.stemHTML || '', t = q.stem, re = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g, m, P = [], w, ans
+    while ((m = re.exec(h))) P.push(m.slice(1).map(Number))
+    if (!P.length) return bad('长宽关系 没有图 ' + t)
+    if (q.variant === 'jian') {
+      var k = P[0][2] / nums(t)[0], pt = h.match(/points="([^"]+)"/)[1].split(' ').map(function (p) { return p.split(',').map(Number) }), H = 0, c = 0, i
+      if (Math.abs(P[0][3] / k - nums(t)[1]) > 0.1) bad('长宽关系 图的比例不对 ' + t)
+      for (i = 1; i < pt.length; i++) { var dx = Math.abs(pt[i][0] - pt[i - 1][0]), dy = Math.abs(pt[i][1] - pt[i - 1][1]); if (dx > 0.05 && dy > 0.05) bad('长宽关系 折线斜了 ' + t); H += dx; c += dx + dy }
+      if (Math.abs(pt[0][1] - P[0][1]) > 0.1 || Math.abs(pt[pt.length - 1][1] - P[0][1] - P[0][3]) > 0.1) bad('长宽关系 折线没到边 ' + t)
+      H = Math.round(H / k); c = Math.round(c / k); w = nums(t)
+      var T = 2 * (w[0] + w[1]) + 2 * c, g = w[2]
+      if (q.theme === 'gei' && g !== c || /fan|kuan/.test(q.theme) && g !== T) bad('长宽关系 题里的数和图不合 ' + t)
+      ans = q.theme === 'fan' ? c : q.theme === 'kuan' ? H : T
+    } else {
+      var X = Math.max.apply(null, P.map(function (p) { return p[0] + p[2] })) - 2, Y = Math.max.apply(null, P.map(function (p) { return p[1] + p[3] })) - 2, s0 = Math.min(P[0][2], P[0][3]), l0 = Math.max(P[0][2], P[0][3]), area = 0
+      P.forEach(function (p) { area += p[2] * p[3]; if (Math.abs(Math.min(p[2], p[3]) - s0) > 0.05 || Math.abs(Math.max(p[2], p[3]) - l0) > 0.05) bad('长宽关系 小长方形不一样大 ' + t) })
+      if (Math.abs(area - X * Y) > area * 0.01) bad('长宽关系 没铺满 ' + t)
+      if (P.length !== nums(t)[0]) bad('长宽关系 个数不对 ' + t)
+      if (q.variant === 'jie' && Math.abs(X - Y) > 0.1) bad('长宽关系 不是正方形 ' + t)
+      var xp = 2 * (s0 + l0), dp = 2 * (X + Y), last = t.split(/[，。]/).filter(function (x) { return /多少/.test(x) })[0], gv = nums(t)[1], bf = t.slice(0, t.lastIndexOf(last))
+      var G = /少 \d+ 厘米/.test(t) ? dp - xp : /多 \d+ 厘米/.test(t) ? xp * P.length - dp : /加起来是 \d/.test(bf) ? xp * P.length : /小长方形的宽是/.test(bf) ? s0 : /小长方形的长是/.test(bf) ? l0 : /小长方形的周长是/.test(bf) ? xp : /边长是/.test(bf) ? X : dp
+      var A = /加起来/.test(last) ? xp * P.length : /小长方形的周长/.test(last) ? xp : dp
+      ans = Math.round(gv * A / G); if (Math.abs(gv * A / G - ans) > 0.3) bad('长宽关系 不是整数 ' + t)
+    }
+    if (ans !== q.answer) bad('长宽关系 ' + q.theme + ' ' + t + q.answer + ' 应 ' + ans)
+  }
+  ;['pin', 'jie', 'jian'].forEach(function (v) { each('zhouchang3', v, go) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -8075,6 +8134,8 @@ run(checkJitujj)
 run(checkYingkui2)
 run(checkYingkuijj)
 run(checkSuanshigl)
+run(checkZhouqi3)
+run(checkZhouchang3)
 checkSupply()
 
 if (problems.length) {
