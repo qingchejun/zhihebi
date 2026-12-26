@@ -1033,7 +1033,8 @@
     { no: '25', stage: 'L3A', theme: '找规律', id: 'zhouqi3', name: '日历里的周期：跨月和跨年' },
     { no: '26', stage: 'L3A', theme: '线与图形', id: 'zhouchang3', name: '巧求周长：找长和宽的关系' },
     { no: '27', stage: 'L3A', theme: '线与图形', id: 'mianji', name: '认识面积' },
-    { no: '28', stage: 'L3A', theme: '线与图形', id: 'mianji2', name: '巧求面积' }
+    { no: '28', stage: 'L3A', theme: '线与图形', id: 'mianji2', name: '巧求面积' },
+    { no: '29', stage: 'L3A', theme: '线与图形', id: 'mianjijj', name: '巧求面积（进阶）', adv: true }
   ]
 
   /*

@@ -8043,6 +8043,40 @@ function checkMianji2() {
   ;['fen', 'die', 'lu'].forEach(function (v) { each('mianji2', v, go) })
 }
 
+/* 三上 29 巧求面积（进阶）：边长从 1 试起只能有一种；切块、重叠从图上量 */
+function checkMianjijj() {
+  function go(q) {
+    eqOK(q, '面积进阶')
+    var w = nums(q.stem), f = q.theme, S = [], a, b, t = q.stem, P = readPolys(q.stemHTML), A = P.map(function (o) { return Math.round(shoe(o.p)) }), ans, mian = /面积是多少/.test(t)
+    if (!P.length) return bad('面积进阶 没有图 ' + t)
+    if (/^(jia|jian|bian)$/.test(f)) {
+      for (a = 1; a < 200; a++) {
+        if (f === 'jia' && (a + w[0]) * (a + w[0]) - a * a === w[1]) S.push(mian ? a * a : a)
+        if (f === 'jian' && a > w[0] && a * a - (a - w[0]) * (a - w[0]) === w[1]) S.push(mian ? a * a : a)
+        if (f === 'bian' && (a + w[0]) * (a + w[1]) - a * a === w[2]) S.push((a + w[0]) * (a + w[1]))
+      }
+      if (A[1] + A[2] + A[3] !== w[w.length - 1]) bad('面积进阶 图和数不合 ' + t)
+    } else if (f === 'shun' || f === 'ni') {
+      for (a = 1; a < 200; a++) { b = (a + 2 * w[0]) * (a + 2 * w[0]) - a * a; if (f === 'shun' ? a === w[1] : b === w[1]) S.push(f === 'shun' ? b : mian ? a * a : a) }
+      if (A[0] - A[1] !== (f === 'shun' ? S[0] : w[1])) bad('面积进阶 图和数不合 ' + t)
+    } else if (f === 'che') {
+      for (a = 1; a < 40; a++) for (b = 1; b < a; b++) if ((a + b) * (a + b) === w[1] && (a - b) * (a - b) === w[2]) S.push(/周长/.test(t) ? 2 * (a + b) : /长方形的长/.test(t) ? a : b)
+      if (A[4] !== w[2] || 4 * A[0] + A[4] !== w[1]) bad('面积进阶 图和数不合 ' + t)
+    } else if (/^(si|liu|jiu)$/.test(f)) {
+      var T = q.stemHTML.match(/<text[^>]*>[^<]*</g).map(function (e) { return e.replace(/.*>([^<]*)</, '$1') }), nk = 0
+      if (T.length !== P.length) bad('面积进阶 格子数不对 ' + q.key)
+      T.forEach(function (e, i) { if (/^\d+$/.test(e)) { nk++; if (+e !== A[i]) bad('面积进阶 标的数不对 ' + e + ' ' + A[i]) } if (e === '？') S.push(A[i]) })
+      if (nk !== (f === 'jiu' ? 5 : w[1])) bad('面积进阶 知道几块不对 ' + q.key)
+      if (f === 'jiu') S = [A.reduce(function (x, y) { return x + y }, 0)]
+    } else {
+      if (f === 'dao') { for (a = 1; a < w[0]; a++) if (w[0] * w[0] - a * a === w[1]) S.push(a) } else S.push(f === 'fang' ? w[0] * w[0] - w[1] * w[1] : Math.abs(w[0] * w[1] - w[2] * w[3]))
+      if (Math.abs(A[0] - A[1]) !== (f === 'dao' ? w[1] : S[0])) bad('面积进阶 图和数不合 ' + t)
+    }
+    if (S.length !== 1 || S[0] !== q.answer) bad('面积进阶 ' + f + ' ' + t + q.answer + ' 应 ' + S)
+  }
+  ;['zeng', 'hui', 'shizi', 'cha'].forEach(function (v) { each('mianjijj', v, go) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -8213,6 +8247,7 @@ run(checkZhouqi3)
 run(checkZhouchang3)
 run(checkMianji)
 run(checkMianji2)
+run(checkMianjijj)
 checkSupply()
 
 if (problems.length) {
