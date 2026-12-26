@@ -7722,6 +7722,36 @@ function checkPingjun2() {
   ;['jia', 'gai', 'die'].forEach(function (v) { each('pingjun2', v, go) })
 }
 
+/* 三上 17 平均数（进阶）：把答案放回去按总分核对；两两平均的倒着试出原来的数 */
+function checkPingjunjj() {
+  function add(a) { return a.reduce(function (x, y) { return x + y }, 0) }
+  function go(q) {
+    eqOK(q, '平均数进阶')
+    var w = nums(q.stem), t = q.theme, x = q.answer, ok, i, l
+    if (t === 'fen') ok = w[0] * w[1] + w[2] * x === (w[0] + w[2]) * w[3]
+    else if (t === 'ren') ok = w[0] * w[1] + x * w[2] === (w[0] + x) * w[3]
+    else if (t === 'ren2') ok = w[0] * w[2] === w[1] * x
+    else if (t === 'nan') ok = w[0] * w[1] === x * (w[0] + w[2])
+    else if (t === 'gong') { l = []; for (i = 1; i < w[0]; i++) if (i * w[1] === (w[0] - i) * w[2]) l.push(i); ok = l.length === 1 && l[0] === x }
+    else if (t === 'gao') ok = w[1] * x + w[2] * (x - w[3]) === (w[1] + w[2]) * w[0]
+    else if (t === 'san') { l = [w[0] + w[2] - w[1], w[0] + w[1] - w[2], w[1] + w[2] - w[0]]; ok = l['甲乙丙'.indexOf(q.stem[q.stem.length - 5])] === x }
+    else if (t === 'liu') { /* 六个平均数里最小两个、最大两个能定出四个数，再配一遍 */
+      ok = w.length === 6 && [w[2], w[3]].some(function (e) { /* a+b、a+c 最小，b+c 是第三或第四 */
+        var A = w[0] + w[1] - e, B = 2 * w[0] - A, C = 2 * w[1] - A, D = 2 * w[5] - C, s = [A + B, A + C, A + D, B + C, B + D, C + D].map(function (z) { return z / 2 }).sort(function (p, r) { return p - r })
+        return s.join() === w.join() && A + B + C + D === x
+      })
+    } else if (t === 'qu3') { l = w.slice(-4); var T = add(l); var v = l.map(function (z) { return T - 3 * z }); ok = (/最大/.test(q.stem) ? Math.max.apply(null, v) : Math.min.apply(null, v)) === x && l.every(function (z, j) { return z * 3 === add(v) - v[j] }) }
+    else if (t === 'cha') ok = x === (w[2] - w[1]) * (w[0] - 1)
+    else if (t === 'zuida') ok = w[0] * w[1] - x === (w[0] - 1) * w[2] && x > w[1]
+    else if (t === 'yiren') ok = x + w[0] * w[3] === (w[0] + 1) * w[1] && w[2] === w[0]
+    else if (t === 'jiren') ok = w[0] + x * w[2] === (x + 1) * w[1]
+    else if (t === 'pingwei') ok = w[1] * (w[0] - 2) + x === w[2] * (w[0] - 1) && (/最高分是多少/.test(q.stem) ? x > w[1] : x < w[1]) && x <= 100
+    else if (t === 'erren') ok = w[0] * w[1] - x === (w[0] - 2) * w[3]
+    if (!ok) bad('平均数进阶 ' + t + ' ' + q.stem + x)
+  }
+  ;['bu', 'liang', 'qu'].forEach(function (v) { each('pingjunjj', v, go) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7880,6 +7910,7 @@ run(checkGuiyi)
 run(checkGuiyi2)
 run(checkPingjun)
 run(checkPingjun2)
+run(checkPingjunjj)
 checkSupply()
 
 if (problems.length) {

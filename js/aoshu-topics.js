@@ -1021,7 +1021,8 @@
     { no: '13', stage: 'L3A', theme: '解决问题', id: 'guiyi', name: '归一和归总' },
     { no: '14', stage: 'L3A', theme: '解决问题', id: 'guiyi2', name: '双归一：1 人 1 天算 1 份' },
     { no: '15', stage: 'L3A', theme: '解决问题', id: 'pingjun', name: '平均数' },
-    { no: '16', stage: 'L3A', theme: '解决问题', id: 'pingjun2', name: '平均数：变一变' }
+    { no: '16', stage: 'L3A', theme: '解决问题', id: 'pingjun2', name: '平均数：变一变' },
+    { no: '17', stage: 'L3A', theme: '解决问题', id: 'pingjunjj', name: '平均数（进阶）', adv: true }
   ]
 
   /*
