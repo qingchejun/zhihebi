@@ -25,7 +25,7 @@
       s += '<path d="M' + X + ' ' + y + 'q9 11 0 20m0 0l1.5 -5.5m-1.5 5.5l5 -3" fill="none" stroke="#000" stroke-width="1.1"/><text x="' + (X + 10) + '" y="' + (y + 14) + '" font-size="12">' + t + '</text>'
       ow = Math.max(ow, tw(t) + 8)
     })
-    return U.svgBox(W + ow + 3, rows.length * H + 2, cls || 'fig-e2', 1.25, s)
+    return U.svgBox(W + ow + 3, rows.length * H + 2, cls || (rows.length > 3 ? 'fig-e3' : 'fig-e2'), 1.25, s)
   }
 
   /* 谁、做一次的时间、动词、单位、东西、每份大小 */

@@ -7650,6 +7650,31 @@ function checkGuiyi() {
   each('guiyi', 'yi', go); each('guiyi', 'zong', go); each('guiyi', 'ti', go)
 }
 
+/* 三上 14 双归一：从题干的数，一天一天地干，看哪天干完 */
+function checkGuiyi2() {
+  function find(f) { for (var i = 1; i < 400; i++) if (f(i)) return i; return NaN }
+  function go(q) {
+    eqOK(q, '双归一')
+    var w = nums(q.stem), t = q.theme, v = q.variant, r, tot = w[0] * w[1], e
+    if (v === 'ci') {
+      e = find(function (i) { return i * w[0] * w[1] === w[2] })
+      if (t === 'yi') r = e
+      else if (t === 'shun') r = e * w[3] * w[4]
+      else if (t === 'ren') r = find(function (i) { return i * w[3] * e === w[4] })
+      else if (t === 'jiaren') r = find(function (i) { return (i + w[0]) * w[3] * e === w[4] })
+      else if (t === 'shi') r = find(function (i) { return i * w[3] * e === w[4] })
+      else if (t === 'jiashi') r = find(function (i) { return i * (w[0] + w[3]) * e === w[4] })
+    } else if (t === 'ren' || t === 'tian') r = find(function (i) { return i * w[2] === tot })
+    else if (t === 'san') r = find(function (i) { return i * w[3] * w[4] === tot * w[2] })
+    else if (t === 'qian') r = w[1] - find(function (i) { return i * (w[0] + w[2]) === tot })
+    else if (t === 'qian2') r = find(function (i) { return (w[0] + i) * (w[1] - w[2]) === tot })
+    else if (t === 'zhong2') r = find(function (i) { return w[0] * w[2] + (w[0] + i) * w[3] === tot })
+    else r = find(function (i) { return w[0] * w[2] + (t === 'zou' ? w[0] - w[3] : w[0] + w[3]) * i === tot })
+    if (r !== q.answer) bad('双归一 ' + t + ' ' + q.stem + q.answer + ' 应 ' + r)
+  }
+  each('guiyi2', 'ci', go); each('guiyi2', 'fen', go); each('guiyi2', 'jia', go)
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7805,6 +7830,7 @@ run(checkShushimi2)
 run(checkChengchumi)
 run(checkZimumi)
 run(checkGuiyi)
+run(checkGuiyi2)
 checkSupply()
 
 if (problems.length) {
