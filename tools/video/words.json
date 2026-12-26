@@ -1,0 +1,14 @@
+{
+  "_": "数学名词第一次在哪一课讲（课 id）。guard.py 用：前面没讲过、这一课用了又没解释就提醒。新课讲了新名词就加一条。",
+  "基准数": "huajia",
+  "被除数": "yushu1",
+  "除数": "yushu1",
+  "商": "yushu1",
+  "余数": "yushu1",
+  "棱": "yibihuajj",
+  "单数点": "yibihua",
+  "周长": "zhouchang",
+  "合十": "chengchujj2",
+  "重叠": "chongdie",
+  "回文数": "shuwei"
+}

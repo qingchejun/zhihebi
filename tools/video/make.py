@@ -8,7 +8,12 @@
 #   python3 make.py render [场景号… | all]   渲染，两路并行；不写场景号时只渲改过的（第一次就是全部）
 #   python3 make.py final     音效 → 合成 final.mp4 → 响度 → 每 6 秒抽一帧拼 prev/contact.png → 封面 cover.jpg
 #                             合成前核对每场画面时长、配音有没有叠在一起，对不上就停
+#   python3 make.py daoshu    只出倒计时那几秒的帧，拼成 prev/daoshu-*.png：一课四五张，看条件全不全、有没有露答案
 #   python3 make.py all       tts + render + final
+#
+# 小修已上线的课（只换几场）：new.sh 拷进来的分镜先别改，
+#   make.py tts → make.py jiu <现在的成片.mp4> → 改分镜 → make.py check → tts → render → final
+# 没改的场景直接截成片里的画面（水印、字幕已经在上面），只渲改过的；配音、背景音乐、音效整条重新混。
 #
 # 云端配音要代理证书：脚本会自动带上 SSL_CERT_FILE=/root/.ccr/ca-bundle.crt（存在的话）。
 import hashlib, json, os, shutil, subprocess, sys, glob
@@ -59,6 +64,7 @@ def check():
     beats()
     sh([sys.executable, 'polylint.py'])
     sh([sys.executable, 'lint.py'])
+    sh([sys.executable, 'guard.py'])
     sh([sys.executable, 'timing.py', 'est'])
     T = json.load(open('timing_est.json'))
     est = sum(s['dur'] for s in T) * 1.14  # 二上 28～30 三课实际是估算的 1.13～1.15 倍
@@ -106,12 +112,61 @@ def keys(only):
     print('逐句静帧：prev/keys-*.png（按', tf, '，从左到右、从上到下是每场每句）')
 
 
+def daoshu():
+    tf = timing_file()
+    T, B = json.load(open(tf)), json.load(open('beats.json'))
+    os.makedirs('prev', exist_ok=True)
+    for f in glob.glob('prev/d[0-9]*.png') + glob.glob('prev/daoshu-*.png'):
+        os.remove(f)
+    args = []
+    for si, s in enumerate(T):
+        for bi, b in enumerate(s['beats']):
+            if B[si][bi].get('pause', 0) >= 5:
+                args += [str(si), str(round(b['start'] + b['voice'] + 1.5, 2)), f'prev/d{si:02d}_{bi}.png']
+    sh([sys.executable, 'shoot.py', tf, 'still'] + args)
+    shots = sorted(glob.glob('prev/d[0-9]*.png'))
+    for k in range(0, len(shots), 6):
+        sh(['montage'] + shots[k:k + 6] + ['-tile', '2x', '-geometry', '900x506+4+4', f'prev/daoshu-{k // 6 + 1}.png'])
+    print('倒计时静帧：prev/daoshu-*.png')
+
+
+def scene_keys():
+    """认老场景用：画面 + 时间轴 + 字幕（字幕已经压在成片上，改了字幕也要重渲）"""
+    B = json.load(open('beats.json'))
+    return [hashlib.md5((h + json.dumps([b['sub'] for b in s], ensure_ascii=False)).encode()).hexdigest() for h, s in zip(scene_hash(), B)]
+
+
+def jiu(src):
+    """把已上线的成片记成老画面：现在的分镜必须还是成片那一版，帧数对不上就停"""
+    T = json.load(open('timing.json'))
+    n = [round(s['dur'] * 30) for s in T]
+    got = int(subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=nb_frames', '-of', 'csv=p=0', src]))
+    if got != sum(n):
+        sys.exit(f'✗ 成片 {got} 帧，按现在的分镜和配音是 {sum(n)} 帧：不是同一版，只能整片重渲')
+    os.makedirs('old', exist_ok=True)
+    shutil.copy2(src, 'old/video.mp4')
+    at, out = 0, {}
+    for k, c in zip(scene_keys(), n):
+        out[k] = [at, c]
+        at += c
+    json.dump(out, open('old/index.json', 'w'))
+    print(f'记好了：{len(n)} 场、{got} 帧。接着改分镜')
+
+
+def reuse():
+    """{场景号: [成片里从第几帧, 几帧]}：没改过、可以直接用老画面的场景"""
+    if not os.path.exists('old/index.json'):
+        return {}
+    old = json.load(open('old/index.json'))
+    return {i: old[k] for i, k in enumerate(scene_keys()) if k in old}
+
+
 def verify():
     """每场画面时长和 timing 差 ≤ 0.15 秒，每句配音不压到下一句"""
     T = json.load(open('timing.json'))
-    bad = []
+    bad, use = [], reuse()
     for i, s in enumerate(T):
-        got = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f'clips/scene{i}.mp4']))
+        got = use[i][1] / 30 if i in use else float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f'clips/scene{i}.mp4']))
         if abs(got - s['dur']) > 0.15:
             bad.append(f'场景{i} 画面 {got:.2f} 秒、timing {s["dur"]:.2f} 秒（重渲这一场）')
         for k, (a, b) in enumerate(zip(s['beats'], s['beats'][1:])):
@@ -186,7 +241,8 @@ def scene_hash():
 def stale():
     H = scene_hash()
     old = json.load(open('clips/hash.json')) if os.path.exists('clips/hash.json') else {}
-    return [i for i, h in enumerate(H) if old.get(str(i)) != h or not os.path.exists(f'clips/scene{i}.mp4')]
+    use = reuse()
+    return [i for i, h in enumerate(H) if i not in use and (old.get(str(i)) != h or not os.path.exists(f'clips/scene{i}.mp4'))]
 
 
 def render(only):
@@ -225,6 +281,10 @@ def final():
     if stale():
         sys.exit(f'✗ 这几场改过还没重渲：{stale()}，先跑 make.py render')
     verify()
+    use = reuse()
+    json.dump(use, open('old/use.json', 'w')) if use else None
+    if use:
+        print(f'老画面 {len(use)} 场，新渲 {len(json.load(open("timing.json"))) - len(use)} 场')
     sh([sys.executable, 'sfx.py'])
     sh([sys.executable, 'sfx_events.py'])
     sh([sys.executable, 'assemble.py'])
@@ -252,6 +312,10 @@ def main():
         preview()
     elif cmd == 'keys':
         keys([int(x) for x in sys.argv[2:]])
+    elif cmd == 'daoshu':
+        daoshu()
+    elif cmd == 'jiu':
+        jiu(sys.argv[2])
     elif cmd == 'duyin':
         beats()
         sh([sys.executable, 'lint.py', 'duyin'] + sys.argv[2:])

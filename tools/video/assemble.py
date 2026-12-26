@@ -14,7 +14,9 @@ def ts(x):
     return f"{h:02d}:{m:02d}:{s:06.3f}".replace('.', ',')
 
 clips = {si: f'clips/scene{si}.mp4' for si in SEL}
-durs = {si: min(dur(clips[si]), timing[si]['dur']) for si in SEL}
+# 只换几场（make.py jiu）：没改的场景直接截老成片的画面，水印和字幕已经在上面
+USE = {int(k): v for k, v in json.load(open('old/use.json')).items()} if os.path.exists('old/use.json') and not os.environ.get('SEL') else {}
+durs = {si: min(USE[si][1] / 30 if si in USE else dur(clips[si]), timing[si]['dur']) for si in SEL}
 offs, t0 = {}, 0.0
 for si in SEL:
     offs[si] = t0; t0 += durs[si]
@@ -25,6 +27,7 @@ with open('subs.srt', 'w') as f:
     n = 0
     for si in SEL:
         bs = timing[si]['beats']
+        if si in USE: continue
         for bi, b in enumerate(bs):
             a = offs[si] + b['start']; e = offs[si] + (bs[bi + 1]['start'] if bi + 1 < len(bs) else durs[si])
             n += 1
@@ -33,8 +36,9 @@ with open('subs.srt', 'w') as f:
             f.write(f"{n}\n{ts(a)} --> {ts(e)}\n{sub}\n\n")
 
 # 画面
-open('list.txt', 'w').write(''.join(f"file '{clips[si]}'\n" for si in SEL))
-subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i','list.txt','-c','copy','video_only.mp4'], check=True)
+if not USE:
+    open('list.txt', 'w').write(''.join(f"file '{clips[si]}'\n" for si in SEL))
+    subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i','list.txt','-c','copy','video_only.mp4'], check=True)
 
 # 音效轨：sfx.json 里是每个场景内的相对时间
 track = np.zeros(int(SR * (TOTAL + 1)))
@@ -61,6 +65,7 @@ if os.path.exists('quiet.json'):
     _k = int(.3 * _sr); _g = np.convolve(_g, np.ones(_k) / _k, 'same')
     sf.write('bgm_q.wav', _x * _g[:, None], _sr)
     BGM = 'bgm_q.wav'
+VIN = ['-i', 'video_only.mp4']
 inputs, filt, labels = ['-i', BGM], ['[1:a]aresample=44100,aformat=channel_layouts=stereo[bg]'], []
 k = 0
 for si in SEL:
@@ -75,10 +80,25 @@ filt.append('[bg]volume=0.9[bgv];[bgv][vo2]sidechaincompress=threshold=0.02:rati
 filt.append(f'[vo1][bgd][fx]amix=inputs=3:normalize=0,afade=t=out:st={TOTAL-1.5:.3f}:d=1.5,atrim=0:{TOTAL:.3f},loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100[aout]')
 # 水印（2026-12-04 起）：右下角台标 + 纸上三处很淡的暗纹，先盖水印再压字幕。没有 watermark.png（SCENES 外的老工程）就不盖。
 WM = os.path.exists('watermark.png')
-if WM:
+if USE:  # 新渲的先盖水印，再和老画面按顺序接起来；字幕只有新渲的那几场有
+    # 连着的老场景并成一段，每段单独开一个输入：整片 split 再 trim 会把后面的画面全存在内存里，被系统杀掉
+    seg, j = [], k + 3
+    for si in SEL:
+        if si in USE and seg and seg[-1][0] == 'old' and seg[-1][1] + seg[-1][2] == USE[si][0]: seg[-1][2] += USE[si][1]
+        else: seg.append(['old', *USE[si]] if si in USE else ['new', si, 0])
+    for n, (kind, x, c) in enumerate(seg):
+        if kind == 'old':
+            inputs += ['-ss', f'{max(0, x - 0.5) / 30:.4f}', '-i', 'old/video.mp4']
+            filt.append(f'[{j}:v]trim=end_frame={c},setpts=PTS-STARTPTS,format=yuv420p,setsar=1[p{n}]'); j += 1
+        else:
+            inputs += ['-i', clips[x], '-loop', '1', '-framerate', '30', '-i', 'watermark.png']
+            filt.append(f'[{j}:v][{j + 1}:v]overlay=0:0:shortest=1,setpts=PTS-STARTPTS,format=yuv420p,setsar=1[p{n}]'); j += 2
+    VIN = ['-i', 'old/video.mp4']
+    filt.append(''.join(f'[p{n}]' for n in range(len(seg))) + f'concat=n={len(seg)}:v=1:a=0[wm]')
+elif WM:
     inputs += ['-loop', '1', '-i', 'watermark.png']
     filt.append(f'[0:v][{k+3}:v]overlay=0:0:shortest=1[wm]')
-filt.append(("[wm]" if WM else "[0:v]") + "subtitles=subs.srt:fontsdir=fonts:force_style='FontName=LXGW WenKai Medium,FontSize=22,PrimaryColour=&H00202B2B,OutlineColour=&H00FFFFFF,BorderStyle=1,Outline=2.2,Shadow=0,MarginV=20,Alignment=2'[vout]")
-subprocess.run(['ffmpeg','-v','error','-y','-i','video_only.mp4'] + inputs + ['-filter_complex', ';'.join(filt), '-map','[vout]','-map','[aout]',
+filt.append(("[wm]" if WM or USE else "[0:v]") + "subtitles=subs.srt:fontsdir=fonts:force_style='FontName=LXGW WenKai Medium,FontSize=22,PrimaryColour=&H00202B2B,OutlineColour=&H00FFFFFF,BorderStyle=1,Outline=2.2,Shadow=0,MarginV=20,Alignment=2'[vout]")
+subprocess.run(['ffmpeg','-v','error','-y'] + VIN + inputs + ['-filter_complex', ';'.join(filt), '-map','[vout]','-map','[aout]','-r','30',
        '-c:v','libx264','-crf','20','-preset','medium','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart', OUT], check=True)
 print('%s  %.2fs' % (OUT, TOTAL))

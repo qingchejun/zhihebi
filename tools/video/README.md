@@ -15,7 +15,8 @@
 | `tts.py` | 逐句配音（晓晓）+ 逐字时间戳；POLY 表修多音字；每句可单独设 `rate` / `pitch`；云端走代理时 `SSL_CERT_FILE=/root/.ccr/ca-bundle.crt python3 tts.py` |
 | `timing.py` | 由配音生成 `timing.json`；`est` 参数按字数估算，没配音也能先出预览 |
 | `lint.py` | 分镜自查：关键词锚点有没有对到前面的字、换过字的配音和原句并排、换过字的句子里还有没有没定读音的「差 重 倒 长 数」、变式清单；`duyin` 列多音字清单 |
-| `check.py` | 版面自检：压字幕区、出画、重叠、字压字（2026-12-25，按字的墨迹算，故意叠放的写 `pileOk: true`）、空屏（第 1 秒以后连着 0.75 秒以上什么都没有）、关键词没对上 |
+| `guard.py` / `words.json` | 讲错、讲漏的自查（2026-12-26 复盘二年级 60 课后收的）：等式逐条验算；题库题干里的限制词（一边、一样多、各用一次……）视频说没说；数学名词第一次出现有没有解释（`words.json` 记每个名词在哪课讲） |
+| `check.py` | 版面自检：压字幕区、出画、重叠、字压字（2026-12-25，按字的墨迹算，故意叠放的写 `pileOk: true`）、倒计时画面缺没缺限制词、选项画重了（2026-12-26）、开头空屏、空屏（第 1 秒以后连着 0.75 秒以上什么都没有）、关键词没对上 |
 | `shoot.py` | `video <i> out.mp4` 渲染一个场景；`still <i> <秒> out.png` 出预览帧；`cover out.jpg` 出封面 |
 | `sfx.py` / `sfx_events.py` | 合成音效（滴答、叮、啪、揭晓）/ 导出整片音效时间表 |
 | `assemble.py` | 拼画面 + 配音 + BGM（按旁白自动压低）+ 音效 + 字幕（`**数字**` 标红）→ `final.mp4`（-16 LUFS，faststart） |
@@ -29,6 +30,7 @@ cd ~/v-<id>                           # 写 scenes.js
 python3 make.py check                 # 字幕宽度（24）→ 多音字拦截（polylint.py）→ 关键词锚点（lint.py）→ 估时长 → 版面自检
 python3 make.py duyin                 # 多音字清单，配音前逐句看（要 pip install pypinyin）
 python3 make.py preview               # 每场念完时一帧 → prev/grid-*.png；封面 cover.jpg
+python3 make.py jiu <成片.mp4>         # 小修已上线的课才用：没改的场景直接截老成片，只渲改过的（步骤见 make.py 开头）
 python3 make.py tts                   # 配音（云端自动带代理证书）→ 真实时长 → 版面自检；插场、删句、改句后直接再跑，没变的句子自动对回原音频
 python3 make.py keys [场景号…]        # 每句念完时一帧 → prev/keys-*.png
 python3 make.py render [场景号… | all]  # 两路并行；不写场景号只渲改过的（第一次就是全部），渲完核对每场时长

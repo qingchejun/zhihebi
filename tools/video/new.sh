@@ -12,7 +12,7 @@ ID="$1"
 SRC="$(cd "$(dirname "$0")" && pwd)"
 W="${2:-$HOME/v-$ID}"
 mkdir -p "$W/clips" "$W/logs" "$W/prev"
-cp "$SRC"/*.py "$SRC"/helpers.js "$SRC"/pinyin.js "$SRC"/render.html "$SRC"/watermark.png "$W"/
+cp "$SRC"/*.py "$SRC"/helpers.js "$SRC"/pinyin.js "$SRC"/words.json "$SRC"/render.html "$SRC"/watermark.png "$W"/
 [ -f "$SRC/fonts/LXGWWenKai-Medium.ttf" ] || sh "$SRC/get-fonts.sh"
 rm -rf "$W/fonts" && cp -r "$SRC/fonts" "$W/fonts"
 # 拼音课用站里的拼音字体（单层 ɑ、ɡ）
@@ -35,6 +35,7 @@ if [ ! -f "$W/bgm_full.wav" ]; then
   fi
 fi
 node "$SRC/themes.js" "$ID" --json > "$W/themes.json" 2>/dev/null || rm -f "$W/themes.json"
+node -e "globalThis.window=globalThis;require('$SRC/../../js/render.js');require('$SRC/../../js/aoshu-topics.js');const o=SumSum.aoshu.OUTLINE.map(x=>x.id);console.log(JSON.stringify({id:'$ID',before:o.slice(0,Math.max(0,o.indexOf('$ID')))}))" > "$W/lesson.json" 2>/dev/null || rm -f "$W/lesson.json"
 echo "工作文件夹：$W"
 echo "这一课有哪些变式：node tools/video/themes.js $ID（分镜里用 S.jiang 逐个写讲没讲）"
 echo "下一步：写 scenes.js → cd $W && python3 make.py check"
