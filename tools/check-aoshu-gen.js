@@ -7350,6 +7350,28 @@ function checkChushushi() {
   })
 }
 
+/* 三上 04 除以两位数 */
+function checkChushushi2() {
+  /* 每一位先按整十数试，看要不要改商 */
+  function gai(n, d) { var T = Math.floor((d + 5) / 10) * 10, cur = 0, g = 0, on = 0; String(n).split('').forEach(function (c) { cur = cur * 10 + +c; var z = dmZ(cur, d); if (z[0]) { on = 1; var t = Math.min(9, Math.floor(cur / T)) || 1; if (t !== z[0]) g = 1 } cur = z[1] }); return g }
+  ;['zheng', 'shi', 'tiao'].forEach(function (v) {
+    each('chushushi2', v, function (q) {
+      divChk('除以两位数', v, q)
+      var n = q.key.split(':')[2].split(',').map(Number), all = q.solution.map(function (x) { return x.text }).join('')
+      if ((v === 'zheng') !== (n[1] % 10 === 0)) bad('除以两位数 除数不对 ' + q.stem)
+      if (gai(n[0], n[1]) !== +(v === 'tiao') || /改商/.test(all) !== (v === 'tiao')) bad('除以两位数 试商要不要改和题型不合 ' + q.stem)
+    })
+  })
+  each('chushushi2', 'yan', function (q) {
+    var t = q.key.split(':')[1], w = nums(q.stem), i, a
+    if (t === 'cuo' || t === 'dao') { divChk('除以两位数', 'yan', q); return }
+    eqOK(q, '除以两位数')
+    if (t === 'tian') { for (a = 1; dmZ(w[0] + a, w[1])[1]; a++); if (!dmZ(w[0], w[1])[1]) bad('除以两位数 本来就没有剩 ' + q.stem) }
+    else { var c = []; for (i = 1; i < 9999; i++) { var z = dmZ(i, w[0]); if (z[0] === w[1] && z[1]) c.push(i) } a = t === 'zuida' ? c[c.length - 1] : t === 'zuixiao' ? c[0] : dmZ(c[c.length - 1], w[0])[1] }
+    if (a !== q.answer) bad('除以两位数 ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7495,6 +7517,7 @@ run(checkChengchujj2)
 run(checkChengshushi)
 run(checkChengshushi2)
 run(checkChushushi)
+run(checkChushushi2)
 checkSupply()
 
 if (problems.length) {
