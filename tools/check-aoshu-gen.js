@@ -7474,6 +7474,24 @@ function checkFenshu2() {
   })
 }
 
+/* 巧算课公用：直接算原式；解析里真的用上了巧办法 */
+function qiaoVal(q) { return evalZ(q.stem.split('　')[1].replace(/ =.*$/, '')) }
+/* 三上 07 乘法巧算 */
+function checkChengqiao() {
+  ;['chai', 'fen', 'yi'].forEach(function (v) {
+    each('chengqiao', v, function (q) {
+      var t = q.key.split(':')[1], w = nums(q.stem), all = q.solution.map(function (x) { return x.text }).join(''), a, i
+      eqOK(q, '乘法巧算')
+      if (t === 'fan') { for (i = 1; i < 999; i++) if (w[0] * w[1] * i === w[2]) a = i }
+      else if (t === 'dao') { for (i = 1; i < 999; i++) if (i * w[0] === w[1]) a = i }
+      else if (t === 'tao') a = w[0] * w[1] + w[0] * w[2]
+      else a = qiaoVal(q)
+      if (a !== q.answer) bad('乘法巧算 ' + q.stem + q.answer + ' 应 ' + a)
+      if (v === 'chai' && !/× 4 = 100|× 8 = 1000|100 × 1000|25 要 4|朋友/.test(all)) bad('乘法巧算 没用上好朋友 ' + q.stem)
+    })
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7622,6 +7640,7 @@ run(checkChushushi)
 run(checkChushushi2)
 run(checkFenshu)
 run(checkFenshu2)
+run(checkChengqiao)
 checkSupply()
 
 if (problems.length) {

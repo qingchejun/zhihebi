@@ -1011,7 +1011,8 @@
     { no: '03', stage: 'L3A', theme: '数与计算', id: 'chushushi', name: '除法竖式' },
     { no: '04', stage: 'L3A', theme: '数与计算', id: 'chushushi2', name: '除法竖式：除以两位数' },
     { no: '05', stage: 'L3A', theme: '数与计算', id: 'fenshu', name: '认识分数' },
-    { no: '06', stage: 'L3A', theme: '数与计算', id: 'fenshu2', name: '分数的加减和比大小' }
+    { no: '06', stage: 'L3A', theme: '数与计算', id: 'fenshu2', name: '分数的加减和比大小' },
+    { no: '07', stage: 'L3A', theme: '数与计算', id: 'chengqiao', name: '乘法巧算：拆开凑整' }
   ]
 
   /*
