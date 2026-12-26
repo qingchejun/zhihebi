@@ -7540,6 +7540,50 @@ function checkShushimi2() {
   })
 }
 
+/* 三上 11 乘除法竖式谜：竖式读回来，不管出题时的想法，全部枚举 */
+function checkChengchumi() {
+  function mat(p, n) { return new RegExp('^' + p.replace(/□/g, '\\d') + '$').test('' + n) }
+  function rng(p) { var a = [], i; for (i = p.length > 1 ? Math.pow(10, p.length - 1) : 0; i < Math.pow(10, p.length); i++) if (mat(p, i)) a.push(i); return a }
+  function box(ps, ns) { var s = 0; ps.forEach(function (p, i) { p.split('').forEach(function (c, j) { if (c === '□') s += +('' + ns[i])[j] }) }); return s }
+  function see(q, ps, sols, dia) {
+    if (sols.length !== 1) { bad('乘除竖式谜 有 ' + sols.length + ' 种填法 ' + q.key); return }
+    if (box(ps, sols[0]) !== q.answer) bad('乘除竖式谜 ' + q.key + q.answer + ' 应 ' + box(ps, sols[0]))
+    if (dia && vsRead(q.diagramHTML).map(function (r) { return r.replace('×', '') }).join() !== dia(sols[0]).join()) bad('乘除竖式谜 解析图不对 ' + q.key)
+    if ((ps.join('').match(/□/g) || []).length !== nums(q.stem)[0]) bad('乘除竖式谜 方框个数不对 ' + q.key)
+  }
+  function id(x) { return x }
+  each('chengchumi', 'mo', function (q) {
+    eqOK(q, '乘除竖式谜')
+    var p = vsRead(q.stemHTML).map(function (r) { return r.replace('×', '') }), S = []
+    rng(p[0]).forEach(function (a) { rng(p[1]).forEach(function (b) { if (mat(p[2], a * b)) S.push([a, b, a * b]) }) })
+    see(q, p, S, id)
+  })
+  each('chengchumi', 'hang', function (q) {
+    eqOK(q, '乘除竖式谜')
+    var p = vsRead(q.stemHTML).map(function (r) { return r.replace('×', '') }), S = []
+    rng(p[0]).forEach(function (a) { rng(p[1]).forEach(function (b) { var x = a * (b % 10), y = a * Math.floor(b / 10); if (mat(p[2], x) && mat(p[3], y) && mat(p[4], a * b)) S.push([a, b, x, y, a * b]) }) })
+    see(q, p, S, id)
+  })
+  each('chengchumi', 'chu', function (q) {
+    eqOK({ stem: q.stem, solution: q.solution.filter(function (x) { return !/□/.test(x.text) }) }, '乘除竖式谜')
+    var t = q.key.split(':')[1], w = nums(q.stem), S = [], p, i
+    if (t === 'yu') { for (i = w[1] + 1; i < (w[1] > 9 ? 100 : 10); i++) S.push(i * w[0] + w[1]); if (S.length !== 1 || S[0] !== q.answer) bad('乘除竖式谜 余数 ' + q.stem + q.answer); return }
+    if (t === 'heng') {
+      var m = /　(\S+) ÷ (\d) = ([\d□]+)(?:……(\d))?$/.exec(q.stem); p = [m[1], m[3]]
+      rng(p[1]).forEach(function (x) { var n = x * m[2] + +(m[4] || 0); if (mat(p[0], n)) S.push([n, x]) })
+      see(q, p, S); return
+    }
+    var g = vsRead(q.stemHTML); p = [g[0], g[1][0], g[1].slice(1)].concat(g.slice(2))
+    rng(p[2]).forEach(function (n) { rng(p[1]).forEach(function (d) {
+      if (d < 1) return
+      var z = dmZ(n, d); if (!mat(p[0], z[0]) || !mat(p[6], z[1])) return
+      var h = Math.floor(z[0] / 10) * d, mid = n - h * 10, u = z[0] % 10 * d
+      if (u && h && Math.floor(n / 100) < d && mat(p[3], h) && mat(p[4], mid) && mat(p[5], u)) S.push([z[0], d, n, h, mid, u, z[1]])
+    }) })
+    see(q, p, S, function (s) { return [s[0], '' + s[1] + s[2]].concat(s.slice(3)) })
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7692,6 +7736,7 @@ run(checkChengqiao)
 run(checkChuqiao)
 run(checkChengqiaojj)
 run(checkShushimi2)
+run(checkChengchumi)
 checkSupply()
 
 if (problems.length) {

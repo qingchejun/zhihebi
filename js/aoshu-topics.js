@@ -1015,7 +1015,8 @@
     { no: '07', stage: 'L3A', theme: '数与计算', id: 'chengqiao', name: '乘法巧算：拆开凑整' },
     { no: '08', stage: 'L3A', theme: '数与计算', id: 'chuqiao', name: '除法巧算：商不变和分开除' },
     { no: '09', stage: 'L3A', theme: '数与计算', id: 'chengqiaojj', name: '乘法巧算（进阶）', adv: true },
-    { no: '10', stage: 'L3A', theme: '数与计算', id: 'shushimi2', name: '竖式数字谜：黄金三角' }
+    { no: '10', stage: 'L3A', theme: '数与计算', id: 'shushimi2', name: '竖式数字谜：黄金三角' },
+    { no: '11', stage: 'L3A', theme: '数与计算', id: 'chengchumi', name: '乘除法竖式谜' }
   ]
 
   /*
