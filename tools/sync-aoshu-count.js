@@ -25,7 +25,8 @@ var RULES = [
   ['welcome.html', /(<span data-aoshu-count>)\d+(<\/span>)/g, '$1' + lessons + '$2'],
   ['welcome.html', /(<span data-video-count>)\d+(<\/span>)/g, '$1' + videos + '$2'],
   ['huiyuan.html', /全部 \d+ 课/g, '全部 ' + lessons + ' 课'],
-  ['huiyuan.html', /其中 \d+ 课有讲解视频/g, '其中 ' + videos + ' 课有讲解视频'],
+  /* 会员页：都有视频就写「每课都有」，以后加了还没视频的课，自动换回「其中几课有」 */
+  ['huiyuan.html', /每课都有讲解视频|其中 \d+ 课有讲解视频，其余陆续补上/g, videos >= lessons ? '每课都有讲解视频' : '其中 ' + videos + ' 课有讲解视频，其余陆续补上'],
   ['js/help.js', /全部 \d+ 课/g, '全部 ' + lessons + ' 课'],
   ['js/today.js', /全部 \d+ 课/g, '全部 ' + lessons + ' 课'],
   /* 奥数页自己的文案（2026-12-24）：总课数、有视频的课数、常见问题里二年级几课 */
