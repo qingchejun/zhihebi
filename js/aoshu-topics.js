@@ -1013,7 +1013,8 @@
     { no: '05', stage: 'L3A', theme: '数与计算', id: 'fenshu', name: '认识分数' },
     { no: '06', stage: 'L3A', theme: '数与计算', id: 'fenshu2', name: '分数的加减和比大小' },
     { no: '07', stage: 'L3A', theme: '数与计算', id: 'chengqiao', name: '乘法巧算：拆开凑整' },
-    { no: '08', stage: 'L3A', theme: '数与计算', id: 'chuqiao', name: '除法巧算：商不变和分开除' }
+    { no: '08', stage: 'L3A', theme: '数与计算', id: 'chuqiao', name: '除法巧算：商不变和分开除' },
+    { no: '09', stage: 'L3A', theme: '数与计算', id: 'chengqiaojj', name: '乘法巧算（进阶）', adv: true }
   ]
 
   /*

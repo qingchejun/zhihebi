@@ -7507,6 +7507,18 @@ function checkChuqiao() {
   })
 }
 
+/* 三上 09 乘法巧算（进阶） */
+function checkChengqiaojj() {
+  ;['zao', 'chai', 'chong', 'di'].forEach(function (v) {
+    each('chengqiaojj', v, function (q) {
+      eqOK(q, '乘法巧算进阶')
+      var a = qiaoVal(q), e = q.stem.split('　')[1], big = Math.max.apply(null, nums(e))
+      if (a !== q.answer || a % 1) bad('乘法巧算进阶 ' + q.stem + q.answer + ' 应 ' + a)
+      if (v === 'chong' && !(/^(\d\d)\1(\1)?$/.test('' + big) || Math.abs(big % 10000 - Math.floor(big / 10000)) === 1 || Math.abs(big % 1000 - Math.floor(big / 1000)) === 1 || Math.abs(big % 100 - Math.floor(big / 100)) === 1)) bad('乘法巧算进阶 不是重复的数 ' + q.stem)
+    })
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7657,6 +7669,7 @@ run(checkFenshu)
 run(checkFenshu2)
 run(checkChengqiao)
 run(checkChuqiao)
+run(checkChengqiaojj)
 checkSupply()
 
 if (problems.length) {
