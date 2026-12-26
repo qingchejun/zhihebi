@@ -7782,6 +7782,30 @@ function checkBianbei() {
   ;['cha', 'he', 'bian'].forEach(function (v) { each('bianbei', v, go) })
 }
 
+/* 三上 19 和差倍（进阶）：一个数一个数试，只能有一个答案 */
+function checkBianbeijj() {
+  function go(q) {
+    eqOK(q, '和差倍进阶')
+    var w = nums(q.stem), t = q.theme, S = [], i, j, m
+    function pick(v, names) { return v[names.indexOf(/。([^。]+?)(?:原来)?是多少/.exec(q.stem)[1])] }
+    var J = ['甲', '乙', '丙', '丁']
+    if (t === 'kuai') for (i = 1; i < w[0]; i++) { var b = i + w[2], a = i + b + w[1]; if (a + b + i === w[0]) S.push(pick([a, b, i], J)) }
+    if (t === 'ban') for (i = 2; i < 200; i++) if ((w[0] - i) + (w[1] - i) === i + w[2]) S.push(w[0] + w[1] - i)
+    if (t === 'dui') for (i = w[0] + 1; i < 400; i++) if (i * w[1] - (i - w[0]) === w[2]) S.push(pick([i, i - w[0], i * w[1]], J))
+    if (t === 'yang') for (i = 1; i < 800; i++) {
+      if (i % w[3] || i <= w[1]) continue
+      var v = [i - w[1], i + w[2], i / w[3]]; if (/丁/.test(q.stem)) v.push(i * w[4])
+      if (v.reduce(function (x, y) { return x + y }, 0) === w[0]) S.push(pick(v, J))
+    }
+    if (t === 'jia') { m = w.length === 5 ? w[1] : 0; var z = w.slice(-3); for (i = 1; i < 200; i++) if (z[1] * i * w[0] + m - z[0] * i === z[2]) S.push(/多少(天|次)/.test(q.stem) ? i : q.stem.split('原来有多少')[1].slice(1, 3) === q.stem.split('是')[1].slice(0, 2) ? z[1] * i : z[1] * i * w[0] + m) }
+    if (/^(he|cha|si)$/.test(t)) for (i = w[1] + 1; i < 400; i++) { j = i * w[0] + w[1]; if ((t === 'he' ? i + j : t === 'cha' ? j - i : i + j + w[0] + w[1]) === w[2]) S.push(pick([j, i], ['被除数', '除数'])) }
+    if (t === 'jian') for (i = 1; i < 400; i++) if (2 * (i + i * w[1]) === w[0]) S.push(pick([i + i * w[1], i * w[1], i], ['被减数', '减数', '差']))
+    if (t === 'ling') for (i = 1; i < 400; i++) if ((/和乙数的和/.test(q.stem) ? 11 : 9) * i === w[2]) S.push(pick([10 * i, i], ['甲数', '乙数']))
+    if (S.length !== 1 || S[0] !== q.answer) bad('和差倍进阶 ' + t + ' ' + q.stem + q.answer + ' 应 ' + S)
+  }
+  ;['zheng', 'yang', 'jia', 'shang'].forEach(function (v) { each('bianbeijj', v, go) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7942,6 +7966,7 @@ run(checkPingjun)
 run(checkPingjun2)
 run(checkPingjunjj)
 run(checkBianbei)
+run(checkBianbeijj)
 checkSupply()
 
 if (problems.length) {

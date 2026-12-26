@@ -1023,7 +1023,8 @@
     { no: '15', stage: 'L3A', theme: '解决问题', id: 'pingjun', name: '平均数' },
     { no: '16', stage: 'L3A', theme: '解决问题', id: 'pingjun2', name: '平均数：变一变' },
     { no: '17', stage: 'L3A', theme: '解决问题', id: 'pingjunjj', name: '平均数（进阶）', adv: true },
-    { no: '18', stage: 'L3A', theme: '解决问题', id: 'bianbei', name: '变倍问题：什么没变' }
+    { no: '18', stage: 'L3A', theme: '解决问题', id: 'bianbei', name: '变倍问题：什么没变' },
+    { no: '19', stage: 'L3A', theme: '解决问题', id: 'bianbeijj', name: '和差倍（进阶）', adv: true }
   ]
 
   /*
