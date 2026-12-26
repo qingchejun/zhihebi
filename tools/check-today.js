@@ -542,6 +542,12 @@ check(V.of('zhouchang2').src === '/v/aoshu/zhouchang2.mp4' && V.of('zhouchang2')
   V.of('zhouchang2').poster === 'https://video.zhihebi.com/aoshu/zhouchang2.jpg', '巧求周长视频：' + JSON.stringify(V.of('zhouchang2')))
 check(V.of('zhouchangjj').src === '/v/aoshu/zhouchangjj.mp4' && V.of('zhouchangjj').dur === '7:29' &&
   V.of('zhouchangjj').poster === 'https://video.zhihebi.com/aoshu/zhouchangjj.jpg', '巧求周长（进阶）视频：' + JSON.stringify(V.of('zhouchangjj')))
+check(V.of('tuse').src === '/v/aoshu/tuse.mp4' && V.of('tuse').dur === '7:33' &&
+  V.of('tuse').poster === 'https://video.zhihebi.com/aoshu/tuse.jpg', '涂色的正方体视频：' + JSON.stringify(V.of('tuse')))
+check(V.of('shuzhenjj').src === '/v/aoshu/shuzhenjj.mp4' && V.of('shuzhenjj').dur === '7:53' &&
+  V.of('shuzhenjj').poster === 'https://video.zhihebi.com/aoshu/shuzhenjj.jpg', '数阵图（进阶）视频：' + JSON.stringify(V.of('shuzhenjj')))
+check(V.of('chongdie2').src === '/v/aoshu/chongdie2.mp4' && V.of('chongdie2').dur === '7:44' &&
+  V.of('chongdie2').poster === 'https://video.zhihebi.com/aoshu/chongdie2.jpg', '重叠问题：都没有的和只有一样的视频：' + JSON.stringify(V.of('chongdie2')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
