@@ -1037,7 +1037,8 @@
     { no: '29', stage: 'L3A', theme: '线与图形', id: 'mianjijj', name: '巧求面积（进阶）', adv: true },
     { no: '30', stage: 'L3A', theme: '方格游戏', id: 'huanfang', name: '幻方' },
     { no: '31', stage: 'L3A', theme: '方格游戏', id: 'huanfangjj', name: '幻方（进阶）', adv: true },
-    { no: '32', stage: 'L3A', theme: '计数与枚举', id: 'zushu', name: '枚举：组数和比赛' }
+    { no: '32', stage: 'L3A', theme: '计数与枚举', id: 'zushu', name: '枚举：组数和比赛' },
+    { no: '33', stage: 'L3A', theme: '计数与枚举', id: 'zushujj', name: '枚举二（进阶）', adv: true }
   ]
 
   /*

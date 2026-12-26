@@ -8166,6 +8166,23 @@ function checkZushu() {
   each('zushu', 'zu', function (q) { eqOK(q, '组数'); shu(q) }); each('zushu', 'chong', function (q) { eqOK(q, '组数'); shu(q) }); each('zushu', 'sai', function (q) { eqOK(q, '比赛'); sai(q) })
 }
 
+/* 枚举（进阶）：全部排列、全部三位数、每种张数、每条传球路线，从题面读条件一个个数 */
+function checkZushujj() {
+  function perms(n) { var o = []; (function go(c) { if (c.length === n) { o.push(c); return } for (var i = 0; i < n; i++) if (c.indexOf(i) < 0) go(c.concat(i)) })([]); return o }
+  var PM = { 3: perms(3), 4: perms(4), 5: perms(5) }
+  var F = {
+    tie: function (q) { var t = q.stem, n = +/^\d/.exec(t)[0], m = /(恰好|至少)有 (\d)/.exec(t); if (!m && !/全部.*错/.test(t)) bad('枚举进阶 题面 ' + t); return PM[n].filter(function (p) { var w = p.filter(function (x, i) { return x !== i }).length; return !m ? w === n : m[1] === '恰好' ? w === +m[2] : w >= +m[2] }).length },
+    xuan: function (q) {
+      var t = q.stem, he = /加起来是 (\d+)/.exec(t), cha = /至少相差 (\d)/.exec(t), bi = /一个比一个大 (\d)/.exec(t), fr = /从 (\d)～(\d) 里选/.exec(t), n = 0
+      for (var i = 100; i < 1000; i++) { var d = String(i).split('').map(Number), o = d.slice().sort(), a = o[1] - o[0], b = o[2] - o[1]; if (he ? a && b && d[0] + d[1] + d[2] === +he[1] && o[0] >= +fr[1] && o[2] <= +fr[2] : cha ? a >= +cha[1] && b >= +cha[1] : a === (bi ? +bi[1] : 1) && b === a) n++ }
+      return n
+    },
+    fu: function (q) { var m = /用 (\d+) 元、(\d+) 元、(\d+) 元的纸币付 (\d+) 元.*不超过 (\d+) 张/.exec(q.stem).map(Number), n = 0; for (var a = 0; a <= m[5]; a++) for (var b = 0; a + b <= m[5]; b++) for (var c = 0; a + b + c <= m[5]; c++) if (a * m[1] + b * m[2] + c * m[3] === m[4]) n++; return n },
+    chuan: function (q) { var t = q.stem, n = { 三: 3, 四: 4, 五: 5 }[/([三四五])(片|个人)/.exec(t)[1]], k = +/了 (\d) 次/.exec(t)[1], to = /又回到/.test(t) ? 0 : 1, c = 0; (function go(p, l) { if (!l) { if (p === to) c++; return } for (var i = 0; i < n; i++) if (i !== p) go(i, l - 1) })(0, k); return c }
+  }
+  Object.keys(F).forEach(function (v) { each('zushujj', v, function (q) { eqOK(q, '枚举进阶'); var w = F[v](q); if (w !== q.answer) bad('枚举进阶 ' + q.key + ' ' + q.answer + ' 应 ' + w + ' ' + q.stem) }) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -8340,6 +8357,7 @@ run(checkMianjijj)
 run(checkHuanfang)
 run(checkHuanfangjj)
 run(checkZushu)
+run(checkZushujj)
 checkSupply()
 
 if (problems.length) {
