@@ -7826,6 +7826,25 @@ function checkJitu3() {
   each('jitu3', 'cha', go); each('jitu3', 'bei', go)
 }
 
+/* 三上 21 鸡兔同笼（进阶）：每种从 0 起试遍，只能有一种 */
+function checkJitujj() {
+  function go(q) {
+    eqOK(q, '鸡兔进阶')
+    var w = nums(q.stem), t = q.theme, S = [], a, b, c, last = q.stem.replace(/？$/, '').split('。').pop()
+    if (t === 'jt') { for (a = 0; a < 80; a++) for (b = 0; b < 80; b++) if (2 * a + 4 * b === w[0] && 4 * a + 2 * b === w[1]) S.push(/一共/.test(last) ? a + b : /^鸡/.test(last) ? a : b) }
+    else if (t === 'jia') { for (a = 0; a < 80; a++) for (b = 0; b < 80; b++) if (w[0] * a + w[1] * b === w[2] && w[1] * a + w[0] * b === w[3]) S.push(last.slice(-2) === q.stem.split('每')[0].slice(-2) ? a : b) }
+    else if (t === 'tu' || t === 'ji') { for (a = 0; a <= w[0]; a++) { b = w[0] - a; if ((t === 'tu' ? 4 * b - 2 * a : 2 * a - 4 * b) === w[1]) S.push(/^鸡/.test(last) ? a : b) } }
+    else if (t === 'fen') { for (a = 0; a <= w[2]; a++) if (a * w[0] - (w[2] - a) * w[1] === w[3]) S.push(a) }
+    else if (t === 'deng') { for (a = 0; 2 * a <= w[3]; a++) if (a * (w[0] + w[1]) + (w[3] - 2 * a) * w[2] === w[4]) S.push(last.slice(-2) === q.stem.split('每')[0].slice(-2) ? a : w[3] - 2 * a) }
+    else {
+      var z = w.slice(-3), P = t === 'chong' ? [[8, 0], [6, 2], [6, 1]] : [[2, 0], [4, 1], [4, 2]], nm = t === 'chong' ? ['蜘蛛', '蜻蜓', '蝉'] : ['孔雀', '犀牛', '羚羊']
+      for (a = 0; a <= z[0]; a++) for (b = 0; a + b <= z[0]; b++) { c = z[0] - a - b; if (a * P[0][0] + b * P[1][0] + c * P[2][0] === z[1] && a * P[0][1] + b * P[1][1] + c * P[2][1] === z[2]) S.push([a, b, c][nm.findIndex(function (x) { return last.indexOf(x) === 0 })]) }
+    }
+    if (S.length !== 1 || S[0] !== q.answer) bad('鸡兔进阶 ' + t + ' ' + q.stem + q.answer + ' 应 ' + S)
+  }
+  ;['huan', 'cha', 'san'].forEach(function (v) { each('jitujj', v, go) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7988,6 +8007,7 @@ run(checkPingjunjj)
 run(checkBianbei)
 run(checkBianbeijj)
 run(checkJitu3)
+run(checkJitujj)
 checkSupply()
 
 if (problems.length) {

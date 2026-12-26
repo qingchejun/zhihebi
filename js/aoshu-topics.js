@@ -1025,7 +1025,8 @@
     { no: '17', stage: 'L3A', theme: '解决问题', id: 'pingjunjj', name: '平均数（进阶）', adv: true },
     { no: '18', stage: 'L3A', theme: '解决问题', id: 'bianbei', name: '变倍问题：什么没变' },
     { no: '19', stage: 'L3A', theme: '解决问题', id: 'bianbeijj', name: '和差倍（进阶）', adv: true },
-    { no: '20', stage: 'L3A', theme: '解决问题', id: 'jitu3', name: '鸡兔同笼：分组法' }
+    { no: '20', stage: 'L3A', theme: '解决问题', id: 'jitu3', name: '鸡兔同笼：分组法' },
+    { no: '21', stage: 'L3A', theme: '解决问题', id: 'jitujj', name: '鸡兔同笼（进阶）', adv: true }
   ]
 
   /*
