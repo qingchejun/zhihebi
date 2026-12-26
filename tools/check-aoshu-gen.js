@@ -7519,6 +7519,27 @@ function checkChengqiaojj() {
   })
 }
 
+/* 三上 10 黄金三角：把卷子上的竖式读回来，从头枚举，全部格子只有一种填法 */
+function checkShushimi2() {
+  function mat(p, n) { n = '' + n; if (p.length !== n.length) return false; for (var i = 0; i < p.length; i++) if (p[i] !== '□' && p[i] !== n[i]) return false; return true }
+  function box(ps, ns) { var s = 0; ps.forEach(function (p, i) { p.split('').forEach(function (c, j) { if (c === '□') s += +('' + ns[i])[j] }) }); return s }
+  function rng(p) { var a = [], i; for (i = Math.pow(10, p.length - 1); i < Math.pow(10, p.length); i++) if (mat(p, i)) a.push(i); return a }
+  ;['jin', 'jian', 'san'].forEach(function (v) {
+    each('shushimi2', v, function (q) {
+      eqOK(q, '黄金三角')
+      var g = vsRead(q.stemHTML), op = g.map(function (r) { return /^[+−]/.test(r) ? r[0] : '' }), p = g.map(function (r) { return r.replace(/^[+−]/, '') }), sols = []
+      if (g.length === 5) {
+        rng(p[2]).forEach(function (c) { var A = [], B = []; rng(p[0]).forEach(function (a) { if (mat(p[1], c - a)) A.push(a) }); rng(p[3]).forEach(function (b) { if (c - b > 0 && mat(p[4], c - b)) B.push(b) }); A.forEach(function (a) { B.forEach(function (b) { sols.push([a, c - a, c, b, c - b]) }) }) })
+      } else if (g.length === 4) { rng(p[0]).forEach(function (a) { rng(p[1]).forEach(function (b) { rng(p[2]).forEach(function (c) { if (mat(p[3], a + b + c)) sols.push([a, b, c, a + b + c]) }) }) }) }
+      else rng(p[0]).forEach(function (a) { rng(p[1]).forEach(function (b) { var c = op[1] === '−' ? a - b : a + b; if (c > 0 && mat(p[2], c)) sols.push([a, b, c]) }) })
+      if (sols.length !== 1) { bad('黄金三角 有 ' + sols.length + ' 种填法 ' + q.key); return }
+      if (box(p, sols[0]) !== q.answer) bad('黄金三角 ' + q.key + q.answer + ' 应 ' + box(p, sols[0]))
+      if (vsRead(q.diagramHTML).map(function (r) { return +r.replace(/^[+−]/, '') }).join() !== sols[0].join()) bad('黄金三角 解析图不对 ' + q.key)
+      if ((g.join('').match(/□/g) || []).length !== nums(q.stem)[0]) bad('黄金三角 方框个数不对 ' + q.key)
+    })
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7670,6 +7691,7 @@ run(checkFenshu2)
 run(checkChengqiao)
 run(checkChuqiao)
 run(checkChengqiaojj)
+run(checkShushimi2)
 checkSupply()
 
 if (problems.length) {

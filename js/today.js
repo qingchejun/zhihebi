@@ -771,7 +771,7 @@
     news.hidden = false
   }
   if (FREE) {
-    $('td-today').insertAdjacentHTML('beforeend', '<p class="hint" id="td-vip">会员（付费或填邀请码开通）还能打分、出错题本，奥数全部 159 课都能打。<a href="/huiyuan">看看会员有什么</a></p>')
+    $('td-today').insertAdjacentHTML('beforeend', '<p class="hint" id="td-vip">会员（付费或填邀请码开通）还能打分、出错题本，奥数全部 160 课都能打。<a href="/huiyuan">看看会员有什么</a></p>')
   }
 
   /* ---------- 开始 ---------- */
