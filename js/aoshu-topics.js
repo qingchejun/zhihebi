@@ -1031,7 +1031,8 @@
     { no: '23', stage: 'L3A', theme: '解决问题', id: 'yingkuijj', name: '盈亏问题（进阶）', adv: true },
     { no: '24', stage: 'L3A', theme: '找规律', id: 'suanshigl', name: '算式找规律' },
     { no: '25', stage: 'L3A', theme: '找规律', id: 'zhouqi3', name: '日历里的周期：跨月和跨年' },
-    { no: '26', stage: 'L3A', theme: '线与图形', id: 'zhouchang3', name: '巧求周长：找长和宽的关系' }
+    { no: '26', stage: 'L3A', theme: '线与图形', id: 'zhouchang3', name: '巧求周长：找长和宽的关系' },
+    { no: '27', stage: 'L3A', theme: '线与图形', id: 'mianji', name: '认识面积' }
   ]
 
   /*

@@ -7968,6 +7968,36 @@ function checkZhouchang3() {
   ;['pin', 'jie', 'jian'].forEach(function (v) { each('zhouchang3', v, go) })
 }
 
+/* 三上 27 认识面积：格子图用坐标算，比大小把所有整数边试一遍，应用题按条件从小试到大 */
+function checkMianji() {
+  function go(q) {
+    eqOK(q, '面积')
+    var t = q.stem, w = nums(t), S = [], a, b, f = q.theme, ans
+    if (q.variant === 'shu') {
+      var T = 0; (q.stemHTML.match(/<polygon points="([^"]+)"/g) || []).forEach(function (p) {
+        var c = p.match(/points="([^"]+)"/)[1].split(' ').map(function (x) { return x.split(',').map(Number) }), s = 0
+        c.forEach(function (e, i) { var g = c[(i + 1) % c.length]; s += e[0] * g[1] - e[1] * g[0] }); T += Math.abs(s) / 2
+      }); ans = T / 324
+    } else if (q.variant === 'huan') {
+      var K = { 平方米: 10000, 平方分米: 100, 平方厘米: 1 }, u = q.stem.match(/平方(?:米|分米|厘米)/g)
+      if (f === 'da') ans = (w[0] * K[u[0]] + (w[1] || 0) * K[u[1]]) / K[u[u.length - 1]]
+      else if (f === 'xiao') ans = w[0] * K[u[0]] / K[u[1]]
+      else { var Y = { 米: 100, 分米: 10, 厘米: 1 }, l = t.match(/(\d+) (米|分米|厘米)/g).map(function (x) { return +x.split(' ')[0] * Y[x.split(' ')[1]] }); ans = f === 'hun' ? l[0] * l[1] / K[u[0]] : l[0] * l[1] / l[2] / l[2]; if (f === 'zhuan' && (l[0] % l[2] || l[1] % l[2])) bad('面积 砖铺不满 ' + t) }
+    } else {
+      for (a = 1; a <= 400; a++) for (b = 1; b <= Math.min(a, 60); b++) {
+        var ok = f === 'mian' || f === 'wei' && q.variant === 'suan' ? a === w[0] && b === w[1] : f === 'fang' ? a === b && a === w[0] : f === 'fangzhou' ? a === b && 4 * a === w[0] : f === 'qiu' ? a * b === w[0] && (/宽是 \d/.test(t) ? b : a) === w[1] : f === 'zhou' ? 2 * (a + b) === w[0] && a === w[1] : f === 'qiuzhou' ? a * b === w[0] && b === w[1] : f === 'bei' ? a === b * w[0] && 2 * (a + b) === w[1] : f === 'wei' ? 2 * (a + b) === w[0] && b === w[1] : f === 'da' ? 2 * (a + b) === w[0] : f === 'duan' ? a * b === w[0] : f === 'qiang' ? a + 2 * b === w[0] && b === w[1] : f === 'cha' ? 2 * (a + b) === w[0] : false
+        if (ok) S.push([a, b])
+      }
+      if (f === 'cha') { var m = S.filter(function (e) { return e[1] === w[1] })[0], n = S.filter(function (e) { return /正方形/.test(t) ? e[0] === e[1] : e[1] === w[2] })[0]; ans = n[0] * n[1] - m[0] * m[1] }
+      else if (f === 'da') ans = Math.max.apply(null, S.map(function (e) { return e[0] * e[1] }))
+      else if (f === 'duan') ans = Math.min.apply(null, S.map(function (e) { return 2 * (e[0] + e[1]) }))
+      else { if (S.length !== 1) return bad('面积 ' + t + ' 有 ' + S.length + ' 种'); a = S[0][0]; b = S[0][1]; ans = f === 'wei' && q.variant === 'suan' || f === 'qiuzhou' ? 2 * (a + b) : f === 'qiu' ? (/宽是 \d/.test(t) ? a : b) : a * b }
+    }
+    if (ans !== q.answer) bad('面积 ' + f + ' ' + t + q.answer + ' 应 ' + ans)
+  }
+  ;['shu', 'suan', 'bi', 'huan'].forEach(function (v) { each('mianji', v, go) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -8136,6 +8166,7 @@ run(checkYingkuijj)
 run(checkSuanshigl)
 run(checkZhouqi3)
 run(checkZhouchang3)
+run(checkMianji)
 checkSupply()
 
 if (problems.length) {
