@@ -22,13 +22,23 @@
     solPadCompact: 1.5 // 紧凑档的呼吸空间：舒排放不进一页时省纸用的
   }
 
+  /* 分数（三年级上「认识分数」起）：文字里写成 3⁄8（中间是专用的分数线 ⁄，不是斜杠 /），印出来自动变成上下写的分数 */
+  function frac(html) {
+    return String(html).replace(/([\d□]+)⁄([\d□]+)/g, '<span class="fr"><i>$1</i><i>$2</i></span>')
+  }
+  var parts = null
   function P() {
-    return root.SumSum.render.parts
+    if (!parts) {
+      var base = root.SumSum.render.parts
+      parts = Object.create(base)
+      parts.esc = function (t) { return frac(base.esc(t)) }
+    }
+    return parts
   }
 
   /* 题干 HTML：默认转义纯文本；图形类知识点可提供 stemHTML（生成器自产的可信 HTML） */
   function stemHTML(q) {
-    return q.stemHTML || P().esc(q.stem)
+    return q.stemHTML ? frac(q.stemHTML) : P().esc(q.stem)
   }
 
   /*

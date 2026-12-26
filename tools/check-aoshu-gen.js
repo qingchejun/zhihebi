@@ -7247,8 +7247,8 @@ function evalZ(e) {
 }
 function eqOK(q, tag) {
   q.solution.forEach(function (x) {
-    var t = x.text.replace(/（[^（）\d]*）/g, '')
-    ;(t.match(/[\d(][\d\s()×÷+−=….]*=[\d\s()×÷+−=….]*[\d)]/g) || []).forEach(function (l) {
+    var t = x.text.replace(/（[^（）\d]*）/g, '').replace(/(\d+)⁄(\d+)/g, '($1/$2)')
+    ;(t.match(/[\d(][\d\s()×÷+−=….\/]*=[\d\s()×÷+−=….\/]*[\d)]/g) || []).forEach(function (l) {
       var p = l.split('='), r = /^(.*)……(.*)$/.exec(p[p.length - 1])
       if (r && p.length === 2) { var n = p[0].split('÷').map(evalZ), k = evalZ(r[1]), y = evalZ(r[2]); if (!(n[0] === n[1] * k + y && y < n[1] && y >= 0)) bad(tag + ' 解析余数算错 ' + q.stem + ' | ' + l); return }
       var v = p.map(evalZ)
@@ -7369,6 +7369,108 @@ function checkChushushi2() {
     if (t === 'tian') { for (a = 1; dmZ(w[0] + a, w[1])[1]; a++); if (!dmZ(w[0], w[1])[1]) bad('除以两位数 本来就没有剩 ' + q.stem) }
     else { var c = []; for (i = 1; i < 9999; i++) { var z = dmZ(i, w[0]); if (z[0] === w[1] && z[1]) c.push(i) } a = t === 'zuida' ? c[c.length - 1] : t === 'zuixiao' ? c[0] : dmZ(c[c.length - 1], w[0])[1] }
     if (a !== q.answer) bad('除以两位数 ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
+/* 三上 05 认识分数：从题干、图上重新数 */
+function checkFenshu() {
+  function ons(html) { return (html.match(/data-on="\d"/g) || []).map(function (x) { return +x[9] }) }
+  /* 一幅图里每一份的大小（长条、方格量宽 × 高，圆量两条边的夹角），看是不是平均分 */
+  function areas(g) {
+    var out = [], m, re = /<rect class="fp" x="[-\d.]+" y="[-\d.]+" width="([\d.]+)" height="([\d.]+)"|<path class="fp" d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)A\S+ \S+ 0 \d 1 ([\d.]+) ([\d.]+)Z"/g
+    while ((m = re.exec(g))) { if (m[1]) out.push(m[1] * m[2]); else { var a = Math.atan2(m[6] - m[4], m[5] - m[3]), b = Math.atan2(m[8] - m[4], m[7] - m[3]); out.push(((b - a) * 180 / Math.PI + 720) % 360) } }
+    return out
+  }
+  function even(a) { return Math.max.apply(null, a) - Math.min.apply(null, a) < Math.max.apply(null, a) * 0.02 }
+  function sum(a) { return a.reduce(function (x, y) { return x + y }, 0) }
+  each('fenshu', 'kan', function (q) {
+    var t = q.key.split(':')[1], w = nums(q.stem), a
+    eqOK(q, '认识分数')
+    if (t === 'zhe') { a = [w[1], Math.pow(2, w[0])] }
+    else {
+      var o = ons(q.stemHTML), ar = areas(q.stemHTML)
+      if (!even(ar)) bad('认识分数 图没有平均分 ' + q.key)
+      if (t === 'tao') { var big = +/class="fb"[^>]* width="([\d.]+)" height="24"/.exec(q.stemHTML)[1] * 24; if (Math.abs(sum(ar) - big) > 1 || (q.stemHTML.match(/class="fb"/g) || []).length !== 3 || w[1] !== o.length) bad('认识分数 套着的图不对'); a = [sum(o), o.length * 4] }
+      else a = [t === 'bai' ? o.length - sum(o) : sum(o), o.length]
+    }
+    if (q.answer !== a.join('⁄')) bad('认识分数 kan ' + q.key + q.answer + ' 应 ' + a)
+  })
+  each('fenshu', 'pan', function (q) {
+    var t = q.key.split(':')[1], C = '①②③④', F = /(\d+)⁄(\d+)/, m
+    if (t === 'tu') {
+      m = F.exec(q.stem)
+      var ok = q.stemHTML.split('<g class="fo">').slice(1).map(function (g) { var o = ons(g); return even(areas(g)) && sum(o) * m[2] === m[1] * o.length }), want = /不能/.test(q.stem) ? false : true
+      if (ok.filter(function (x) { return x === want }).length !== 1 || C[ok.indexOf(want)] !== q.answer) bad('认识分数 选图 ' + q.stem + q.answer + ok)
+      return
+    }
+    var ps = q.stem.replace(/^.*？/, '').replace(/。$/, '').split('；'), n = 0
+    ps.forEach(function (p) {
+      var x = p.slice(1).trim(), f = F.exec(x), w = nums(x), r
+      if (/取/.test(x)) r = /平均分/.test(x) && +f[1] === w[1] && +f[2] === w[0]
+      else if (/^把/.test(x)) r = /平均分/.test(x)
+      else if (/就是 1$/.test(x)) r = f[1] === f[2]
+      else if (/写成/.test(x)) r = +f[1] === w[1] && +f[2] === w[0]
+      else if (/没涂/.test(x)) { var g = x.split('，').map(function (y) { return F.exec(y) }); r = +g[0][1] + +g[1][1] === +g[0][2] }
+      else if (/^1 里面/.test(x)) r = w[1] === +f[2]
+      else if (/里有/.test(x)) r = w[2] === +f[1]
+      else if (/的分子是/.test(x)) r = w[2] === +f[1]
+      else { bad('认识分数 没见过的话 ' + x); r = 0 }
+      if (r) n++
+    })
+    if (n !== q.answer) bad('认识分数 判断 ' + q.stem + q.answer + ' 应 ' + n)
+  })
+  each('fenshu', 'ge', function (q) {
+    var t = q.key.split(':')[1].replace(/\d+$/, ''), w = nums(q.stem), a
+    eqOK(q, '认识分数')
+    if (/fen2/.test(q.key)) { for (var k = 1; k < 40; k++) if (k + k + w[1] === w[0]) a = k + '⁄' + (k + w[1]) }
+    else a = t === 'he' ? w[0] + '⁄' + w[2] : t === 'li' ? w[0] : t === 'yi' ? w[2] : t === 'tian' ? w[1] - w[0] : t === 'fen' ? (w[0] - w[1]) + '⁄' + w[0] : t === 'qu' ? w[0] - w[2] : w[0] * w[1]
+    if (a !== q.answer) bad('认识分数 ge ' + q.stem + q.answer + ' 应 ' + a)
+  })
+  each('fenshu', 'dui', function (q, d) {
+    var t = q.key.split(':')[1], w = nums(q.stem), a, i
+    eqOK(q, '认识分数')
+    if (t === 'dan') { a = { '1 小时': 60, '1 米': 100, '1 分': 60, '1 分米': 10 }[q.stem.split('的')[0]] * w[1] / w[2] }
+    else if (t === 'dao') { for (i = 1; i < 200; i++) if (i * w[0] === w[2] * w[1]) a = i }
+    else { a = w[0] * w[1] / w[2]; if (t === 'sheng') a = w[0] - a; if (d === 'L1' && (q.stemHTML.match(/<circle/g) || []).length !== w[0]) bad('认识分数 圆点数不对 ' + q.stem) }
+    if (a !== q.answer) bad('认识分数 dui ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
+/* 三上 06 分数的加减和比大小：分数都换成整数份再算 */
+function checkFenshu2() {
+  function fs(t) { return (t.match(/\d+⁄\d+/g) || []).map(function (x) { return x.split('⁄').map(Number) }) }
+  function cmp(a, b) { return sym(a[0] * b[1], b[0] * a[1]) }
+  function no(q, a) { if (a !== q.answer) bad('分数加减 ' + q.stem + q.answer + ' 应 ' + a) }
+  function fr(k, n) { return k === n ? 1 : k + '⁄' + n }
+  each('fenshu2', 'jia', function (q) {
+    eqOK(q, '分数加减')
+    var t = q.key.split(':')[1], F = fs(q.stem), n = F[0][1], i, c = []
+    if (F.some(function (x) { return x[1] !== n || x[0] >= x[1] })) bad('分数加减 分母不一样或者不是小于 1 ' + q.stem)
+    if (/^kong/.test(t)) { var r = / = 1$/.test(q.stem) ? n : F[F.length - 1][0]; for (i = 0; i <= n; i++) if ((t === 'kong' ? F[0][0] + i : F[0][0] - i) === r) c.push(i); no(q, c.length === 1 ? c[0] : 'x'); return }
+    var v = F[0][0], s = q.stem.match(/ [+−] /g); s.forEach(function (o, j) { v += o === ' + ' ? F[j + 1][0] : -F[j + 1][0] })
+    if (v <= 0 || v > n) bad('分数加减 得数出界 ' + q.stem)
+    no(q, fr(v, n))
+  })
+  each('fenshu2', 'sheng', function (q) {
+    eqOK(q, '分数加减')
+    var t = q.key.split(':')[1], F = fs(q.stem), w = nums(q.stem), n = F.length ? F[0][1] : w[0], a = F.map(function (x) { return x[0] }), v
+    if (F.some(function (x) { return x[1] !== n })) bad('分数加减 分母不一样 ' + q.stem)
+    v = t === 'yi' ? n - a[0] : t === 'er' || t === 'yi2' ? n - a[0] - a[1] : t === 'san' ? n - a[0] - a[1] - a[2] : t === 'duo' ? a[0] + a[1] : t === 'duo2' ? n - 2 * a[0] - a[1] : w[0] - w[1] - w[2]
+    if (v <= 0) bad('分数加减 不够减 ' + q.stem)
+    no(q, fr(v, n))
+  })
+  each('fenshu2', 'bi', function (q) {
+    eqOK(q, '分数加减')
+    var t = q.key.split(':')[1], F = fs(q.stem), i, c = []
+    if (t === 'mu' || t === 'zi') no(q, cmp(F[0], F[1]))
+    else if (t === 'yi') { var x = F[0][0] + F[1][0] - F[0][1]; no(q, x > 0 ? '小红' : x < 0 ? '小明' : '一样多') }
+    else if (/^pai/.test(t)) {
+      var g = q.answer.split('').map(function (z) { return F['①②③④'.indexOf(z)] }), want = t === 'pai' ? '>' : '<'
+      if (g.length !== F.length) bad('分数排队 个数不对 ' + q.stem)
+      for (i = 1; i < g.length; i++) if (cmp(g[i - 1], g[i]) !== want) bad('分数排队 不对 ' + q.stem + q.answer)
+    } else if (t === 'tian') { for (i = 1; i < 60; i++) if (cmp(F[0], [F[0][0], i]) === '<' && cmp([F[0][0], i], F[1]) === '<') c.push(i); no(q, c.length) }
+    else if (t === 'tian2') { for (i = 0; i < 60; i++) if (F[0][0] + i < F[0][1]) c.push(i); no(q, c.pop()) }
+    else { var nm = /^(.+?)和(.+?)有两根/.exec(q.stem); no(q, cmp(F[0], F[1]) === '<' ? nm[1] : nm[2]) }
   })
 }
 
@@ -7518,6 +7620,8 @@ run(checkChengshushi)
 run(checkChengshushi2)
 run(checkChushushi)
 run(checkChushushi2)
+run(checkFenshu)
+run(checkFenshu2)
 checkSupply()
 
 if (problems.length) {

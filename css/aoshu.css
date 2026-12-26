@@ -1239,3 +1239,11 @@ svg.fig-ssms { max-height: 17mm; width: auto; }
 /* 竖式图靠右放，步骤写在左边，省纸 */
 .sol:has(svg.fig-vs), .lesson-example:has(svg.fig-vs) { display: flow-root; }
 .sol-diagram:has(svg.fig-vs) { float: right; margin: 0 4mm 1mm 6mm; }
+
+/* 上下写的分数（三年级上「认识分数」起），见 aoshu-render.js 的 frac */
+.fr { display: inline-block; vertical-align: middle; text-align: center; font-size: 0.86em; line-height: 1.12; margin: 0 0.12em; padding: 1px 0; white-space: nowrap; }
+.fr i { display: block; font-style: normal; padding: 0 0.22em; }
+.fr i:first-child { border-bottom: 1.2px solid currentColor; }
+.lx-think-a .fr { font-size: 0.95em; }
+/* 卷子上给孩子圈的图，解析里另有圈好的，不重复画 */
+.sol-stem svg.fig-nosol { display: none; }
