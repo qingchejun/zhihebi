@@ -7475,7 +7475,7 @@ function checkFenshu2() {
 }
 
 /* 巧算课公用：直接算原式；解析里真的用上了巧办法 */
-function qiaoVal(q) { return evalZ(q.stem.split('　')[1].replace(/ =.*$/, '')) }
+function qiaoVal(q) { return Math.round(evalZ(q.stem.split('　')[1].replace(/ =.*$/, '')) * 1e6) / 1e6 }
 /* 三上 07 乘法巧算 */
 function checkChengqiao() {
   ;['chai', 'fen', 'yi'].forEach(function (v) {
@@ -7488,6 +7488,21 @@ function checkChengqiao() {
       else a = qiaoVal(q)
       if (a !== q.answer) bad('乘法巧算 ' + q.stem + q.answer + ' 应 ' + a)
       if (v === 'chai' && !/× 4 = 100|× 8 = 1000|100 × 1000|25 要 4|朋友/.test(all)) bad('乘法巧算 没用上好朋友 ' + q.stem)
+    })
+  })
+}
+
+/* 三上 08 除法巧算 */
+function checkChuqiao() {
+  ;['bian', 'fen', 'lian'].forEach(function (v) {
+    each('chuqiao', v, function (q) {
+      var t = q.key.split(':')[1], w = nums(q.stem), a, st = q.stem
+      eqOK({ stem: q.stem, solution: q.solution.filter(function (x) { return x.tag !== '比一比' }) }, '除法巧算')
+      if (t === 'wen') { /* 造一道真的除法试一试 */ var y = 48, x = y * w[0], k = w[1]; if (/都乘/.test(st)) a = (x * k) / (y * k); else if (/都除以/.test(st)) a = (x / k) / (y / k); else if (/被除数乘/.test(st)) a = x * k / y; else a = x / (y * k) }
+      else if (t === 'yu') { var z = dmZ(w[0], w[1]); a = z[0] + '……' + z[1]; if (!z[1]) bad('除法巧算 没有余数 ' + st) }
+      else if (t === 'tao') { a = (w[0] + w[1]) / w[2]; if (w[0] % w[2] === 0) bad('除法巧算 男生自己就分完了 ' + st) }
+      else a = qiaoVal(q)
+      if (a !== q.answer || (typeof a === 'number' && a % 1)) bad('除法巧算 ' + st + q.answer + ' 应 ' + a)
     })
   })
 }
@@ -7641,6 +7656,7 @@ run(checkChushushi2)
 run(checkFenshu)
 run(checkFenshu2)
 run(checkChengqiao)
+run(checkChuqiao)
 checkSupply()
 
 if (problems.length) {
