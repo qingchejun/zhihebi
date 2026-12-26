@@ -8183,6 +8183,58 @@ function checkZushujj() {
   Object.keys(F).forEach(function (v) { each('zushujj', v, function (q) { eqOK(q, '枚举进阶'); var w = F[v](q); if (w !== q.answer) bad('枚举进阶 ' + q.key + ' ' + q.answer + ' 应 ' + w + ' ' + q.stem) }) })
 }
 
+/* 三下 01 认识小数：从题面读数，全用「百分之一」的整数重算，不碰浮点 */
+function xsC(t) { var m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(t).trim()); return m ? +m[1] * 100 + +((m[2] || '') + '00').slice(0, 2) : NaN }
+function checkXiaoshu() {
+  function U1(t) { /* 「1 米 2 分米」「3 元 5 分」「136 厘米」「1.3 米」→ 百分之一 */
+    var c = 0, m, re = /(\d+(?:\.\d+)?) (厘米|分米|米|元|角|分)(?!米)/g, n = 0
+    while ((m = re.exec(t))) { n++; c += /^(米|元)$/.test(m[2]) ? xsC(m[1]) : m[1] * (/^(分米|角)$/.test(m[2]) ? 10 : 1) }
+    return n ? c : NaN
+  }
+  function tidy(q) { if (/^\d+\.\d*0$/.test(q.answer) && !/每张都用上/.test(q.stem)) bad('小数 答案末尾有 0 ' + q.stem + q.answer) }
+  each('xiaoshu', 'yuan', function (q) {
+    var t = q.stem, th = q.theme, want, m, got = xsC(q.answer)
+    eqOK(q, '小数'); tidy(q)
+    if (th === 'fan') { want = xsC(/^[\d.]+/.exec(t)[0]); got = U1(q.answer + ' ') ; if (/ 0 /.test(q.answer)) bad('小数 写了 0 ' + q.answer) }
+    else if (th === 'huan') { want = xsC(/用 ([\d.]+) 元/.exec(t)[1]); got = q.answer * 10 }
+    else if (th === 'da') want = +/一共 (\d+) 枚/.exec(t)[1]
+    else if (th === 'qian') { want = 0; m = t.match(/(\d+) [张枚] 1 [元角分]/g); m.forEach(function (x) { want += parseInt(x, 10) * (/元/.test(x) ? 100 : /角/.test(x) ? 10 : 1) }) }
+    else want = U1(t)
+    if (!(got === want)) bad('小数 yuan ' + t + q.answer + ' 应 ' + want)
+  })
+  each('xiaoshu', 'wei', function (q) {
+    var t = q.stem, th = q.theme, a = xsC(q.answer), w, m, i
+    eqOK(q, '小数'); tidy(q)
+    if (th === 'xian') {
+      var tk = (q.stemHTML.match(/class="tk" d="M(\d+)/g) || []).map(function (x) { return +/M(\d+)/.exec(x)[1] }), ar = +/class="ar"[^>]* d="M(\d+)/.exec(q.stemHTML)[1], lb = q.stemHTML.match(/>[\d.]+<\/text>/g).map(function (x) { return xsC(x.slice(1, -7)) })
+      if (tk.length !== 11 || tk.indexOf(ar) < 0) bad('小数 数线 ' + q.key)
+      w = lb[0] + (lb[1] - lb[0]) * tk.indexOf(ar) / 10
+    } else if (th === 'he') { w = 0; t.replace(/(\d+) 个 ([\d.]+)/g, function (_, n, v) { w += n * xsC(v) }) }
+    else if (th === 'du') { m = /^(\d+)\.(\d)(\d?)/.exec(t); w = +(/十分位/.test(t) ? m[2] : m[3]) * 100 }
+    else if (th === 'xie') { m = function (p) { return +new RegExp('[，、]' + p + '上是 (\\d)').exec(t)[1] }; w = m('个位') * 100 + m('十分位') * 10 + m('百分位') }
+    else if (th === 'ge') w = xsC(/^[\d.]+/.exec(t)[0]) / xsC(/几个 ([\d.]+)/.exec(t)[1]) * 100
+    else if (th === 'ka') { var d = nums(t).slice(0, 3), A = []; [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]].forEach(function (p) { A.push(d[p[0]] * 100 + d[p[1]] * 10 + d[p[2]]) }); w = Math[/最大/.test(t) ? 'max' : 'min'].apply(null, A) }
+    else { m = nums(t); var S = []; for (i = 0; i < 1000; i++) { var x = Math.floor(i / 100), y = Math.floor(i / 10) % 10, z = i % 10; if (x - y === m[0] && z === y * m[1] && x + y + z === m[2]) S.push(i) } if (S.length !== 1) bad('小数 谜不唯一 ' + t + S); w = S[0] }
+    if (a !== w) bad('小数 wei ' + t + q.answer + ' 应 ' + w)
+  })
+  each('xiaoshu', 'bi', function (q) {
+    var t = q.stem, th = q.theme, m, w, v
+    eqOK(q, '小数')
+    q.solution.forEach(function (x) { (x.text.match(/[\d.]*\d [<>] [\d.]*\d/g) || []).forEach(function (l) { var p = l.split(' '); if (p[1] === '>' ? xsC(p[0]) <= xsC(p[2]) : xsC(p[0]) >= xsC(p[2])) bad('小数 解析比错 ' + l + t) }) })
+    if (th === 'shui') { m = /，?(..)(?:跳了|用了|身高|花了) ([\d.]+) .*?，(..)(?:跳了|用了|身高|花了) ([\d.]+)/.exec(t); v = [xsC(m[2]), xsC(m[4])]; w = m[/快|便宜/.test(t) === v[0] < v[1] ? 1 : 3]; if (v[0] === v[1]) bad('小数 一样大'); if (w !== q.answer) bad('小数 谁 ' + t + q.answer) }
+    else if (th === 'zui') { v = t.split('？')[1].trim().split(/\s+/).map(xsC); w = Math[/最大/.test(t) ? 'max' : 'min'].apply(null, v); if (w !== xsC(q.answer) || new Set(v).size !== v.length) bad('小数 最 ' + t + q.answer) }
+    else if (th === 'deng') { v = xsC(/和 ([\d.]+) 一样/.exec(t)[1]); m = t.split('？')[1].trim().split(/\s+/); w = []; for (var i = 0; i < m.length; i += 2) if (xsC(m[i + 1]) === v) w.push(m[i]); if (w.length !== 1 || w[0] !== q.answer) bad('小数 一样大 ' + t + q.answer) }
+    else if (th === 'zhong') { m = /比 ([\d.]+) 大，比 ([\d.]+) 小，百分位上是 (\d)/.exec(t); w = []; for (v = 1; v < 1000; v++) if (v > xsC(m[1]) && v < xsC(m[2]) && v % 10 === +m[3]) w.push(v); if (w.length !== 1 || w[0] !== xsC(q.answer)) bad('小数 夹中间 ' + t + q.answer) }
+    else { m = /^(\d)\.□(\d) ([<>]) ([\d.]+)，/.exec(t); w = 0; for (v = 0; v < 10; v++) { var x = xsC(m[1] + '.' + v + m[2]), y = xsC(m[4]); if (m[3] === '>' ? x > y : x < y) w++ } if (w !== q.answer) bad('小数 填几个 ' + t + q.answer) }
+  })
+  each('xiaoshu', 'pai', function (q) {
+    var it = q.stem.split('：')[1].trim().split('　'), sg = /大到小/.test(q.stem) ? '>' : '<', an = q.answer.split(' ' + sg + ' ')
+    function v(x) { return /[米]/.test(x) ? U1(x + ' ') : xsC(x) }
+    if (an.slice().sort().join() !== it.slice().sort().join()) bad('小数 排队漏了 ' + q.stem + q.answer)
+    for (var i = 1; i < an.length; i++) if (sg === '>' ? !(v(an[i - 1]) > v(an[i])) : !(v(an[i - 1]) < v(an[i]))) bad('小数 排队错 ' + q.stem + q.answer)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -8358,6 +8410,7 @@ run(checkHuanfang)
 run(checkHuanfangjj)
 run(checkZushu)
 run(checkZushujj)
+run(checkXiaoshu)
 checkSupply()
 
 if (problems.length) {

@@ -35,7 +35,8 @@ var RULES = [
   ['aoshu.html', /\d+ 课(配(?:了)? 3～8 分钟)/g, videos + ' 课$1'],
   ['aoshu.html', /二年级上 \d+ 课，从「乘法的意义」/g, '二年级上 ' + book('L2A') + ' 课，从「乘法的意义」'],
   ['aoshu.html', /二年级下 \d+ 课，从「有余数的除法」/g, '二年级下 ' + book('L2B') + ' 课，从「有余数的除法」'],
-  ['aoshu.html', /三年级上 \d+ 课，从「乘法竖式」/g, '三年级上 ' + book('L3A') + ' 课，从「乘法竖式」']
+  ['aoshu.html', /三年级上 \d+ 课，从「乘法竖式」/g, '三年级上 ' + book('L3A') + ' 课，从「乘法竖式」'],
+  ['aoshu.html', /三年级下 \d+ 课，从「认识小数」/g, '三年级下 ' + book('L3B') + ' 课，从「认识小数」']
 ]
 
 var check = process.argv.indexOf('--check') >= 0

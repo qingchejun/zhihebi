@@ -38,9 +38,11 @@ var DIFFS = ['L1', 'L2', 'L3']
 var problems = []
 function bad(msg) { problems.push(msg) }
 
-/* 按 OUTLINE 顺序，只取已实现的 */
+/* 按 OUTLINE 顺序，只取已实现的。--part=k/n：分成 n 份只查第 k 份（从 1 起），n 份同时跑、合起来就是全部课 */
+var PART = /^--part=(\d+)\/(\d+)$/.exec(process.argv.slice(2).join(' '))
+if (process.argv.length > 2 && !(PART && +PART[1] >= 1 && +PART[1] <= +PART[2])) { console.error('参数不对，应是 --part=k/n'); process.exit(1) }
 function eachTopic(fn) {
-  A.topicList.forEach(function (t) { fn(t) })
+  A.topicList.forEach(function (t, i) { if (!PART || i % PART[2] === PART[1] - 1) fn(t) })
 }
 
 /* ---------- 1. 讲解页的数据形状 ---------- */
