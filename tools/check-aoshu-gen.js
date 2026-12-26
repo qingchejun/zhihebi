@@ -8077,6 +8077,35 @@ function checkMianjijj() {
   ;['zeng', 'hui', 'shizi', 'cha'].forEach(function (v) { each('mianjijj', v, go) })
 }
 
+/* 三上 30 幻方：幻方只由三个数定（中间 e、左上 e+a、右上 e+b），把中间和两个差试遍，★ 只能有一种 */
+function checkHuanfang() {
+  var CO = [[1, 1, 0], [1, -1, -1], [1, 0, 1], [1, -1, 1], [1, 0, 0], [1, 1, -1], [1, 0, -1], [1, 1, 1], [1, -1, 0]]
+  function go(q) {
+    eqOK(q, '幻方')
+    var t = q.stem, w = nums(t), S = {}, e, a, b
+    if (!q.stemHTML || !/<rect/.test(q.stemHTML)) {
+      if (q.theme === 'zong') e = w[1] / 9
+      else { var l = t.match(/把 ([\d、]+) 这九/)[1].split('、').map(Number); if (l.length !== 9 || l.some(function (x, i) { return i && x - l[i - 1] !== l[1] - l[0] })) bad('幻方 九个数不对 ' + t); e = l.reduce(function (x, y) { return x + y }, 0) / 9 }
+      S[/和是多少/.test(t) ? 3 * e : e] = 1
+    } else {
+      var C = [], re = /<rect[^>]*\/>(?:<text[^>]*>([^<]*)<\/text>)?/g, m; while ((m = re.exec(q.stemHTML))) C.push(m[1] || '')
+      if (C.length !== 9) return bad('幻方 不是九格 ' + q.key)
+      var star = C.indexOf('★'), sum = /每行三个数的和是 (\d+)/.exec(t)
+      var k0 = C.findIndex(function (c) { return /^\d+$/.test(c) }) /* 中间的数由第一个给出的数倒算，少一层循环 */
+      { for (a = -59; a < 60; a++) for (b = -59; b < 60; b++) {
+        e = +C[k0] - CO[k0][1] * a - CO[k0][2] * b
+        if (e < 1 || e > 60 || (sum && 3 * e !== +sum[1])) continue
+        var ok = true; for (var i = 0; i < 9 && ok; i++) if (/^\d+$/.test(C[i]) && e + CO[i][1] * a + CO[i][2] * b !== +C[i]) ok = false
+        if (ok) S[star < 0 ? 3 * e : e + CO[star][1] * a + CO[star][2] * b] = 1
+      } }
+      if (q.diagramHTML) { var D = (q.diagramHTML.match(/>(\d+)</g) || []).map(function (x) { return +x.slice(1, -1) }); [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]].forEach(function (l) { if (D[l[0]] + D[l[1]] + D[l[2]] !== 3 * D[4]) bad('幻方 答案图不是幻方 ' + q.key) }); C.forEach(function (c, i) { if (/^\d+$/.test(c) && +c !== D[i]) bad('幻方 答案图对不上 ' + q.key) }) }
+    }
+    S = Object.keys(S).map(Number)
+    if (S.length !== 1 || S[0] !== q.answer) bad('幻方 ' + q.key + ' ' + q.answer + ' 应 ' + S.slice(0, 5))
+  }
+  ;['zhong', 'dui', 'jian'].forEach(function (v) { each('huanfang', v, go) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -8248,6 +8277,7 @@ run(checkZhouchang3)
 run(checkMianji)
 run(checkMianji2)
 run(checkMianjijj)
+run(checkHuanfang)
 checkSupply()
 
 if (problems.length) {

@@ -1034,7 +1034,8 @@
     { no: '26', stage: 'L3A', theme: '线与图形', id: 'zhouchang3', name: '巧求周长：找长和宽的关系' },
     { no: '27', stage: 'L3A', theme: '线与图形', id: 'mianji', name: '认识面积' },
     { no: '28', stage: 'L3A', theme: '线与图形', id: 'mianji2', name: '巧求面积' },
-    { no: '29', stage: 'L3A', theme: '线与图形', id: 'mianjijj', name: '巧求面积（进阶）', adv: true }
+    { no: '29', stage: 'L3A', theme: '线与图形', id: 'mianjijj', name: '巧求面积（进阶）', adv: true },
+    { no: '30', stage: 'L3A', theme: '方格游戏', id: 'huanfang', name: '幻方' }
   ]
 
   /*
