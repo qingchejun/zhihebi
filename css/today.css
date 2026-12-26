@@ -9,52 +9,30 @@
   font-display: swap;
 }
 
-/* ---------- 第一次登录：三步上手（可关） ---------- */
-.today-intro { max-width: 794px; margin: 0 auto 24px; padding: 20px 24px; background: var(--card); border: 1px solid #c9d5f3; border-radius: 12px; }
-.today-intro h2 { margin: 0 0 4px; font: 22px/1.3 var(--kai); letter-spacing: 1px; }
-.today-intro > p { margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
-.ti-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: ti;
-}
-
-.ti-steps li {
-  position: relative;
-  padding-left: 34px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--ink-soft);
-  counter-increment: ti;
-}
-
-.ti-steps li::before {
-  content: counter(ti);
-  position: absolute;
-  left: 0;
-  top: 1px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-  background: var(--blue);
-  border-radius: 50%;
-}
-
-.ti-steps b {
-  display: block;
-  font-size: 14px;
-  color: var(--ink);
-}
-
-.ti-actions { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+/* ---------- 新手引导：三步卡片，打印后缩成一行（js/today.js paintGuide） ---------- */
+.today-guide { max-width: 794px; margin: 0 auto 24px; padding: 20px 24px; font-size: 14px; line-height: 1.6; color: var(--ink-2); background: var(--card); border: 1px solid #c9d5f3; border-radius: 12px; }
+.today-guide[hidden] { display: none; }
+.today-guide p { margin: 0; }
+.tg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.tg-head h2 { margin: 0 0 4px; font: 22px/1.3 var(--kai); letter-spacing: 1px; color: var(--ink); }
+.tg-off { flex: none; font-size: 13px; color: var(--ink-soft); }
+.tg-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 16px 0 14px; padding: 0; list-style: none; }
+.tg-steps li { position: relative; display: flex; flex-direction: column; padding: 12px 14px 12px 46px; font-size: 13px; border: 1px solid var(--card-edge); border-radius: 10px; }
+.tg-steps li.on { border-color: var(--blue); }
+.tg-n { position: absolute; left: 12px; top: 12px; display: grid; place-items: center; width: 24px; height: 24px; font-size: 12px; font-weight: 600; color: var(--ink-soft); background: #eceef2; border-radius: 50%; }
+.tg-steps li.on .tg-n { color: #fff; background: var(--blue); }
+.tg-steps li.done .tg-n { color: #fff; background: var(--green); }
+.tg-steps b { font-size: 14px; color: var(--ink); }
+.tg-steps .link-btn { font-size: inherit; }
+.tg-tag { margin-left: 6px; font-size: 12px; font-weight: 400; font-style: normal; color: var(--ink-soft); }
+.tg-tag.ok { color: var(--green); }
+.tg-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: auto; padding-top: 10px; font-size: 13px; }
+.tg-foot { font-size: 13px; }
+.today-guide.is-line, .today-guide.is-done { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 16px; }
+.today-guide.is-line[hidden], .today-guide.is-done[hidden] { display: none; }
+.is-line > p, .is-done > p { flex: 1 1 260px; }
+.is-line b, .is-done b { margin-right: 6px; color: var(--ink); }
+.is-line .tg-act, .is-done .tg-act { margin: 0; padding: 0; }
 
 /* ---------- 纸和清单 ---------- */
 #td-papers { display: flex; flex-direction: column; align-items: center; gap: 28px; }
@@ -133,5 +111,8 @@ span.td-ans { color: var(--ink-faint); cursor: default; }
 .today-news p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--ink-2); }
 
 @media (max-width: 900px) {
-  .ti-steps { grid-template-columns: 1fr; gap: 12px; }
+  .today-guide { margin: 0 0 10px; padding: 16px; }
+  .tg-steps { grid-template-columns: 1fr; gap: 8px; }
+  .tg-steps li:not(.on) > p { display: none; }
+  .tg-act .btn { min-height: 40px; }
 }

@@ -45,7 +45,7 @@
         '<b>每天先看「今天」</b>：今天要做的纸都出好了，点右上角「打印」一次打完。平时打哪几样，自己在「调整日常清单」里选。',
         '<b>单独打一样</b>：从左边栏进板块，自己调题型和题量。中间的纸就是打出来的样子，右边是设置。想换一批题点「重新生成」，满意就点右上角的「打印」。',
         '<b>打分（会员）</b>：孩子做完，用手机扫纸角的二维码，点出做错的题。下一张纸就照着错题出。'
-      ])],
+      ]) + '<p class="help-go" data-guide-again hidden><a href="/?guide=1">重新打开新手引导</a></p>'],
     ['', 'today', '今天',
       lead('每天先到这里：左边是今天要打的纸，右边是清单，点「打印」一次打完。') +
       paras([
@@ -312,6 +312,14 @@
     })
     host.innerHTML = '<nav class="help-toc" aria-label="目录">' + nav + '</ol></nav>' +
       '<article class="help-article">' + secs.join('') + CREDITS + '</article>'
+    /* 新手引导在「今天」页，登录了才有 */
+    var again = host.querySelector('[data-guide-again]')
+    if (again) again.hidden = !root.__SUMSUM_PLAN
+    /* 从新手引导点过来的：页头放一个回去的按钮，接着做下一步 */
+    var head = doc.querySelector('.work-head')
+    if (head && root.__SUMSUM_PLAN && /[?&]guide=1\b/.test(root.location.search)) {
+      head.insertAdjacentHTML('beforeend', '<span class="work-grow"></span><a class="btn btn-primary" data-guide-return href="/">回到新手引导</a>')
+    }
     wireBackup(host.querySelector('.help-backup'))
 
     /* 目录高亮跟着读到的那一节走 */
@@ -343,9 +351,6 @@
     var helpLink = doc.querySelector('a[data-help]')
     var slug = SLUG[currentModuleName()]
     if (helpLink && slug) helpLink.href = '/help#' + slug
-    doc.querySelectorAll('[data-intro-help]').forEach(function (b) {
-      b.addEventListener('click', function () { root.location.href = 'help.html' })
-    })
     var backupBtn = doc.querySelector('[data-backup]')
     if (backupBtn && !page) backupBtn.addEventListener('click', function () { root.location.href = 'help.html#backup' })
     if (backupBtn && page) backupBtn.addEventListener('click', function () {

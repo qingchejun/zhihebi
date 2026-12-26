@@ -16,6 +16,7 @@
   var S = root.SumSum
   var L = S.todayList
   var PC = S.printCopies
+  var NC = S.newcomer
   function $(id) { return doc.getElementById(id) }
 
   function storage() {
@@ -38,12 +39,14 @@
   }
 
   var FREE = root.__SUMSUM_PLAN === 'free'
+  var NEW = root.__SUMSUM_NEW === true /* 新手引导上线后注册的账号 */
   var TODAY = todayKey()
   var KID = S.store.kid()
   var data, cfg, day
   function readAll() {
     data = S.today.build(storage(), new Date())
-    cfg = L.read(S.store.get(L.LIST_KEY), FREE)
+    var who = NEW && S.profile ? S.profile.get(S.store) : null
+    cfg = L.read(S.store.get(L.LIST_KEY), FREE, NEW ? NC.starter(who && who.grade) : null)
     day = L.readDay(S.store.get(L.DAY_KEY), TODAY)
   }
   /* 用户动手改的：第一次写也要盖「现在」（store.set 首次写记成播种，会被云端旧的盖掉） */
@@ -394,10 +397,14 @@
       var cur = current(k)
       if (cur) S.sheets.save(cur, false) /* 练习类记下这张纸，手机才扫得到；游戏没有纸号 */
     })
-    if (printed.length) saveDay(L.markPrinted(day, printed))
+    if (printed.length) {
+      saveDay(L.markPrinted(day, printed))
+      guideNote('printed')
+    }
   })
   root.addEventListener('afterprint', function () {
     paint()
+    paintGuide()
     paintMarks()
   })
   /* 拼音的字体在外层网页也要先备好，不然第一次打印字母会用别的字体 */
@@ -505,7 +512,10 @@
     }
   }
   var marksBox = doc.getElementById('today-marks')
+  var guideReady = false
+  var guideNow = null /* 引导这会儿显示什么（newcomer.view） */
   /* 7 天体验的提醒：中间层写进网页的登录信息，account.js 还没把它清掉（本脚本在 account.js 前面） */
+  var ME = root.__SUMSUM_ME || {}
   var trial = S.today.trialNote ? S.today.trialNote(root.__SUMSUM_ME, Date.now()) : null
   function paintMarks() {
     if (!marksBox || !S.today.markNotes || !S.store) return
@@ -518,6 +528,12 @@
       rows.push('<p><span>' + (trial.member ? '会员已经到期' : '会员体验已结束') + '。识字每日一卷、写字、复习卷、拼音今日卷、口算和游戏照常免费，孩子的记录都在；' +
         '有邀请码可以在账号里填；<a href="/invite">邀请 5 位朋友</a>，也能换一年会员。</span></p>')
     }
+    /* 体验快到期、还没试过打分：提醒一次（引导那一行还在时写在那一行里） */
+    var warn = guideReady && !guideNow ? NC.warnDays(guideRaw(), guideFacts(), ME.full_until, Date.now()) : 0
+    if (warn) {
+      rows.push('<p><span>会员还剩 <b>' + warn + '</b> 天，还没试过扫码打分。孩子做完一张，扫纸角的二维码，点出错题，后面的纸就照着出。</span>' +
+        '<a class="btn btn-sm" href="/help#mark">怎么打分</a><button type="button" class="btn btn-sm" data-guide-warned>知道了</button></p>')
+    }
     /* 孩子档案（js/profile.js）：「学到哪」三周没改，问一声还在不在这儿 */
     var PF = S.profile
     /* 老用户：口算已经按教材出题的，悄悄推出档案（不弹框） */
@@ -526,7 +542,7 @@
       if (guess.kid) PF.save(S.store, guess.kid)
     }
     /* 还没填档案：各板块不知道按哪本课本出 */
-    if (PF && !PF.get(S.store)) {
+    if (PF && !PF.get(S.store) && !(guideNow && guideNow.mode === 'card' && guideNow.cur === 'profile')) {
       rows.push('<p><span>先填一下孩子上几年级、用哪本课本，纸才出得准。</span>' +
         '<button type="button" class="btn btn-sm" data-profile-open>填孩子档案</button></p>')
     }
@@ -563,7 +579,7 @@
       }
     }
     /* 打分是会员功能（2026-11-29）：免费版不催打分 */
-    if (n.pending && root.__SUMSUM_PLAN === 'full') {
+    if (n.pending && root.__SUMSUM_PLAN === 'full' && !(guideNow && guideNow.mode === 'line')) {
       rows.push('<p><span>还有纸没打分：' + n.pendingBy.map(function (x) {
         return '<a href="mark?module=' + x.module + '">' + esc(x.label) + ' <b>' + x.n + '</b> 张</a>'
       }).join('、') + '。孩子做完后，手机扫纸角的二维码就能打分。</span></p>')
@@ -591,11 +607,141 @@
     marksBox.innerHTML = rows.join('')
     marksBox.hidden = !rows.length
   }
+
+  /* ---------- 新手引导（2026-12-26，规则在 js/newcomer.js） ---------- */
+
+  var guideBox = $('today-guide')
+  function guideRaw() { return S.store.get(NC.KEY) }
+  function guideSave(v) { put(NC.KEY, v) }
+  function guideFacts() {
+    var recs = S.sheetsCore.records(S.store)
+    return {
+      isNew: NEW, full: !FREE, trial: ME.trial === true,
+      profile: !!(S.profile && S.profile.get(S.store)),
+      printed: recs.some(function (r) { return !!r.printedAt }),
+      rated: recs.some(function (r) { return !r.skipped && S.sheetsCore.isDone(r) })
+    }
+  }
+  /* 打印过、打过分：记进引导状态（纸记录 60 天会清，后台也看这个）。没在引导的老用户不写 */
+  function guideNote(what) {
+    if (!NEW && !NC.read(guideRaw()).again) return
+    var s = NC.read(guideRaw())
+    if (s[what]) return
+    s[what] = Date.now()
+    guideSave(s)
+  }
+  function guideDay(ms) {
+    var d = new Date(ms)
+    return (d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + ' 年 ') + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日'
+  }
+  var OFF_BTN = '<button type="button" class="link-btn tg-off" data-guide="off">不再显示</button>'
+  function guideStep(x, i, cur) {
+    var on = x.id === cur
+    var T = {
+      profile: ['填孩子档案', '选年级和数学课本，题才出得准。',
+        '<button type="button" class="btn btn-primary btn-sm" data-profile-open>填档案</button>'],
+      print: ['打印第一份', NEW && !S.store.get(L.LIST_KEY)
+        ? '先开了两样，第一天够用。奥数、游戏在<button type="button" class="link-btn" data-guide="list">日常清单</button>里加。'
+        : '想换几样，去<button type="button" class="link-btn" data-guide="list">日常清单</button>里选。',
+        '<button type="button" class="btn btn-primary btn-sm" data-guide="print">打印</button><a href="/help?guide=1#print">没有打印机？</a>'],
+      mark: ['扫码打分', '孩子做完，手机扫纸角的二维码，点出错题。手机要登录同一个账号。',
+        '<a class="btn btn-primary btn-sm" href="/help?guide=1#mark">怎么打分</a>']
+    }[x.id]
+    var tag = x.st === 'done' ? '<i class="tg-tag ok">已完成</i>' : x.st === 'skip' ? '<i class="tg-tag">已跳过</i>' : ''
+    var act = on ? T[2] + '<button type="button" class="link-btn quiet" data-guide="skip" data-step="' + x.id + '">跳过这步</button>'
+      : x.st === 'skip' ? '<button type="button" class="link-btn" data-guide="back" data-step="' + x.id + '">现在做</button>' : ''
+    /* 打分那步还没轮到也能先看怎么做：有的家长想先弄明白再打印（2026-12-26 站长试用提的） */
+    if (x.id === 'mark' && !on && x.st !== 'done') act += '<a href="/help?guide=1#mark">先看看怎么打分</a>'
+    return '<li class="' + x.st + (on ? ' on' : '') + '"' + (on ? ' aria-current="step"' : '') + '><span class="tg-n" aria-hidden="true">' + (x.st === 'done' ? '✓' : i + 1) + '</span>' +
+      '<b>' + T[0] + tag + '</b><p>' + T[1] + '</p>' + (act ? '<div class="tg-act">' + act + '</div>' : '') + '</li>'
+  }
+  function paintGuide() {
+    if (!guideReady) return
+    var f = guideFacts()
+    var v = guideNow = NC.view(guideRaw(), f)
+    guideBox.hidden = !v
+    if (!v) return
+    guideBox.className = 'today-guide is-' + v.mode
+    if (v.mode === 'line') {
+      var left = NC.warnDays(guideRaw(), f, ME.full_until, Date.now())
+      guideBox.innerHTML = '<p><b>孩子做完了？</b>手机扫纸角的二维码打分，错的题过几天再练。' + (left ? '会员还剩 ' + left + ' 天，记得试一次。' : '') + '</p>' +
+        '<div class="tg-act"><a class="btn btn-sm" href="/help?guide=1#mark">怎么打分</a>' + OFF_BTN + '</div>'
+      return
+    }
+    if (v.mode === 'done') {
+      guideBox.innerHTML = '<p><b>第一次打分完成。</b>有做错的题，后面的纸会再出，错题本里也能看到。</p>' +
+        '<div class="tg-act"><button type="button" class="btn btn-sm" data-guide="fin">知道了</button></div>'
+      return
+    }
+    var until = Number(ME.full_until) || 0
+    guideBox.innerHTML = '<div class="tg-head"><h2>欢迎来到纸和笔</h2>' + OFF_BTN + '</div>' +
+      '<p>每天打几页，孩子在纸上做，错的题过几天再练。' + (NEW && !FREE && until > Date.now() ? (ME.trial ? '已送你会员，到 ' : '会员已开通，到 ') + guideDay(until) + '。' : '') + '</p>' +
+      '<ol class="tg-steps">' + v.steps.map(function (x, i) { return guideStep(x, i, v.cur) }).join('') + '</ol>' +
+      '<p class="tg-foot"><a href="/help?guide=1">看完整使用说明</a></p>'
+  }
+  /* 手机上纸排在清单下面，引导要放到最前面 */
+  var narrow = root.matchMedia('(max-width: 900px)')
+  function placeGuide() {
+    (narrow.matches ? doc.querySelector('#today > .panel') : $('td-wrap')).prepend(guideBox)
+  }
+  placeGuide()
+  if (narrow.addEventListener) narrow.addEventListener('change', placeGuide)
+  guideBox.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-guide]')
+    if (!b) return
+    var act = b.dataset.guide
+    var now = Date.now()
+    if (act === 'print') {
+      if ($('td-print').disabled) $('td-total').scrollIntoView({ block: 'nearest' }) /* 还在出题：顶栏写着「正在出题」 */
+      else $('td-print').click()
+      return
+    }
+    if (act === 'list') {
+      config(true)
+      $('td-config').scrollIntoView({ block: 'start' })
+      return
+    }
+    if (act === 'skip') guideSave(NC.skip(guideRaw(), b.dataset.step, now))
+    else if (act === 'back') {
+      var s = NC.read(guideRaw())
+      var k = Object.assign({}, s.skip)
+      delete k[b.dataset.step]
+      guideSave(Object.assign(s, { skip: k }))
+    } else if (act === 'fin') guideSave(Object.assign(NC.read(guideRaw()), { fin: now }))
+    else if (act === 'off') guideSave(NC.off(guideRaw(), guideNow && guideNow.cur, now))
+    paintGuide()
+    paintMarks()
+    if (act === 'off') {
+      guideBox.className = 'today-guide is-line'
+      guideBox.innerHTML = '<p role="status">已关掉。以后想看，在<a href="/help#start">使用说明</a>里能重新打开。</p>'
+      guideBox.hidden = false
+    }
+  })
+  /* 等同步完再显示：换了新设备，云端的「不再显示」还没下来时别先冒出来。
+     自动记的打印、打分只在真同步完以后写，免得盖掉云端那份 */
+  function startGuide(synced) {
+    guideReady = true
+    if (synced) {
+      if (/[?&]guide=1\b/.test(root.location.search)) {
+        guideSave(NC.again(guideRaw(), Date.now()))
+        root.history.replaceState(null, '', root.location.pathname)
+      }
+      var f = guideFacts()
+      if (f.printed) guideNote('printed')
+      if (f.rated) guideNote('rated')
+    }
+    paintGuide()
+    paintMarks()
+  }
+
   if (marksBox) {
     marksBox.addEventListener('click', function (e) {
       var b = e.target.closest('button')
       if (!b) return
-      if (b.hasAttribute('data-pf-seen')) {
+      if (b.hasAttribute('data-guide-warned')) {
+        guideSave(Object.assign(NC.read(guideRaw()), { warned: Date.now() }))
+        paintMarks()
+      } else if (b.hasAttribute('data-pf-seen')) {
         S.profile.dismiss(S.store)
         paintMarks()
       } else if (b.dataset.pfKeep) {
@@ -640,27 +786,13 @@
       readAll()
       started = true
       paint()
-      paintMarks()
+      startGuide(false)
       pump()
     })
+    Promise.resolve(sync).then(function () { startGuide(true) }, function () { startGuide(true) })
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', begin)
   else begin()
-
-  /* 第一次登录的三步引导 */
-  var intro = doc.getElementById('today-intro')
-  var INTRO_KEY = 'sumsum:today:intro:v1'
-  var introSeen = true
-  try { introSeen = !!root.localStorage.getItem(INTRO_KEY) } catch (e) { /* 存不了就别弹 */ }
-  if (intro && !introSeen) {
-    intro.hidden = false
-    intro.addEventListener('click', function (e) {
-      if (e.target.closest('[data-intro-help]')) return /* help.js 负责跳到使用说明页 */
-      if (!e.target.closest('[data-intro-close]')) return
-      intro.hidden = true
-      try { root.localStorage.setItem(INTRO_KEY, '1') } catch (err) { /* 下次再关 */ }
-    })
-  }
 
   /* 完工标记：上面任何一步抛错都到不了这里；HTML 里的防护脚本据此判断并提示 */
   document.documentElement.setAttribute('data-sumsum-ready', '1')

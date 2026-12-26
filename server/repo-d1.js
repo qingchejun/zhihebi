@@ -509,6 +509,11 @@ export function repo(db) {
       const r = await db.prepare("SELECT user_id, key, value FROM data WHERE key='sumsum:aoshu:videos:v1' OR key GLOB 'sumsum:kid[0-9]*:aoshu:videos:v1'").all()
       return r.results || []
     },
+    /* 新手引导走到哪步（js/newcomer.js）：档案和引导状态各一条，全家共用 */
+    async guideRows() {
+      const r = await db.prepare("SELECT user_id, key, value FROM data WHERE key IN ('sumsum:profile:v1','sumsum:guide:v1')").all()
+      return r.results || []
+    },
     async videoRowsOf(uid) {
       const r = await db.prepare("SELECT user_id, key, value FROM data WHERE user_id=? AND (key='sumsum:aoshu:videos:v1' OR key GLOB 'sumsum:kid[0-9]*:aoshu:videos:v1')").bind(uid).all()
       return r.results || []

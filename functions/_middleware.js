@@ -106,6 +106,7 @@ function meScript(me, env, pay) {
   const ts = env && env.TURNSTILE_SITEKEY ? String(env.TURNSTILE_SITEKEY) : ''
   return '<script>window.__SUMSUM_ME=' + JSON.stringify(safe).replace(/</g, '\\u003c') +
     ';window.__SUMSUM_PLAN=' + JSON.stringify(safe.ok ? safe.plan : '') +
+    ';window.__SUMSUM_NEW=' + (me && me.ok && me.isNew ? 'true' : 'false') + /* 新手引导给不给看（js/newcomer.js） */
     ';window.__SUMSUM_TS=' + JSON.stringify(ts).replace(/</g, '\\u003c') +
     /* __SUMSUM_PAY：付费开通开没开（Waffo 密钥配齐才算，2026-11-28 js/pay.js） */
     ';window.__SUMSUM_PAY=' + JSON.stringify(pay || { on: false }).replace(/</g, '\\u003c') + TZ_SCRIPT + '</script>'

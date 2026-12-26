@@ -2822,3 +2822,9 @@ select.input {
   .iv-table td:first-child { white-space: nowrap; }
   .iv-table .iv-sq { gap: 4px; }
 }
+
+/* 使用说明：从新手引导点过来的「回到新手引导」（js/help.js）。手机上整页一起滚，固定在右下角才找得到 */
+@media (max-width: 900px) {
+  .work-head [data-guide-return] { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30; box-shadow: 0 4px 16px rgba(20, 30, 60, .22); }
+}
+@media print { [data-guide-return] { display: none; } }

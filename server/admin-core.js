@@ -3,7 +3,8 @@
  * functions/api/admin/* 只做 HTTP 翻译；可测部分 node 直跑（tools/check-invite-core.js）。
  * 门槛 = requireSession 之后再查 users.admin（页面挡体验，这里挡安全）。
  */
-import { activityByUser, userStatus, sheetList, videoByUser, videoViews, videoList } from './admin-activity.js'
+import { GUIDE_FROM } from './auth-core.js'
+import { guideByUser, activityByUser, userStatus, sheetList, videoByUser, videoViews, videoList } from './admin-activity.js'
 import { listReferrals, cancelReferral } from './points-core.js'
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' /* 31 字符：去 I/L/O/0/1 */
@@ -136,6 +137,9 @@ export async function listUsers(repo, session, now) {
   const redeemed = new Set(repo.redeemedUids ? await repo.redeemedUids() : []) /* 用邀请积分换过一年的 */
   const vrows = repo.videoRows ? await repo.videoRows() : []
   const vids = videoByUser(vrows, now)
+  const sheets = {} /* 近 30 天打过纸、打过分的：引导状态没同步上来时补上 */
+  Object.keys(act).forEach(function (id) { sheets[id] = { printed: act[id].sheets30 > 0, rated: act[id].marked30 > 0 } })
+  const guide = guideByUser(repo.guideRows ? await repo.guideRows() : [], sheets)
   const users = rows.map(function (u) {
     const free = u.plan === 'free'
     const until = Number(u.full_until) || 0
@@ -154,6 +158,8 @@ export async function listUsers(repo, session, now) {
       /* 最近一次有动静：登录设备的最后打开时间和数据同步时间取晚的（11-24 前登录的老设备没有 last_seen） */
       last_active: Math.max(seen[u.id] || 0, synced[u.id] || 0),
       sheets7: a.sheets7, days7: a.days7, sheets30: a.sheets30, days30: a.days30, modules30: a.modules30, last_print: a.lastPrint,
+      /* 新手引导上线后注册的才有；老账号是 null */
+      guide: Number(u.created_at) >= GUIDE_FROM ? guide[u.id] || { profile: false, printed: false, rated: false, skip: [], off: false } : null,
       status: userStatus(u.created_at, a.lastAct, now),
       /* 奥数讲解视频（2026-12-01）：看过几个、看完几个、近 7 天看过几个 */
       videos: vids[u.id] || { watched: 0, done: 0, watched7: 0, plays: 0, lastWatch: 0 }

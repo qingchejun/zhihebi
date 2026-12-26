@@ -138,10 +138,21 @@
       '</div>' +
       (gone.length ? '<h2 class="admin-h2">该问问的</h2><p class="admin-stats">这些家庭一周以上没打印了：' +
         gone.slice(0, 12).map(function (u) { return '<button type="button" class="admin-link" data-goto="' + esc(u.id) + '">' + esc(who(u)) + '</button>' }).join('、') + '。</p>' : '') +
+      guideHTML(fs) +
       roadmapHTML() +
       '<p class="admin-note admin-scope">口径：只数登录后打印的口算、奥数、识字、拼音、复习卷（游戏、写字、知识点卡打印不留记录）；' +
         '「打开过」看登录设备和数据同步。管理员和标成测试号的账号不算。没登录直接打印的人看' +
         '<a href="' + STATS_URL + '" target="_blank" rel="noopener">访问统计</a>。</p>'
+  }
+  /* 新手引导上线后注册的：各走到哪步（server/admin-activity.js guideByUser） */
+  function guideHTML(fs) {
+    var g = fs.map(function (u) { return u.guide }).filter(Boolean)
+    function n(f) { return g.filter(f).length }
+    function skip(k) { return n(function (x) { return x.skip.indexOf(k) >= 0 }) }
+    return '<h2 class="admin-h2">新手引导</h2><p class="admin-stats">' + (g.length
+      ? '新注册 <b>' + g.length + '</b> 家 → 填档案 <b>' + n(function (x) { return x.profile }) + '</b> → 点过打印 <b>' + n(function (x) { return x.printed }) + '</b> → 打过分 <b>' + n(function (x) { return x.rated }) + '</b>。' +
+        '跳过：档案 ' + skip('profile') + '、打印 ' + skip('print') + '、打分 ' + skip('mark') + '；点了「不再显示」' + n(function (x) { return x.off }) + ' 家。'
+      : '上线后还没有新注册的家庭。') + '</p>'
   }
   function who(u) { return u.invite_note || u.email }
   /* 路线图：哪个功能最多人想要（测试号、管理员不算，和概览同一批家庭） */

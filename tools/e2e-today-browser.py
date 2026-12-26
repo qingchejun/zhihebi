@@ -12,6 +12,8 @@ from pypdf import PdfReader
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8999'
 SHOTS = sys.argv[2] if len(sys.argv) > 2 else ''
 results = []
+# 按老用户测：新注册的默认清单只开两样、还有新手引导，另有 tools/e2e-newcomer-browser.py
+OLD_USER = "Object.defineProperty(window, '__SUMSUM_NEW', { get: () => false, set: () => {} })"
 
 
 def check(name, ok, extra=''):
@@ -72,6 +74,7 @@ def shot(pg, name):
 with sync_playwright() as p:
     br = p.chromium.launch(channel='chrome')
     ctx = br.new_context(viewport={'width': 1440, 'height': 900})
+    ctx.add_init_script(OLD_USER)
     ctx.add_init_script("window.print = () => { window.__printed = (window.__printed || 0) + 1 }")
     errs = []
     register(ctx)
@@ -243,6 +246,7 @@ with sync_playwright() as p:
 
     # 免费版：把网页里的版本改成 free
     fr = br.new_context(viewport={'width': 1440, 'height': 900}, storage_state={'cookies': ctx.cookies(), 'origins': []})
+    fr.add_init_script(OLD_USER)
 
     def as_free(route):
         r = route.fetch()

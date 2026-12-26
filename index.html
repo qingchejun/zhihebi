@@ -12,11 +12,11 @@
   <script>
     /* 口算以前就在 index.html，分享出去的链接都是 index.html?mode=…&seed=…。
        首页本身从不带参数，所以带参数的一律是老的口算链接，原样转过去，卷子一模一样。
-       例外：?reset= 是密码重设邮件的落地链接（js/account-ui.js 接管）、?paid= 是付款后回来确认到账（js/pay.js），必须留在首页。 */
-    if (location.search && !/[?&](reset|paid|r)=/.test(location.search)) location.replace('kousuan.html' + location.search)
+       例外：?reset= 是密码重设邮件的落地链接（js/account-ui.js 接管）、?paid= 是付款后回来确认到账（js/pay.js）、?guide= 是使用说明里重新打开新手引导（js/today.js），必须留在首页。 */
+    if (location.search && !/[?&](reset|paid|r|guide)=/.test(location.search)) location.replace('kousuan.html' + location.search)
   </script>
-  <link rel="stylesheet" href="css/app.css?v=62eae8458c" />
-  <link rel="stylesheet" href="css/today.css?v=41f3df8991" />
+  <link rel="stylesheet" href="css/app.css?v=95c0a526d5" />
+  <link rel="stylesheet" href="css/today.css?v=aa0ec29690" />
   <link rel="stylesheet" href="css/kai.css?v=75c43755e0" media="(hover: none) and (pointer: coarse)" />
   <style>@page { size: A4 portrait; margin: 15mm; }</style>
 </head>
@@ -74,20 +74,8 @@
 
   <div class="work-body" id="today">
     <main class="preview" id="td-wrap">
-      <!-- 第一次登录的三步引导：关掉后记在本机（sumsum:today:intro:v1），之后不再出现 -->
-      <section class="today-intro" id="today-intro" aria-labelledby="ti-title" hidden>
-        <h2 id="ti-title">欢迎来到纸和笔</h2>
-        <p>以后打开网站就是这一页：今天要打的纸都出好了，一次打完。</p>
-        <ol class="ti-steps">
-          <li><b>选几样</b>点「调整日常清单」，选平时要打的，以后每天就是这几样。</li>
-          <li><b>看纸</b>屏幕上的纸就是印出来的样子。不满意，点「重新生成」换一份。</li>
-          <li><b>打印</b>点右上角「打印」，一次全打出来。</li>
-        </ol>
-        <div class="ti-actions">
-          <button type="button" class="btn btn-primary btn-sm" data-intro-close>知道了</button>
-          <button type="button" class="link-btn" data-intro-help>看完整说明</button>
-        </div>
-      </section>
+      <!-- 新手引导：三步，内容由 js/today.js 画，规则在 js/newcomer.js；手机上会挪到清单上面 -->
+      <section class="today-guide" id="today-guide" aria-label="新手引导" hidden></section>
       <div id="td-papers"></div>
     </main>
 
@@ -115,7 +103,7 @@
 <div id="td-frames" aria-hidden="true"></div>
 <div id="td-out"></div>
 
-<script src="js/store.js?v=1738a2d59e"></script>
+<script src="js/store.js?v=61ac833460"></script>
 <script src="js/sheets-core.js?v=6c3e30eee3"></script>
 <script src="js/kousuan-tags.js?v=b66fbb3271"></script>
 <script src="js/kousuan-mode.js?v=b9778cf4ca"></script>
@@ -140,18 +128,19 @@
 <script src="js/pinyin-du.js?v=f392fb50ec"></script>
 <script src="js/pinyin-course.js?v=fe1b798f9b"></script>
 <script src="js/pinyin-storage.js?v=f7f616c99b"></script>
-<script src="js/profile.js?v=3756ec238b"></script>
+<script src="js/profile.js?v=138c1d128e"></script>
 <script src="js/fuxi-core.js?v=d710dd580f"></script>
 <script src="js/fuxi-g2.js?v=acf77518c7"></script>
 <script src="js/today-core.js?v=e38e311dfa"></script>
-<script src="js/today-list.js?v=d13f3eba05"></script>
+<script src="js/newcomer.js?v=c899a39128"></script>
+<script src="js/today-list.js?v=a1b35fbc46"></script>
 <script src="js/print-copies.js?v=ff10c87cd8"></script>
 <script src="js/sheets.js?v=41c818c41a"></script>
 <script src="js/shell.js?v=bbac61f4ae"></script>
 <script src="js/changelog.js?v=df2af947b5"></script>
-<script src="js/today.js?v=24553b313a"></script>
+<script src="js/today.js?v=25f82923db"></script>
 <script src="js/backup.js?v=dffaccd4e3"></script>
-<script src="js/help.js?v=dddf40a3d9"></script>
+<script src="js/help.js?v=8e977dd3f8"></script>
 <script src="js/account.js?v=a154a3d095"></script>
 <script src="js/pay.js?v=2892c9c41f"></script>
 <script src="js/account-ui.js?v=3634dd5553"></script>

@@ -29,7 +29,7 @@
    *   sumsum:kousuan:mode:v1  →  sumsum:kid2:kousuan:mode:v1
    * 各页面照旧用原来的键名读写（get / set / remove / keys），这里按「现在是哪个孩子」换成真实键名。
    * 同步、备份、换账号清本机用 store.raw（真实键名，所有孩子一起）。
-   * 全家共用、不分孩子的键：档案本身（里面是孩子名单）、同步记录、看过的说明。
+   * 全家共用、不分孩子的键：档案本身（里面是孩子名单）、同步记录、看过的说明、新手引导。
    * 这台设备现在是哪个孩子记在 localStorage zhb-kid（只在本机，不同步）：电脑上选二宝，手机上不跟着变。
    * 只有会员能切到二宝、三宝；会员到期后回到大宝，二宝三宝的记录留着。
    */
@@ -37,7 +37,7 @@
   var KID_RE = /^sumsum:(kid\d+):/
   var PROFILE_KEY = 'sumsum:profile:v1'
   function family(k) {
-    return k === PROFILE_KEY || k === 'sumsum:today:intro:v1' || k.indexOf('sumsum:sync:') === 0 || k.indexOf('sumsum:help:seen') === 0
+    return k === PROFILE_KEY || k === 'sumsum:guide:v1' || k === 'sumsum:today:intro:v1' || k.indexOf('sumsum:sync:') === 0 || k.indexOf('sumsum:help:seen') === 0
   }
   /* 档案里登记过的孩子编号（大宝 kid1 = 不加前缀） */
   function kidIds() {

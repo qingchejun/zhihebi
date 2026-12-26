@@ -40,7 +40,7 @@ export function activityByUser(rows, now) {
   for (const row of rows) {
     const rec = parse(row)
     if (!rec) continue
-    const u = out[row.user_id] || (out[row.user_id] = { sheets7: 0, sheets30: 0, marked7: 0, days7: new Set(), days30: new Set(), modules30: new Set(), lastPrint: 0, lastAct: 0 })
+    const u = out[row.user_id] || (out[row.user_id] = { sheets7: 0, sheets30: 0, marked7: 0, marked30: 0, days7: new Set(), days30: new Set(), modules30: new Set(), lastPrint: 0, lastAct: 0 })
     /* 时间是家长电脑上的，时钟快了会落在未来：最多算到现在（审查 12-01） */
     const printed = Math.min(Number(rec.printedAt) || 0, now)
     const marked = Math.min(markedAt(rec), now)
@@ -59,11 +59,12 @@ export function activityByUser(rows, now) {
       if (day) u.days7.add(day)
     }
     if (marked >= since7) u.marked7++
+    if (marked >= since30) u.marked30++
   }
   const res = {}
   for (const id of Object.keys(out)) {
     const u = out[id]
-    res[id] = { sheets7: u.sheets7, sheets30: u.sheets30, marked7: u.marked7, days7: u.days7.size, days30: u.days30.size,
+    res[id] = { sheets7: u.sheets7, sheets30: u.sheets30, marked7: u.marked7, marked30: u.marked30, days7: u.days7.size, days30: u.days30.size,
       modules30: Array.from(u.modules30).sort(), lastPrint: u.lastPrint, lastAct: u.lastAct }
   }
   return res
@@ -151,4 +152,30 @@ export function videoList(rows, now) {
   const all = []
   for (const row of rows) all.push.apply(all, videoEntries(row, now))
   return all.sort(function (a, b) { return b.last - a.last }).slice(0, 100)
+}
+
+/* ---------- 新手引导走到哪步（2026-12-26，状态见 js/newcomer.js） ---------- */
+const GUIDE_STEPS = ['profile', 'print', 'mark']
+/* rows：档案和引导状态两种行；sheets：{ uid: { printed, rated } } 从纸记录看出来的，两边有一边算就算 */
+export function guideByUser(rows, sheets) {
+  const out = {}
+  function of(id) { return out[id] || (out[id] = { profile: false, printed: false, rated: false, skip: [], off: false }) }
+  for (const row of rows) {
+    const v = parse(row)
+    const g = of(row.user_id)
+    if (!v) continue
+    if (row.key === 'sumsum:profile:v1') g.profile = Array.isArray(v.kids) && v.kids.length > 0
+    else {
+      g.printed = !!v.printed
+      g.rated = !!v.rated
+      g.off = !!v.off
+      g.skip = GUIDE_STEPS.filter(function (k) { return !!(v.skip && v.skip[k]) })
+    }
+  }
+  for (const id of Object.keys(sheets || {})) {
+    const g = of(id)
+    g.printed = g.printed || !!sheets[id].printed
+    g.rated = g.rated || !!sheets[id].rated
+  }
+  return out
 }

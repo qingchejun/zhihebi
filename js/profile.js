@@ -363,7 +363,8 @@
   function notReadyNote(k) {
     if (!k) return ''
     var name = gradeName(k.grade) + termBook(k.term)
-    var miss = ['kousuan', 'shizi', 'xie'].filter(function (a) { return !readyFor(k, a) })
+    /* 数学课本还没选：口算照哪本都不知道，别说它「还在做」（2026-12-26，新用户第一次打开档案就看到这句错话） */
+    var miss = ['kousuan', 'shizi', 'xie'].filter(function (a) { return (k.math || !MATH_AREAS[a]) && !readyFor(k, a) })
     if (!miss.length) return ''
     if (miss.length === 3) return name + '的课本正在做，先按' + fallbackName(k, 'kousuan') + '出题。'
     return areaList(miss) + '的' + name + '还在做，先按' + fallbackName(k, miss[0]) + '出题。'

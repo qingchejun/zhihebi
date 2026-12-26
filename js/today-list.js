@@ -37,13 +37,14 @@
 
   /* ---------- 日常清单 ---------- */
 
-  function read(raw, free) {
+  /* base：没配过清单时开哪几样（新用户只开两样，js/newcomer.js starter）；不给就是老默认 */
+  function read(raw, free, base) {
     var ok = isObj(raw) && Array.isArray(raw.order) && Array.isArray(raw.on)
     var order = known(ok ? raw.order : ALL)
     ALL.forEach(function (k) { if (order.indexOf(k) < 0) order.push(k) })
     var ans = {}
     if (ok && isObj(raw.ans)) ALL.forEach(function (k) { if (typeof raw.ans[k] === 'boolean') ans[k] = raw.ans[k] })
-    return { order: order, on: known(ok ? raw.on : DEFAULT_ON), ans: ans, free: !!free }
+    return { order: order, on: known(ok ? raw.on : base || DEFAULT_ON), ans: ans, free: !!free }
   }
   /* 免费版打不了的（奥数综合）：不出，勾选留着，开通会员后接着用 */
   function locked(cfg, k) { return cfg.free && !!ITEMS[k].member }

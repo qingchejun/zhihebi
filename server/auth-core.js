@@ -587,6 +587,9 @@ export async function openSession(repo, uid, now) {
 /* ---- /api/auth/me：会话有效性 + pwver 比对 + 这台设备的登录记录还在 ----
    没登录返回 {ok:false}；被别的设备挤掉 {ok:false, kicked:true}；上限上线前的旧登录 {ok:false, relogin:true}
    （后两种只用来在登录页说一句为什么要重新登录） */
+/* 新手引导（js/newcomer.js）只给这个时间以后注册的账号看，新用户的默认清单也从这时起只开两样。上线那天改成上线时间 */
+export const GUIDE_FROM = Date.UTC(2026, 11, 25, 23, 0)
+
 export async function meBySession(repo, session, now) {
   now = now || Date.now()
   if (!session) return { status: 401, body: { ok: false } }
@@ -597,7 +600,7 @@ export async function meBySession(repo, session, now) {
   if (!s || s.uid !== user.id) return { status: 401, body: { ok: false } }
   if (s.ended_at) return { status: 401, body: s.ended_reason === 'kicked' ? { ok: false, kicked: true } : { ok: false } }
   if (now - s.last_seen > TOUCH_EVERY) await repo.sessionTouch(s.id, now)
-  return { status: 200, body: Object.assign({ ok: true, email: user.email, verified: !!user.verified, admin: !!user.admin }, planBody(user, now)) }
+  return { status: 200, body: Object.assign({ ok: true, email: user.email, verified: !!user.verified, admin: !!user.admin, isNew: Number(user.created_at) >= GUIDE_FROM }, planBody(user, now)) }
 }
 
 /* ---- data 拉取 / 推送 ---- */

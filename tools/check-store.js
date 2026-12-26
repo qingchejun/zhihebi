@@ -161,7 +161,6 @@ var ALLOW = {
   'sidebar.js': 'lianxizhi:rail 侧栏折叠',
   'account.js': 'zhb-who / zhb-sw 登录身份和离线缓存开关',
   'account-ui.js': 'sumsum:sync:owner 本机归属哪个账号（全家共用）',
-  'today.js': 'sumsum:today:intro:v1 看过介绍（全家共用）',
   'cuoti-main.js': 'lianxizhi:cuoti-tab 错题本页签'
 }
 var fs = require('fs')
