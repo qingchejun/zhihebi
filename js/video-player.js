@@ -19,7 +19,8 @@
   }
   function attachChapters(group) {
     var video = group.querySelector('video')
-    var btns = group.querySelectorAll('.video-ch-btn')
+    /* 倍速按钮也用 video-ch-btn 的样子，只认有秒数的，不然点倍速会跳回开头 */
+    var btns = group.querySelectorAll('.video-ch-btn[data-t]')
     if (!video || !btns.length) return
     Array.prototype.forEach.call(btns, function (b) {
       b.addEventListener('click', function () {

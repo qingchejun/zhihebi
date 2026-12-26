@@ -19,7 +19,7 @@ var SCENES = (function () {
     P('i 和 u 在一起，戴在后面那个头上', '{i1}和，{u1}在一起，就戴在，后面那个头上。{liu4}', { pause: 0.8 })],
     [{ s: 'hao3', t: '有 a，戴 a', b: 1 }, { s: 'bei1', t: '没有 a，找 o、e', b: 2 }, { s: 'liu4', t: 'i、u 在一起，戴后面', b: 3 }]))
   out.push(Y.hatTurn('gou3', '没有 a，有 o，戴在 o 头上：gǒu', '有，{o1}就戴在它头上。{gou3}'))
-  out.push(Y.quiz([P('shuǐ，哪一个写对了？', '{shui3}{_0.3}{shui3}哪一个，写对了？{_3}', SLOW), P('u 和 i 在一起，戴在后面：shuǐ', '{u1}和，{i1}在一起，戴在后面。{shui3}', END)], ['shǔi', 'shuǐ'], 1, [1, '后面'], 150))
+  out.push(Y.quiz([P('水杯的水，哪一个写对了？', '水杯的，水，哪一个，写对了？{_3}', SLOW), P('u 和 i 在一起，戴在后面：shuǐ', '{u1}和，{i1}在一起，戴在后面。{shui3}', END)], ['shǔi', 'shuǐ'], 1, [1, '后面'], 150))
 
   /* 二 i 戴帽子，先摘点 */
   ;(function () {
@@ -29,7 +29,7 @@ var SCENES = (function () {
         S(ix, dy, 90, 90, '<circle cx="45" cy="45" r="38" fill="none" stroke="' + GREEN + '" stroke-width="8"/>', [0, '一个点'], { sfx: false, out: off, outDur: 0.1, pileOk: true }), S(ix, dy, 40, 40, '<circle cx="20" cy="20" r="' + 25 * f + '" fill="' + RED + '"/>', off, { anim: 'none', sfx: false, pileOk: true, track: [[[1, '摘掉', 0.05], 40, -60, 0.25], [[1, '摘掉', 0.3], 430, 250, 0.5]], out: [2, 0.6] }),
         hat(ix, vy, z / 210, [2, 0.1], { track: [[[2, 0], 0, -170, 0.01], [[2, '[nǐ]', -0.45], 0, 0, 0.4]], out: [2, '[nǐ]'], outDur: 0.08, sfx: false })] })
     /* 左边那个：点没摘就戴帽子 */
-    var s = 170, g = s / 393.8, x0 = 725, q = Y.quiz([P('bǐ，哪一个写对了？', '{bi3}{_0.3}{bi3}哪一个，写对了？{_3}', SLOW), P('先摘点，再戴帽子：bǐ', '先把点摘掉，再戴帽子。{bi3}', END)], ['bi', 'bǐ'], 1, [1, '摘掉'], s)
+    var s = 170, g = s / 393.8, x0 = 725, q = Y.quiz([P('铅笔的笔，哪一个写对了？', '铅笔的，笔，哪一个，写对了？{_3}', SLOW), P('先摘点，再戴帽子：bǐ', '先把点摘掉，再戴帽子。{bi3}', END)], ['bi', 'bǐ'], 1, [1, '摘掉'], s)
     q.els.push(hat(x0 + (222.1 - 330.7 / 2 + 54.3) * g, 460 + s * 0.25 - 330 * g, 0.62, [0, 0.2], { dim: [1, '摘掉'], sfx: false, ink: INK }))
     out.push(q)
   })()
@@ -52,7 +52,7 @@ var SCENES = (function () {
       var b = i + 1
       e.push(Y.card(X[i], 300, 300, 250, q[0], 170, RED, [0, 0.2 + i * 0.15], { glow: [b, Y.tag(q[3])] }), S(X[i], 482, 70, 70, '<path d="M35 6V60M12 38L35 62L58 38" fill="none" stroke="' + INK + '" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>', [b, '请'], { sfx: false }), Y.card(X[i], 665, 420, 260, col(q[1], BLUE) + col(q[2], RED), 180, INK, [b, '请', 0.2], { glow: [b, i === 0 ? '[yī]' : i === 1 ? '[wū]' : '[yū]'] }))
     })
-    out.push({ tag: D + ' | 自己一个音', beats: [P('第四条：前面没有声母，怎么写？', '第四条，前面，没有声母，怎么写？'), P('i，请 y 站在前面：yī', '{i1}请，{y}站在前面。{yi1}'), P('u，请 w 站在前面：wū', '{u1}请，{w}站在前面。{wu1}'), P('ü，请 y，两点摘掉：yū', '{ü1}也请，{y}两点摘掉。{yu1}', END)], els: e })
+    out.push({ tag: D + ' | 自己一个音', beats: [P('第四条：前面没有别的字母，怎么写？', '第四条，前面，没有别的字母，怎么写？'), P('i，请 y 站在前面：yī', '{i1}请，{y}站在前面。{yi1}'), P('u，请 w 站在前面：wū', '{u1}请，{w}站在前面。{wu1}'), P('ü，请 y，两点摘掉：yū', '{ü1}也请，{y}两点摘掉。{yu1}', END)], els: e })
   })()
   /* 后面还跟着别的音：把 i 换成 y，u 换成 w */
   ;(function () {
@@ -62,6 +62,15 @@ var SCENES = (function () {
       e.push(Y.card(x, 300, 520, 260, col(q[0], GREEN) + col(q[1], RED), 180, INK, at), S(x, 482, 70, 70, '<path d="M35 6V60M12 38L35 62L58 38" fill="none" stroke="' + INK + '" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>', k, { sfx: false }), Y.card(x, 665, 520, 260, col(q[2], BLUE) + col(q[1], RED), 180, INK, k, { glow: [b, q[4]], glow2: [b, q[4] + '#2'] }))
     })
     out.push({ tag: D + ' | 后面还有音', beats: [P('后面还有别的音，把 i 换成 y：yá', '后面，还有别的音，就把，{i1}换成，{y}{ya2}{_0.3}{ya2}'), P('把 u 换成 w：wài', '把，{u1}换成，{w}{wai4}{_0.3}{wai4}', END)], els: e })
+  })()
+  /* 例外：in、ing 的 i 不换，前面加 y */
+  ;(function () {
+    var e = [], L = [['īn', 'yin1'], ['īng', 'ying1']]
+    L.forEach(function (q, i) {
+      var x = i ? 1400 : 520, b = i + 1, k = [0, '加上', 0.15 + i * 0.2]
+      e.push(Y.card(x, 300, 520, 260, q[0], 180, RED, [0, 0.2 + i * 0.15], { glow: [0, i ? '[īng]' : '[īn]'] }), S(x, 482, 70, 70, '<path d="M35 6V60M12 38L35 62L58 38" fill="none" stroke="' + INK + '" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>', k, { sfx: false }), Y.card(x, 665, 520, 260, col('y', BLUE) + col(q[0], RED), 180, INK, k, { glow: [b, Y.tag(q[1])] }))
+    })
+    out.push({ tag: D + ' | 这两个不换', beats: [P('in 和 ing 不用换，前面加上 y', '{in1}和，{ing1}不一样，不用换，前面，加上，{y}'), P('yīn，声音的音', '{yin1}声音的音。'), P('yīng，老鹰的鹰', '{ying1}老鹰的鹰。', END)], els: e })
   })()
   out.push(Y.quiz([P('小雨的雨，哪一个写对了？', '小雨的，雨，哪一个，写对了？{_3}', SLOW), P('请 y 帮忙，两点摘掉：yǔ', '请，{y}帮忙，两点，摘掉。{yu3}', END)], ['ǚ', 'yǔ', 'wǔ'], 1, [1, '摘掉'], 180))
 

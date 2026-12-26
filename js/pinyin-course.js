@@ -1318,7 +1318,11 @@
       if (resultOf(marks, sheet, it) !== 'miss') continue
       const m = marks[sheet.id][it.id]
       cats[it.cat] = (cats[it.cat] || 0) + 1
+      /* 声调题错了，先看讲声调的那一章；听写错了多半也是标错，放最后（登记里的知识点写 tone；第 14 课起另有自己的知识点） */
+      const tone = () => { if (it.lesson < FEN && !pts.some(x => x.pt === 'tone' && x.lesson === it.lesson)) pts.push({ lesson: it.lesson, pt: 'tone' }) }
+      if (it.cat === 'diao') tone()
       points(it, Array.isArray(m.syl) ? m.syl : null).forEach(p => { if (!pts.some(x => x.pt === p.pt && x.lesson === p.lesson)) pts.push({ lesson: p.lesson, pt: p.pt }) })
+      if (it.t === 'dict') tone()
     }
     const segs = pts.flatMap(p => S.pinyinVideos ? S.pinyinVideos.segs(p.lesson, p.pt) : [])
     return { cats: Object.keys(cats).sort((a, b) => cats[b] - cats[a]).map(c => ({ cat: c, name: CATS[c], n: cats[c] })), pts, segs: segs.filter((s, i, a) => a.findIndex(x => x.label === s.label) === i) }
