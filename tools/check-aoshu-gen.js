@@ -7998,6 +7998,51 @@ function checkMianji() {
   ;['shu', 'suan', 'bi', 'huan'].forEach(function (v) { each('mianji', v, go) })
 }
 
+/* 图里的多边形（board 画的）换回真实长度：[[x, y], …]，fill 一起带上 */
+function readPolys(h) {
+  var out = [], re = /<polygon data-k="([\d.]+)" points="([^"]+)" fill="([^"]+)"/g, m
+  while ((m = re.exec(h))) { var k = +m[1]; out.push({ fill: m[3], p: m[2].split(' ').map(function (t) { var q = t.split(',').map(Number); return [Math.round((q[0] - 20) / k * 10) / 10, Math.round((q[1] - 16) / k * 10) / 10] }) }) }
+  return out
+}
+function shoe(p) { var s = 0; p.forEach(function (e, i) { var g = p[(i + 1) % p.length]; s += e[0] * g[1] - e[1] * g[0] }); return Math.abs(s) / 2 }
+/* 图上标的数，每个都要是某条边的真实长短（几条边接起来的「全长」除外） */
+function dimsOK(q, tag, more) {
+  var P = readPolys(q.stemHTML), L = {}
+  P.forEach(function (o) { o.p.forEach(function (e, i) { var g = o.p[(i + 1) % o.p.length]; L[Math.round(Math.abs(e[0] - g[0]) + Math.abs(e[1] - g[1]))] = 1 }) })
+  ;(more || []).forEach(function (x) { L[x] = 1 })
+  ;(q.stemHTML.match(/class="dim"[^>]*>\d+</g) || []).forEach(function (t) { var n = +t.match(/>(\d+)</)[1]; if (!L[n]) bad(tag + ' 标的数图上没有 ' + n + ' ' + q.key) })
+}
+/* 三上 28 巧求面积：从图上量出面积再比 */
+function checkMianji2() {
+  function go(q) {
+    eqOK(q, '巧求面积')
+    var P = readPolys(q.stemHTML), ans, f = q.theme, w = nums(q.stem), A = P.map(function (o) { return shoe(o.p) })
+    if (!P.length) return bad('巧求面积 没有图 ' + q.stem)
+    if (q.variant === 'fen') { ans = f === 'dong' ? A[0] - A[1] : A[0]; dimsOK(q, '巧求面积', f === 'shi' ? w.concat([P[0].p[0][0], P[0].p[2][1]]) : []) }
+    else if (q.variant === 'die') {
+      var bx = P.slice(0, 2).map(function (o) { var X = o.p.map(function (e) { return e[0] }), Y = o.p.map(function (e) { return e[1] }); return [Math.min.apply(null, X), Math.max.apply(null, X), Math.min.apply(null, Y), Math.max.apply(null, Y)] })
+      var ov = (Math.min(bx[0][1], bx[1][1]) - Math.max(bx[0][0], bx[1][0])) * (Math.min(bx[0][3], bx[1][3]) - Math.max(bx[0][2], bx[1][2])), T = A[0] + A[1] - ov
+      if (w[0] * w[1] !== Math.round(A[0]) || w[2] * w[3] !== Math.round(A[1])) bad('巧求面积 布的大小不对 ' + q.stem)
+      if (f === 'dao' && w[4] !== Math.round(T) || f === 'jiao' && (w.length === 5 ? w[4] : w[4] * w[5]) !== Math.round(ov)) bad('巧求面积 重叠不对 ' + q.stem)
+      ans = f === 'dao' ? ov : T; dimsOK(q, '巧求面积')
+    } else {
+      var W = P[0].p[1][0], H = P[0].p[2][1], road = 0, y, st = 0.25
+      if (W !== w[0] || H !== w[1]) bad('巧求面积 草地大小不对 ' + q.stem)
+      for (y = st / 2; y < H; y += st) { /* 一条横线一条横线量小路盖住多长 */
+        var I = []
+        P.slice(1).forEach(function (o) { var c = []; o.p.forEach(function (e, i) { var g = o.p[(i + 1) % o.p.length]; if ((e[1] <= y) !== (g[1] <= y)) c.push(e[0] + (g[0] - e[0]) * (y - e[1]) / (g[1] - e[1])) }); c.sort(function (a, b) { return a - b }); if (c.length === 2) I.push(c) })
+        I.sort(function (a, b) { return a[0] - b[0] }); var end = -1; I.forEach(function (c) { road += Math.max(0, c[1] - Math.max(c[0], end)) * st; end = Math.max(end, c[1]) })
+      }
+      if (P.slice(1).some(function (o) { return o.p.some(function (e) { return e[0] < 0 || e[0] > W + 0.1 }) })) bad('巧求面积 小路画出去了 ' + q.stem)
+      ans = f === 'qiulu' ? road : W * H - road
+      if (f === 'dao') { var nv = 1, nh = 1, r = w[2]; ans = 2 * (W - nv * r + H - nh * r); if (Math.abs((W - r) * (H - r) - (W * H - road)) > 1) bad('巧求面积 dao ' + q.stem) }
+      dimsOK(q, '巧求面积')
+    }
+    if (Math.abs(ans - q.answer) > (q.variant === 'lu' ? 0.45 * Math.max(1, q.answer / 400) : 0.6)) bad('巧求面积 ' + f + ' ' + q.stem + q.answer + ' 应 ' + ans + ' ' + q.key)
+  }
+  ;['fen', 'die', 'lu'].forEach(function (v) { each('mianji2', v, go) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -8167,6 +8212,7 @@ run(checkSuanshigl)
 run(checkZhouqi3)
 run(checkZhouchang3)
 run(checkMianji)
+run(checkMianji2)
 checkSupply()
 
 if (problems.length) {
