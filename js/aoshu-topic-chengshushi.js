@@ -26,7 +26,7 @@
       r.s.split('').forEach(function (c, i) {
         if (c === ' ') return
         if (c === '□') s += '<rect class="vb" x="' + (x0 + i * CW + 1.2) + '" y="' + (y + 1.5) + '" width="' + (CW - 2.4) + '" height="' + (RH - 3) + '" fill="none" stroke="#000" stroke-width="1"/>'
-        else s += '<text class="vd" x="' + (x0 + (i + 0.5) * CW) + '" y="' + (y + 18) + '" font-size="19" text-anchor="middle">' + c + '</text>'
+        else s += '<text class="vd" x="' + (x0 + (i + 0.5) * CW) + '" y="' + (y + 18) + '" font-size="' + (c > '\u4e00' ? 16 : 19) + '" text-anchor="middle">' + c + '</text>'
       })
       ;(r.sm || '').split('').forEach(function (c, i) {
         if (c !== ' ') s += '<text class="vc" x="' + (x0 + (i + 1) * CW - 0.5) + '" y="' + (y + RH) + '" font-size="10" text-anchor="middle">' + c + '</text>'

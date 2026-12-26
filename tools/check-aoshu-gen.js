@@ -7584,6 +7584,42 @@ function checkChengchumi() {
   })
 }
 
+/* 三上 12 汉字和字母数字谜：竖式读回来，从个位起一个字一个字试遍，必须只有一种 */
+function checkZimumi() {
+  var memo = {}
+  function solve(rows, sum, mul) { /* rows、sum 是字串；数字照原样 */
+    var key = rows.join() + '=' + sum + '*' + mul; if (memo[key]) return memo[key]
+    var all = rows.concat(sum), L = Math.max.apply(null, all.map(function (r) { return r.length })), order = [], need = [], S = [], m = {}
+    for (var i = 0; i < L; i++) { all.forEach(function (r) { var c = r[r.length - 1 - i]; if (c && !/\d/.test(c) && order.indexOf(c) < 0) order.push(c) }); need.push(order.length) }
+    function low(r, k) { return +r.slice(-k).replace(/\D/g, function (c) { return m[c] }) }
+    function ok(k) { var t = 0; rows.forEach(function (r) { t += low(r, k) }); return (t * mul - low(sum, k)) % Math.pow(10, k) === 0 }
+    ;(function rec(j) {
+      for (var k = 0; k < L; k++) if (need[k] === j && !ok(k + 1)) return
+      if (j === order.length) { var t = 0; rows.forEach(function (r) { t += low(r, 9) }); if (t * mul === low(sum, 9)) S.push(Object.assign({}, m)); return }
+      for (var d = 0; d < 10; d++) {
+        if (order.slice(0, j).some(function (c) { return m[c] === d })) continue
+        if (d === 0 && all.some(function (r) { return r[0] === order[j] && r.length > 0 })) continue
+        m[order[j]] = d; rec(j + 1)
+      }
+    })(0)
+    return (memo[key] = S)
+  }
+  function go(q) {
+    var g = vsRead(q.stemHTML), mul = 1, sum = g.pop()
+    if (g[g.length - 1][0] === '×') mul = +g.pop().slice(1)
+    g = g.map(function (r) { return r.replace('+', '') })
+    var S = solve(g, sum, mul), w = /(?:「(.+)」|([A-K]+)) ?代表的(.)位数/.exec(q.stem), ask = w[1] || w[2]
+    if (S.length !== 1) { bad('字谜 有 ' + S.length + ' 种 ' + q.key); return }
+    function p(r) { return r.replace(/[^\d×+]/g, function (c) { return S[0][c] }) }
+    if (+p(ask) !== q.answer || '零一两三四'[ask.length] !== w[3]) bad('字谜 ' + q.key + q.answer)
+    if (vsRead(q.diagramHTML).join() !== vsRead(q.stemHTML).map(p).join()) bad('字谜 解析图 ' + q.key)
+    /* 解析里最后定下来的每个字母都要对 */
+    eqOK(q, '字谜')
+    q.solution.forEach(function (x) { if (/✓/.test(x.text) || (x.tag === '往下推')) (x.text.match(/[A-K] = \d/g) || []).forEach(function (t) { if (S[0][t[0]] !== +t[4]) bad('字谜 解析推错 ' + q.key + x.text) }) })
+  }
+  each('zimumi', 'jie', go); each('zimumi', 'zm', go); each('zimumi', 'cheng', go)
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7737,6 +7773,7 @@ run(checkChuqiao)
 run(checkChengqiaojj)
 run(checkShushimi2)
 run(checkChengchumi)
+run(checkZimumi)
 checkSupply()
 
 if (problems.length) {
