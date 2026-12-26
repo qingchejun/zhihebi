@@ -7620,6 +7620,36 @@ function checkZimumi() {
   each('zimumi', 'jie', go); each('zimumi', 'zm', go); each('zimumi', 'cheng', go)
 }
 
+/* 三上 13 归一和归总：只从题干里的数，一天一天做过去数出来 */
+function checkGuiyi() {
+  function days(tot, per) { var d = 0; while (tot > 0) { tot -= per; d++ } return tot === 0 ? d : NaN }
+  function one(tot, n) { var x = 0; while (x * n < tot) x++; return x * n === tot ? x : NaN }
+  function sum(per, n) { var t = 0; while (n-- > 0) t += per; return t }
+  function go(q) {
+    eqOK(q, '归一归总')
+    var w = nums(q.stem), t = q.theme, r, o
+    if (t === 'shun') r = sum(one(w[1], w[0]), w[2])
+    else if (t === 'dao') r = days(w[2], one(w[1], w[0]))
+    else if (t === 'zai') r = w[1] + sum(one(w[1], w[0]), w[2])
+    else if (t === 'hai') r = days(w[0] - w[2], one(w[2], w[1]))
+    else if (t === 'duo' && q.variant === 'yi') r = sum(one(w[1], w[0]), w[2]) - w[1]
+    else {
+      o = sum(w[0], w[1])
+      if (t === 'ge') r = one(o, w[2])
+      else if (t === 'tian') r = days(o, w[2])
+      else if (t === 'duo') r = days(o, w[0] + w[2])
+      else if (t === 'bei') r = days(o - sum(w[0], w[2]), w[0] + w[3])
+      else if (t === 'fen2') { r = o + w[2]; while (r >= w[0] + w[3]) r -= w[0] + w[3]; if (!r) r = NaN }
+      else if (t === 'zao') r = one(o, w[1] - w[2]) - w[0]
+      else if (t === 'wan') r = w[0] - one(o, w[1] + w[2])
+      else if (t === 'qian') r = w[1] - days(o, /比原计划多/.test(q.stem) ? w[0] + w[2] : w[2])
+      else if (t === 'yong') r = days(o, w[0] - w[2]) - w[1]
+    }
+    if (r !== q.answer || !(r > 0)) bad('归一归总 ' + t + ' ' + q.stem + q.answer + ' 应 ' + r)
+  }
+  each('guiyi', 'yi', go); each('guiyi', 'zong', go); each('guiyi', 'ti', go)
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7774,6 +7804,7 @@ run(checkChengqiaojj)
 run(checkShushimi2)
 run(checkChengchumi)
 run(checkZimumi)
+run(checkGuiyi)
 checkSupply()
 
 if (problems.length) {

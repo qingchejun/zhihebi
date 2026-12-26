@@ -1017,7 +1017,8 @@
     { no: '09', stage: 'L3A', theme: '数与计算', id: 'chengqiaojj', name: '乘法巧算（进阶）', adv: true },
     { no: '10', stage: 'L3A', theme: '数与计算', id: 'shushimi2', name: '竖式数字谜：黄金三角' },
     { no: '11', stage: 'L3A', theme: '数与计算', id: 'chengchumi', name: '乘除法竖式谜' },
-    { no: '12', stage: 'L3A', theme: '数与计算', id: 'zimumi', name: '汉字和字母数字谜' }
+    { no: '12', stage: 'L3A', theme: '数与计算', id: 'zimumi', name: '汉字和字母数字谜' },
+    { no: '13', stage: 'L3A', theme: '解决问题', id: 'guiyi', name: '归一和归总' }
   ]
 
   /*
