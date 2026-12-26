@@ -7699,6 +7699,29 @@ function checkPingjun() {
   ;['zong', 'ji', 'que', 'lian'].forEach(function (v) { each('pingjun', v, go) })
 }
 
+/* 三上 16 平均数变一变：把答案放回去，按「总数 ÷ 份数」重新核对 */
+function checkPingjun2() {
+  function go(q) {
+    eqOK(q, '平均数变')
+    var w = nums(q.stem), t = q.theme, x = q.answer, up, ok, b
+    if (t === 'ke') { up = /提高/.test(q.stem); ok = w[0] * w[1] + x === (w[0] + 1) * (w[1] + (up ? w[2] : -w[2])) && x <= 100 }
+    else if (t === 'xin' && q.variant === 'jia') ok = w[0] * w[1] + w[3] === (w[0] + 1) * x && w[2] === 1
+    else if (t === 'yao') ok = w[0] * w[1] + x === w[2] * w[3] && w[2] === w[0] + 1 && w[4] === w[2] && x <= 100
+    else if (t === 'jici') ok = (x - 1) * w[0] + w[1] === x * w[2] && x > 2
+    else if (t === 'ai') { up = /高 \d+ 厘米。这/.test(q.stem); b = x + (up ? -w[4] : w[4]); ok = w[0] * w[1] + x === b * w[3] && w[3] === w[0] + 1 }
+    else if (t === 'xin') ok = w[0] * w[1] - w[2] + w[3] === w[0] * x
+    else if (t === 'yuan') ok = w[0] * w[1] - x + w[2] === w[0] * w[3]
+    else if (t === 'cuo') ok = w[0] * x - w[1] + w[2] === w[0] * w[3]
+    else if (t === 'jige') ok = (w[1] - w[0]) * (/平均分多/.test(q.stem) ? 1 : -1) === w[2] * x
+    else if (t === 'he') ok = w[1] + w[3] === w[0] && w[1] * w[2] + w[3] * w[4] === w[0] * x
+    else if (t === 'zhong') ok = w[2] + w[4] === w[0] + 1 && w[6] === w[2] && w[2] * w[3] + w[4] * w[5] - x === w[0] * w[1]
+    else if (t === 'hou') ok = w[2] + w[6] === w[0] + 1 && w[4] === w[2] && w[7] === w[2] && w[2] * w[3] + w[6] * x - w[5] === w[0] * w[1]
+    else if (t === 'quan') ok = w[1] + w[3] === w[0] + 1 && w[5] === w[1] && w[1] * w[2] + w[3] * w[4] - w[6] === w[0] * x
+    if (!ok) bad('平均数变 ' + t + ' ' + q.stem + x)
+  }
+  ;['jia', 'gai', 'die'].forEach(function (v) { each('pingjun2', v, go) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7856,6 +7879,7 @@ run(checkZimumi)
 run(checkGuiyi)
 run(checkGuiyi2)
 run(checkPingjun)
+run(checkPingjun2)
 checkSupply()
 
 if (problems.length) {
