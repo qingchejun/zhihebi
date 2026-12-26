@@ -7885,6 +7885,30 @@ function checkYingkuijj() {
   ;['bu', 'zu', 'bei', 'jing'].forEach(function (v) { each('yingkuijj', v, go) })
 }
 
+/* 三上 24 算式找规律：用大整数老老实实算一遍，图里每一行也都算 */
+function checkSuanshigl() {
+  function val(e) { /* 只有 × + −，先乘后加减 */
+    var t = e.replace(/−/g, '+ -').split('+').map(function (p) { var m = 1n, neg = /-/.test(p); p.replace('-', '').split('×').forEach(function (x) { m *= BigInt(x.trim()) }); return neg ? -m : m })
+    return t.reduce(function (a, b) { return a + b }, 0n)
+  }
+  function go(q) {
+    eqOK(q, '算式规律')
+    var L = ((q.stemHTML || '').replace(/<\/?tspan[^>]*>/g, '').match(/<text[^>]*>([^<]*)</g) || []).map(function (x) { return x.replace(/.*>([^<]*)</, '$1') }), a = String(q.answer), want
+    if (/^已知/.test(q.stem)) { L.push(q.stem.match(/已知 ([^。]+)。/)[1]); var e = q.stem.split('　')[1]; L.push(/=$/.test(e.trim()) ? e.trim() + ' ?' : e) }
+    L.forEach(function (x) {
+      if (x === '……') return
+      var p = x.replace(/□/g, a).replace('?', a).split('=')
+      if (val(p[0]) !== BigInt(p[1].trim())) bad('算式规律 不相等 ' + x + ' ' + a)
+    })
+    var seen = {}; L.forEach(function (x) { var k = x.replace(/□/g, a).replace('?', a); if (x !== '……' && seen[k]) bad('算式规律 答案露在上面 ' + x); seen[k] = 1 })
+    var m = q.stem.match(/再想：([0-9 ×+]+) 的得数(里有几个 (\d)|是几位数|，每)/)
+    if (m) { want = String(val(m[1])); want = m[3] ? want.split(m[3]).length - 1 : /位数/.test(m[2]) ? want.length : want.split('').reduce(function (x, y) { return x + +y }, 0) ; if (want !== q.answer) bad('算式规律 ' + q.stem + a + ' 应 ' + want) }
+    else if (!/[?□]/.test(L.join(''))) bad('算式规律 没查到 ' + q.stem)
+    if (q.answer > 9007199254740991) bad('算式规律 数太大 ' + a)
+  }
+  ;['ta', 'kan', 'que', 'zhuan'].forEach(function (v) { each('suanshigl', v, go) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -8050,6 +8074,7 @@ run(checkJitu3)
 run(checkJitujj)
 run(checkYingkui2)
 run(checkYingkuijj)
+run(checkSuanshigl)
 checkSupply()
 
 if (problems.length) {
