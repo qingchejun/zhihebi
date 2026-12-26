@@ -93,7 +93,7 @@
   /* 应用题：n 每份几个（范围 lo～hi），m 份数 */
   var WORDS = [
     { t: '每箱装 {n} 个橙子，{m} 箱一共装多少个？', u: '个', lo: 24, hi: 160, l: '一共装' },
-    { t: '一列火车有 {m} 节车厢，每节坐 {n} 人。一共能坐多少人？', u: '人', lo: 48, hi: 128, l: '一共能坐' },
+    { t: '一列火车有 {m} 节车厢，每节坐 {n} 人。一共能坐多少人？', u: '人', lo: 48, hi: 128, mh: 18, l: '一共能坐' },
     { t: '学校买 {m} 套桌椅，每套 {n} 元。一共要多少元？', u: '元', lo: 90, hi: 980, l: '一共要' },
     { t: '花店每天卖出 {n} 朵花，{m} 天一共卖出多少朵？', u: '朵', lo: 30, hi: 500, l: '一共卖出' },
     { t: '一个书架放 {n} 本书，{m} 个书架一共放多少本？', u: '本', lo: 60, hi: 700, l: '一共放' },
@@ -101,7 +101,7 @@
     { t: '一台电脑 {n} 元，买 {m} 台要多少元？', u: '元', lo: 2000, hi: 8900, l: '要' }
   ]
   function word(n, m) {
-    var ws = WORDS.filter(function (w) { return n >= w.lo && n <= w.hi && (m > 9 ? m < 60 : m > 1) }), w
+    var ws = WORDS.filter(function (w) { return n >= w.lo && n <= w.hi && m > 1 && m <= (w.mh || 60) }), w
     if (!ws.length) return null
     w = U.pick(ws)
     return { stem: w.t.replace('{n}', n).replace('{m}', m), u: w.u, l: w.l }

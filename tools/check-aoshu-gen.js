@@ -7281,6 +7281,37 @@ function checkChengshushi() {
   })
 }
 
+/* 三上 02 乘两位数：拆成一位一位乘再加；竖式每一行都读回来核对，第二行要真的错开 */
+function checkChengshushi2() {
+  function mul(a, b) { var s = 0; while (b) { if (b % 2) s += a; a += a; b = (b - b % 2) / 2 } return s }
+  ;['cuo', 'zhong', 'mo'].forEach(function (v) {
+    each('chengshushi2', v, function (q) {
+      var k = q.key.split(':'), n, a, b, p, t = q.theme, w = nums(q.stem), tag = '乘两位 ' + v + ' ' + q.key
+      n = k[2].match(/\d+/g).map(Number); a = n[0]; b = n[1]; p = mul(a, b)
+      eqOK(q, '乘两位')
+      if (b < 10) bad(tag + ' 乘数太小')
+      if (v === 'cuo' && /0/.test('' + a + b) || v === 'zhong' && !/\d0\d/.test(a + ' ' + b) || v === 'mo' && !/0 |0$/.test(a + ' ' + b)) bad(tag + ' 数不合这一招')
+      if (t !== 'cuo' && (w.indexOf(a) < 0 || w.indexOf(b) < 0)) bad(tag + ' 题干和 key 不一样')
+      var o = w.slice(); o.splice(o.indexOf(a), 1); o.splice(o.indexOf(b), 1)
+      var ans = t === 'yisi' ? a * (b - b % 10) : t === 'ling' ? /0*$/.exec('' + p)[0].length : t === 'liang' ? (o.length !== 1 ? NaN : /找回/.test(q.stem) ? o[0] - p : /一共有/.test(q.stem) ? p + o[0] : p - o[0]) : p
+      if (ans !== q.answer || ans < 0) bad(tag + q.stem + ' ' + q.answer + ' 应 ' + ans)
+      if (t === 'yisi' && w[3] * 10 !== ans) bad(tag + ' 题里写的那一行不对')
+      if (t === 'ling' || t === 'cuo') { if (t === 'cuo') { var s = vsRead(q.stemHTML); if (+s[s.length - 1] === p || s[0] !== '' + a || s[1] !== '×' + b) bad(tag + ' 改错竖式不对 ' + s) } return }
+      var g = vsRead(q.diagramHTML), A = +('' + a).replace(/0+$/, ''), B = ('' + b).replace(/0+$/, '')
+      if (g[0] !== '' + a || g[1] !== '×' + b || g[g.length - 1] !== '' + p) bad(tag + ' 竖式头尾不对 ' + g)
+      var want = B.length > 1 ? B.split('').reverse().filter(function (c) { return c !== '0' }).map(function (c) { return '' + A * c }) : []
+      if (g.slice(2, -1).join() !== want.join()) bad(tag + ' 竖式中间几行不对 ' + g)
+      /* 每一行末位的 x：错开几位 */
+      if (want.length) {
+        var xs = {}, re = /<text class="vd" x="([\d.]+)" y="([\d.]+)"/g, m
+        while ((m = re.exec(q.diagramHTML))) xs[m[2]] = Math.max(xs[m[2]] || 0, +m[1])
+        var ys = Object.keys(xs).map(Number).sort(function (x, y) { return x - y }), pos = B.split('').reverse().map(function (c, i) { return c === '0' ? -1 : i }).filter(function (i) { return i >= 0 })
+        pos.forEach(function (i, j) { if (Math.abs(xs[ys[2]] - xs[ys[2 + j]] - 17 * i) > 0.1) bad(tag + ' 第 ' + (j + 1) + ' 行没错开 ' + i + ' 位') })
+      }
+    })
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7424,6 +7455,7 @@ run(checkBishengjj)
 run(checkCipinjj)
 run(checkChengchujj2)
 run(checkChengshushi)
+run(checkChengshushi2)
 checkSupply()
 
 if (problems.length) {
