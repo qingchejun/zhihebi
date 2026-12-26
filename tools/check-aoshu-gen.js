@@ -7806,6 +7806,26 @@ function checkBianbeijj() {
   ;['zheng', 'yang', 'jia', 'shang'].forEach(function (v) { each('bianbeijj', v, go) })
 }
 
+/* 三上 20 分组法：两样各从 1 只起试遍，只能有一种 */
+function checkJitu3() {
+  var LEG = { 鸡: 2, 兔: 4, 鹤: 2, 龟: 4, 自行车: 2, 三轮车: 3, 小汽车: 4, 蜻蜓: 6, 蜘蛛: 8 }
+  function go(q) {
+    eqOK(q, '分组法')
+    var w = nums(q.stem), t = q.theme, nm = /一些(.+?)和(.+?)，/.exec(q.stem).slice(1), S = [], a, b
+    var big = /，([^，]+?)(?:比|的只数是|的辆数是|的腿数是)/.exec(q.stem.replace(/一共 \d+ 只。/, '')), more = q.stem.indexOf(nm[0] + '比') > 0 || q.stem.indexOf(nm[0] + '的') > 0 && q.stem.indexOf(nm[0] + '的') < (q.stem.indexOf(nm[1] + '的') + 1 || 1e9)
+    var x = LEG[nm[0]], y = LEG[nm[1]], sg = /倍少/.test(q.stem) ? -1 : 1, off = /倍[多少]/.test(q.stem)
+    for (a = 1; a < 220; a++) for (b = 1; b < 220; b++) {
+      var B = more ? a : b, m = more ? b : a, la = a * x, lb = b * y, ok
+      if (q.variant === 'cha') ok = B - m === w[0] && (t === 'duo' ? la + lb === w[1] : (more ? la - lb : lb - la) === w[1])
+      else if (t === 'jiao') ok = a + b === w[0] && la === lb * w[1] + (off ? sg * w[2] : 0)
+      else ok = B === m * w[0] + (off ? sg * w[1] : 0) && la + lb === w[w.length - 1]
+      if (ok) S.push(/一共有多少/.test(q.stem) ? a + b : q.stem.split('。')[q.stem.split('。').length - 1].indexOf(nm[0]) === 0 ? a : b)
+    }
+    if (S.length !== 1 || S[0] !== q.answer) bad('分组法 ' + t + ' ' + q.stem + q.answer + ' 应 ' + S)
+  }
+  each('jitu3', 'cha', go); each('jitu3', 'bei', go)
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7967,6 +7987,7 @@ run(checkPingjun2)
 run(checkPingjunjj)
 run(checkBianbei)
 run(checkBianbeijj)
+run(checkJitu3)
 checkSupply()
 
 if (problems.length) {
