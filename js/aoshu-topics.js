@@ -1007,7 +1007,8 @@
     { no: '29', stage: 'L2B', theme: '生活中的数学', id: 'bisheng', name: '必胜策略' },
     { no: '30', stage: 'L2B', theme: '生活中的数学', id: 'bishengjj', name: '必胜策略（进阶）', adv: true },
     { no: '01', stage: 'L3A', theme: '数与计算', id: 'chengshushi', name: '乘法竖式：乘一位数' },
-    { no: '02', stage: 'L3A', theme: '数与计算', id: 'chengshushi2', name: '乘法竖式：乘两位数' }
+    { no: '02', stage: 'L3A', theme: '数与计算', id: 'chengshushi2', name: '乘法竖式：乘两位数' },
+    { no: '03', stage: 'L3A', theme: '数与计算', id: 'chushushi', name: '除法竖式' }
   ]
 
   /*

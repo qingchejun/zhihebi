@@ -7312,6 +7312,44 @@ function checkChengshushi2() {
   })
 }
 
+/* 除法题公用：用连减（几百倍几百倍地减）算商和余数，核对答案、竖式 */
+function dmZ(n, d) { var q = 0; [1000, 100, 10, 1].forEach(function (k) { while (n >= d * k) { n -= d * k; q += k } }); return [q, n] }
+function divChk(id, v, q) {
+  var k = q.key.split(':'), t = k[1], n = k[2].match(/\d+/g).map(Number), a = n[0], d = n[1], p = dmZ(a, d), w = nums(q.stem), tag = id + ' ' + q.key + ' ' + q.stem
+  eqOK(q, id)
+  var ans = p[0] + (p[1] ? '……' + p[1] : '')
+  if (t === 'dao') { if (w[0] !== d || w[1] !== p[0] || (w[2] || 0) !== p[1] || q.answer !== a) bad(tag + ' 倒推不对'); return p }
+  if (String(q.answer) !== ans) bad(tag + ' 答案 ' + q.answer + ' 应 ' + ans)
+  if (w.indexOf(a) < 0 || w.indexOf(d) < 0) bad(tag + ' 题干的数和 key 不一样')
+  if (t === 'cuo') { var i = w.length - (p[1] || /没有除完/.test(q.stem) ? 2 : 1); if (w[i] === p[0]) bad(tag + ' 改错题写的其实是对的') }
+  /* 竖式：第一行商，第二行「除数被除数」，中间每次乘的数加起来（带位置）等于除数 × 商，最后一行余数 */
+  var g = vsRead(q.diagramHTML)
+  if (g[0] !== '' + p[0] || g[1] !== '' + d + a || g[g.length - 1] !== '' + p[1] || g.length % 2) bad(tag + ' 竖式不对 ' + g)
+  var want = [], cur = 0, st = false
+  String(a).split('').forEach(function (c) { cur = cur * 10 + +c; var z = dmZ(cur, d); if (z[0]) { if (st) want.push(cur); want.push(z[0] * d); st = true } cur = z[1] })
+  if (g.slice(2, -1).join() !== want.join()) bad(tag + ' 竖式中间不对 ' + g + ' 应 ' + want)
+  return p
+}
+/* 三上 03 除法竖式 */
+function checkChushushi() {
+  each('chushushi', 'suan', function (q) { var p = divChk('除法竖式', 'suan', q); if (/0/.test('' + p[0])) bad('除法竖式 suan 商里不该有 0 ' + q.stem) })
+  each('chushushi', 'ling', function (q) { var p = divChk('除法竖式', 'ling', q); if (!/0/.test('' + p[0])) bad('除法竖式 ling 商里没有 0 ' + q.stem) })
+  each('chushushi', 'wei', function (q) {
+    var t = q.key.split(':')[1], w = nums(q.stem), a, i, c = [], z, CN = { 两: 2, 三: 3, 四: 4, 五: 5 }, m = /商是(.)位数。/.exec(q.stem)
+    eqOK(q, '商几位')
+    function len(n, d) { return String(dmZ(n % 100000, d)[0]).length }
+    if (t === 'wei') a = String(Math.floor(w[0] / w[1])).length
+    else if (t === 'ge') { for (i = 1; i <= 9; i++) if (String(Math.floor(w[0] / i)).length === CN[m[1]]) c.push(i); a = c.length }
+    else {
+      z = q.stem.split(' ÷ ')[0]
+      var d = +/÷ (\d)/.exec(q.stem)[1]
+      for (i = /^□/.test(z) ? 1 : 0; i <= 9; i++) { var Q = String(Math.floor(+z.replace('□', i) / d)); if (t === 'ling0' ? Q.length === 3 && Q[1] === '0' : Q.length === CN[m[1]]) c.push(i) }
+      a = t === 'ji' ? c.length : t === 'xiao' ? c[0] : c[c.length - 1]
+    }
+    if (a !== q.answer) bad('商几位 ' + q.stem + q.answer + ' 应 ' + a)
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7456,6 +7494,7 @@ run(checkCipinjj)
 run(checkChengchujj2)
 run(checkChengshushi)
 run(checkChengshushi2)
+run(checkChushushi)
 checkSupply()
 
 if (problems.length) {
