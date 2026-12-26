@@ -18,6 +18,7 @@
  * 短写法   T 右边一行字、E 右边一行算式（等号跟着前一个数出）、pic 自己画的 100×100 小图、flat 数组摊平
  * 二下加的 bars 线段图（一段一个元素）+ rbrace 右边大括号「一共」、remain 几个一圈带余下的、cyc 一轮一轮排下去、poly 图形一条边一条边描（周长）
  * 二下 15～17 加的 tiles 字牌一排（能圈、能盖色、能划掉）、jump 跳一跳的弧线、circle 小朋友围成一圈、walkTo 一样东西一步一步走
+ * 二下 28～30 加的 stones 取石子（按组圈、谁拿的变谁的颜色）、winlose 从头标输赢、pails 倒水的桶（1 升一层）、pourTable 倒水记录表
  * 整场     map / mapScene 知识地图（2 枝、3 枝；4 枝时改成四行，左边情况、右边招）、chant 口诀、opening 开场、ending 结尾、cover 封面
  */
 var HELPERS = (function () {
@@ -408,6 +409,101 @@ var HELPERS = (function () {
     })
   }
 
+  /* ---------- 二下 28～30 加的（2026-12-26）：取石子、标输赢、倒水的桶、倒水记录表 ---------- */
+  /* 取石子（必胜策略）：n 个小棒 / 石子排成几行，谁拿的变成谁的颜色（你红、他蓝）。
+   * o = { x, y 第一个的中心, g 间距, size, kind 'bang' 小棒 | 'shi' 石子, at, st,
+   *   k 每组几个（不写就不分组）, gg 组和组多隔多少, first 最前面单独几个（先拿的余数）, per 一行几组（不分组时一行几个）, dy 行距,
+   *   takes: [[几个, '你' | '他', 锚点], …] 从头依次拿, names: true 拿走的下面写「他 2」, gone: true 拿走的变成虚线空位（不写就留着变颜色）,
+   *   tail: 锚点 最后一个变成灰虚线（留给对方的）, out }
+   * 返回数组带 .pos(i)、.pill(i, j, 颜色, at, 虚线, {out}) 圈第 i～j 个（同一行）、.group(j, at) 圈第 j 组、.groups 几组、.over(i, 颜色, at) 单独盖一个 */
+  var WHO = { '你': ['#ee8a7f', RED], '他': ['#8dbbe8', BLUE] }
+  function stoneHTML(kind, fl, dash) {
+    var st = ' fill="' + (dash ? 'rgba(255,250,240,0.4)' : fl) + '" stroke="' + (dash ? GREY : INK) + '" stroke-width="' + (dash ? 4 : 4.5) + '"' + (dash ? ' stroke-dasharray="9 7"' : '')
+    return kind === 'shi' ? '<path d="M14 56 C12 32 34 18 56 21 C78 24 90 40 87 58 C84 76 66 82 46 80 C28 79 16 72 14 56 Z"' + st + '/>' + (dash ? '' : '<ellipse cx="38" cy="38" rx="11" ry="6" fill="#fff" opacity="0.6" transform="rotate(-20 38 38)"/>')
+      : '<rect x="37" y="6" width="26" height="88" rx="11"' + st + '/>' + (dash ? '' : '<path d="M46 18 V66" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.55"/>')
+  }
+  function stones(n, o) {
+    var kind = o.kind || 'bang', sz = o.size || 92, g = o.g || (kind === 'bang' ? sz * 0.44 : sz * 0.92), k = o.k, f = o.first || 0, gg = o.gg === undefined ? g * 0.7 : o.gg, per = o.per || (k ? 99 : n), dy = o.dy || sz * 1.6, e = [], when = {}
+    var base = kind === 'bang' ? '#f0d9a8' : '#ddd5c6'
+    function pos(i) {
+      if (!k) return [o.x + (i % per) * g, o.y + Math.floor(i / per) * dy]
+      if (i < f) return [o.x + i * g, o.y]
+      var q = i - f, j = Math.floor(q / k)
+      return [o.x + (f ? f * g + gg : 0) + (j % per) * (k * g + gg) + (q % k) * g, o.y + Math.floor(j / per) * dy]
+    }
+    var c = 0, own = []
+    ;(o.takes || []).forEach(function (t) { for (var i = 0; i < t[0]; i++) { if (c + i >= n) throw new Error('取石子：拿多了'); when[c + i] = [add(t[2], i * 0.13), t[1]] } own.push([c, c + t[0] - 1, t]); c += t[0] })
+    for (var i = 0; i < n; i++) {
+      var p = pos(i), w = when[i], last = o.tail && i === n - 1
+      e.push(pic(stoneHTML(kind, base), p[0], p[1], sz, add(o.at, i * (o.st === undefined ? 0.03 : o.st)), { out: w && o.gone ? w[0] : last ? o.tail : o.out }))
+      if (last) e.push(pic(stoneHTML(kind, base, true), p[0], p[1], sz, o.tail, { anim: 'fade', out: o.out }))
+      if (w) e.push(pic(stoneHTML(kind, WHO[w[1]][0], o.gone), p[0], p[1], sz, w[0], { anim: o.gone ? 'fade' : 'pop', out: o.out }))
+    }
+    if (o.names) own.forEach(function (r) { var A = pos(r[0]), Z = pos(r[1]); if (A[1] !== Z[1]) Z = A; e.push(lbl((A[0] + Z[0]) / 2, A[1] + sz * 0.5 + (o.nd || 34), r[2][1] + ' ' + r[2][0], WHO[r[2][1]][1], r[2][2], { size: o.ns || 42, out: o.out })) })
+    e.pos = pos; e.groups = k ? Math.floor((n - f) / k) : 0
+    e.pill = function (i, j, col, at, dash, q) { var A = pos(i), Z = pos(j); return pill((A[0] + Z[0]) / 2, A[1], Z[0] - A[0] + g + gg * 0.5, sz * 1.16, col, at, dash, q) }
+    e.group = function (j, at, q) { return e.pill(f + j * k, f + j * k + k - 1, (q && q.color) || (j % 2 ? ORANGE : GREEN), at, false, q) }
+    e.over = function (i, fl, at, q) { var p = pos(i); return pic(stoneHTML(kind, fl), p[0], p[1], sz, at, q) }
+    return e
+  }
+  /* 从头标输赢：S = 每次能拿的几个数；上面一格写还剩几个，下面一格标「赢 / 输」（轮到拿的那个人）。
+   * o = { x, y 第一格上半的中心, g 一格宽, h 一格高, at 数字出来的时刻, mark(i) 第 i 个标记的锚点（不写就不标）, lose 拿最后一个算输, n0 从几开始 }
+   * 返回数组带 .W[i] 能赢的拿法、.L 标「输」的几个数、.x(i)、.box(i, 颜色, at) 圈一列、.hop(i, 拿几个, 颜色, at, {h}) 从 i 跳到剩下的那格 */
+  function winlose(n, S, o) {
+    var W = [o.lose ? [0] : []], i, g = o.g || 120, h = o.h || 84, n0 = o.n0 || 1, e = []
+    for (i = 1; i <= n; i++) W.push(S.filter(function (k) { return k <= i && !W[i - k].length }))
+    function X(i) { return o.x + (i - n0) * g }
+    function cell(i, y, s, fl, col, f, at, q) { q = q || {}; return svg(X(i) - g / 2, y - h / 2, g, h, '<rect x="2" y="2" width="' + (g - 4) + '" height="' + (h - 4) + '" fill="' + fl + '" stroke="' + INK + '" stroke-width="4"/><text x="' + g / 2 + '" y="' + (h / 2 + f[1] * 0.36) + '" text-anchor="middle" font-family="' + f[0] + '" font-weight="' + (f[0] === 'Num' ? 700 : 400) + '" font-size="' + f[1] + '" fill="' + col + '">' + s + '</text>', at, { anim: 'pop', out: q.out }) }
+    for (i = n0; i <= n; i++) {
+      e.push(cell(i, o.y, String(i), '#fffaf0', INK, ['Num', h * 0.6], add(o.at, (i - n0) * 0.04), o))
+      e.push(cell(i, o.y + h - 4, '', '#fffaf0', INK, ['KL', 10], add(o.at, (i - n0) * 0.04), o))
+      var m = o.mark && o.mark(i)
+      if (m) e.push(cell(i, o.y + h - 4, W[i].length ? '赢' : '输', W[i].length ? '#dff0de' : '#fbd3cd', W[i].length ? GREEN : RED, ['KL', h * 0.64], m, o))
+    }
+    e.W = W; e.L = []; for (i = 1; i <= n; i++) if (!W[i].length) e.L.push(i)
+    e.x = X
+    e.box = function (i, c, at, q) { return svg(X(i) - g / 2 - 6, o.y - h / 2 - 6, g + 12, 2 * h + 8, '<rect x="5" y="5" width="' + (g + 2) + '" height="' + (2 * h - 2) + '" rx="10" fill="none" stroke="' + c + '" stroke-width="8"/>', at, { anim: 'pop', out: q && q.out }) }
+    e.hop = function (i, k, c, at, q) { q = q || {}; return jump(X(i), i - k ? X(i - k) : X(1) - g, o.y - h / 2 - 4, q.s === undefined ? '拿 ' + k : q.s, c, at, { h: q.h || 40 + k * 14, out: q.out, size: q.size }) }
+    return e
+  }
+  /* 倒水的桶：caps = 每个桶能装几升，steps = [[锚点, [各有几升]], …]，1 升一层，水一层一层涨、一层一层退，上面写现在几升。
+   * o = { x: [各桶中心], yb 桶底的 y, u 一升多高, w 桶宽, at, z0 开始各有几升, oil 画成油, names: ['大桶', …] 下面写「大桶 5 升」, labels 整个换成别的字, nonum 不写现在几升, out } */
+  function pails(caps, steps, o) {
+    var e = [], u = o.u || 40, w = o.w || 190, z = o.z0 || caps.map(function () { return 0 }), S = [[o.at, z]].concat(steps), fl = o.oil ? '#f3cf72' : '#9fd0ee', ln = o.oil ? '#d9aa3c' : '#6fb0da'
+    caps.forEach(function (c, i) {
+      var x = o.x[i], top = o.yb - c * u
+      for (var j = 0; j < c; j++) {
+        var on = null
+        for (var s = 0; s <= S.length; s++) {
+          var has = s < S.length && S[s][1][i] > j
+          if (has && !on) on = add(S[s][0], (j - (s ? S[s - 1][1][i] : 0)) * 0.09)
+          if (!has && on) { e.push(svg(x - w / 2 + 6, o.yb - (j + 1) * u - 1, w - 12, u + 2, '<rect width="' + (w - 12) + '" height="' + (u + 2) + '" fill="' + fl + '"/><path d="M0 2 H' + (w - 12) + '" stroke="' + ln + '" stroke-width="3"/>', on, { anim: 'fade', out: s < S.length ? add(S[s][0], (S[s - 1][1][i] - 1 - j) * 0.09) : o.out, outDur: 0.15 })); on = null }
+        }
+      }
+      e.push(svg(x - w / 2 - 8, top - 26, w + 16, c * u + 40, '<path d="M8 22 V' + (c * u + 28) + ' Q8 ' + (c * u + 34) + ' 16 ' + (c * u + 34) + ' H' + w + ' Q' + (w + 8) + ' ' + (c * u + 34) + ' ' + (w + 8) + ' ' + (c * u + 28) + ' V22" fill="none" stroke="' + INK + '" stroke-width="7" stroke-linejoin="round"/><path d="M2 22 H14 M' + (w + 2) + ' 22 H' + (w + 14) + '" stroke="' + INK + '" stroke-width="9" stroke-linecap="round"/>', o.at, { anim: 'fade', out: o.out }))
+      e.push(lbl(x, o.yb + 46, (o.labels || [])[i] || ((o.names || [])[i] ? o.names[i] + ' ' : '') + c + ' 升', GREY, o.at, { size: o.ls || 44, out: o.out }))
+      if (!o.nonum) for (var q = 0; q < S.length; q++) {
+        if (q && S[q][1][i] === S[q - 1][1][i]) continue
+        var nx = null; for (var r = q + 1; r < S.length; r++) if (S[r][1][i] !== S[q][1][i]) { nx = S[r][0]; break }
+        if (S[q][1][i] || q) e.push(num(x, top - 58, String(S[q][1][i]), S[q][1][i] ? (o.oil ? '#b8801c' : BLUE) : GREY, S[q][0], 66, { out: nx || o.out, outDur: 0.1 }))
+      }
+    })
+    e.top = function (i) { return o.yb - caps[i] * u }
+    return e
+  }
+  /* 倒水记录表：一行一个桶，一列一步。cols = [[各有几升], …]；o = { x, y 左上角, nw 名字宽, c 一格宽, h 行高, at 空表的时刻, ats: [每列的锚点], show 画几列空格（要比用得到的多，正好几列等于露答案）, color, out }
+   * 返回数组带 .p(行, 列) 格子中心、.hi(行, 列, 颜色, at) 圈一格 */
+  function pourTable(names, cols, o) {
+    var nw = o.nw || 170, c = o.c || 88, h = o.h || 76, N0 = o.show || cols.length, R = names.length + 1, e = [], s = ''
+    function rc(x, y, w, fl) { s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + fl + '" stroke="' + INK + '" stroke-width="3.5"/>' }
+    for (var r = 0; r < R; r++) { rc(3, 3 + r * h, nw, '#f3e6c8'); s += '<text x="' + (3 + nw / 2) + '" y="' + (3 + r * h + h / 2 + h * 0.19) + '" text-anchor="middle" font-family="KL" font-size="' + h * 0.52 + '" fill="' + INK + '">' + (r ? names[r - 1] : '第几步').replace(/\d+/g, '<tspan font-family="Num" font-weight="600">$&</tspan>') + '</text>'; for (var i = 0; i < N0; i++) { rc(3 + nw + i * c, 3 + r * h, c, r ? '#fffdf6' : '#f3e6c8'); if (!r) s += '<text x="' + (3 + nw + (i + 0.5) * c) + '" y="' + (3 + h / 2 + h * 0.19) + '" text-anchor="middle" font-family="Num" font-weight="600" font-size="' + h * 0.52 + '" fill="' + GREY + '">' + (i + 1) + '</text>' } }
+    e.push(svg(o.x, o.y, nw + N0 * c + 6, R * h + 6, s, o.at, { anim: 'fade', out: o.out }))
+    e.p = function (r, i) { return [o.x + 3 + nw + (i + 0.5) * c, o.y + 3 + (r + 1.5) * h] }
+    cols.forEach(function (z, i) { z.forEach(function (v, r) { var p = e.p(r, i); if (o.ats[i]) e.push(num(p[0], p[1], String(v), v ? (o.color || BLUE) : GREY, o.ats[i], h * 0.66, { out: o.out })) }) })
+    e.hi = function (r, i, col, at, q) { var p = e.p(r, i); return svg(p[0] - c / 2 - 5, p[1] - h / 2 - 5, c + 10, h + 10, '<rect x="5" y="5" width="' + c + '" height="' + h + '" rx="8" fill="none" stroke="' + col + '" stroke-width="8"/>', at, { anim: 'pop', out: q && q.out }) }
+    return e
+  }
+
   /* ---------- 整场 ---------- */
   /* M = { name 课名, w 课名框宽, sit [情况…], mov ['① …', …], kw [情况出现的锚点], kw2 [招出现的锚点] }，2 枝或 3 枝 */
   var MC = [BLUE, RED, GREEN], MC4 = [BLUE, RED, GREEN, ORANGE]
@@ -478,7 +574,7 @@ var HELPERS = (function () {
     return c
   }
 
-  var all = { tiles: tiles, jump: jump, circle: circle, walkTo: walkTo, flat: flat, T: T, E: E, pic: pic, bars: bars, rbrace: rbrace, remain: remain, cyc: cyc, poly: poly, cat: cat, rep: rep, N: N, add: add, lbl: lbl, num: num, fill: fill, svg: svg, AP: AP, node: node, flowArrow: flowArrow, line2: line2, harrow: harrow, cross: cross, stamp: stamp, check: check, brace: brace, slot: slot, think: think, ask: ask,
+  var all = { stones: stones, winlose: winlose, pails: pails, pourTable: pourTable, tiles: tiles, jump: jump, circle: circle, walkTo: walkTo, flat: flat, T: T, E: E, pic: pic, bars: bars, rbrace: rbrace, remain: remain, cyc: cyc, poly: poly, cat: cat, rep: rep, N: N, add: add, lbl: lbl, num: num, fill: fill, svg: svg, AP: AP, node: node, flowArrow: flowArrow, line2: line2, harrow: harrow, cross: cross, stamp: stamp, check: check, brace: brace, slot: slot, think: think, ask: ask,
     item: item, many: many, dish: dish, spots: spots, plateOf: plateOf, pill: pill, rings: rings, rest: rest, dots: dots, ghost: ghost, expr: expr, circ: circ, para: para, under: under, slash: slash, graph: graph, map: map, mapScene: mapScene, mapDone: mapDone, opening: opening, chant: chant, ending: ending, cover: cover }
   for (var k in all) H[k] = all[k]
   return H
