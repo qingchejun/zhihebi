@@ -1225,3 +1225,17 @@ svg.fig-ssms { max-height: 17mm; width: auto; }
 .aq-stem svg.fig-e3 { max-height: 46mm; width: auto; max-width: 100%; }
 .sol-stem svg.fig-e3, .sol-diagram svg.fig-e3 { max-height: 26mm; width: auto; max-width: 100%; }
 .lesson-stem svg.fig-e3, .lx-fig svg.fig-e3, .lesson-example svg.fig-e3 { max-height: 35mm; width: auto; max-width: 100%; }
+/* 三年级竖式（aoshu-topic-chengshushi.js 的 tools）：大小由 svg 自己定。题干里的竖式 fig-vq、空格子 fig-room 在解析和讲解例题里不再重印（解析图里有写好的 fig-vs） */
+.aq-stem svg.fig-vq, .aq-stem svg.fig-room, .sol-diagram svg.fig-vs, .lx-fig svg.fig-vs { max-height: none; width: auto; max-width: 100%; }
+/* 卷子上：题干写左边，竖式和空格子放右边（占到答题行那么高），一页排得下 5 道。fig-r4～r8 = 格子几行 */
+.aq:has(svg.fig-vq), .aq:has(svg.fig-room) { position: relative; }
+.aq-stem:has(svg.fig-vq), .aq-stem:has(svg.fig-room) { padding-right: 58mm; min-height: 19mm; }
+.aq-stem svg.fig-vq, .aq-stem svg.fig-room { position: absolute; right: 6mm; top: 3mm; }
+.aq-stem:has(svg.fig-r5) { min-height: 26mm; }
+.aq-stem:has(svg.fig-r6) { min-height: 33mm; }
+.aq-stem:has(svg.fig-r7) { min-height: 40mm; }
+.aq-stem:has(svg.fig-r8) { min-height: 47mm; }
+.sol-stem svg.fig-vq, .sol-stem svg.fig-room, .lesson-stem svg.fig-vq, .lesson-stem svg.fig-room { display: none; }
+/* 竖式图靠右放，步骤写在左边，省纸 */
+.sol:has(svg.fig-vs), .lesson-example:has(svg.fig-vs) { display: flow-root; }
+.sol-diagram:has(svg.fig-vs) { float: right; margin: 0 4mm 1mm 6mm; }

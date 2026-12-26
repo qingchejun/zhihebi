@@ -1005,13 +1005,15 @@
     { no: '27', stage: 'L2B', theme: '计数与枚举', id: 'bisai', name: '比赛和握手' },
     { no: '28', stage: 'L2B', theme: '生活中的数学', id: 'daoshui', name: '倒水问题' },
     { no: '29', stage: 'L2B', theme: '生活中的数学', id: 'bisheng', name: '必胜策略' },
-    { no: '30', stage: 'L2B', theme: '生活中的数学', id: 'bishengjj', name: '必胜策略（进阶）', adv: true }
+    { no: '30', stage: 'L2B', theme: '生活中的数学', id: 'bishengjj', name: '必胜策略（进阶）', adv: true },
+    { no: '01', stage: 'L3A', theme: '数与计算', id: 'chengshushi', name: '乘法竖式：乘一位数' }
   ]
 
   /*
    * 分册（2026-12-08 站长定）：目录按「一年级上 / 一年级下 / 二年级上 / 二年级下」分册，一排按钮切换；
    * 课号每册各自从 01 编起（插课只影响本册）。stage 是册的代号：L1 = 一年级上（学而思 1 级等），
    * L1B = 一年级下（学而思 2 级），L2A / L2B = 二年级上 / 下（学而思 3、4 级，2026-12-24 起，课表 docs/l2/README.md），
+   * L3A / L3B = 三年级上 / 下（学而思 5、6 级，2026-12-26 起，课表 docs/l3/README.md；三下没有课时按钮自己不出现），
    * 二年级旧课 2026-12 全部换成新课，原来的 L2 册已去掉；没有课的册不在目录里出现。
    * 进阶课（大白本）在大纲里写 adv: true，课名带「（进阶）」，插在同主题普通课后面；
    * 「接着学」只沿普通课走，进阶课由家长自己点（主题的普通课学完后会提示一句）。
@@ -1021,7 +1023,9 @@
     { code: 'L1', name: '一年级上', short: '一上' },
     { code: 'L1B', name: '一年级下', short: '一下' },
     { code: 'L2A', name: '二年级上', short: '二上' },
-    { code: 'L2B', name: '二年级下', short: '二下' }
+    { code: 'L2B', name: '二年级下', short: '二下' },
+    { code: 'L3A', name: '三年级上', short: '三上' },
+    { code: 'L3B', name: '三年级下', short: '三下' }
   ]
   function stageOf(code) {
     return STAGES.filter(function (x) { return x.code === code })[0] || STAGES[0]
@@ -1109,9 +1113,9 @@
   root.SumSum.aoshu.advReady = advReady
   root.SumSum.aoshu.PAUSED = PAUSED
   root.SumSum.aoshu.isPaused = isPaused
-  /* 免费公开的课（2026-11-25 站长定前三课；2026-12-06 插入 02 第几个和摆数后改成前四课 + 数独；同日插入 04 加减法应用，原来免费的移多补少（基础篇）顺延到 05 仍免费，成了前五课 + 数独；2026-12-24 起二年级上前三课也免费）：没登录、免费版都能出题打印，有视频的也公开（functions/v 的 FREE_VIDEO_IDS）。
+  /* 免费公开的课（2026-11-25 站长定前三课；2026-12-06 插入 02 第几个和摆数后改成前四课 + 数独；同日插入 04 加减法应用，原来免费的移多补少（基础篇）顺延到 05 仍免费，成了前五课 + 数独；2026-12-24 起二年级上前三课、2026-12-26 起三年级上前三课也免费）：没登录、免费版都能出题打印，有视频的也公开（functions/v 的 FREE_VIDEO_IDS）。
      服务器那边各有一份：server/gate.js 放行 /aoshu，functions/v 放行这几课的视频 */
-  root.SumSum.aoshu.FREE = ['daxiao', 'dijige', 'coushi', 'jiajian', 'yiduobushao', 'shudufa', 'chengfa', 'chufa', 'size']
+  root.SumSum.aoshu.FREE = ['daxiao', 'dijige', 'coushi', 'jiajian', 'yiduobushao', 'shudufa', 'chengfa', 'chufa', 'size', 'chengshushi', 'chengshushi2', 'chushushi']
   root.SumSum.aoshu.DIFFICULTY = DIFFICULTY
   /* 公共工具，供各知识点文件（js/aoshu-topic-*.js）复用 */
   root.SumSum.aoshu.util = {

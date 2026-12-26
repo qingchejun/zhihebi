@@ -7230,6 +7230,57 @@ function checkChengchujj2() {
   })
 }
 
+/* ---------- 三年级公用 ---------- */
+/* 从图上把竖式读回来：按 y 分行、按 x 排，每个竖式一组（两个竖式中间隔得开） */
+function vsRead(html) {
+  var out = [], re = /<text class="(vd)" x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]+)<|<rect class="(vb)" x="([\d.]+)" y="([\d.]+)"/g, m, all = []
+  while ((m = re.exec(html))) all.push(m[1] ? { x: +m[2], y: +m[3], c: m[4] } : { x: +m[6] + 7.3, y: +m[7] + 16.5, c: '□' })
+  var ys = all.map(function (t) { return t.y }).filter(function (y, i, a) { return a.indexOf(y) === i }).sort(function (a, b) { return a - b })
+  ys.forEach(function (y) { var last = null, k = -1, row = all.filter(function (t) { return t.y === y }).sort(function (a, b) { return a.x - b.x }); out.push(row.map(function (t) { return t.c }).join('')) })
+  return out
+}
+/* 解析里每一串「… = …」两边都重算一遍；带余数的按「商……余数」对。中文写进来的等式（单位、图形）跳过 */
+function evalZ(e) {
+  e = e.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').trim()
+  if (!/^[\d\s*\/+().-]+$/.test(e) || !/\d/.test(e)) return NaN
+  try { return Function('return ' + e)() } catch (x) { return NaN }
+}
+function eqOK(q, tag) {
+  q.solution.forEach(function (x) {
+    var t = x.text.replace(/（[^（）\d]*）/g, '')
+    ;(t.match(/[\d(][\d\s()×÷+−=….]*=[\d\s()×÷+−=….]*[\d)]/g) || []).forEach(function (l) {
+      var p = l.split('='), r = /^(.*)……(.*)$/.exec(p[p.length - 1])
+      if (r && p.length === 2) { var n = p[0].split('÷').map(evalZ), k = evalZ(r[1]), y = evalZ(r[2]); if (!(n[0] === n[1] * k + y && y < n[1] && y >= 0)) bad(tag + ' 解析余数算错 ' + q.stem + ' | ' + l); return }
+      var v = p.map(evalZ)
+      if (v.some(function (z) { return !(Math.abs(z - v[0]) < 1e-9) })) bad(tag + ' 解析算错 ' + q.stem + ' | ' + l)
+    })
+    if (/undefined|NaN|null/.test(x.text)) bad(tag + ' 解析有坏字 ' + x.text)
+  })
+  if (/undefined|NaN|null/.test(q.stem)) bad(tag + ' 题干有坏字 ' + q.stem)
+}
+
+/* 三上 01 乘一位数：用连加算；图上的竖式读回来对 */
+function checkChengshushi() {
+  function add(a, b) { var s = 0; while (b--) s += a; return s }
+  ;['jin', 'zhong', 'mo'].forEach(function (v) {
+    each('chengshushi', v, function (q, d) {
+      var k = q.key.split(':'), n = k[2].match(/\d+/g).map(Number), a = n[0], b = n[1], p = add(a, b), t = q.theme, w = nums(q.stem), z = String(a)
+      eqOK(q, '乘一位 ' + v)
+      if (b < 2 || b > 9) bad('乘一位 乘数不是一位 ' + q.key)
+      if (v === 'jin' && /0/.test(z) || v === 'zhong' && !/^\d0|^\d\d0\d/.test(z) || v === 'zhong' && /0$/.test(z) || v === 'mo' && !/0$/.test(z)) bad('乘一位 数不合这一招 ' + v + a)
+      if (d === 'L1' && p > 9999) bad('乘一位 入门太大 ' + q.stem)
+      if (t === 'suan' || t === 'ling') { if (w[0] !== a || w[1] !== b) bad('乘一位 题干和 key 不一样 ' + q.stem) }
+      if (t === 'yy' && w.slice().sort().join() !== [a, b].sort().join()) bad('乘一位 应用题的数不对 ' + q.stem)
+      var ans = t === 'ling' ? /0*$/.exec(String(p))[0].length : t === 'liang' ? (w.length !== 3 ? NaN : /找回/.test(q.stem) ? w[2] - p : p + w[2]) : p
+      if (ans !== q.answer || ans < 0) bad('乘一位 ' + v + ' ' + q.stem + q.answer + ' 应 ' + ans)
+      if (t === 'ling') return
+      var g = vsRead(q.diagramHTML), z0 = t === 'cuo' ? null : g
+      if (z0 && (z0[0] !== String(a) || z0[1].replace(/0*$/, '') !== '×' + b || z0[2] !== String(p))) bad('乘一位 解析竖式不对 ' + q.key + g)
+      if (t === 'cuo') { var s = vsRead(q.stemHTML); if (s[0] !== String(a) || s[1] !== '×' + b || +s[2] === p) bad('乘一位 改错题的竖式不对 ' + q.key + s) }
+    })
+  })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7372,6 +7423,7 @@ run(checkBisheng)
 run(checkBishengjj)
 run(checkCipinjj)
 run(checkChengchujj2)
+run(checkChengshushi)
 checkSupply()
 
 if (problems.length) {
