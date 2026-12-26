@@ -25,6 +25,9 @@
 .pys ol { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 5mm; margin: 0; padding: 0; list-style: none; }
 .pys li { display: flex; align-items: center; gap: 2mm; min-height: 13.5mm; min-width: 0; }
 .pys section, .pys-half { padding-right: 0.6mm; }
+/* 综合卷（2026-12-26）：16 题排得松一点，占满大半页 */
+.pys.is-mix li { min-height: 20mm; }
+.pys.is-mix section { margin-bottom: 5mm; }
 .pys-s3 { grid-column: span 3; }
 .pys-s4 { grid-column: span 4; }
 .pys-s6 { grid-column: span 6; }

@@ -80,7 +80,7 @@
       case 'note': return no + '<div class="pys-note">' + Array.from(it.han).map(c => /[\u4e00-\u9fff]/.test(c) ? '<span>' + grid(23) + kai(c, true) + '</span>' : '').join('') + '</div>' + BOX
       case 'free': return no + '<div class="pys-lines"><p>' + T(it.py) + ' ……</p>' + grid(158) + grid(158) + '</div>' + BOX
       case 'abf': return no + '<span class="pys-cells">' + it.cells.map(x => '<b class="pk">' + x + '</b>').join('') + '</span>' + BOX
-      case 'cnt': return no + T(it.text) + '<span class="pys-yn"><b>一个</b><b>两个</b></span>' + BOX
+      case 'cnt': return no + say('几个音') + T(it.text) + '<span class="pys-yn"><b>一个</b><b>两个</b></span>' + BOX
       case 'sep': return no + say('连写') + T(it.text) + '<span class="pys-ar">→</span>' + grid(tag ? 27 : 38) + BOX
       case 'cap': return no + say('大写') + T(it.text) + '<em class="pys-tx">' + it.kind2 + '</em>' + grid(tag ? 28 : it.text.length > 7 ? 33 : 38) + BOX
       case 'caps': return no + '<div class="pys-lines"><p>' + T(it.text) + '</p>' + grid(158) + '</div>' + BOX
@@ -161,11 +161,11 @@
 
 /* [最大字号 pt, 字数放得下的总宽]：字多就按比例缩小 */
   const FIT = { dword: [25, 205], zword: [25, 205], soft: [25, 205], erhua: [25, 205], mid: [23, 178], zpair: [23, 178], third: [18, 112], yibu: [21, 165], d1: [22, 88], d4: [19, 66], cap: [18, 118], sep: [20, 136], solo: [20, 60], fix: [19, 60], d2: [22, 178], k1: [22, 230] }
-  function fit(it) {
+  function fit(it, mixed) {
     const f = it.lesson >= C.DU && FIT[it.t]
     if (!f) return ''
     const n = it.t === 'third' ? it.text.length : it.t === 'solo' || it.t === 'fix' ? it.show.length : it.t === 'd1' || it.t === 'd4' ? it.py.length : it.text.length
-    return Math.min(f[0], f[1] / n).toFixed(1) + 'pt'
+    return Math.min(mixed && it.t === 'k1' ? 18 : f[0], f[1] / n).toFixed(1) + 'pt'
   }
 
   const long = it => (it.t === 'pair' && it.lesson >= C.FEN && it.text.length > 9) || (it.t === 'sort' && it.text.length > 35) ? ' is-long2' : ''
@@ -179,7 +179,7 @@
       /* 小测：前 4 题一行，后两题一行（样张的排法） */
       cells += items.map((it, i) => '<li class="pys-s' + (sheet.plan.lesson >= C.FEN ? 6 : it.t === 'dict' || it.t === 'word' || (i === 4) ? 6 : 3) + ' is-' + it.t + wide(it) + '">' + inner(it, true) + '</li>').join('')
     } else {
-      cells += items.map(it => '<li class="pys-s' + span(it, g) + ' is-' + it.t + (fit(it) ? ' has-fit" style="--fit:' + fit(it) : it.lesson >= C.DU ? '' : wide(it) + long(it)) + '">' + inner(it, mixed) + '</li>').join('')
+      cells += items.map(it => '<li class="pys-s' + span(it, g) + ' is-' + it.t + (fit(it, mixed) ? ' has-fit" style="--fit:' + fit(it, mixed) : it.lesson >= C.DU ? '' : wide(it) + long(it)) + '">' + inner(it, mixed) + '</li>').join('')
     }
     const step = (sheet.plan.stage === 'group' || sheet.plan.stage === 'paper') && g.half ? g.half + (sheet.plan.stage === 'paper' || g.label.startsWith(g.half.slice(2)) ? '' : ' · ' + g.label) : ''
     return (g.half && !step ? '<div class="pys-half"><span>' + mix(g.half) + '</span></div>' : '') +
@@ -187,7 +187,8 @@
       '<section' + (step ? ' class="pys-step"' : '') + '>' + (g.role === 'quiz' ? '' : '<h3><span>' + mix(step || g.label) + '</span>' + (g.tip ? '<small>' + mix(g.tip) + '</small>' : '') + '</h3>') + '<ol>' + cells + '</ol></section>'
   }
 
-  const TAG = { paper: '练习纸', quiz: '小测', group: '练习纸', first: '第一次学', known: '已经学过', start: '今天', practice: '今天', redo: '今天', keep: '今天' }
+  const TAG = { paper: '练习纸', quiz: '小测', group: '练习纸', first: '第一次学', known: '已经学过', start: '今天', practice: '今天', redo: '今天', keep: '今天', mix: '今天' }
+  const mixed = plan => plan.stage === 'mix' || plan.stage === 'keep' /* 学过的混着练，不属于哪一课 */
   function page(sheet, cls, tag, body, right) {
     return '<article class="sheet pys ' + cls + (sheet.title.length > 24 ? ' is-long' : '') + '"><header class="sheet-head"><div class="sheet-title">' + mix(sheet.title) + '<span class="pys-tag">' + tag + '</span></div>' +
       '<div class="sheet-meta">' + right + '</div></header><div class="pys-body">' + body + '</div><div class="sheet-foot"><small>卷号 ' + esc(sheet.id) + '</small></div></article>'
@@ -257,17 +258,17 @@
 
   function parent(sheet) {
     const plan = sheet.plan
-    if (plan.lesson >= C.DU && plan.stage !== 'keep') return duParent(sheet)
-    if (plan.lesson >= C.FEN && plan.stage !== 'keep') return fenParent(sheet)
+    if (plan.lesson >= C.DU && !mixed(plan)) return duParent(sheet)
+    if (plan.lesson >= C.FEN && !mixed(plan)) return fenParent(sheet)
     const l = C.lessonFor(sheet)
     const isFirst = plan.stage === 'first'
-    const letters = plan.stage === 'keep' ? [] : isFirst && l.pages.length > 1 ? l.pages[plan.page].flatMap(p => p.letters.split(' ')) : l.letters
+    const letters = mixed(plan) ? [] : isFirst && l.pages.length > 1 ? l.pages[plan.page].flatMap(p => p.letters.split(' ')) : l.letters
     const w = letters.length > 8 ? 9 : letters.length > 6 ? 10.5 : 14
     const table = !letters.length ? '' : '<table class="' + (letters.length > 6 ? 'is-tight' : '') + '"><tr><th></th><th>像什么</th><th>嘴巴怎么摆</th><th>怎么写</th></tr>' + letters.map(id => {
       const x = L.byId[id]
       return '<tr><td>' + grid(id.length > 2 ? 20 : 16, [[id, id.length > 2 ? 10 : 8]]).replace(/width:\d+mm/, 'width:' + (id.length > 2 ? w * 1.25 : w) + 'mm') + '</td><td><b>' + esc(x.look) + '</b></td><td>' + mix(x.mouth) + '</td><td>' + mix(x.write) + '</td></tr>'
     }).join('') + '</table>'
-    const whole = plan.stage === 'keep' ? [] : L.WHOLE.filter(x => (l.ns || [l.n]).includes(x.lesson) && (!isFirst || l.pages.length === 1 || l.pages[plan.page].some(p => (p.whole || '').split(' ').some(s => C.bare(s) === x.id))))
+    const whole = mixed(plan) ? [] : L.WHOLE.filter(x => (l.ns || [l.n]).includes(x.lesson) && (!isFirst || l.pages.length === 1 || l.pages[plan.page].some(p => (p.whole || '').split(' ').some(s => C.bare(s) === x.id))))
     const x = lists(sheet)
     const use = plan.stage === 'first' ? [['怎么教', '照上面的表，一个字母说三句：像什么、嘴怎么摆、跟我读。再做题。'], ['打分', '读不出、要提示的画 ×，别的不用标。']]
       : plan.stage === 'known' ? [['先做小测', '最上面 6 题全对，下面就不用做。没全对，照表讲一讲，再接着做。'], ['打分', '读不出、要提示的画 ×，别的不用标。']]
@@ -279,8 +280,21 @@
     const text = '<div class="pys-par' + (dense ? ' is-dense' : '') + '">' + '<h4>怎么用</h4>' + use.map(r => line(r[0], mix(r[1]))).join('') +
       (whole.length && !again ? '<h4>整个读，不拼</h4><p>' + whole.map(q => T(q.say) + ' ' + esc(q.look)).join('　') + '</p>' : '') +
       (x.says ? '<h4>听力念什么（每个念两遍）</h4>' + x.says : '') + (x.keys ? '<h4>答案</h4>' + x.keys : '') +
-      (plan.stage === 'keep' ? '' : (again ? '' : '<h4>这一课怎么讲</h4>' + l.teach.map(r => line(r[0], mix(r[1]))).join('')) + '<h4>错了怎么办</h4>' + l.wrong.map(r => line(r[0], mix(r[1]))).join('')) + '</div>'
+      (mixed(plan) ? fixes(sheet) : (again ? '' : '<h4>这一课怎么讲</h4>' + l.teach.map(r => line(r[0], mix(r[1]))).join('')) + '<h4>错了怎么办</h4>' + l.wrong.map(r => line(r[0], mix(r[1]))).join('')) + '</div>'
     return page(sheet, 'pys-ans', '给家长', table + text, '一次约 10 分钟')
+  }
+
+  /* 综合卷：今天再考的错题是哪几课的，就印那几课「错了怎么办」，最多 3 课，错得多的在前 */
+  function fixes(sheet) {
+    const by = {}
+    sheet.groups.flatMap(g => g.items).filter(it => it.again).forEach(it => { (by[it.lesson] ||= []).push(it.pt) })
+    const top = Object.keys(by).map(Number).sort((a, b) => by[b].length - by[a].length || a - b).slice(0, 3)
+    if (!top.length) return ''
+    return '<h4>错了怎么办</h4>' + top.map(n => {
+      const l = C.LESSONS[n - 1]
+      const list = l.fen ? l.groups.filter(g => by[n].includes(g.key)).slice(0, 2).map(g => [g.name, g.how]) : l.wrong.slice(0, 2)
+      return list.map((r, i) => line((i ? '' : '第 ' + n + ' 课 · ') + r[0], mix(r[1]))).join('')
+    }).join('')
   }
 
   /* 第 20～31 课 */
@@ -323,7 +337,7 @@
   function sheets(sheet) {
     const kid = '日期 <span class="line w-m"></span><span class="gap"></span>姓名 <span class="line w-l"></span>'
     const tag = TAG[sheet.plan.stage] + (sheet.plan.stage === 'first' && C.LESSONS[sheet.plan.lesson - 1].pages.length > 1 ? ' ' + (sheet.plan.page + 1) : '')
-    return [page(sheet, 'is-' + sheet.plan.stage, tag, sheet.groups.map(g => section(g, sheet)).join('') + (C.LESSONS[sheet.plan.lesson - 1].time && sheet.plan.stage !== 'keep' ? TIME : ''), kid), parent(sheet)]
+    return [page(sheet, 'is-' + sheet.plan.stage, tag, sheet.groups.map(g => section(g, sheet)).join('') + (C.LESSONS[sheet.plan.lesson - 1].time && !mixed(sheet.plan) ? TIME : ''), kid), parent(sheet)]
   }
 
   S.pinyinPaper = { sheets, mix, grid, T }

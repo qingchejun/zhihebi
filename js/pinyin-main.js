@@ -134,7 +134,7 @@
   const PV = S.pinyinVideos
   /* 点一课先出哪张纸：没学过的出「第一次学」，学过一点的出「已经学过」；分清楚先小测；后面的一课一张 */
   function paperOf(l, state) {
-    return { paper: !l.pages ? l.fen ? 'quiz' : 'sheet' : state && (state.passed || state.stage) && state.stage !== 'first' ? 'known' : 'first' }
+    return { paper: !l.pages ? l.fen ? 'quiz' : 'sheet' : state && (state.learned || state.passed || state.stage) && state.stage !== 'first' ? 'known' : 'first' }
   }
   function videoHTML(l) {
     const v = PV.of(l.n)
@@ -179,28 +179,28 @@
   const partOpen = {}
   function renderNav() {
     if (!nav) return
-    const c = C.course(data.sheets, data.marks, P.addDays(today, 1))
+    const c = C.course(data.sheets, data.marks, P.addDays(today, 1), data.know)
     /* 中间是哪一课：课程、历史里打开的卷，今日这张的那一课 */
-    const cur = picked ? [picked.n] : sheet && isNew(sheet) && sheet.plan.stage !== 'keep' ? [sheet.plan.lesson].concat(sheet.plan.also || []) : []
-    const todo = c.lessons.find(l => !l.passed)
+    const cur = picked ? [picked.n] : sheet && isNew(sheet) && !mixed(sheet) ? [sheet.plan.lesson].concat(sheet.plan.also || []) : []
+    const todo = c.lessons.find(l => !l.learned)
     const at = cur[0] || (todo ? todo.n : 1)
-    const done = c.lessons.filter(l => l.passed).length
+    const done = c.lessons.filter(l => l.learned).length
     const link = n => href({ ke: n, ...paperOf(C.LESSONS[n - 1], pyFree ? null : c.lessons[n - 1]) })
     doc.getElementById('topic-list').innerHTML = C.PARTS.map((part, i) => {
       const rows = C.LESSONS.filter(l => l.n >= part.from && l.n <= part.to)
       const open = partOpen[i] !== undefined ? partOpen[i] : at >= part.from && at <= part.to
       return '<button type="button" class="tp-fold" data-part="' + i + '" aria-expanded="' + open + '" aria-controls="py-g' + i + '">' + FOLD + '<span class="nm">' + part.name + '</span>' +
-        '<span class="n">' + (pyFree ? rows.length + ' 课' : rows.filter(l => c.lessons[l.n - 1].passed).length + ' / ' + rows.length) + '</span></button>' +
+        '<span class="n">' + (pyFree ? rows.length + ' 课' : rows.filter(l => c.lessons[l.n - 1].learned).length + ' / ' + rows.length) + '</span></button>' +
         '<div class="tp-group" id="py-g' + i + '"' + (open ? '' : ' hidden') + '>' + rows.map(l => {
           const st = C.stateText(c, l.n)
           const shut = pyFree && !l.free
-          return '<div class="tp' + (!pyFree && c.lessons[l.n - 1].passed ? ' done' : '') + (shut ? ' shut' : '') + (cur.includes(l.n) ? ' cur' : '') + '">' +
-            '<span class="tp-dot" aria-hidden="true">' + TICK + '</span><a class="tp-name" href="' + link(l.n) + '"' + (cur[0] === l.n ? ' aria-current="true"' : '') + (pyFree ? '' : ' title="' + esc(st.text) + '"') + '>' +
+          return '<div class="tp' + (!pyFree && c.lessons[l.n - 1].learned ? ' done' : '') + (shut ? ' shut' : '') + (cur.includes(l.n) ? ' cur' : '') + '">' +
+            (pyFree ? '<span class="tp-dot" aria-hidden="true">' + TICK + '</span>' : '<button type="button" class="tp-dot" data-learn="' + l.n + '" title="' + (c.lessons[l.n - 1].learned ? '取消「已学」标记' : '标为已学') + '" aria-label="第 ' + l.n + ' 课' + (c.lessons[l.n - 1].learned ? '，取消「已学」标记' : '，标为已学') + '" aria-pressed="' + c.lessons[l.n - 1].learned + '">' + TICK + '</button>') + '<a class="tp-name" href="' + link(l.n) + '"' + (cur[0] === l.n ? ' aria-current="true"' : '') + (pyFree ? '' : ' title="' + esc(st.text) + '"') + '>' +
             '<span class="no">' + no(l.n) + '</span><span class="nm">' + R.latin(l.label) + '</span>' + (PV.of(l.n) ? CAM : '') + (shut ? LOCK : '') + '</a></div>'
         }).join('') + '</div>'
     }).join('')
     doc.getElementById('nav-cur').innerHTML = cur.length ? '第 ' + no(cur[0]) + ' 课 ' + R.latin(C.LESSONS[cur[0] - 1].label) : '拼音课程'
-    doc.getElementById('stage-sum').textContent = '一共 ' + C.LAST + ' 课' + (pyFree ? '' : '，过了 ' + done + ' 课')
+    doc.getElementById('stage-sum').textContent = '一共 ' + C.LAST + ' 课' + (pyFree ? '' : '，学过 ' + done + ' 课')
     doc.getElementById('learned-bar').style.width = (pyFree ? 0 : done / C.LAST * 100) + '%'
     const next = doc.getElementById('py-next')
     next.hidden = pyFree || !todo || cur.includes(todo.n)
@@ -219,6 +219,13 @@
       if (now) now.scrollIntoView({ block: 'nearest' })
     })
     nav.addEventListener('click', event => {
+      const dot = event.target.closest('[data-learn]')
+      if (dot) {
+        const n = dot.dataset.learn
+        learnt([Number(n)], dot.getAttribute('aria-pressed') !== 'true', today)
+        nav.querySelector('[data-learn="' + n + '"]')?.focus()
+        return
+      }
       const b = event.target.closest('[data-part]')
       if (!b) return
       const on = b.getAttribute('aria-expanded') !== 'true'
@@ -257,6 +264,8 @@
 
   /* units / items 与印在纸上的一致；check 组记下它跟着哪一组（卡住才做） */
   const isNew = entry => Boolean(entry && entry.plan && entry.plan.v === 2)
+  /* 综合卷（keep 是 2026-12-26 前的叫法）：不属于哪一课 */
+  const mixed = entry => ['mix', 'keep'].includes(entry.plan && entry.plan.stage)
   /* 第 20 课起一题就是一整个，不拆成一个个音；句子、短文给家长看汉字，认得快 */
   function rateLabel(it) {
     if (!(it.lesson >= C.DU)) return it.text
@@ -388,23 +397,24 @@
     const done = rated(sheet)
     let after = ''
     if (done) {
-      const next = C.daily(P.addDays(today, 1), data.sheets, data.marks, { free: pyFree })
+      const next = C.daily(P.addDays(today, 1), data.sheets, data.marks, { free: pyFree, know: data.know })
       after = (fresh ? adviceHTML() : '') + '<div class="py-next"><span>下次建议</span><b>' + (next ? esc(next.title) : '休息一天') + '</b>' +
         '<p>' + (next ? esc(next.reason) : '今天刚练过，也没有到期的错题，明天歇一天。') + '</p></div>'
     }
 
-    const film = fresh && sheet.plan.stage !== 'keep' ? videoHTML(C.lessonFor(sheet)) : ''
+    const film = fresh && !mixed(sheet) ? videoHTML(C.lessonFor(sheet)) : ''
+    const tip = course || tab !== 'today' || !fresh || pyFree ? '' : pickHTML()
     const why = '<section class="group py-why">' + back +
         (course ? '' : '<h2 class="py-title">' + R.latin(sheet.title) + '</h2>') +
         '<p class="py-reason"><span>' + (course ? '这张纸' : '为什么练这个') + '</span>' + esc(sheet.reason) + '</p>' +
         '<p class="py-meta">' + esc(md(sheet.date)) + ' · 卷号 <b>' + esc(sheet.id) + '</b></p>' +
-        (sheet.plan && !pyFree ? '<p class="py-meta">' + esc(C.progressText(data.sheets, data.marks, P.addDays(today, 1))) + '</p>' : '') +
+        (sheet.plan && !pyFree ? '<p class="py-meta">' + esc(C.progressText(data.sheets, data.marks, P.addDays(today, 1), data.know)) + '</p>' : '') +
       '</section>'
     const head = doc.getElementById('py-head')
     if (head && course) head.innerHTML = '第 ' + no(sheet.plan.lesson) + ' 课 · ' + R.latin(C.LESSONS[sheet.plan.lesson - 1].label)
     renderNav()
     /* 课程里打开的：视频、印哪张放最前面，和奥数页一样；今日那张先说为什么练 */
-    keepVideo(() => { host.innerHTML = (course ? film + papersHTML(C.LESSONS[sheet.plan.lesson - 1]) + why : why + film) +
+    keepVideo(() => { host.innerHTML = (course ? film + papersHTML(C.LESSONS[sheet.plan.lesson - 1]) + why : why + tip + film) +
       '<section class="group py-rate" id="py-rate"><div class="group-title">这张卷<span class="sub">' +
         (done ? '已打分：' + esc(resultOf(sheet)) : '还没打分') + '</span></div>' +
         (done ? '' : pyFree
@@ -457,7 +467,7 @@
   /* 每日一张走 pinyin-course 的 daily；课程里点的走 lessonSheet；专题照旧 makeSheet */
   function create(focus, mode) {
     const id = P.makeId(today, new Set(data.sheets.map(entry => entry.id)))
-    if (mode === 'daily' && !focus) return C.daily(today, data.sheets, data.marks, { id, free: pyFree })
+    if (mode === 'daily' && !focus) return C.daily(today, data.sheets, data.marks, { id, free: pyFree, know: data.know })
     return P.makeSheet(today, P.derive(data.sheets, data.marks, today), { focus, id, mode })
   }
 
@@ -548,7 +558,7 @@
     const q = new URLSearchParams(root.location.search)
     const size = (q.get('size') || pref.size) === 'l' ? 'l' : 'm'
     const per = size === 'l' ? 4 : 6
-    let k = q.get('k') || String(Math.min(CARD_LESSONS.length, (pyFree ? null : C.course(data.sheets, data.marks, P.addDays(today, 1)).lessons.find(l => !l.passed))?.n || 1))
+    let k = q.get('k') || String(Math.min(CARD_LESSONS.length, (pyFree ? null : C.course(data.sheets, data.marks, P.addDays(today, 1), data.know).lessons.find(l => !l.learned))?.n || 1))
     if (k !== 'all' && !(Number(k) >= 1 && Number(k) <= CARD_LESSONS.length)) k = '1'
     const all = k === 'all'
     const n = Number(k)
@@ -630,8 +640,8 @@
   let landed = null
   if (!ke && !sheet && ['lessons', 'topics'].includes(view) && nav) {
     /* 点「课程」没指定哪一课：直接打开接着学的那一课，和奥数页一样 */
-    const c = C.course(data.sheets, data.marks, P.addDays(today, 1))
-    const todo = pyFree ? null : c.lessons.find(l => !l.passed)
+    const c = C.course(data.sheets, data.marks, P.addDays(today, 1), data.know)
+    const todo = pyFree ? null : c.lessons.find(l => !l.learned)
     ke = todo ? todo.n : 1
     landed = paperOf(C.LESSONS[ke - 1], pyFree ? null : c.lessons[ke - 1]).paper
   }
@@ -696,6 +706,52 @@
       emptyPaper('今天没有新卷', '到课程里挑一课，纸卷会出现在这里。')
     }
   }
+  /* ---------- 今天练综合题还是学新课、学到哪了、提醒（2026-12-26） ---------- */
+
+  function courseNow() { return C.course(data.sheets, data.marks, P.addDays(today, 1), data.know) }
+  function touched(entry) { return rated(entry) || recordsOf(entry).length > 0 }
+  function pickHTML() {
+    const c = courseNow()
+    const learned = c.lessons.filter(l => l.learned).length
+    if (!learned && !data.know.asked) {
+      return '<section class="group" id="py-ask"><div class="group-title">拼音学到哪了</div><p class="hint">选到哪课，前面的都算学过，每天就出综合题。选错了，左边目录点圆点能改。</p>' +
+        '<label class="field"><span>学到</span><select class="input" id="py-upto"><option value="">请选择</option><option value="0">还没学</option>' +
+        C.LESSONS.filter(l => l.pages).map(l => '<option value="' + l.n + '">' + (l.n === 13 ? '13 课字母都学完了' : '第 ' + l.n + ' 课 ' + esc(l.label)) + '</option>').join('') + '</select></label></section>'
+    }
+    if (learned < C.MIX_FROM && !mixed(sheet)) return ''
+    const todo = c.lessons.find(l => !l.learned)
+    const isMix = mixed(sheet)
+    const now = isMix ? todo : C.LESSONS[sheet.plan.lesson - 1]
+    const done = touched(sheet)
+    const btn = (act, on, label) => '<button type="button" class="btn btn-sm' + (on ? ' btn-primary' : '') + '" data-act="' + act + '" aria-pressed="' + on + '">' + label + '</button>'
+    const r = C.remind(P.addDays(today, 1), data.sheets, data.marks, data.know)
+    const link = r && href({ ke: r.lesson, ...paperOf(C.LESSONS[r.lesson - 1], c.lessons[r.lesson - 1]) })
+    return '<section class="group" id="py-pick"><div class="group-title">今天练什么<span class="sub">只管今天</span></div><div class="py-actions">' +
+        (isMix || !done ? btn('mix', isMix, '综合题') : '') + (now ? btn('new', !isMix, '学新课：第 ' + now.n + ' 课') : '') + '</div>' +
+        '<p class="hint">' + (isMix ? done ? '这张已经打印了，点「学新课」会另外出一张。' : '新课做完打了分，会自动加进综合题。' : '明天回到综合题。') + '</p></section>' +
+      (r ? '<section class="group" id="py-remind"><p class="hint">' + esc(r.text) + '</p><a class="btn btn-sm" href="' + link + '">去第 ' + r.lesson + ' 课' + (PV.of(r.lesson) ? '（有视频）' : '') + '</a></section>' : '')
+  }
+  /* 标已学、取消。今天那张没打印、没打分，就照新的范围重出；打印过的不动 */
+  function learnt(list, on, date) {
+    const know = DB.read(S.store.asStorage()).know /* 别的设备可能刚同步进来，先重读再改 */
+    list.forEach(n => {
+      delete know[on ? 'off' : 'on'][n]
+      know[on ? 'on' : 'off'][n] = on ? date : today
+    })
+    know.asked = 1
+    DB.saveKnow(know)
+    data.know = know
+    const old = DB.current(data, today)
+    if (old && old === sheet && !touched(old)) {
+      const next = C.daily(today, data.sheets.filter(entry => entry !== old), data.marks, { id: newId(), know })
+      if (next) return replaceSheet(next)
+    } else if (old && old !== sheet && !touched(old)) {
+      S.store.set('sumsum:pinyin:sheet:v1:' + old.date + ':' + old.id, null)
+      data.sheets.splice(data.sheets.indexOf(old), 1)
+    }
+    if (sheet) render()
+    else renderNav()
+  }
   function newId() { return P.makeId(today, new Set(data.sheets.map(entry => entry.id))) }
   function courseSheet() {
     const id = newId()
@@ -747,6 +803,10 @@
   /* ---------- 交互 ---------- */
 
   host.addEventListener('change', event => {
+    if (event.target.id === 'py-upto' && event.target.value !== '') {
+      const n = Number(event.target.value)
+      return learnt(Array.from({ length: n }, (_, i) => i + 1), true, '')
+    }
     const box = event.target.closest('[data-sec]')
     if (!box || !sheet) return
     const sec = [0, 1].map(i => { const n = Math.round(Number(host.querySelector('[data-sec="' + i + '"]').value)); return n > 0 && n < 1000 ? n : null })
@@ -764,8 +824,19 @@
     }
     if (button.dataset.hear) return hear(button.dataset.hear)
     if (button.dataset.act === 'first') {
-      const next = C.daily(today, data.sheets.filter(entry => entry !== sheet), data.marks, { id: newId(), first: true })
+      const next = C.daily(today, data.sheets.filter(entry => entry !== sheet), data.marks, { id: newId(), want: 'new', first: true, know: data.know })
       return replaceSheet(next)
+    }
+    if (button.dataset.act === 'mix' || button.dataset.act === 'new') {
+      if (button.getAttribute('aria-pressed') === 'true') return
+      const todo = courseNow().lessons.find(l => !l.learned)
+      if (touched(sheet)) { /* 打印过的不换：新课另开一张 */
+        if (button.dataset.act === 'new' && todo) root.location.href = 'pinyin.html?' + new URLSearchParams({ ke: todo.n, ...paperOf(C.LESSONS[todo.n - 1], courseNow().lessons[todo.n - 1]) })
+        else render()
+        return
+      }
+      const next = C.daily(today, data.sheets.filter(entry => entry !== sheet), data.marks, { id: newId(), want: button.dataset.act, know: data.know })
+      return next ? replaceSheet(next) : undefined
     }
     if (button.dataset.act === 'another') return replaceSheet(courseSheet())
     if (button.dataset.kid) {

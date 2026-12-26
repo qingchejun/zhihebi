@@ -5,6 +5,20 @@
   const SHEET = 'sumsum:pinyin:sheet:v1:'
   const MARK = 'sumsum:pinyin:mark:v1:'
   const SETTINGS = 'sumsum:pinyin:settings:v1'
+  const KNOW = 'sumsum:pinyin:learned:v1' /* 家长标的「已学」（2026-12-26）：{ v, on: { 课号: 日期 }, off: { 课号: 日期 }, asked } */
+
+  /* 孩子的年级从档案里取，不另存 */
+  function readKnow(storage) {
+    let saved = null
+    let grade = null
+    try { saved = JSON.parse(storage.getItem(KNOW)) } catch (error) { /* 坏了就当没标过 */ }
+    try { grade = S.profile && S.store ? S.profile.get(S.store)?.grade : null } catch (error) { /* 没有档案 */ }
+    const map = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+    return { on: { ...map(saved?.on) }, off: { ...map(saved?.off) }, asked: saved?.asked ? 1 : 0, grade: grade || null }
+  }
+  function saveKnow(know) {
+    S.store.set(KNOW, { v: 1, on: know.on, off: know.off, asked: know.asked ? 1 : 0 })
+  }
 
   function validSheet(value, key) {
     return value && typeof value.id === 'string' && typeof value.date === 'string' &&
@@ -21,7 +35,7 @@
   function read(storage) {
     const sheets = []
     const marks = Object.create(null)
-    if (!storage) return { sheets, marks }
+    if (!storage) return { sheets, marks, know: { on: {}, off: {}, asked: 0, grade: null } }
     try {
       for (let index = 0; index < storage.length; index++) {
         const key = storage.key(index)
@@ -40,7 +54,7 @@
       // A restricted browser can still use the in-memory worksheet.
     }
     sheets.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
-    return { sheets, marks }
+    return { sheets, marks, know: readKnow(storage) }
   }
 
   /* 今天的每日卷。课程、专题里点开的不算（2026-12-25：以前没出每日卷时会拿它们顶上） */
@@ -61,5 +75,5 @@
     return record
   }
 
-  S.pinyinStorage = { read, current, saveSheet, saveMark, SETTINGS }
+  S.pinyinStorage = { read, saveKnow, current, saveSheet, saveMark, SETTINGS }
 })(typeof window !== 'undefined' ? window : globalThis)

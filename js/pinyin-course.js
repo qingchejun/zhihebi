@@ -10,6 +10,8 @@
  *
  * 一题的样子：{ id, t 题型, text 打分卡上的字, lesson, pt 考的是哪个字母, cat 哪一类, … }
  *   text 里用空格隔开的几个音，打分时能单独点；不想拆开的用不换行空格（NB）。
+ * 2026-12-26 起默认出综合卷（docs/superpowers/specs/2026-12-26-pinyin-mix-design.md）：学过 3 课以上，每天一张混着考学过的课（mix），
+ *   新课家长自己点（want: 'new'）。学过不到 3 课，还是上面的走法。
  * 纯函数、没有 DOM：进度每次从打过分的卷推出来，不另存。纸样在 js/pinyin-paper.js。
  */
 ;(function (root) {
@@ -833,8 +835,10 @@
     return { ...l, ns: all.map(x => x.n), letters: all.flatMap(x => x.letters), teach: flat('teach'), wrong: flat('wrong') }
   }
 
-  function course(sheets, marks, date) {
-    const lessons = LESSONS.map(l => ({ n: l.n, passed: null, weak: [], done: new Set(), tries: Object.create(null), tested: false, need: false, pages: new Set(), days: 0, stage: null, cats: [], seen: null }))
+  /* know：家长标的「已学」和孩子的年级（js/pinyin-storage.js）。
+     { on: { 课号: 哪天标的，一次标一串的是 '' }, off: { 课号: 哪天取消的 }, grade } */
+  function course(sheets, marks, date, know) {
+    const lessons = LESSONS.map(l => ({ n: l.n, passed: null, weak: [], done: new Set(), tries: Object.create(null), tested: false, need: false, pages: new Set(), days: 0, stage: null, cats: [], seen: null, rated: null, again: null }))
     const pool = Object.create(null)
     const recent = new Set()
     let last = null
@@ -889,8 +893,10 @@
         const texts = (x && x.texts || []).concat(same.map(e => e.text)).filter((t, i, a) => a.indexOf(t) === i)
         pool[key] = { ...same[0], stage: 1, due: P.addDays(sheet.date, 1), n: (x ? x.n : 0) + 1, texts, first: x && x.first || sheet.date, last: sheet.date }
       })
+      if (sheet.plan.stage === 'mix' || sheet.plan.stage === 'keep') continue /* 混着练的卷只管错题，不改哪一课过没过 */
       /* 拆课以前的一张卷管两三课（also），一起算 */
       for (const now of [sheet.plan.lesson].concat(sheet.plan.also || []).map(n => lessons[n - 1])) {
+        if (now) { now.rated ||= sheet.date; now.again = sheet.date }
         if (!now || now.passed) continue
         const stage = sheet.plan.stage
         if (now.n >= DU) {
@@ -944,12 +950,32 @@
     }
     const open = Object.values(pool).filter(e => e.stage > 0)
     const due = open.filter(e => e.due <= date).sort((a, b) => a.due.localeCompare(b.due) || keyOf(a).localeCompare(keyOf(b)))
-    return { lessons, pool, open, due, recent, last }
+    return { lessons, pool, open, due, recent, last, newest: learn(lessons, know || {}, date) }
+  }
+
+  /* 哪几课算学过：以前过了、打过这课的分、家长标的、二年级以上的前 13 课。家长取消的不算，取消以后又打过分才算回来。
+     返回 7 天内新学的那课（一次标了好几课的不算新课） */
+  function learn(lessons, know, date) {
+    const on = know.on || {}
+    const off = know.off || {}
+    const count = {}
+    Object.values(on).forEach(d => { count[d] = (count[d] || 0) + 1 })
+    let newest = null
+    lessons.forEach(l => {
+      const mark = on[l.n]
+      l.known = mark !== undefined && mark !== null || know.grade >= 2 && l.n < FEN
+      l.learned = Boolean(l.passed || l.rated || l.known)
+      if (off[l.n]) { l.known = false; l.learned = Boolean(l.again && l.again > off[l.n]) }
+      const days = [mark && count[mark] <= 2 ? mark : null, off[l.n] ? l.again : l.rated].filter(Boolean).sort()
+      l.since = l.learned && mark !== '' && days[0] || null
+      if (l.since && l.since >= P.addDays(date, -7) && (!newest || l.since >= newest.since)) newest = l
+    })
+    return newest && newest.n
   }
 
   /* 今天该干什么 */
   function next(c, opts) {
-    const now = c.lessons.find(l => !l.passed)
+    const now = c.lessons.find(l => opts && opts.by === 'passed' ? !l.passed && !l.known : !l.learned)
     if (!now) return { stage: 'keep', lesson: LAST }
     const l = LESSONS[now.n - 1]
     if (l.du) {
@@ -1003,6 +1029,89 @@
     return out
   }
 
+  const MIX_FROM = 3 /* 学过几课起默认出综合卷 */
+  const MIX_N = 16
+  const HAND_MAX = 4 /* 听和写合计最多几题 */
+  const SENT_MAX = 2
+  const isHand = t => ['ting', 'xie', 'yong'].includes(CAT[t]) || t === 'hmark'
+  const errMax = n => n > 20 ? 10 : n > 10 ? 8 : 6
+  /* 一课在综合卷里轮着出哪几种题：[题型, 哪一组]。read 自己读，hand 听和写。词语比单个音节多一倍 */
+  function turns(k) {
+    if (k >= DU) {
+      const all = k === 25 ? [] : U.KEEP[k].map(t => [t]) /* 短文太长，不进综合卷 */
+      return { read: all.filter(x => !isHand(x[0])), hand: all.filter(x => isHand(x[0])) }
+    }
+    if (k === 19) return { read: [['word', 'two'], ['pair', 't23'], ['mean', 't4']], hand: [['hmark', 't23'], ['hmark', 'two']] }
+    if (k >= FEN) {
+      const keys = LESSONS[k - 1].groups.filter(g => !g.extra).map(g => g.key)
+      return { read: ['word', 'pair', 'pick'].flatMap(t => keys.map(g => [t, g])), hand: keys.map(g => ['ear', g]) }
+    }
+    if (k === 1) return { read: [['syl']], hand: [['dict'], ['ear']] }
+    return { read: [['word'], ['syl'], ['word'], ['pick']], hand: [['dict'], ['ear'], ['fill']] }
+  }
+  /* 综合卷：到期错题 → 新学的 3 题 → 最久没练的补满 */
+  function mixItems(c, sheets, date, ctx) {
+    const out = { err: [], fresh: [], old: [], hand: [] }
+    const used = new Set()
+    const here = {}
+    const sayOfItem = it => [it.t === 'fill' ? it.han : it.ans && it.opts || it.t === 'dict' ? it.ans : it.text, it.han].filter(Boolean)
+    let hands = 0
+    let sents = 0
+    let total = 0
+    const put = (list, t, k, pt, more) => {
+      const hand = isHand(t)
+      if (hand && hands >= HAND_MAX || t === 'sent' && sents >= SENT_MAX) return false
+      const got = pick(t, k, 1, ctx, pt)[0]
+      if (!got || sayOfItem(got).some(x => used.has(x))) return false
+      sayOfItem(got).forEach(x => used.add(x))
+      ;(hand ? out.hand : list).push({ ...got, ...more })
+      here[k] = (here[k] || 0) + 1
+      total++
+      if (hand) hands++
+      if (t === 'sent') sents++
+      return true
+    }
+    /* 以前哪天出过哪课、每课读和写各出过几题：没打分的也算出过 */
+    const last = {}
+    const times = { read: {}, hand: {} }
+    sheets.map(up).filter(s => s.plan && s.plan.v === 2 && s.date < date).forEach(s => s.groups.forEach(g => g.items.forEach(it => {
+      if (!it.lesson) return
+      if (!last[it.lesson] || s.date > last[it.lesson]) last[it.lesson] = s.date
+      if (s.plan.stage === 'mix' && !it.again) { const x = times[isHand(it.t) ? 'hand' : 'read']; x[it.lesson] = (x[it.lesson] || 0) + 1 }
+    })))
+    const turn = (list, k, kind) => {
+      const all = turns(k)[kind]
+      for (let i = 0; i < all.length; i++) {
+        const at = (times[kind][k] || 0) + k + i
+        if (put(list, all[at % all.length][0], k, all[at % all.length][1])) { times[kind][k] = (times[kind][k] || 0) + i + 1; return true }
+      }
+      return false
+    }
+
+    const max = errMax(c.due.length)
+    for (const e of c.due) {
+      if (total >= max) break
+      put(out.err, e.t, e.lesson, e.pt, { again: 1 })
+    }
+    if (c.newest) for (const kind of ['read', 'hand', 'read', 'read']) {
+      if ((here[c.newest] || 0) >= 3) break
+      turn(out.fresh, c.newest, kind)
+    }
+    const pass = c.lessons.filter(l => l.learned).map(l => l.n)
+    const fill = (kind, until) => {
+      const dead = new Set()
+      while (until()) {
+        const k = pass.filter(n => !dead.has(n)).sort((a, b) => (here[a] || 0) - (here[b] || 0) || (last[a] || '').localeCompare(last[b] || '') || hash(ctx.seed + kind + a) - hash(ctx.seed + kind + b))[0]
+        if (!k) break
+        if (!turn(out.old, k, kind)) dead.add(k)
+      }
+    }
+    fill('hand', () => hands < HAND_MAX && total < MIX_N)
+    fill('read', () => total < MIX_N)
+    fill('hand', () => hands < HAND_MAX && total < MIX_N)
+    return out
+  }
+
   function daily(date, sheets, marks, options) {
     const o = options || {}
     const seed = String(o.seed || date)
@@ -1019,11 +1128,15 @@
       }
       return wrap({ stage: 'known', lesson: k }, known(k, seed), '按顺序，今天练第 ' + k + ' 课。最上面 6 题全对，下面就不用做。')
     }
-    const c = course(sheets, marks, date)
-    const plan = next(c, o)
+    const c = course(sheets, marks, date, o.know)
+    const few = c.lessons.filter(l => l.learned).length < MIX_FROM
+    const plan = next(c, { ...o, by: o.by || (few ? 'passed' : 'learned') })
+    if (plan.stage === 'keep' || !few && o.want !== 'new' && !o.by) {
+      if (!c.due.length && c.lessons.every(l => l.learned) && c.last && c.last >= P.addDays(date, -1)) return null
+      return mix(c)
+    }
     const k = plan.lesson
     const l = LESSONS[k - 1]
-    if (plan.stage === 'keep' && !c.due.length && c.last && c.last >= P.addDays(date, -1)) return null
     if (plan.stage === 'first') {
       return wrap(plan, first(k, plan.page, seed), '这一课从头学：先看给家长那页的表，教孩子认字母，再做这张。' + (l.pages.length > 1 ? '这一课分 ' + l.pages.length + ' 天，今天是第 ' + (plan.page + 1) + ' 天。' : ''))
     }
@@ -1038,12 +1151,6 @@
     }
     const back = () => p.add('昨天和前几天错的', '换了新题，再试一次', errs, { role: 'err', mixed: true })
     let reason
-    if (plan.stage === 'keep') {
-      back()
-      p.add('以前学过的', '看到就直接读', oldItems(c, 0, 10, ctx), { role: 'old', mixed: true })
-      p.add('大混读', '前面学过的都在里面，一口气读完', pick('mix', FEN - 1, 1, ctx), { role: 'old' })
-      return wrap(plan, p.groups, '前 ' + LAST + ' 课都学完了，隔一天读一张，不会忘；错的题会回头再考。')
-    }
     if (l.du) {
       if (l.days) storyGroups(l, seed, plan.page).forEach(g => { p.add(g.label, g.tip, g.items.map(({ id, ...it }) => it), { role: 'today' }) })
       else {
@@ -1074,10 +1181,23 @@
     p.add('以前学过的', '看到就直接读', oldItems(c, k, errs.length > 2 ? 3 : 4, ctx), { role: 'old', mixed: true })
     return wrap(plan, p.groups, reason)
 
+    function mix(c) {
+      const m = mixItems(c, sheets, date, newCtx(seed, c.recent))
+      const p = paper(null)
+      p.add('前几天错的', '换了新题，再试一次', m.err, { role: 'err', mixed: true })
+      p.add('新学的', '第 ' + c.newest + ' 课刚学过，趁热再练', m.fresh, { role: 'new', mixed: true })
+      p.add('学过的混着练', '看到就直接读', m.old, { role: 'old', mixed: true })
+      p.add('听一听，写一写', '看清前面的小字再做', m.hand, { role: 'hand', mixed: true })
+      const lessons = p.groups.flatMap(g => g.items.map(it => it.lesson)).filter((n, i, a) => a.indexOf(n) === i).sort((a, b) => a - b)
+      const errs = m.err.concat(m.hand).filter(it => it.again).length
+      return wrap({ stage: 'mix', lesson: c.newest || c.lessons.filter(l => l.learned).pop().n, lessons }, p.groups,
+        '学过的 ' + c.lessons.filter(l => l.learned).length + ' 课混着练，' + [errs && '前几天错的 ' + errs + ' 题先考', c.newest && '新学的第 ' + c.newest + ' 课多练几题', (errs || c.newest ? '其余' : '') + '挑最久没练的'].filter(Boolean).join('，') + '。')
+    }
+
     function wrap(pl, groups, why) {
       const ll = LESSONS[pl.lesson - 1]
       return { id, date, mode: 'daily', version: D.version, focus: ll.dir, plan: { v: 2, of: LAST, ...pl },
-        title: pl.stage === 'keep' ? '学过的混着练' : pl.group ? '第 ' + ll.n + ' 课　' + groupOf(ll.n, pl.group).name : pl.stage === 'first' ? firstTitle(ll, pl.page) : ll.title, reason: why, groups, cards: [] }
+        title: pl.stage === 'mix' ? '综合题' : pl.group ? '第 ' + ll.n + ' 课　' + groupOf(ll.n, pl.group).name : pl.stage === 'first' ? firstTitle(ll, pl.page) : ll.title, reason: why, groups, cards: [] }
     }
   }
 
@@ -1129,7 +1249,7 @@
         const got = pick(it.t, it.lesson, 1, turn, it.pt)[0]
         if (it.lesson >= DU && !got) return items.push(it)
         if (it.lesson >= FEN && ['srow', 'circle', 'dletter'].includes(it.t)) return items.push(it) /* 这几种换一张时整张一起换，单题不动 */
-        items.push({ kind: 'course', ...(got && !items.some(x => x.text === got.text) ? got : it), id: it.id })
+        items.push({ kind: 'course', ...(got && !items.some(x => x.text === got.text) ? got : it), ...(it.again ? { again: 1 } : {}), id: it.id })
       })
       /* 认字母：四个里抽两个，换也要换得不重样 */
       return { ...g, items }
@@ -1145,12 +1265,30 @@
     if (k >= DU && l.stage) return { cls: 'due', text: '练了 ' + l.days + ' 天' }
     if (k >= FEN && l.tested) return { cls: 'due', text: '在练 ' + l.weak.filter(x => !l.done.has(x)).map(x => groupOf(k, x).name).join('、') }
     if (l.stage) return { cls: 'due', text: l.stage === 'first' ? '在学' : '练了 ' + l.days + ' 天' }
+    if (l.learned) return { cls: 'solid', text: '学过' }
     return { cls: 'new', text: '没学' }
   }
-  function progressText(sheets, marks, date) {
-    const c = course(sheets, marks, date)
-    const done = c.lessons.filter(l => l.passed).length
-    return LAST + ' 课里过了 ' + done + ' 课 · ' + (c.open.length ? '错题还有 ' + c.open.length + ' 个' : '没有待练的错题')
+  function progressText(sheets, marks, date, know) {
+    const c = course(sheets, marks, date, know)
+    const done = c.lessons.filter(l => l.learned).length
+    return LAST + ' 课里学过 ' + done + ' 课 · ' + (c.open.length ? '错题还有 ' + c.open.length + ' 个' : '没有待练的错题')
+  }
+  /* 综合卷旁边的一句提醒（只说，不换卷）：错题攒多了 → 哪课老错 → 可以学下一课。date 是下一张卷的日子 */
+  function remind(date, sheets, marks, know) {
+    const c = course(sheets, marks, date, know)
+    if (c.lessons.filter(l => l.learned).length < MIX_FROM) return null
+    const bad = {}
+    c.open.forEach(e => { bad[e.lesson] = (bad[e.lesson] || 0) + 1 })
+    const worst = Object.keys(bad).map(Number).sort((a, b) => bad[b] - bad[a] || a - b)[0]
+    if (c.due.length > 20) return { kind: 'full', lesson: worst, text: '错题攒了 ' + c.due.length + ' 个，先别学新课。第 ' + worst + ' 课错得最多，先把它补一补。' }
+    if (worst && bad[worst] >= 3) return { kind: 'weak', lesson: worst, text: '第 ' + worst + ' 课还有 ' + bad[worst] + ' 个错题，建议再讲一遍。' }
+    const todo = c.lessons.find(l => !l.learned)
+    if (!todo) return null
+    const since = c.newest ? c.lessons[c.newest - 1].since : ''
+    const done = sheets.filter(s => s.plan && s.plan.stage === 'mix' && s.date < date && s.date >= since && rated(s, marks)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3)
+    if (done.length < 3) return null
+    if (c.newest && done.flatMap(s => s.groups.flatMap(g => g.items.filter(it => it.lesson === c.newest && resultOf(marks, s, it) === 'miss'))).length > 1) return null
+    return { kind: 'next', lesson: todo.n, text: (c.newest ? '第 ' + c.newest + ' 课练稳了，' : '最近练得不少了，') + '可以学第 ' + todo.n + ' 课了。' }
   }
   /* 错题本：按「第几课 · 哪一类」合起来 */
   function book(sheets, marks, date) {
@@ -1197,5 +1335,5 @@
   }
 
   S.pinyinCourse = { up, lessonFor, FEN, DU, groupOf, sideOf, fenBank, fenGroups, fenSpec, audioKey, audioOf, LAST, PARTS, NAMES, LESSONS, CATS, CAT, WORDS, PRINT, parse, lessonOf, bare, toneOf, withTone, joined, real, bank, confuse, points, known, first,
-    course, next, daily, lessonSheet, redraw, stateText, progressText, book, advice, rated }
+    course, next, daily, remind, MIX_FROM, isHand, lessonSheet, redraw, stateText, progressText, book, advice, rated }
 })(typeof window !== 'undefined' ? window : globalThis)

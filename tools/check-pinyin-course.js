@@ -260,7 +260,7 @@ function kid(wrong, opts) {
   return {
     sheets, marks,
     day(date, o) {
-      const sheet = C.daily(date, sheets, marks, { id: 'T' + sheets.length, ...opts, ...o })
+      const sheet = C.daily(date, sheets, marks, { id: 'T' + sheets.length, by: 'passed', ...opts, ...o }) /* 这里查的是按「过没过」往下走的那套；综合卷在后面单独查 */
       if (!sheet) return null
       checkSheet(sheet, date + ' ' + sheet.plan.stage)
       sheets.push(sheet)
@@ -288,9 +288,9 @@ const at = n => P.addDays(D0, n)
   }
   assert.equal(k.day(at(32)), null, '昨天刚做过、没错题，歇一天')
   const s = k.day(at(33))
-  assert.equal(s.plan.stage, 'keep')
+  assert.equal(s.plan.stage, 'mix')
   assert.equal(k.day(at(34)), null)
-  assert.match(C.progressText(k.sheets, k.marks, at(35)), /31 课里过了 31 课 · 没有待练的错题/)
+  assert.match(C.progressText(k.sheets, k.marks, at(35)), /31 课里学过 31 课 · 没有待练的错题/)
 }
 /* 学过一点：小测错 2 题 → 第二天换一张；错 2 题以内过 */
 {
@@ -373,7 +373,7 @@ for (let seed = 0; seed < 20; seed++) {
     const s = k.day(at(i))
     if (!s) continue
     const n = r => s.groups.filter(g => g.role === r).flatMap(g => g.items).length
-    assert.ok(n('err') <= 4 && (s.plan.stage === 'keep' || n('old') <= 4))
+    assert.ok(s.plan.stage === 'mix' || n('err') <= 4 && n('old') <= 4)
     const sum = s.groups.flatMap(g => g.items).length
     assert.ok(sum <= 20, s.plan.stage + ' ' + sum)
   }
@@ -452,7 +452,8 @@ for (let seed = 0; seed < 20; seed++) {
   const half = C.course(sheets.slice(0, 1), marks, '2026-12-07')
   assert.deepEqual(half.lessons.map(l => l.passed), Array.from({ length: 31 }, (_, i) => [0, 2, 3].includes(i) ? 'old' : null), '老第 3 课 b p m f 错过，新的第 2 课要考；d t n l、g k h 过了')
   assert.ok(half.pool['letter|2|b'], '老错题 b 接过来了')
-  assert.equal(C.daily('2026-12-07', sheets.slice(0, 1), marks).plan.lesson, 2)
+  assert.equal(C.daily('2026-12-07', sheets.slice(0, 1), marks, { by: 'passed' }).plan.lesson, 2)
+  assert.equal(C.daily('2026-12-07', sheets.slice(0, 1), marks).plan.stage, 'mix', '老进度里过了 3 课，直接出综合题')
 }
 /* 25 课时出的卷（只上线了一天）接到 31 课：课号换、内容不变，过了的都算过 */
 {
@@ -485,6 +486,102 @@ for (let seed = 0; seed < 20; seed++) {
   const bad = run(['A2'], 'miss')
   assert.deepEqual(bad.lessons.filter(l => l.stage).map(l => l.n), [2, 3])
   assert.ok(bad.open.some(e => e.lesson === 2) && bad.open.some(e => e.lesson === 3), '错题分到各自的课')
+}
+/* ---------- 综合卷（2026-12-26） ---------- */
+{
+  const upTo = n => ({ v: 1, on: Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, ''])) })
+  const items = s => s.groups.flatMap(g => g.items)
+  const fresh = (know, o) => C.daily(D0, [], {}, { know, id: 'M', ...o })
+  const learned = c => c.lessons.filter(l => l.learned).map(l => l.n)
+  /* 学过几课出什么 */
+  assert.deepEqual([0, 2].map(n => { const p = fresh(upTo(n)).plan; return p.stage + p.lesson }), ['start1', 'start3'])
+  assert.deepEqual([3, 13, 31].map(n => fresh(upTo(n)).plan.stage), ['mix', 'mix', 'mix'])
+  assert.equal(fresh({ grade: 2 }).plan.stage, 'mix', '二年级没有记录，也当前 13 课学过')
+  assert.deepEqual(learned(C.course([], {}, D0, { grade: 2 })), Array.from({ length: 13 }, (_, i) => i + 1))
+  assert.equal(fresh({ grade: 1 }).plan.stage, 'start')
+  assert.deepEqual([fresh(upTo(5), { want: 'new' }).plan.lesson, fresh(upTo(5), { want: 'new', first: true }).plan.stage], [6, 'first'])
+  assert.equal(fresh(upTo(31), { want: 'new' }).plan.stage, 'mix', '没有新课了，照出综合题')
+  /* 免费版不受影响 */
+  assert.deepEqual(C.daily(D0, [], {}, { free: true, know: upTo(13), id: 'F' }), C.daily(D0, [], {}, { free: true, id: 'F' }))
+  /* 取消的课不出现，以前过了也不加回来；取消以后又打过分，才算学过 */
+  {
+    const s = C.lessonSheet(D0, 9, 'known', 0, { id: 'L9' })
+    const all = r => Object.fromEntries(items(s).map(it => [it.id, { result: r }]))
+    const off = { ...upTo(13), off: { 9: D0 } }
+    delete off.on[9]
+    assert.ok(!C.course([s], { L9: all('ok') }, at(1), off).lessons[8].learned)
+    assert.ok(C.course([{ ...s, date: at(2) }], { L9: all('ok') }, at(3), off).lessons[8].learned)
+    for (let i = 0; i < 30; i++) assert.ok(!items(C.daily(at(i), [], {}, { know: off })).some(it => it.lesson === 9))
+    /* 打过分就算学过，7 天内是新课，出满 3 题 */
+    const c = C.course([s], { L9: all('miss') }, at(1), upTo(8))
+    assert.ok(c.lessons[8].learned && c.newest === 9)
+    assert.equal(C.course([s], { L9: all('ok') }, at(8), upTo(8)).newest, null)
+    const m = C.daily(at(1), [s], { L9: all('ok') }, { know: upTo(8), id: 'N' })
+    assert.equal(m.groups.find(g => g.role === 'new').items.length + m.groups.find(g => g.role === 'hand').items.filter(it => it.lesson === 9).length >= 3, true)
+    assert.equal(C.course([], {}, D0, { on: { 1: D0, 2: D0, 3: D0 } }).newest, null, '一次标三课不算新课')
+    assert.equal(C.course([], {}, D0, { on: { 1: '', 2: '', 3: D0 } }).newest, 3)
+  }
+  /* 连做 60 天 */
+  const LONE = new Set(['letter', 'row', 'uvp'])
+  for (const [n, rate] of [[3, 20], [13, 0], [13, 8], [13, 20], [13, 35], [19, 20], [31, 20]]) {
+    const know = upTo(n)
+    const sheets = []
+    const marks = {}
+    const before = JSON.stringify(C.course([], {}, D0, know).lessons.map(l => [l.passed, l.days]))
+    const backlog = []
+    for (let i = 0; i < 60; i++) {
+      const c = C.course(sheets, marks, at(i), know)
+      backlog.push(c.due.length)
+      const s = C.daily(at(i), sheets, marks, { know, id: 'X' + i })
+      if (!s) { assert.ok(n === 31); continue }
+      const list = items(s)
+      const tag = n + ' 课 错 ' + rate + '% 第 ' + i + ' 天'
+      assert.equal(s.plan.stage, 'mix', tag)
+      assert.ok(list.every(it => it.lesson <= n && it.lesson !== 25), tag + ' 只出学过的')
+      assert.ok(list.length <= 16 && (n < 13 || list.length === 16), tag + ' 题数 ' + list.length)
+      assert.deepEqual(list.map(it => it.id), list.map((_, j) => String(j + 1)))
+      assert.ok(list.filter(it => C.isHand(it.t)).length <= 4, tag + ' 听写太多')
+      assert.ok(s.groups.every(g => g.role === 'hand' ? g.items.every(it => C.isHand(it.t)) : !g.items.some(it => C.isHand(it.t))), tag + ' 听写都在最后一栏')
+      assert.ok(list.filter(it => it.t === 'sent').length <= 2)
+      assert.ok(list.every(it => it.again || !LONE.has(it.t)), tag + ' 单个字母只在错过时考')
+      assert.ok(list.filter(it => it.again).length <= (c.due.length > 20 ? 10 : c.due.length > 10 ? 8 : 6), tag + ' 错题太多')
+      const words = list.map(it => (it.opts || it.t === 'dict') && it.t !== 'mean' ? it.ans : it.text)
+      assert.equal(new Set(words).size, words.length, tag + ' 重题 ' + words)
+      checkSheet({ ...s, plan: { ...s.plan, lesson: n } }, tag)
+      const re = C.redraw(s, i, 'R')
+      assert.deepEqual(items(re).map(it => [it.t, it.lesson, it.again]), list.map(it => [it.t, it.lesson, it.again]), '重新生成只换题')
+      if (i < 4) { const [q, a] = S.pinyinPaper.sheets(s); assert.ok(!/undefined|NaN|\[object/.test(q + a), tag); assert.match(q, /综合题/) }
+      sheets.push(s)
+      marks[s.id] = Object.fromEntries(list.map(it => [it.id, { result: (Number(it.id) * 37 + i * 53 + i * i * 7) % 100 < rate ? 'miss' : 'ok' }]))
+    }
+    if (n === 13 && !rate) assert.equal(new Set(sheets.slice(0, 2).flatMap(items).map(it => it.lesson)).size, 13, '头两张考遍 13 课')
+    if (n === 13) {
+      const count = t => sheets.flatMap(items).filter(it => it.t === t && !it.again).length
+      if (!rate) assert.ok(count('word') > count('syl') * 1.5 && count('dict') && count('ear') && count('fill') && count('pick'), '题型轮得到')
+    }
+    if (rate === 20) assert.ok(Math.max(...backlog.slice(45)) <= Math.max(30, Math.max(...backlog.slice(15, 45)) * 1.3), n + ' 课积压一直涨 ' + backlog)
+    console.log('  综合卷 ' + n + ' 课 错 ' + rate + '%：到期错题最多 ' + Math.max(...backlog) + '，第 60 天 ' + backlog.at(-1))
+    assert.equal(JSON.stringify(C.course(sheets, marks, at(60), know).lessons.map(l => [l.passed, l.days])), before, '综合卷不改哪一课过没过')
+  }
+  /* 提醒 */
+  {
+    const know = { on: { 1: '', 2: '', 3: '', 4: D0 } }
+    const run = (n, miss) => {
+      const sheets = []
+      const marks = {}
+      for (let i = 0; i < n; i++) {
+        const s = C.daily(at(i + 1), sheets, marks, { know, id: 'K' + i })
+        sheets.push(s)
+        marks[s.id] = Object.fromEntries(items(s).map(it => [it.id, { result: miss(it) ? 'miss' : 'ok' }]))
+      }
+      return C.remind(at(n + 1), sheets, marks, know)
+    }
+    assert.equal(run(2, () => false), null)
+    assert.deepEqual([run(3, () => false)].map(r => [r.kind, r.lesson])[0], ['next', 5])
+    assert.deepEqual([run(3, it => it.lesson === 2)].map(r => [r.kind, r.lesson])[0], ['weak', 2])
+    assert.equal(run(6, () => true).kind, 'full')
+    assert.equal(C.remind(D0, [], {}, upTo(2)), null)
+  }
 }
 /* 免费版：按顺序一天一课 */
 {
