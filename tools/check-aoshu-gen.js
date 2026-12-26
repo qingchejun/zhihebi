@@ -7752,6 +7752,36 @@ function checkPingjunjj() {
   ;['bu', 'liang', 'qu'].forEach(function (v) { each('pingjunjj', v, go) })
 }
 
+/* 三上 18 变倍：从题干的数一个一个试，只能有一个答案 */
+function checkBianbei() {
+  function go(q) {
+    eqOK(q, '变倍')
+    var w = nums(q.stem), t = q.theme, S = [], i, b, up
+    for (i = 1; i < 700; i++) {
+      var ok = false
+      if (t === 'jian') ok = w[1] - i > 0 && w[0] - i === (w[1] - i) * w[2]
+      else if (t === 'jia') ok = w[0] + i === (w[1] + i) * w[2]
+      else if (t === 'an') ok = i > w[0] && i + w[1] === (i - w[0]) * w[2]
+      else if (t === 'duo') ok = i > w[0] && i + w[1] === (i - w[0]) * (w[2] + 1)
+      else if (t === 'tian') ok = w[1] - w[2] * i > 0 && w[0] - w[2] * i === (w[1] - w[2] * i) * w[3]
+      else if (t === 'gei') ok = w[1] - i > 0 && w[0] + i === (w[1] - i) * w[2]
+      else if (t === 'huan') ok = w[0] - i > 0 && w[1] + i === (w[0] - i) * w[2]
+      else if (t === 'laihui') ok = i > w[1] && i + 2 * w[0] + w[1] === (i - w[1]) * w[2]
+      else if (t === 'tian2') { b = w[1] + (w[2] - w[3]) * i; ok = b > 0 && w[0] + (w[3] - w[2]) * i === b * w[4] }
+      else { /* 前后两次倍数：i 当小的那个试 */
+        var k2 = /一样多/.test(q.stem) ? 1 : w[2]
+        if (t === 'cha2') { up = /又各|再各/.test(q.stem) ? 1 : -1; b = i + up * w[1]; ok = b > 0 && i * w[0] + up * w[1] === b * k2 }
+        else { up = q.stem.split('给')[0].split('，').pop() === q.stem.split('的')[0] ? 1 : -1; b = i + up * w[1]; ok = b > 0 && i * w[0] - up * w[1] === b * k2 }
+        if (ok) { var big = q.stem.split('原来').pop().indexOf(q.stem.split('是')[0].split('的')[0]) === 0; S.push(big ? i * w[0] : i) }
+        continue
+      }
+      if (ok) S.push(i)
+    }
+    if (S.length !== 1 || S[0] !== q.answer) bad('变倍 ' + t + ' ' + q.stem + q.answer + ' 应 ' + S)
+  }
+  ;['cha', 'he', 'bian'].forEach(function (v) { each('bianbei', v, go) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7911,6 +7941,7 @@ run(checkGuiyi2)
 run(checkPingjun)
 run(checkPingjun2)
 run(checkPingjunjj)
+run(checkBianbei)
 checkSupply()
 
 if (problems.length) {
