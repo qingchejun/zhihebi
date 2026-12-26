@@ -8106,6 +8106,47 @@ function checkHuanfang() {
   ;['zhong', 'dui', 'jian'].forEach(function (v) { each('huanfang', v, go) })
 }
 
+/* 幻方（进阶）：圈的题枚举没给的格；乘法幻方取对数解线性方程；5×5 另写补格 */
+function checkHuanfangjj() {
+  var CO = [[1, 1, 0], [1, -1, -1], [1, 0, 1], [1, -1, 1], [1, 0, 0], [1, 1, -1], [1, 0, -1], [1, 1, 1], [1, -1, 0]]
+  function cells(h) { var C = [], re = /<rect[^>]*\/>(?:<text[^>]*>([^<]*)<\/text>)?/g, m; while ((m = re.exec(h))) C.push(m[1] || ''); return C }
+  function det(a, b, c) { return a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]) }
+  function quan(q) {
+    var C = cells(q.stemHTML), O = [null, null, null, null], m, re = /<circle cx="([\d.]+)" cy="([\d.]+)"[^>]*\/><text[^>]*>(\d+)</g, S = {}, nine = /1～9/.test(q.stem)
+    while ((m = re.exec(q.stemHTML))) O[(+m[1] > 60 ? 1 : 0) + (+m[2] > 60 ? 2 : 0)] = +m[3]
+    var CC = [[0, 1, 3, 4], [1, 2, 4, 5], [3, 4, 6, 7], [4, 5, 7, 8]], star = C.indexOf('★'), v = C.map(function (c) { return /^\d+$/.test(c) ? +c : 0 })
+    var hi = nine ? 9 : 24
+    ;(function go(i, w) { /* 圈都填满就验；圈里只剩一格直接算，不够就枚举 */
+      w = w.slice()
+      for (var ch = true; ch;) { ch = false; for (var k = 0; k < 4; k++) if (O[k] != null) { var e = CC[k].filter(function (p) { return !w[p] }), t = O[k] - CC[k].reduce(function (s, p) { return s + w[p] }, 0); if (!e.length) { if (t) return } else if (e.length === 1) { if (t < 1 || (nine && (t > 9 || w.indexOf(t) >= 0))) return; w[e[0]] = t; ch = true } else if (t < e.length) return } }
+      if (nine) { var un = w.indexOf(0); if (un < 0) { S[/四个 ★/.test(q.stem) ? w[1] + w[3] + w[5] + w[7] : w[star]] = 1; return } for (var x = 1; x <= hi; x++) if (w.indexOf(x) < 0) { w[un] = x; go(0, w); w[un] = 0 } return }
+      if (w[star]) { S[w[star]] = 1; return }
+      var u = [1, 3, 4, 5, 7].filter(function (p) { return p !== star && !w[p] && CC.some(function (c, k) { return O[k] != null && c.indexOf(p) >= 0 }) })[0]; if (u == null) { S.x = 1; return }
+      for (x = 1; x <= hi; x++) { w[u] = x; go(0, w); w[u] = 0 }
+    })(0, v)
+    var K = Object.keys(S); if (K.length !== 1 || +K[0] !== q.answer) bad('幻方进阶 圈 ' + q.key + ' ' + q.answer + ' 应 ' + K.slice(0, 5))
+  }
+  function cheng(q) {
+    var C = cells(q.stemHTML), star = C.indexOf('★'), G = [], P = /乘起来都是 (\d+)/.exec(q.stem), r = null; if (C.length !== 9) return bad('幻方进阶 不是九格')
+    if (P) G.push([[3, 0, 0], Math.log(+P[1])]); C.forEach(function (c, i) { if (/^\d+$/.test(c)) G.push([CO[i], Math.log(+c)]) })
+    var n = G.length; G = G.concat([[[1, 0, 0], null], [[0, 1, 0], null], [[0, 0, 1], null]])
+    for (var i = 0; i < n; i++) for (var j = i + 1; j < G.length; j++) for (var k = j + 1; k < G.length; k++) { var d = det(G[i][0], G[j][0], G[k][0]); if (!d) continue; var t = CO[star], c = [det(t, G[j][0], G[k][0]) / d, det(G[i][0], t, G[k][0]) / d, det(G[i][0], G[j][0], t) / d], g = [G[i], G[j], G[k]], ok = true, s = 0; g.forEach(function (x, y) { if (Math.abs(c[y]) < 1e-9) return; if (x[1] == null) ok = false; else s += c[y] * x[1] }); if (ok) { s = Math.exp(s); if (r != null && Math.abs(r - s) > 1e-6) bad('幻方进阶 给的数矛盾 ' + q.key); r = s } }
+    if (r == null || Math.abs(r - q.answer) > 1e-6) bad('幻方进阶 乘 ' + q.key + ' ' + q.answer + ' 应 ' + r)
+    if (q.diagramHTML) { var D = cells(q.diagramHTML).map(Number); [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]].forEach(function (l) { if (D[l[0]] * D[l[1]] * D[l[2]] !== Math.pow(D[4], 3)) bad('幻方进阶 答案图积不等 ' + q.key) }); C.forEach(function (c, i) { if (/^\d+$/.test(c) && +c !== D[i]) bad('幻方进阶 答案图对不上 ' + q.key) }) }
+  }
+  function wu(q) {
+    var C = cells(q.stemHTML), D = cells(q.diagramHTML).map(Number), w = nums(q.stem), a = w[0], S = 0, L = [[], []], i, j; for (i = a; i <= a + 24; i++) S += i; S /= 5
+    if (C.length !== 25 || w[1] !== a + 24 || (/都是/.test(q.stem) && w[3] !== S && w.indexOf(S) < 0)) bad('幻方进阶 五阶题面 ' + q.stem)
+    for (i = 0; i < 5; i++) { L[0].push(i * 6); L[1].push(4 + 4 * i); var r = [], c = []; for (j = 0; j < 5; j++) { r.push(5 * i + j); c.push(5 * j + i) } L.push(r, c) }
+    if (new Set(D).size !== 25 || Math.min.apply(null, D) !== a || L.some(function (l) { return l.reduce(function (s, p) { return s + D[p] }, 0) !== S })) bad('幻方进阶 答案图不是五阶幻方 ' + q.key)
+    var v = C.map(function (c) { return /^\d+$/.test(c) ? +c : 0 }), go = true; v.forEach(function (x, i) { if (x && x !== D[i]) bad('幻方进阶 五阶答案图对不上') })
+    while (go) { go = false; L.forEach(function (l) { var e = l.filter(function (p) { return !v[p] }); if (e.length === 1) { v[e[0]] = S - l.reduce(function (s, p) { return s + v[p] }, 0); go = true } }) }
+    if (v[C.indexOf('★')] !== q.answer) bad('幻方进阶 五阶 ' + q.key)
+  }
+  var F = { quan: quan, cheng: cheng, wu: wu }
+  Object.keys(F).forEach(function (v) { each('huanfangjj', v, function (q) { eqOK(q, '幻方进阶'); F[v](q) }) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -8278,6 +8319,7 @@ run(checkMianji)
 run(checkMianji2)
 run(checkMianjijj)
 run(checkHuanfang)
+run(checkHuanfangjj)
 checkSupply()
 
 if (problems.length) {
