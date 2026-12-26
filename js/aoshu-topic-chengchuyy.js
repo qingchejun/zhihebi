@@ -76,7 +76,8 @@
     var n = R(2, d === 'L1' ? 4 : 6), one = rg(s), m = R(2, 9)
     if (m === n) return null
     if (form === 'bei') {
-      /* 一份求不出整数，就看几个几 */
+      /* 一份求不出整数，就看几个几。「每辆车运得一样多」不能配除不尽的数，这里不出运货 */
+      if (w === 3) return null
       var k = R(2, 5), t = R(3, 9)
       m = n * k
       if (t % n === 0 || m > 24) return null

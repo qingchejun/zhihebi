@@ -355,8 +355,8 @@
   function genAge(s) {
     var L = lv(s)
     var n = L === 'L1' ? 4 : L === 'L2' ? 5 : 6
-    var lo = L === 'L1' ? 3 : 5, hi = L === 'L1' ? 20 : L === 'L2' ? 30 : 50
-    var dMax = L === 'L1' ? 5 : L === 'L2' ? 9 : 12
+    var lo = L === 'L1' ? 3 : 2, hi = 20 /* 小动物报三四十岁不像话 */
+    var dMax = L === 'L1' ? 5 : 9
     var names = shuffle(ANIMALS.slice()).slice(0, n)
     var facts = [], ages = {}
     /* 两个直接说岁数的 */

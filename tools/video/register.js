@@ -73,8 +73,8 @@ const T = JSON.parse(fs.readFileSync(path.join(W, 'timing.json'), 'utf8'))
 delete require.cache[path.join(W, 'scenes.js')]
 const S = require(path.join(W, 'scenes.js'))
 if (S.length !== T.length) die('scenes.js 和 timing.json 场景数不一样（' + S.length + ' / ' + T.length + '）')
-const topicFile = path.join(ROOT, 'js/aoshu-topic-' + id + '.js')
-if (!globalThis.SumSum.aoshu.topics[id] && fs.existsSync(topicFile)) require(topicFile)
+/* 有的课借用前面课的画图函数（巧求周长借「周长」的 poly），按大纲顺序都载入一遍，别的课载不动不要紧 */
+for (const o of globalThis.SumSum.aoshu.OUTLINE) { const f = path.join(ROOT, 'js/aoshu-topic-' + o.id + '.js'); if (globalThis.SumSum.aoshu.topics[o.id] || !fs.existsSync(f)) continue; try { require(f) } catch (e) { if (o.id === id) throw e } }
 const topic = globalThis.SumSum.aoshu.topics[id]
 const moveNames = ((topic && topic.lesson && topic.lesson.sections) || []).filter(x => x.kind === 'move').map(x => x.name)
 /* 这一招里 tag 后半正好是招名的那一场；没有就用第一场的 */

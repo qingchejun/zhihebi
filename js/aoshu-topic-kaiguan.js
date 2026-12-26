@@ -44,7 +44,7 @@
       /* 一个班 n 人每人一次 */
       var n = R(20, 45)
       times = [n]
-      stem = '有一个' + (flip ? (th.what === '灯' ? '不亮的灯' : th.what === '杯子' ? '杯口朝下的空杯子' : '放下的小旗') : th.start) + '，一个班的 ' + n + ' 个同学每人' + th.act + '一' + th.u + '。' + th.after + th.q
+      stem = '有一' + { 灯: '盏', 杯子: '个', 小旗: '面' }[th.what] + (flip ? (th.what === '灯' ? '不亮的灯' : th.what === '杯子' ? '杯口朝下的空杯子' : '放下的小旗') : th.start) + '，一个班的 ' + n + ' 个同学每人' + th.act + '一' + th.u + '。最后' + th.q
       total = n
     } else {
       stem = '一开始' + th.what + '是' + s0 + '的。' + (flip ? '' : th.dark) + names.map(function (nm, i) { return nm + th.act + ' ' + times[i] + ' ' + th.u }).join('，') + '。' + (flip && th.what === '灯' ? '最后' : th.after) + th.q

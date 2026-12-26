@@ -536,6 +536,26 @@ check(V.of('cipin').src === '/v/aoshu/cipin.mp4' && V.of('cipin').dur === '6:39'
   V.of('cipin').poster === 'https://video.zhihebi.com/aoshu/cipin.jpg', '找次品视频：' + JSON.stringify(V.of('cipin')))
 check(V.of('cipinjj').src === '/v/aoshu/cipinjj.mp4' && V.of('cipinjj').dur === '7:02' &&
   V.of('cipinjj').poster === 'https://video.zhihebi.com/aoshu/cipinjj.jpg', '找次品（进阶）视频：' + JSON.stringify(V.of('cipinjj')))
+check(V.of('zhouchang').src === '/v/aoshu/zhouchang.mp4' && V.of('zhouchang').dur === '6:37' &&
+  V.of('zhouchang').poster === 'https://video.zhihebi.com/aoshu/zhouchang.jpg', '周长：一圈有多长视频：' + JSON.stringify(V.of('zhouchang')))
+check(V.of('zhouchang2').src === '/v/aoshu/zhouchang2.mp4' && V.of('zhouchang2').dur === '7:01' &&
+  V.of('zhouchang2').poster === 'https://video.zhihebi.com/aoshu/zhouchang2.jpg', '巧求周长视频：' + JSON.stringify(V.of('zhouchang2')))
+check(V.of('zhouchangjj').src === '/v/aoshu/zhouchangjj.mp4' && V.of('zhouchangjj').dur === '7:29' &&
+  V.of('zhouchangjj').poster === 'https://video.zhihebi.com/aoshu/zhouchangjj.jpg', '巧求周长（进阶）视频：' + JSON.stringify(V.of('zhouchangjj')))
+check(V.of('tuse').src === '/v/aoshu/tuse.mp4' && V.of('tuse').dur === '7:33' &&
+  V.of('tuse').poster === 'https://video.zhihebi.com/aoshu/tuse.jpg', '涂色的正方体视频：' + JSON.stringify(V.of('tuse')))
+check(V.of('shuzhenjj').src === '/v/aoshu/shuzhenjj.mp4' && V.of('shuzhenjj').dur === '7:53' &&
+  V.of('shuzhenjj').poster === 'https://video.zhihebi.com/aoshu/shuzhenjj.jpg', '数阵图（进阶）视频：' + JSON.stringify(V.of('shuzhenjj')))
+check(V.of('chongdie2').src === '/v/aoshu/chongdie2.mp4' && V.of('chongdie2').dur === '7:44' &&
+  V.of('chongdie2').poster === 'https://video.zhihebi.com/aoshu/chongdie2.jpg', '重叠问题：都没有的和只有一样的视频：' + JSON.stringify(V.of('chongdie2')))
+check(V.of('bisai').src === '/v/aoshu/bisai.mp4' && V.of('bisai').dur === '7:39' &&
+  V.of('bisai').poster === 'https://video.zhihebi.com/aoshu/bisai.jpg', '比赛和握手视频：' + JSON.stringify(V.of('bisai')))
+check(V.of('daoshui').src === '/v/aoshu/daoshui.mp4' && V.of('daoshui').dur === '7:12' &&
+  V.of('daoshui').poster === 'https://video.zhihebi.com/aoshu/daoshui.jpg', '倒水问题视频：' + JSON.stringify(V.of('daoshui')))
+check(V.of('bisheng').src === '/v/aoshu/bisheng.mp4' && V.of('bisheng').dur === '7:10' &&
+  V.of('bisheng').poster === 'https://video.zhihebi.com/aoshu/bisheng.jpg', '必胜策略视频：' + JSON.stringify(V.of('bisheng')))
+check(V.of('bishengjj').src === '/v/aoshu/bishengjj.mp4' && V.of('bishengjj').dur === '7:47' &&
+  V.of('bishengjj').poster === 'https://video.zhihebi.com/aoshu/bishengjj.jpg', '必胜策略（进阶）视频：' + JSON.stringify(V.of('bishengjj')))
 /* 重做过的视频换文件名（FILE）：只能登记有视频的课，新名字是 <id>-<数字>，地址和封面都跟着换 */
 Object.keys(V.files).forEach(function (id) {
   var f = V.files[id]
