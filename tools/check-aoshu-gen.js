@@ -7845,6 +7845,24 @@ function checkJitujj() {
   ;['huan', 'cha', 'san'].forEach(function (v) { each('jitujj', v, go) })
 }
 
+/* 三上 22 盈亏问题：份数从 1 试到 300，两次分法算出来的总数要一样，只能有一种 */
+function checkYingkui2() {
+  function go(q) {
+    eqOK(q, '盈亏二')
+    var m = q.stem.split('；'), S = [], n, pay = q.theme === 'qian'
+    function tot(t, n) {
+      var w = nums(t), x
+      if (/没分到|空着|没人坐/.test(t)) return w[1] >= n ? NaN : w[0] * (n - w[1])
+      if (/再添/.test(t)) return w[0] * (n + w[1])
+      x = /，多 /.test(t) ? w[1] : /，少 /.test(t) ? -w[1] : NaN
+      return w[0] * n + (pay ? -x : x)
+    }
+    for (n = 1; n < 300; n++) { var a = tot(m[0], n), b = tot(m[1], n); if (a > 0 && a === b) S.push(/一共有多少|多少元/.test(q.stem) ? a : n) }
+    if (S.length !== 1 || S[0] !== q.answer) bad('盈亏二 ' + q.stem + q.answer + ' 应 ' + S)
+  }
+  ;['yi', 'tong', 'huan'].forEach(function (v) { each('yingkui2', v, go) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -8008,6 +8026,7 @@ run(checkBianbei)
 run(checkBianbeijj)
 run(checkJitu3)
 run(checkJitujj)
+run(checkYingkui2)
 checkSupply()
 
 if (problems.length) {
