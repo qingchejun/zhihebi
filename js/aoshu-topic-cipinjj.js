@@ -14,7 +14,10 @@
   function boxes(T, u, cls) { var s = ''; T.forEach(function (t, i) { var x = 2 + i * 30; s += '<rect class="xiang" x="' + x + '" y="2" width="25" height="19" fill="#fff" stroke="#000" stroke-width="1.3"/><text x="' + (x + 12.5) + '" y="15.5" font-size="11" text-anchor="middle">' + (i + 1) + '</text><text class="qu" x="' + (x + 12.5) + '" y="33" font-size="10" text-anchor="middle">' + t + ' ' + u + '</text>' }); return U.svgBox(T.length * 30 + 2, 37, cls || 'fig-e1', 1.5, s) }
   function sum(a) { return a.reduce(function (x, y) { return x + y }, 0) }
   function seq(n, f) { return Array.from({ length: n }, function (_, i) { return f(i) }) }
-  function take(T, t) { return '从第 1 ' + t[2] + '取 ' + T[0] + ' ' + t[1] + '，第 2 ' + t[2] + '取 ' + T[1] + ' ' + t[1] + '……第 ' + T.length + ' ' + t[2] + '取 ' + T[T.length - 1] + ' ' + t[1] }
+  function take(T, t) {
+    if (T.length < 4) return '从' + T.map(function (n, i) { return '第 ' + (i + 1) + ' ' + t[2] + '取 ' + n + ' ' + t[1] }).join('，')
+    return '从第 1 ' + t[2] + '取 ' + T[0] + ' ' + t[1] + '，第 2 ' + t[2] + '取 ' + T[1] + ' ' + t[1] + '……第 ' + T.length + ' ' + t[2] + '取 ' + T[T.length - 1] + ' ' + t[1]
+  }
   function plus(T) { return T.length > 6 ? '1 + 2 + … + ' + T[T.length - 1] : T.join(' + ') }
 
   function genHao(s) {

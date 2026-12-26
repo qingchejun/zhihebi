@@ -19,7 +19,8 @@
       return null
     }
   }
-  function bagTxt(cs, thing) { return cs.filter(function (c) { return c[1] > 0 }).map(function (c) { return c[1] + ' 个' + c[0] + thing }).join('、') }
+  function liang(thing) { return thing === '卡片' ? '张' : '个' }
+  function bagTxt(cs, thing) { return cs.filter(function (c) { return c[1] > 0 }).map(function (c) { return c[1] + ' ' + liang(thing) + c[0] + thing }).join('、') }
 
   /* 转盘：equal 份，每份写颜色字 */
   function pieSVG(labels) {
@@ -117,12 +118,12 @@
     if (ask === 'da' ? v[nc - 1] === v[nc - 2] : v[0] === v[1]) return null
     var thing = U.pick(['球', '卡片'])
     var pickC = cs.filter(function (c) { return c[1] === (ask === 'da' ? v[nc - 1] : v[0]) })[0][0]
-    var q2 = '袋子里有 ' + bagTxt(cs, thing) + '，闭着眼睛任意摸一个，摸到哪种颜色的' + thing + '可能性' + (ask === 'da' ? '最大' : '最小') + '？'
+    var q2 = '袋子里有 ' + bagTxt(cs, thing) + '，闭着眼睛任意摸一' + liang(thing) + '，摸到哪种颜色的' + thing + '可能性' + (ask === 'da' ? '最大' : '最小') + '？'
     return {
       topic: 'kenengxing', variant: 'da', stem: q2, answer: pickC + '色', unit: '', ansLabel: '答：', ansSuffix: '', ansFields: ['摸到'],
       solution: [
         { tag: '想一想', text: '哪种颜色的' + thing + '越多，摸到它的可能性越大；越少，可能性越小。' },
-        { tag: '答', text: pickC + '色的' + thing + (ask === 'da' ? '最多' : '最少') + '（' + (ask === 'da' ? v[nc - 1] : v[0]) + ' 个），摸到它的可能性' + (ask === 'da' ? '最大' : '最小') + '。' }
+        { tag: '答', text: pickC + '色的' + thing + (ask === 'da' ? '最多' : '最少') + '（' + (ask === 'da' ? v[nc - 1] : v[0]) + ' ' + liang(thing) + '），摸到它的可能性' + (ask === 'da' ? '最大' : '最小') + '。' }
       ],
       key: 'da:bag:' + cs.map(function (c) { return c[0] + c[1] }).join(',') + ':' + ask
     }

@@ -2954,7 +2954,11 @@ function checkTianfujj() {
   })
   each('tianfujj', 'zui', function (q) {
     var ds = q.stem.match(/把 (.*?) 填/)[1].split('、'), tpl = q.stem.split('　')[1], max = /最大/.test(q.stem)
-    var vs = permute(ds).map(function (p) { var i = 0; return evalStem(tpl.replace(/□/g, function () { return p[i++] })) }).filter(function (x) { return x >= 0 })
+    /* 每一步都要够减：括号里、加最后一个数之前，都不许是负的（2026-12-26：2 × 3 − 7 + 5 = 4） */
+    var vs = permute(ds).map(function (p) { var i = 0; return tpl.replace(/□/g, function () { return p[i++] }) }).filter(function (e) {
+      var kh = /\((.*?)\)/.exec(e), qian = / \+ \d+$/.test(e) ? e.slice(0, e.lastIndexOf(' + ')) : e
+      return (!kh || evalStem(kh[1]) >= 0) && evalStem(qian) >= 0
+    }).map(evalStem)
     if (Math[max ? 'max' : 'min'].apply(null, vs) !== q.answer) bad('最大最小 ' + q.stem + ' ' + q.answer)
   })
 }
@@ -2977,6 +2981,7 @@ function checkChengchuyy() {
     var n = nums(q.stem).filter(function (x, i, a) { return true }), w
     n = nums(q.stem.replace(/每辆车运得一样多/, ''))
     w = q.theme === 'fan' ? n[2] * n[0] / n[1] : n[1] * n[2] / n[0]
+    if (/辆车一次运/.test(q.stem) && n[1] % n[0]) bad('应用题 yi 每辆车运得一样多却分不匀 ' + q.stem)
     if (w !== q.answer) bad('应用题 yi ' + q.stem + ' 答案 ' + q.answer + ' 应 ' + w)
   })
   each('chengchuyy', 'zhong', function (q) {
@@ -3451,6 +3456,7 @@ function checkZucheng() {
     var n = nums(q.stem), a
     if (q.theme === 'tiao') a = sums(many(n[0], 1).concat(many(n[1], 100))).size
     else a = sums(many(n[0], n[1]).concat(many(n[2], n[3]))).size
+    if (/(^|\D)1 .一样的/.test(q.stem)) bad('组成 you 只有 1 个还说一样的 ' + q.stem)
     if (a !== q.answer) bad('组成 you ' + q.stem + q.answer + ' 应 ' + a)
   })
   each('zucheng', 'cheng', function (q) {
@@ -3569,6 +3575,7 @@ function checkFangzhen() {
     if (q.theme === 'bu') a = cross(n[0] - 1, n[1] - 1, n[2] - 1, n[3] - 1)
     if (q.theme === 'liang') a = cross(0, n[1] - 1, 0, n[0] - 1)
     if (q.theme === 'dao') { var k = q.answer - 1; if (cross(k, k, k, k) !== n[0]) bad('方阵 dao ' + q.stem); return }
+    if (/小红|小丽/.test(q.stem) && /他/.test(q.stem)) bad('方阵 小红小丽要写她 ' + q.stem)
     if (a !== q.answer) bad('方阵 shizi ' + q.stem + q.answer + ' 应 ' + a)
   })
   each('fangzhen', 'wai', function (q) {
@@ -3827,6 +3834,7 @@ function checkJiajian() {
     var names = Object.keys(age)
     if (names.length !== n) return bad('04 年龄接力推不完：' + q.key)
     var vals = names.map(function (k) { return age[k] })
+    if (Math.max.apply(null, vals) > 20) bad('04 小动物年龄太大：' + q.key)
     if (new Set(vals).size !== n) bad('04 年龄接力有同岁的：' + q.key)
     if (Math.min.apply(null, vals) < 1) bad('04 年龄接力出了 0 岁以下：' + q.key)
     var want = names.sort(function (x, y) { return age[y] - age[x] }).join(' > ')
@@ -5564,6 +5572,7 @@ function checkDaotui() {
       if (hits.length !== 1) return bad(tag + ' 能走到结果的原数有 ' + hits.length + ' 个')
       if (q.answer !== hits[0]) bad(tag + ' 答案 ' + q.answer + ' 应 ' + hits[0])
       if (vid === 'yiban' && !steps.some(function (s2) { return /half/.test(s2[0]) })) bad(tag + ' 没有一半')
+      if (/饺子/.test(q.stem) && /(\d+)( →|，对了)/.test(JSON.stringify(q.solution)) && Math.max.apply(null, JSON.stringify(q.solution).match(/正着走一遍：([\d → ]+)/)[1].split(' → ').map(Number)) > 30) bad(tag + ' 一盘饺子太多')
       if (/贴纸/.test(q.stem) && /吃/.test(q.stem + JSON.stringify(q.solution))) bad(tag + ' 贴纸不能吃：' + q.stem)
     })
   })
@@ -5666,6 +5675,8 @@ function checkKaiguan() {
     var k = q.key.split(':'), st = S[k[1]], flip = +k[2], n = k[3].split('+').reduce(function (a, b) { return a + +b }, 0)
     var cur = flip
     for (var i = 0; i < n; i++) cur = 1 - cur
+    if (/来电以后/.test(q.stem) && !/停电/.test(q.stem)) bad('开关 deng 没停电却来电 ' + q.stem)
+    if (/一个\S*(小旗|灯)，/.test(q.stem)) bad('开关 deng 量词不对 ' + q.stem)
     if (q.answer !== st[cur]) bad('开关 deng ' + d + ' ' + q.key + ' 答案 ' + q.answer + ' 应 ' + st[cur])
   })
   var T = { 一辆车: ['东站', '西站'], 小袋鼠: ['左岸', '右岸'], 丁丁: ['家', '学校'] }
@@ -5972,12 +5983,15 @@ function checkJingguo() {
       if (!(b > a) || b >= 720) bad(tag + ' 时刻不对')
       if (q.answer !== sjD(b - a)) bad(tag + ' 答案 ' + q.answer + ' 应 ' + sjD(b - a))
       if (v === 'jian' && (q.stem.indexOf(sjF(a)) < 0 || q.stem.indexOf(sjF(b)) < 0)) bad(tag + ' 题干时刻不对')
+      if (/考试|烤箱|作业/.test(q.stem) && b - a > 120) bad(tag + ' 时间长得不合常理：' + q.stem)
+      if (/电影/.test(q.stem) && b - a < 60) bad(tag + ' 电影太短：' + q.stem)
       if (v === 'zhong') sjFace(q, tag)
     })
   })
   each('jingguo', 'duan', function (q, d) {
     var k = q.key.split(':'), segs = k[2].split(',').map(function (x) { return x.split('-').map(Number) }), tag = '经过 duan ' + d + ' ' + q.key
     var tot = 0; segs.forEach(function (x) { if (x[1] <= x[0]) bad(tag + ' 段反了'); tot += x[1] - x[0]; if (q.stem.indexOf(sjF(x[0])) < 0 || q.stem.indexOf(sjF(x[1])) < 0) bad(tag + ' 题干缺时刻') })
+    if (k[1] !== 'xue') for (var i = 1; i < segs.length; i++) if (segs[i][0] - segs[i - 1][1] < 5) bad(tag + ' 说中间休息，其实没有空')
     var want = k[1] === 'kao' ? tot + '分' : sjD(tot)
     if (q.answer !== want) bad(tag + ' 答案 ' + q.answer + ' 应 ' + want)
   })
@@ -6220,6 +6234,7 @@ function checkKenengxing() {
     var tgt = k[3] === 'da' ? Math.max.apply(null, vs) : Math.min.apply(null, vs)
     var who = cs.filter(function (c) { return cnt[c] === tgt })
     if (who.length !== 1 || q.answer !== who[0] + '色') bad(tag + ' 答案 ' + q.answer)
+    if (/个.卡片|摸一个.*卡片/.test(q.stem) || /卡片/.test(q.stem) && /\d 个/.test(JSON.stringify(q.solution))) bad(tag + ' 卡片要说张：' + q.stem)
     if (k[1] === 'pie' && (q.stemHTML.match(/<text/g) || []).length !== k[2].length) bad(tag + ' 转盘格数不对')
   })
   each('kenengxing', 'jie', function (q, d) {
@@ -6588,6 +6603,7 @@ function checkYingkui() {
       if (t === 'fen') { if (n[0] * p + n[1] === n[2] * p - n[3]) h.push(/几个小朋友/.test(q.stem) ? p : n[0] * p + n[1]) }
       else if (n[0] * p + n[1] === n[2] * p + (t === 'shuang' ? n[3] : -n[3])) h.push(t === 'qian' ? n[0] * p + n[1] : p)
     }
+    if (/本本子/.test(q.stem)) bad('盈亏 每本本子 ' + q.stem)
     if (t !== 'fen' && t !== 'shuang' && n[1] >= h[0]) { if (t !== 'qian') bad('盈亏 剩的够再买一份 ' + q.stem) }
     one(q, h, t)
   })
@@ -7163,6 +7179,7 @@ function checkBishengjj() {
 function checkCipinjj() {
   function pic(q) { return (q.stemHTML || '').match(/class="qu"[^>]*>(\d+)/g) }
   function tk(q, n, T) { var p = pic(q); if (p && p.map(function (t) { return +t.match(/(\d+)$/)[1] }).join() !== T.join()) bad('次品进阶 图不对 ' + q.stem); if (T.length !== n) bad('次品进阶 箱数 ' + q.stem) }
+  ;['hao', 'zong'].forEach(function (v) { each('cipinjj', v, function (q) { var m = /第 (\d+) .取 \d+ .……第 (\d+) /.exec(q.stem); if (m && +m[2] - m[1] < 2) bad('次品进阶 省略号没省东西 ' + q.stem) }) })
   function weigh(T, badSet, g, e) { var w = 0; T.forEach(function (t, i) { for (var j = 0; j < t; j++) w += badSet.indexOf(i + 1) >= 0 ? g + e : g }); return w }
   each('cipinjj', 'hao', function (q) {
     var n = nums(q.stem), N = n[0], e = n[2], t = q.theme, T = [], i, a = []

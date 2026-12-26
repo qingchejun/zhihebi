@@ -41,11 +41,13 @@
     { obj: '书架上', u: '本', add: function (k) { return '放上 ' + k + ' 本' }, sub: function (k) { return '借走 ' + k + ' 本' }, end: function (r) { return '还剩 ' + r + ' 本' }, q: '书架上原来有几本书？', ans: '原来有' },
     { obj: '盘子里', u: '个', add: function (k) { return '放进 ' + k + ' 个' }, sub: function (k) { return '吃掉 ' + k + ' 个' }, end: function (r) { return '还剩 ' + r + ' 个' }, q: '盘子里原来有几个饺子？', ans: '原来有' }
   ]
+  /* 一盘饺子最多三十个；数大的两档换成一大筐苹果 */
+  var KUANG = { obj: '大筐里', u: '个', add: function (k) { return '放进 ' + k + ' 个' }, sub: function (k) { return '拿走 ' + k + ' 个' }, end: function (r) { return '还剩 ' + r + ' 个' }, q: '大筐里原来有几个苹果？', ans: '原来有' }
   function genDao(s) {
     var d = s.difficulty || 'L1'
     var nSteps = d === 'L1' ? 2 : d === 'L2' ? 3 : 4
     var hi = d === 'L1' ? 30 : d === 'L2' ? 60 : 100
-    var st = U.pick(STORIES)
+    var st = U.pick(d === 'L1' ? STORIES : [STORIES[0], STORIES[1], KUANG])
     var steps = []
     for (var i = 0; i < nSteps; i++) steps.push({ t: i % 2 === (U.rand() < 0.5 ? 0 : 1) ? 'sub' : 'add', k: R(2, d === 'L1' ? 9 : 25) })
     if (steps.every(function (x) { return x.t === steps[0].t })) return null
@@ -61,7 +63,7 @@
       sol.push({ tag: b === steps.length - 1 ? '倒着算' : '再倒', text: (x.t === 'add' ? st.add(x.k) + '之前：' + cur + ' − ' + x.k + ' = ' + pre : st.sub(x.k) + '之前：' + cur + ' + ' + x.k + ' = ' + pre) + '。' })
       cur = pre
     }
-    sol.push({ tag: '小心陷阱', text: '倒着算，加减要反过来：走了 ' + (steps.filter(function (y) { return y.t === 'sub' })[0] || { k: 0 }).k + ' 个，倒回去是加，不是减。' })
+    sol.push({ tag: '小心陷阱', text: '倒着算，加减要反过来：走了 ' + (steps.filter(function (y) { return y.t === 'sub' })[0] || { k: 0 }).k + ' ' + st.u + '，倒回去是加，不是减。' })
     sol.push({ tag: '验一验', text: '正着走一遍：' + path.join(' → ') + '，对了。' })
     sol.push({ tag: '答', text: st.ans + ' ' + N + ' ' + st.u })
     return {

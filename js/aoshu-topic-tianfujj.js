@@ -118,10 +118,15 @@
   var TPL = { L1: ['□ × □ + □', '□ × □ − □'], L2: ['□ × □ − □ + □', '□ × (□ + □)', '□ × □ + □ − □'], L3: ['□ × □ − □ × □', '□ × □ + □ × □', '(□ + □) × □ − □', '□ × (□ − □) + □'] }
   function perms(a) { if (a.length < 2) return [a]; var o = []; a.forEach(function (x, i) { perms(a.slice(0, i).concat(a.slice(i + 1))).forEach(function (p) { o.push([x].concat(p)) }) }); return o }
   function put(tpl, p) { var i = 0; return tpl.replace(/□/g, function () { return p[i++] }) }
+  /* 二年级没学负数：括号里、加最后一个数之前，每一步都要够减 */
+  function gou(e) {
+    var kh = /\((.*?)\)/.exec(e), qian = / \+ \d+$/.test(e) ? e.slice(0, e.lastIndexOf(' + ')) : e
+    return (!kh || val(kh[1]) >= 0) && val(qian) >= 0
+  }
   function genZui(s) {
     var d = s.difficulty, tpl = U.pick(TPL[d]), n = tpl.split('□').length - 1, ds = U.shuffled([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, n).sort(), max = U.rand() < 0.6
     if (d === 'L1' && ds[0] === 1) return null
-    var got = perms(ds).map(function (p) { var e = put(tpl, p); return [val(e), e] }).filter(function (x) { return x[0] >= 0 })
+    var got = perms(ds).map(function (p) { var e = put(tpl, p); return [val(e), e] }).filter(function (x) { return x[0] >= 0 && gou(x[1]) })
     got.sort(function (a, b) { return max ? b[0] - a[0] : a[0] - b[0] })
     var best = got[0], next = got.filter(function (x) { return x[0] !== best[0] })[0]
     if (!next || (!max && /−/.test(tpl) && d !== 'L1' && perms(ds).some(function (p) { return val(put(tpl, p)) < 0 }) && best[0] === 0)) return null
