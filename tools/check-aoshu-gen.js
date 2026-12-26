@@ -7675,6 +7675,30 @@ function checkGuiyi2() {
   each('guiyi2', 'ci', go); each('guiyi2', 'fen', go); each('guiyi2', 'jia', go)
 }
 
+/* 三上 15 平均数：把答案放回题里，重新加一遍 */
+function checkPingjun() {
+  function add(a) { return a.reduce(function (x, y) { return x + y }, 0) }
+  function go(q) {
+    eqOK(q, '平均数')
+    var w = nums(q.stem), t = q.theme, a = q.answer, ok, n, l
+    if (t === 'shu') { l = w.slice(1); ok = l.length === w[0] && add(l) === a * l.length }
+    else if (t === 'gong') { n = /三人一共/.test(q.stem) ? 3 : /两人一共/.test(q.stem) ? 2 : NaN; ok = add(w) === a * (w.length - 1 + n) && (q.stem.match(/[甲乙丙丁戊己]/g) || []).length === w.length - 1 + n }
+    else if (t === 'zu') ok = w[0] * w[1] + w[2] * w[3] === a * (w[0] + w[2])
+    else if (t === 'tang') { var m = 0, k = 0; for (var i = 0; i < w.length; i += 2) { m += w[i] * w[i + 1]; k += w[i] } ok = m === a * k }
+    else if (t === 'ji') { l = w.slice(1); ok = l.length === w[0] && add(l) === a * l.length }
+    else if (t === 'yi') { l = w.slice(3); ok = l.length === w[0] - 1 && w[2] === w[0] - 1 && add(l) + a === w[0] * w[1] }
+    else if (t === 'kao') { l = w.slice(3); ok = l.length === w[0] - 1 && w[2] === w[0] - 1 && add(l) + a === w[0] * w[1] && a <= 100 && l.every(function (x) { return x <= 100 }) }
+    else if (t === 'duan') ok = w[2] + w[4] === w[0] && w[2] * w[3] + w[4] * a === w[0] * w[1]
+    else { /* 连着的数：从 1 起一个一个试 */
+      var st = /自然数/.test(q.stem) ? 1 : 2, c = []
+      for (var f = 1; f < 400; f++) { var s = 0; for (var j = 0; j < w[0]; j++) s += f + j * st; if (s === w[1] && (st === 1 || f % 2 === (/单数/.test(q.stem) ? 1 : 0))) c.push(/最大/.test(q.stem) ? f + (w[0] - 1) * st : f) }
+      ok = c.length === 1 && c[0] === a
+    }
+    if (!ok) bad('平均数 ' + t + ' ' + q.stem + a)
+  }
+  ;['zong', 'ji', 'que', 'lian'].forEach(function (v) { each('pingjun', v, go) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -7831,6 +7855,7 @@ run(checkChengchumi)
 run(checkZimumi)
 run(checkGuiyi)
 run(checkGuiyi2)
+run(checkPingjun)
 checkSupply()
 
 if (problems.length) {
