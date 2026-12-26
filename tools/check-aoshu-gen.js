@@ -8147,6 +8147,25 @@ function checkHuanfangjj() {
   Object.keys(F).forEach(function (v) { each('huanfangjj', v, function (q) { eqOK(q, '幻方进阶'); F[v](q) }) })
 }
 
+/* 枚举：组数和比赛：从题面读数字，把数一个个试出来；比赛把每局胜负全列出来、赢够就截断去重 */
+function checkZushu() {
+  function shu(q) {
+    var t = q.stem, D = t.match(/\d(?:、\d)+/)[0].split('、').map(Number), n = /两位/.test(t) ? 2 : /四位/.test(t) ? 4 : 3, rep = /重复用/.test(t), lock = /密码/.test(t), i, A = [], lo = lock ? 0 : Math.pow(10, n - 1), hi = Math.pow(10, n)
+    if (new Set(D).size !== D.length) bad('组数 卡片重了 ' + t)
+    for (i = lo; i < hi; i++) { var d = String(i).padStart(n, '0').split('').map(Number); if (d.some(function (x) { return D.indexOf(x) < 0 })) continue; var dif = new Set(d).size === n; if (!rep && !dif) continue; if (/有相同数字/.test(t) && dif) continue; if (/单数/.test(t) && i % 2 === 0) continue; if (/双数/.test(t) && i % 2) continue; A.push(i) }
+    var k = /第 (\d+) 个数/.exec(t), want = k ? A[+k[1] - 1] : A.length
+    if (want !== q.answer) bad('组数 ' + q.key + ' ' + q.answer + ' 应 ' + want)
+  }
+  function sai(q) {
+    var t = q.stem, W = +/先赢 (\d) 局/.exec(t)[1], a = +(/甲队赢了 (\d)/.exec(t) || [0, 0])[1], b = +(/乙队赢了 (\d)/.exec(t) || [0, 0])[1], S = {}, i, left = 2 * W - 1 - a - b
+    if (t.indexOf(['', '', '三局两胜', '五局三胜', '七局四胜'][W]) < 0) bad('比赛 局数不对 ' + t)
+    for (i = 0; i < 1 << left; i++) { var x = a, y = b, p = ''; for (var j = 0; j < left && x < W && y < W; j++) if (i >> j & 1) { x++; p += '甲' } else { y++; p += '乙' } if (x < W && y < W) bad('比赛 没分胜负'); if (/最后甲队胜/.test(t) && x < W) continue; if (/最后乙队胜/.test(t) && y < W) continue; if (/正好打满/.test(t) && x + y !== 2 * W - 1) continue; S[p] = 1 }
+    if (Object.keys(S).length !== q.answer) bad('比赛 ' + q.key + ' ' + q.answer + ' 应 ' + Object.keys(S).length)
+    var ends = (q.diagramHTML.match(/[甲乙]胜</g) || []).length; if (/每局谁赢/.test(t) && ends !== q.answer && ends * 2 !== q.answer) bad('比赛 树形图末尾 ' + q.key)
+  }
+  each('zushu', 'zu', function (q) { eqOK(q, '组数'); shu(q) }); each('zushu', 'chong', function (q) { eqOK(q, '组数'); shu(q) }); each('zushu', 'sai', function (q) { eqOK(q, '比赛'); sai(q) })
+}
+
 checkGroups()
 checkGroupAnswers()
 checkReviewPlan()
@@ -8320,6 +8339,7 @@ run(checkMianji2)
 run(checkMianjijj)
 run(checkHuanfang)
 run(checkHuanfangjj)
+run(checkZushu)
 checkSupply()
 
 if (problems.length) {
